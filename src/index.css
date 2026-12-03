@@ -183,6 +183,15 @@ a { text-decoration: none; }
 .section-kicker span:first-child { color: var(--color-muted); }
 .section-header h2 { margin: 0; max-width: 1050px; font-size: var(--text-section-title); line-height: var(--leading-96); letter-spacing: calc(var(--tracking-neg-60) + var(--scene-letter, 0em)); font-weight: var(--font-weight-medium); }
 .section-note { grid-column: 2; max-width: 400px; margin: var(--space-32) 0 0; color: var(--color-muted); }
+.page-header h1 { margin: 0; max-width: 1050px; font-size: var(--text-section-title); line-height: var(--leading-96); letter-spacing: var(--tracking-neg-60); font-weight: var(--font-weight-medium); }
+.page-header h1:focus { outline: none; }
+.page-header h1:focus-visible { outline: 1px solid var(--color-ink); outline-offset: var(--space-12); }
+.page-header-body { grid-column: 2; }
+.page-header-intro { margin-top: var(--space-32); }
+.page-links ul { display: flex; flex-wrap: wrap; gap: var(--space-12) var(--space-24); margin: var(--space-32) 0 0; padding: 0; list-style: none; }
+.page-links a,.text-link { color: inherit; text-decoration: none; text-transform: uppercase; font-size: var(--text-10); letter-spacing: var(--tracking-120); border-bottom: 1px solid transparent; padding: var(--space-12) 0; display: inline-block; }
+.page-links a:hover,.page-links a:focus-visible,.page-links a[aria-current="page"],.text-link:hover,.text-link:focus-visible { border-bottom-color: currentColor; }
+.not-found p { max-width: 400px; margin: 0 0 var(--space-24); color: var(--color-muted); }
 .reveal .reveal-label,.reveal .reveal-heading,.reveal .reveal-meta,.principle-layout.reveal { --reveal-opacity: 0; --reveal-y: 26px; transition: --reveal-opacity var(--duration-800) var(--ease-default), --reveal-y var(--duration-800) var(--ease-default); }
 .project-row.reveal,.service-row.reveal { opacity: 0; transition: opacity var(--duration-700) var(--ease-default), padding var(--duration-350) var(--ease-default); }
 .stack-tile.reveal { opacity: 0; transition: opacity var(--duration-700) var(--ease-default) calc(min(var(--tile-col, 0), 5) * var(--duration-45)); }

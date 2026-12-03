@@ -77,7 +77,7 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
-| 3.1 | todo | Primitives the new pages need (from 0.3) with Zod props and tests | §7 (0.3) | Registered, token-only styles, unit-tested |
+| 3.1 | done | Primitives the new pages need (from 0.3) with Zod props and tests | §7 (0.3) | Registered, token-only styles, unit-tested |
 | 3.2 | todo | Pages `/projects`, `/about`, `/experience`, `/contact`, not-found; navbar/footer items from `site.json`; focus/announce on route change; scroll restoration | §7; skills: `frontend-design`, `accessibility-review` | e2e covers every route, Back/Forward, refresh, keyboard; home unchanged (DOM comparison) |
 | 3.3 | todo | Share pages for every route; Vercel rewrites and nginx fallbacks | §7; `scripts/share-pages.ts` | Each route has its own title/OG tags in the built HTML; container smoke test passes |
 
@@ -156,3 +156,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 2.3 done — disciplines, project tags, linked skills, evidence highlights; API migration 0004.
 - 2.4 done — events in content, API (table, CRUD, publish), snapshot and build; fixture has two sample events.
 - 2026-12-03 T2.5 done: CV upload (assets table, admin/public routes, build download with hash check).
+- 2026-12-03 T3.1 done: page_header, page_links, text_link, not_found primitives (Zod props, token-only styles, unit test).

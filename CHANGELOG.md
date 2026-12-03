@@ -2723,3 +2723,13 @@ risk and test plan were stated to the user before any edit.
   - `GET /public/assets/:id`: needs the build token and serves only the file the latest publish links.
 - `resume` can now be `{label, asset}`. In api mode the build downloads that file into `public/files/`, after checking its size and sha256. In repository mode, an asset-based CV fails the build.
 - Tests: API upload, publish and download; the build download, including a tampered file and clean-up of stale files. Checks run: tsc, 71 unit, 23 API, build.
+
+## 2026-12-03 — T3.1: page primitives
+
+- New registered primitives for the separate pages (SCHEMA_DRIVEN_ARCHITECTURE.md §7.5):
+  - `page_header`: a focusable `<h1>` with eyebrow and intro.
+  - `page_links`: a row of page links, with `aria-current` on the current one.
+  - `text_link` and `not_found`.
+- Each link is a real `<a href>` that reports `onNavigate`, so modified clicks keep native behaviour.
+- Styles use tokens only. Nothing renders them yet; the pages come in T3.2.
+- Checks: tsc, 72 unit tests, build.

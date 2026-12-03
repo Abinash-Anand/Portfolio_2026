@@ -1,6 +1,10 @@
 import type { RegistryEntry } from "./types.ts";
 import { section } from "../primitives/Section.tsx";
 import { detailOverlay } from "../primitives/DetailOverlay.tsx";
+import { pageHeader } from "../primitives/PageHeader.tsx";
+import { pageLinks } from "../primitives/PageLinks.tsx";
+import { textLink } from "../primitives/TextLink.tsx";
+import { notFound } from "../primitives/NotFound.tsx";
 import { scrollProgress } from "../chrome/ScrollProgress.tsx";
 import { cursor } from "../chrome/Cursor.tsx";
 import { navbar } from "../chrome/Navbar.tsx";
@@ -26,6 +30,10 @@ export const componentRegistry: Readonly<Record<string, RegistryEntry>> = {
   // primitives
   section,
   detail_overlay: detailOverlay,
+  page_header: pageHeader,
+  page_links: pageLinks,
+  text_link: textLink,
+  not_found: notFound,
   // chrome
   scroll_progress: scrollProgress,
   cursor,

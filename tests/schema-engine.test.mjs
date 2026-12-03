@@ -196,3 +196,27 @@ test("components hold no content, config or effects of their own", () => {
     }
   }
 });
+
+test("page primitives: page_header, page_links, text_link and not_found validate their props and render real links", () => {
+  const noActions = { emit() {}, href: () => undefined, link: () => () => {} };
+  const render = (type, props) => {
+    const entry = componentRegistry[type];
+    const parsed = entry.props.safeParse(props);
+    assert.ok(parsed.success, `${type}: ${parsed.error?.message}`);
+    return renderToStaticMarkup(React.createElement(entry.component, { ...parsed.data, actions: noActions }));
+  };
+  const header = render("page_header", { eyebrow: "Work", title: "Projects", intro: "Everything I have shipped." });
+  assert.match(header, /<h1[^>]*tabindex="-1"[^>]*>Projects<\/h1>/);
+  assert.match(header, /Everything I have shipped\./);
+  assert.doesNotMatch(render("page_header", { eyebrow: "Work", title: "Projects" }), /page-header-intro/);
+  const links = render("page_links", { label: "Pages", current: "/about", items: [{ label: "Projects", to: "/projects" }, { label: "About", to: "/about" }] });
+  assert.match(links, /<nav class="page-links" aria-label="Pages">/);
+  assert.match(links, /href="\/projects"/);
+  assert.match(links, /href="\/about" aria-current="page"/);
+  assert.equal((links.match(/aria-current/g) ?? []).length, 1);
+  assert.match(render("text_link", { label: "View all", to: "/projects" }), /<a class="text-link" href="\/projects">View all/);
+  assert.match(render("not_found", { message: "Nothing here.", homeLabel: "Back home" }), /Nothing here\.[\s\S]*href="\/"[^>]*>Back home/);
+  assert.equal(componentRegistry.page_links.props.safeParse({ label: "Pages", items: [] }).success, false, "at least one link");
+  assert.equal(componentRegistry.text_link.props.safeParse({ label: "x", to: "https://elsewhere.example" }).success, false, "internal paths only");
+  for (const type of ["page_links", "text_link", "not_found"]) assert.deepEqual([...componentRegistry[type].triggers], ["onNavigate"]);
+});
