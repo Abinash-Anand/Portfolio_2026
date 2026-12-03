@@ -7,6 +7,7 @@ import test from "node:test";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { loadApp, presentationFiles } from "./helpers/app.mjs";
 import { validatePortfolioDocument, validateGeneratedPortfolio } from "../src/app/application/portfolioContract.ts";
 import { validatePortfolioMetadata } from "../src/app/application/repositoryContract.ts";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
@@ -20,31 +21,16 @@ const root = resolve(import.meta.dirname, "..");
 const fixture = JSON.parse(readFileSync(resolve(root, "fixtures/portfolio.fixture.json"), "utf8"));
 const clone = () => structuredClone(fixture);
 const storeFor = document => new PortfolioStore(createPortfolioRepository(document));
-const require = createRequire(import.meta.url);
-const appSource = readFileSync(resolve(root, "src/App.tsx"), "utf8");
-const compiled = ts.transpileModule(appSource.replaceAll("import.meta.env.BASE_URL", '"/"'), {compilerOptions: {module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022}}).outputText;
-const module = {exports: {}};
-const load = name => {
-  if (name === "./useParallaxEngine") return {useScrollSceneEngine: () => {}};
-  if (name === "./stackLayout") return stackLayout;
-  if (name === "./educationMotion") return educationMotion;
-  if (name === "./projectRoute") return projectRoute;
-  if (name === "./app/application/portfolioProjects") return {portfolioStore: storeFor(fixture)};
-  if (name === "./app/application/AnalyticsPort") return {noAnalytics};
-  if (name === "react-dom") return {createPortal: () => null};
-  if (!["react", "react/jsx-runtime"].includes(name)) throw new Error(`Unexpected presentation dependency: ${name}`);
-  return require(name);
-};
-runInNewContext(compiled, {require: load, module, exports: module.exports, document: {body: {}}, console});
-const App = module.exports.default;
+const { App } = loadApp(storeFor(fixture));
+const presentation = presentationFiles();
 const render = document => renderToStaticMarkup(React.createElement(App, {store: storeFor(document)}));
 
 function alternateDocument() {
   const document = clone();
   document.person = {name: "person.alternate", role: "role.alternate", location: "location.alternate", statement: "hero.alternate\nhero.second-line", summary: "summary.alternate", portrait: "/images/portrait.alternate.svg"};
   document.projects = ["project-beta", "project-alpha"].map((slug, index) => ({slug, metadata: {schemaVersion: 1, title: `${slug}.title`, summary: `${slug}.summary`, year: "year.alternate", role: "role.alternate", category: "category.alternate", stack: ["technology.alternate"], order: index, visual: {kind: "nodes", label: `${slug}.visual`}, narrative: {problem: `${slug}.problem`, constraints: `${slug}.constraints`, decision: `${slug}.decision`, result: `${slug}.result`, architecture: [`${slug}.node`]}}, repositoryUrl: null, liveUrl: null}));
-  document.experience = [{id: "experience-alternate", company: "company.alternate", role: "role.alternate", period: "period.alternate", tech: "technology.alternate", description: "experience.alternate"}];
-  document.technologies = [{label: "stack.alternate", items: [{name: "technology.alternate", usedIn: "project-beta.title"}]}];
+  document.experience = [{id: "experience-alternate", company: "company.alternate", role: "role.alternate", start: "2001-02", end: null, technologies: ["technology.alternate"], description: "experience.alternate"}];
+  document.technologies = [{label: "stack.alternate", items: [{name: "technology.alternate", usedIn: [{label: "project-beta.title"}]}]}];
   document.services = [{id: "service-alternate", title: "service.alternate", description: "capability.alternate"}];
   document.contact = {...document.contact, email: "contact@fixture.invalid", calendly: "https://calendly.com/fixture-owner/15min", headingLines: ["contact.alternate"], socials: [{label: "social.alternate", href: "https://example.invalid/social"}]};
   return document;
@@ -103,7 +89,7 @@ test("project metadata validates structured content and fails explicitly", () =>
   const obsolete = clone(); obsolete.narratives = {};
   assert.throws(() => validatePortfolioDocument(obsolete), /narratives: is not supported/);
   const previousVersion = clone(); previousVersion.schemaVersion = 1;
-  assert.throws(() => validatePortfolioDocument(previousVersion), /schemaVersion: must equal 2/);
+  assert.throws(() => validatePortfolioDocument(previousVersion), /schemaVersion: must equal 3/);
 });
 
 test("structured evidence validates references, decisions and sourced metrics", () => {
@@ -144,13 +130,15 @@ test("application source contains no authored fixture identity or registry impor
     }
   }
   audit(resolve(root, "src"));
-  const authoredValues = [...prohibited, ...fixture.projects.flatMap(item => [item.metadata.year, item.metadata.role, ...item.metadata.stack]), ...fixture.experience.flatMap(item => [item.period, item.tech]), ...fixture.contact.socials.map(item => item.href)];
-  const parsed = ts.createSourceFile("App.tsx", appSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  function inspect(node) {
-    if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && !ts.isImportDeclaration(node.parent)) {
-      for (const value of authoredValues) assert.notEqual(node.text.toLowerCase(), value.toLowerCase(), `Authored literal in presentation: ${value}`);
-    }
-    ts.forEachChild(node, inspect);
+  const authoredValues = [...prohibited, ...fixture.projects.flatMap(item => [item.metadata.year, item.metadata.role, ...item.metadata.stack]), ...fixture.experience.flatMap(item => item.technologies), ...fixture.contact.socials.map(item => item.href)];
+  for (const { path, source } of presentation) {
+    const parsed = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const inspect = (node) => {
+      if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && !ts.isImportDeclaration(node.parent)) {
+        for (const value of authoredValues) assert.notEqual(node.text.toLowerCase(), value.toLowerCase(), `${path}: authored literal in presentation: ${value}`);
+      }
+      ts.forEachChild(node, inspect);
+    };
+    inspect(parsed);
   }
-  inspect(parsed);
 });

@@ -7,6 +7,7 @@ import test from "node:test";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { loadApp, presentationFiles } from "./helpers/app.mjs";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
@@ -25,28 +26,16 @@ const read = path => readFileSync(resolve(root, path), "utf8");
 const fixture = JSON.parse(read("fixtures/portfolio.fixture.json"));
 const realDocument = JSON.parse(read("portfolio.json"));
 const css = read("src/index.css");
-const appSource = read("src/App.tsx");
+// All presentation code (shell, engine, registry, components) — the old single App.tsx, now split by responsibility.
+const presentation = presentationFiles();
+const appSource = presentation.map(({ source }) => source).join("\n");
 const engineSource = read("src/useParallaxEngine.ts");
 
-const require = createRequire(import.meta.url);
-const compiled = ts.transpileModule(appSource.replaceAll("import.meta.env.BASE_URL", '"/"'), {compilerOptions: {module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022}}).outputText;
-const appModule = {exports: {}};
 const storeFor = document => new PortfolioStore(createPortfolioRepository(document));
-runInNewContext(`${compiled}\nmodule.exports.__test = { ProjectDetail };`, {
-  require: name => {
-    if (name === "./useParallaxEngine") return {useScrollSceneEngine: () => {}};
-    if (name === "./stackLayout") return stackLayout;
-    if (name === "./educationMotion") return educationMotion;
-    if (name === "./projectRoute") return projectRoute;
-    if (name === "./app/application/portfolioProjects") return {portfolioStore: storeFor(fixture)};
-    if (name === "./app/application/AnalyticsPort") return {noAnalytics};
-    if (name === "react-dom") return {createPortal: () => null};
-    if (!["react", "react/jsx-runtime"].includes(name)) throw new Error(`Unexpected presentation dependency: ${name}`);
-    return require(name);
-  },
-  module: appModule, exports: appModule.exports, document: {body: {}}, console,
-});
-const render = document => renderToStaticMarkup(React.createElement(appModule.exports.default, {store: storeFor(document)}));
+const { App, load } = loadApp(storeFor(fixture));
+const CaseStudy = load("src/blocks/CaseStudy.tsx").caseStudy.component;
+const noActions = { emit: () => {}, href: () => undefined, link: () => () => {} };
+const render = document => renderToStaticMarkup(React.createElement(App, {store: storeFor(document)}));
 
 /** The tiles in the rendered stack field, in document order. Matches each <li>'s own attributes and its index/name text
  * independently of the wrapper markup between them, so it survives presentational changes inside the tile. */
@@ -59,7 +48,8 @@ function renderedTiles(html) {
     name: li.match(/stack-tile-name">([^<]*)</)?.[1] ?? "",
   }));
 }
-const withStack = groups => { const document = structuredClone(realDocument); document.technologies = groups; return document; };
+// Generated items may give "used in" as text; the content model stores it as a list of places.
+const withStack = groups => { const document = structuredClone(realDocument); document.technologies = groups.map(group => ({...group, items: group.items.map(item => typeof item.usedIn === "string" ? {...item, usedIn: [{label: item.usedIn}]} : item)})); return document; };
 const names = count => Array.from({length: count}, (_, index) => ({name: ["Go", "Docker", "TypeScript", "Kubernetes", "PostgreSQL", "Automated testing", "WebSockets", "CI / CD", "React", "Observability"][index % 10] + (index >= 10 ? ` ${index}` : ""), usedIn: `project ${index}`}));
 const chunk = (items, size) => Array.from({length: Math.ceil(items.length / size)}, (_, index) => ({label: `category ${index + 1}`, items: items.slice(index * size, index * size + size)}));
 
@@ -133,7 +123,7 @@ test("the stack renders exactly the technologies in the data, with their categor
   assert.deepEqual(tiles.map(({category, name}) => ({category, name})), expected);
   assert.deepEqual(tiles.map(tile => tile.number), tiles.map((_, index) => index + 1));
   assert.deepEqual([...new Set(tiles.map(tile => tile.category))], realDocument.technologies.map(group => group.label));
-  for (const item of realDocument.technologies.flatMap(group => group.items)) assert.ok(html.includes(`<b>${item.usedIn}</b>`), item.usedIn);
+  for (const item of storeFor(realDocument).portfolio.technologies.flatMap(group => group.items)) assert.ok(html.includes(`<b>${item.usedIn}</b>`), item.usedIn);
   assert.ok(!/class="stack-group/.test(html), "the former multi-column stack markup must be gone");
 });
 
@@ -141,7 +131,7 @@ test("data-only changes to the stack change the field with no component change: 
   const base = realDocument.technologies;
   const nameList = document => renderedTiles(render(document)).map(tile => `${tile.category}/${tile.name}`);
   const baseline = nameList(withStack(base));
-  const added = structuredClone(base); added[0].items.push({name: "Added Technology", usedIn: "Added Project"});
+  const added = structuredClone(base); added[0].items.push({name: "Added Technology", usedIn: [{label: "Added Project"}]});
   assert.deepEqual(nameList(withStack(added)), [...baseline.slice(0, base[0].items.length), `${base[0].label}/Added Technology`, ...baseline.slice(base[0].items.length)]);
   assert.ok(render(withStack(added)).includes("Added Project"));
   const removed = structuredClone(base); const [gone] = removed[1].items.splice(1, 1);
@@ -163,7 +153,7 @@ test("data-only changes to the stack change the field with no component change: 
 });
 
 test("neither the component nor the layout contains a skill, category or project name", () => {
-  const prohibited = new Set([...realDocument.technologies, ...fixture.technologies].flatMap(group => [group.label, ...group.items.flatMap(item => [item.name, item.usedIn])]).map(value => value.toLowerCase()));
+  const prohibited = new Set([...realDocument.technologies, ...fixture.technologies].flatMap(group => [group.label, ...group.items.flatMap(item => [item.name, ...item.usedIn.map(use => use.label ?? use.project)])]).map(value => value.toLowerCase()));
   for (const path of ["src/App.tsx", "src/stackLayout.ts"]) {
     const parsed = ts.createSourceFile(path, read(path), ts.ScriptTarget.Latest, true, path.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
     (function inspect(node) {
@@ -184,61 +174,75 @@ test("neither the component nor the layout contains a skill, category or project
 // continues to respond to scroll position for depth. This test now guards the *restraint* of that restoration instead
 // of forbidding it outright: every structural opacity curve must rest at full visibility (middle keyframe === 1) and
 // must never dip below a readable floor, so the effect stays "subtle" rather than causing content to disappear.
+/**
+ * Every scroll layer declared in the presentation code: the `m.layer({...})` call (src/engine/motion.ts) on a JSX
+ * element, with that element's class names and each keyframe property's literal value (or null for expressions).
+ * Components named in `exempt` compute their keyframes (checked against their pure functions below) or live in the
+ * case-study overlay, which has its own scroll context.
+ */
+function scrollLayers(exempt) {
+  const layers = [];
+  for (const { path, source } of presentation) {
+    const parsed = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const classNameOf = (element) => {
+      const attribute = element.attributes.properties.find((property) => ts.isJsxAttribute(property) && property.name.text === "className");
+      const initializer = attribute?.initializer;
+      if (!initializer) return "";
+      if (ts.isStringLiteral(initializer)) return initializer.text;
+      const expression = initializer.expression;
+      if (expression && ts.isCallExpression(expression)) return expression.arguments.filter(ts.isStringLiteral).map((argument) => argument.text).join(" ");
+      return initializer.getText();
+    };
+    (function inspect(node, skipped) {
+      const nowSkipped = skipped || ((ts.isFunctionDeclaration(node) && exempt.includes(node.name?.text)));
+      if (!nowSkipped && (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node))) {
+        for (const property of node.attributes.properties) {
+          if (!ts.isJsxSpreadAttribute(property) || !ts.isCallExpression(property.expression)) continue;
+          const call = property.expression;
+          if (!ts.isPropertyAccessExpression(call.expression) || call.expression.name.text !== "layer") continue;
+          const spec = call.arguments[0];
+          const values = Object.fromEntries(spec.properties.filter(ts.isPropertyAssignment).map((entry) => [entry.name.text, ts.isStringLiteral(entry.initializer) ? entry.initializer.text : null]));
+          layers.push({ name: `${path} ${node.tagName.getText()}.${classNameOf(node)}`, className: classNameOf(node), values });
+        }
+      }
+      ts.forEachChild(node, (child) => inspect(child, nowSkipped));
+    })(parsed, false);
+  }
+  return layers;
+}
+
+// `StackWall`'s per-tile keyframes are computed by the pure `stackTileMotion()` (stackLayout.ts) from each tile's
+// index/column and are bounds-checked directly against it below. `Education`'s two chapters are a genuine crossfade
+// (one is always more emphasised), checked against `educationChapterMotion()` below. The case study
+// (`CaseStudyView`, `ArchitectureDiagram`) scrolls inside the overlay with its own, larger choreography.
+const computedOrOverlay = ["CaseStudyView", "ArchitectureDiagram", "StackWall", "Education"];
+
 test("content layers may carry a subtle scroll-mapped opacity that settles at full visibility and never drops below a readable floor", () => {
   const decorative = /\b(hero-grid|hero-art|scroll-cue|project-overlay|contact-grid)\b/;
   const floor = 0.2;
-  const parsed = ts.createSourceFile("App.tsx", appSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const structural = [];
-  (function inspect(node, insideOverlayDetail) {
-    // `Stack` is also exempted: its per-tile assembly keyframes are computed by the pure, deterministic
-    // `stackTileMotion()` (stackLayout.ts) from each tile's own index/column, not hand-authored per element the
-    // way every other structural layer is -- so the JSX attribute is necessarily a `{...}` expression, not a
-    // literal. The same floor/resting-opacity invariants this test enforces are instead asserted directly against
-    // `stackTileMotion()`'s output in "stack tile assembly motion stays within the structural travel/opacity
-    // bounds" below, across the real tile set.
-    // `EducationProgression` is also exempted: unlike every other reveal-style layer, its two chapters are a
-    // genuine crossfade where one is legitimately more emphasized than the other at every point of the scroll
-    // range -- resting at full opacity at the scene's midpoint isn't the invariant that protects it. The equivalent
-    // floor/shape invariants are instead asserted directly against `educationChapterMotion()`'s output below.
-    const inDetail = insideOverlayDetail || (ts.isFunctionDeclaration(node) && ["ProjectDetail", "ArchitectureDiagram", "Stack", "EducationProgression"].includes(node.name?.text));
-    if (!inDetail && (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node))) {
-      const attributes = Object.fromEntries(node.attributes.properties.filter(ts.isJsxAttribute).map(attribute => [attribute.name.text, attribute.initializer && ts.isStringLiteral(attribute.initializer) ? attribute.initializer.text : "(expression)"]));
-      if ("data-opacity" in attributes && !decorative.test(attributes.className ?? "")) structural.push([`${node.tagName.getText()}.${attributes.className}`, attributes["data-opacity"]]);
-    }
-    ts.forEachChild(node, child => inspect(child, inDetail));
-  })(parsed, false);
+  const structural = scrollLayers(computedOrOverlay).filter((layer) => "opacity" in layer.values && !decorative.test(layer.className));
   assert.ok(structural.length > 10, "expected structural content layers configured with scroll-opacity to be found");
-  for (const [layer, raw] of structural) {
-    assert.notEqual(raw, "(expression)", `${layer}: data-opacity must be a static literal so it can be checked`);
+  for (const { name, values } of structural) {
+    const raw = values.opacity;
+    assert.notEqual(raw, null, `${name}: opacity must be a static literal so it can be checked`);
     const frames = raw.split(",").map(Number);
-    assert.equal(frames.length, 3, `${layer}: data-opacity must be a 3-point entry,middle,exit keyframe`);
-    assert.ok(frames.every(Number.isFinite), `${layer}: data-opacity values must be numeric`);
-    assert.equal(frames[1], 1, `${layer}: must rest at full opacity (middle keyframe) so revealed content is never stranded dim`);
-    assert.ok(frames.every(frame => frame >= floor), `${layer}: opacity dips to ${Math.min(...frames)}, below the ${floor} readable floor`);
+    assert.equal(frames.length, 3, `${name}: opacity must be a 3-point entry,middle,exit keyframe`);
+    assert.ok(frames.every(Number.isFinite), `${name}: opacity values must be numeric`);
+    assert.equal(frames[1], 1, `${name}: must rest at full opacity (middle keyframe) so revealed content is never stranded dim`);
+    assert.ok(frames.every(frame => frame >= floor), `${name}: opacity dips to ${Math.min(...frames)}, below the ${floor} readable floor`);
   }
 });
 
 test("structural parallax travel is small, and no content layer scales or rotates with scroll", () => {
-  const parsed = ts.createSourceFile("App.tsx", appSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const decorative = /\b(hero-grid|hero-art|scroll-cue|project-visual-backdrop|project-art-layer|project-overlay|contact-grid|detail-art-layer)\b/;
   const travel = [];
-  (function inspect(node, inDetail) {
-    // See the matching note in the opacity test above: `Stack`'s per-tile keyframes are computed, not literal, and
-    // are instead bounds-checked directly against `stackTileMotion()` below. `EducationProgression` is exempted for
-    // the same reason as the opacity test above and is bounds-checked against `educationChapterMotion()` below.
-    const nowInDetail = inDetail || (ts.isFunctionDeclaration(node) && ["ProjectDetail", "ArchitectureDiagram", "Stack", "EducationProgression"].includes(node.name?.text));
-    if (!nowInDetail && (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node))) {
-      const attributes = Object.fromEntries(node.attributes.properties.filter(ts.isJsxAttribute).map(attribute => [attribute.name.text, attribute.initializer && ts.isStringLiteral(attribute.initializer) ? attribute.initializer.text : null]));
-      if ("data-scroll-layer" in attributes && !decorative.test(attributes.className ?? "")) {
-        for (const axis of ["data-x", "data-y"]) if (attributes[axis]) travel.push([`${node.tagName.getText()}.${attributes.className}`, axis, Math.max(...attributes[axis].split(",").map(value => Math.abs(Number(value))))]);
-        assert.ok(!attributes["data-scale"] && !attributes["data-rotate"], `${attributes.className}: a structural layer scales or rotates with scroll`);
-      }
-    }
-    ts.forEachChild(node, child => inspect(child, nowInDetail));
-  })(parsed, false);
+  for (const { name, className, values } of scrollLayers(computedOrOverlay)) {
+    if (decorative.test(className)) continue;
+    for (const axis of ["x", "y"]) if (values[axis]) travel.push([name, axis, Math.max(...values[axis].split(",").map(value => Math.abs(Number(value))))]);
+    assert.ok(!values.scale && !values.rotate, `${name}: a structural layer scales or rotates with scroll`);
+  }
   assert.ok(travel.length > 15, "expected the structural layers to be found");
   for (const [layer, axis, amount] of travel) assert.ok(amount <= 60, `${layer} ${axis} travels ${amount}px`);
-  assert.ok(Math.max(...travel.map(entry => entry[2])) <= 60);
 });
 
 test("stack tile assembly motion stays within the structural travel/opacity bounds, for any tile count", () => {
@@ -370,7 +374,7 @@ test("the capability row holds its inversion while its detail is open", () => {
   const document = structuredClone(realDocument);
   const html = render(document);
   assert.equal((html.match(/class="service-row reveal"/g) ?? []).length, document.services.length);
-  assert.match(appSource, /data-selected=\{selected\?\.id === service\.id \? "" : undefined\}/);
+  assert.match(appSource, /data-selected=\{selectedId === service\.id \? "" : undefined\}/);
 });
 
 test("service-row's className is never recomputed by selection, so React cannot clobber the engine's imperative reveal class", () => {
@@ -384,15 +388,18 @@ test("service-row's className is never recomputed by selection, so React cannot 
   // element after firing once (by design: a reveal must never be reversed), it never came back. The fix:
   // className must never change based on selection; the selected state is carried by a separate `data-selected`
   // attribute instead, which React diffs independently and can never clobber a classList.
-  assert.ok(!/className=\{`service-row reveal\$\{/.test(appSource), "service-row's className must not be a template literal with a conditional segment");
-  assert.match(appSource, /className="service-row reveal"/, "service-row's className must be a static, unconditional string");
+  const services = presentation.find(({ path }) => path === "src/blocks/ServicesList.tsx").source;
+  const className = /<button className=\{([^}]*)\}/.exec(services)?.[1] ?? /<button className="([^"]*)"/.exec(services)?.[1];
+  assert.ok(className, "service-row has a className");
+  assert.doesNotMatch(className, /selected|\?/, "service-row's className must never depend on selection (only on the static motion token)");
+  assert.match(className, /^cx\("service-row", m\.reveal\)$|^service-row reveal$/, "service-row's className is the row class plus the motion token's reveal class");
   assert.ok(!/\.service-row\.is-selected/.test(css), "no leftover class-based selector for service-row selection, which would be clobbered the same way");
 });
 
 const renderDetail = (document, slug) => {
   const portfolio = storeFor(document).portfolio;
   const project = portfolio.projects.find(item => item.metadata.slug === slug);
-  return renderToStaticMarkup(React.createElement(appModule.exports.__test.ProjectDetail, {project, detail: portfolio.projectDetail, labels: portfolio.labels}));
+  return renderToStaticMarkup(React.createElement(CaseStudy, {project, detail: portfolio.projectDetail, labels: portfolio.labels, actions: noActions}));
 };
 
 test("a case-study graph diagram replaces the narrative architecture strip instead of duplicating it", () => {

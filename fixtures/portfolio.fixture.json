@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "fixture": true,
   "person": {
     "name": "Alex Morgan",
@@ -106,7 +106,13 @@
             "pgvector",
             "Git Providers"
           ]
-        }
+        },
+        "disciplines": [
+          "frontend",
+          "backend",
+          "architecture",
+          "system-design"
+        ]
       },
       "repositoryUrl": null,
       "liveUrl": null
@@ -179,7 +185,13 @@
             "status": "not-documented",
             "note": "No verified outcome evidence has been supplied for this baseline content."
           }
-        }
+        },
+        "disciplines": [
+          "backend",
+          "software-design",
+          "architecture",
+          "system-design"
+        ]
       },
       "repositoryUrl": null,
       "liveUrl": null
@@ -254,7 +266,9 @@
             "paragraphs": [
               "A gRPC gateway ingests events from Go services, normalizes them onto one schema, and publishes them to Kafka; a React investigation UI queries the resulting event store directly."
             ],
-            "visualIds": ["system-overview"]
+            "visualIds": [
+              "system-overview"
+            ]
           },
           "technicalDecisions": [
             {
@@ -332,7 +346,11 @@
                 "label": "Local ingestion throughput",
                 "value": 4200,
                 "unit": "events/sec",
-                "source": {"kind": "evidence", "label": "Local benchmark notes", "href": "https://github.com/example/northstar/blob/main/docs/benchmark.md"}
+                "source": {
+                  "kind": "evidence",
+                  "label": "Local benchmark notes",
+                  "href": "https://github.com/example/northstar/blob/main/docs/benchmark.md"
+                }
               }
             ]
           },
@@ -342,24 +360,71 @@
               "kind": "architecture-diagram",
               "description": "How events move from a Go service through the gateway and Kafka to the investigation UI.",
               "nodes": [
-                {"id": "service", "label": "Go service", "responsibility": "Emits native-format events"},
-                {"id": "gateway", "label": "gRPC gateway", "responsibility": "Normalizes events onto one schema"},
-                {"id": "kafka", "label": "Kafka", "responsibility": "Durable, ordered event stream"},
-                {"id": "store", "label": "Event store", "responsibility": "Queryable normalized history"},
-                {"id": "ui", "label": "React UI", "responsibility": "Investigation interface"}
+                {
+                  "id": "service",
+                  "label": "Go service",
+                  "responsibility": "Emits native-format events"
+                },
+                {
+                  "id": "gateway",
+                  "label": "gRPC gateway",
+                  "responsibility": "Normalizes events onto one schema"
+                },
+                {
+                  "id": "kafka",
+                  "label": "Kafka",
+                  "responsibility": "Durable, ordered event stream"
+                },
+                {
+                  "id": "store",
+                  "label": "Event store",
+                  "responsibility": "Queryable normalized history"
+                },
+                {
+                  "id": "ui",
+                  "label": "React UI",
+                  "responsibility": "Investigation interface"
+                }
               ],
               "connections": [
-                {"from": "service", "to": "gateway", "label": "gRPC"},
-                {"from": "gateway", "to": "kafka", "label": "publish"},
-                {"from": "kafka", "to": "store", "label": "consume"},
-                {"from": "store", "to": "ui", "label": "query"}
+                {
+                  "from": "service",
+                  "to": "gateway",
+                  "label": "gRPC"
+                },
+                {
+                  "from": "gateway",
+                  "to": "kafka",
+                  "label": "publish"
+                },
+                {
+                  "from": "kafka",
+                  "to": "store",
+                  "label": "consume"
+                },
+                {
+                  "from": "store",
+                  "to": "ui",
+                  "label": "query"
+                }
               ]
             }
           ],
           "links": [
-            {"kind": "repository", "label": "Source on GitHub", "href": "https://github.com/example/northstar"}
+            {
+              "kind": "repository",
+              "label": "Source on GitHub",
+              "href": "https://github.com/example/northstar"
+            }
           ]
-        }
+        },
+        "disciplines": [
+          "frontend",
+          "backend",
+          "software-design",
+          "architecture",
+          "system-design"
+        ]
       },
       "repositoryUrl": null,
       "liveUrl": null
@@ -403,7 +468,12 @@
             "pgvector",
             "Source Library"
           ]
-        }
+        },
+        "disciplines": [
+          "frontend",
+          "backend",
+          "architecture"
+        ]
       },
       "repositoryUrl": null,
       "liveUrl": null
@@ -467,26 +537,41 @@
     {
       "company": "Aperture Systems",
       "role": "Senior Software Engineer",
-      "period": "2023—Now",
-      "tech": "Angular · Node.js · PostgreSQL",
       "id": "aperture-systems",
-      "description": "Working across product definition, system architecture, and implementation to deliver software that remains understandable as it grows."
+      "description": "Working across product definition, system architecture, and implementation to deliver software that remains understandable as it grows.",
+      "start": "2023",
+      "end": null,
+      "technologies": [
+        "Angular",
+        "Node.js",
+        "PostgreSQL"
+      ]
     },
     {
       "company": "Fieldwork Labs",
       "role": "Software Engineer",
-      "period": "2021—2023",
-      "tech": "TypeScript · NestJS · Kafka",
       "id": "fieldwork-labs",
-      "description": "Working across product definition, system architecture, and implementation to deliver software that remains understandable as it grows."
+      "description": "Working across product definition, system architecture, and implementation to deliver software that remains understandable as it grows.",
+      "start": "2021",
+      "end": "2023",
+      "technologies": [
+        "TypeScript",
+        "NestJS",
+        "Kafka"
+      ]
     },
     {
       "company": "Independent",
       "role": "Product Engineer",
-      "period": "2019—2021",
-      "tech": "React · Python · Prototyping",
       "id": "independent",
-      "description": "Working across product definition, system architecture, and implementation to deliver software that remains understandable as it grows."
+      "description": "Working across product definition, system architecture, and implementation to deliver software that remains understandable as it grows.",
+      "start": "2019",
+      "end": "2021",
+      "technologies": [
+        "React",
+        "Python",
+        "Prototyping"
+      ]
     }
   ],
   "technologies": [
@@ -495,27 +580,51 @@
       "items": [
         {
           "name": "Angular",
-          "usedIn": "Code Sentinel"
+          "usedIn": [
+            {
+              "project": "code-sentinel"
+            }
+          ]
         },
         {
           "name": "TypeScript",
-          "usedIn": "Code Sentinel"
+          "usedIn": [
+            {
+              "project": "code-sentinel"
+            }
+          ]
         },
         {
           "name": "RxJS",
-          "usedIn": "Facility Importer"
+          "usedIn": [
+            {
+              "project": "facility-importer"
+            }
+          ]
         },
         {
           "name": "Signals",
-          "usedIn": "Code Sentinel"
+          "usedIn": [
+            {
+              "project": "code-sentinel"
+            }
+          ]
         },
         {
           "name": "HTML / CSS",
-          "usedIn": "All projects"
+          "usedIn": [
+            {
+              "label": "All projects"
+            }
+          ]
         },
         {
           "name": "Tailwind",
-          "usedIn": "VC Brain"
+          "usedIn": [
+            {
+              "project": "vc-brain"
+            }
+          ]
         }
       ]
     },
@@ -524,23 +633,43 @@
       "items": [
         {
           "name": "Node.js",
-          "usedIn": "Code Sentinel"
+          "usedIn": [
+            {
+              "project": "code-sentinel"
+            }
+          ]
         },
         {
           "name": "Express",
-          "usedIn": "Internal APIs"
+          "usedIn": [
+            {
+              "label": "Internal APIs"
+            }
+          ]
         },
         {
           "name": "NestJS",
-          "usedIn": "Facility Importer"
+          "usedIn": [
+            {
+              "project": "facility-importer"
+            }
+          ]
         },
         {
           "name": "Go",
-          "usedIn": "Northstar"
+          "usedIn": [
+            {
+              "project": "northstar"
+            }
+          ]
         },
         {
           "name": "Python",
-          "usedIn": "VC Brain"
+          "usedIn": [
+            {
+              "project": "vc-brain"
+            }
+          ]
         }
       ]
     },
@@ -549,23 +678,43 @@
       "items": [
         {
           "name": "PostgreSQL",
-          "usedIn": "Facility Importer"
+          "usedIn": [
+            {
+              "project": "facility-importer"
+            }
+          ]
         },
         {
           "name": "Redis",
-          "usedIn": "Facility Importer"
+          "usedIn": [
+            {
+              "project": "facility-importer"
+            }
+          ]
         },
         {
           "name": "MongoDB",
-          "usedIn": "Internal tools"
+          "usedIn": [
+            {
+              "label": "Internal tools"
+            }
+          ]
         },
         {
           "name": "Kafka",
-          "usedIn": "Northstar"
+          "usedIn": [
+            {
+              "project": "northstar"
+            }
+          ]
         },
         {
           "name": "gRPC",
-          "usedIn": "Northstar"
+          "usedIn": [
+            {
+              "project": "northstar"
+            }
+          ]
         }
       ]
     },
@@ -574,23 +723,43 @@
       "items": [
         {
           "name": "RAG",
-          "usedIn": "VC Brain"
+          "usedIn": [
+            {
+              "project": "vc-brain"
+            }
+          ]
         },
         {
           "name": "pgvector",
-          "usedIn": "Code Sentinel"
+          "usedIn": [
+            {
+              "project": "code-sentinel"
+            }
+          ]
         },
         {
           "name": "AI agents",
-          "usedIn": "Code Sentinel"
+          "usedIn": [
+            {
+              "project": "code-sentinel"
+            }
+          ]
         },
         {
           "name": "Docker",
-          "usedIn": "All projects"
+          "usedIn": [
+            {
+              "label": "All projects"
+            }
+          ]
         },
         {
           "name": "CI / CD",
-          "usedIn": "All projects"
+          "usedIn": [
+            {
+              "label": "All projects"
+            }
+          ]
         }
       ]
     }
@@ -599,24 +768,38 @@
     {
       "id": "foundation",
       "chapterLabel": "Foundation",
-      "yearStart": "2016",
-      "yearEnd": "2019",
       "institution": "Fixture State University",
       "degreeShort": "BSc",
       "field": "Computer Engineering",
-      "metaPrimary": { "label": "Degree", "value": "Bachelor of Science" },
-      "metaSecondary": { "label": "Period", "value": "2016 → 2019" }
+      "metaPrimary": {
+        "label": "Degree",
+        "value": "Bachelor of Science"
+      },
+      "metaSecondary": {
+        "label": "Period",
+        "value": "2016 → 2019"
+      },
+      "start": "2016",
+      "end": "2019",
+      "endIsExpected": false
     },
     {
       "id": "depth",
       "chapterLabel": "Depth",
-      "yearStart": "2019",
-      "yearEnd": "2021",
       "institution": "Fixture Institute of Technology",
       "degreeShort": "MSc",
       "field": "Computer Science",
-      "metaPrimary": { "label": "Focus", "value": "Distributed Systems · Platforms" },
-      "metaSecondary": { "label": "Status", "value": "Completed" }
+      "metaPrimary": {
+        "label": "Focus",
+        "value": "Distributed Systems · Platforms"
+      },
+      "metaSecondary": {
+        "label": "Status",
+        "value": "Completed"
+      },
+      "start": "2019",
+      "end": "2021",
+      "endIsExpected": false
     }
   ],
   "about": {
@@ -638,10 +821,22 @@
       "statement": "Start with the problem, not the feature.",
       "explanation": "Requirements only become good engineering once I know who hits the problem, how often, and what breaks if it isn't solved.",
       "evidence": [
-        { "label": "Problem", "descriptor": "Defined before code" },
-        { "label": "Scope", "descriptor": "Right-sized to the need" },
-        { "label": "Ownership", "descriptor": "Requirements to shipped" },
-        { "label": "Evidence", "descriptor": "Verified, not assumed" }
+        {
+          "label": "Problem",
+          "descriptor": "Defined before code"
+        },
+        {
+          "label": "Scope",
+          "descriptor": "Right-sized to the need"
+        },
+        {
+          "label": "Ownership",
+          "descriptor": "Requirements to shipped"
+        },
+        {
+          "label": "Evidence",
+          "descriptor": "Verified, not assumed"
+        }
       ]
     },
     {
@@ -650,10 +845,22 @@
       "statement": "Build the simplest system that remains understandable as it grows.",
       "explanation": "I prefer systems whose boundaries, responsibilities and trade-offs remain understandable as the product evolves.",
       "evidence": [
-        { "label": "Clarity", "descriptor": "Architecture" },
-        { "label": "Depth", "descriptor": "Systems thinking" },
-        { "label": "Ownership", "descriptor": "End to end" },
-        { "label": "Iteration", "descriptor": "Developer tooling" }
+        {
+          "label": "Clarity",
+          "descriptor": "Architecture"
+        },
+        {
+          "label": "Depth",
+          "descriptor": "Systems thinking"
+        },
+        {
+          "label": "Ownership",
+          "descriptor": "End to end"
+        },
+        {
+          "label": "Iteration",
+          "descriptor": "Developer tooling"
+        }
       ]
     },
     {
@@ -662,10 +869,22 @@
       "statement": "Every engineering decision moves complexity somewhere.",
       "explanation": "A decision is only honest once its cost is named, not just its benefit — so every alternative gets documented alongside the choice.",
       "evidence": [
-        { "label": "Constraints", "descriptor": "Named, not hidden" },
-        { "label": "Alternatives", "descriptor": "Documented per decision" },
-        { "label": "Performance", "descriptor": "Weighed against simplicity" },
-        { "label": "Horizon", "descriptor": "Short term vs long term" }
+        {
+          "label": "Constraints",
+          "descriptor": "Named, not hidden"
+        },
+        {
+          "label": "Alternatives",
+          "descriptor": "Documented per decision"
+        },
+        {
+          "label": "Performance",
+          "descriptor": "Weighed against simplicity"
+        },
+        {
+          "label": "Horizon",
+          "descriptor": "Short term vs long term"
+        }
       ]
     },
     {
@@ -674,10 +893,22 @@
       "statement": "A system is only as reliable as the behavior you can verify.",
       "explanation": "Verification is part of the deliverable — automated tests, independent checks and explicit failure handling, not code that happened to work once.",
       "evidence": [
-        { "label": "Testing", "descriptor": "Automated" },
-        { "label": "Validation", "descriptor": "Independent verification" },
-        { "label": "Failure modes", "descriptor": "Explicit handling" },
-        { "label": "Deployment", "descriptor": "CI gated" }
+        {
+          "label": "Testing",
+          "descriptor": "Automated"
+        },
+        {
+          "label": "Validation",
+          "descriptor": "Independent verification"
+        },
+        {
+          "label": "Failure modes",
+          "descriptor": "Explicit handling"
+        },
+        {
+          "label": "Deployment",
+          "descriptor": "CI gated"
+        }
       ]
     }
   ],
@@ -761,6 +992,158 @@
     "experienceScrollHint": "Scroll to change year",
     "experienceExpand": "Read full story",
     "principleSelectorAria": "Engineering decision lenses",
-    "educationLabel": "Education"
+    "educationLabel": "Education",
+    "present": "Now",
+    "months": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ],
+    "evidence": {
+      "verified": "Verified",
+      "author_reported": "Self-reported",
+      "prototype": "Prototype"
+    }
+  },
+  "disciplines": [
+    {
+      "id": "frontend",
+      "label": "Frontend engineering",
+      "summary": "Interfaces that stay fast, accessible and clear as they grow."
+    },
+    {
+      "id": "backend",
+      "label": "Backend engineering",
+      "summary": "Services and APIs with clear boundaries and predictable behaviour."
+    },
+    {
+      "id": "testing",
+      "label": "Testing",
+      "summary": "Automated checks that make change safe."
+    },
+    {
+      "id": "software-design",
+      "label": "Software design",
+      "summary": "Code shaped by explicit decisions and trade-offs."
+    },
+    {
+      "id": "architecture",
+      "label": "Architecture",
+      "summary": "Systems split into parts that can change on their own."
+    },
+    {
+      "id": "system-design",
+      "label": "System design",
+      "summary": "Data flow, events and scale decided before they become problems."
+    },
+    {
+      "id": "devops",
+      "label": "DevOps",
+      "summary": "Builds, containers and pipelines that ship the work."
+    }
+  ],
+  "events": [
+    {
+      "slug": "stream-hack-2025",
+      "kind": "hackathon",
+      "title": "Stream Hack 2025",
+      "organizer": "Example Labs",
+      "location": "Berlin",
+      "start": "2025-03-14",
+      "end": "2025-03-16",
+      "role": "Backend and event pipeline",
+      "built": "A live incident map fed by service events.",
+      "outcome": {
+        "text": "1st place",
+        "evidence": "verified"
+      },
+      "links": [
+        {
+          "label": "Results",
+          "href": "https://example.invalid/stream-hack/results"
+        }
+      ],
+      "project": "northstar",
+      "disciplines": [
+        "backend",
+        "system-design"
+      ]
+    },
+    {
+      "slug": "platform-meetup-talk",
+      "kind": "talk",
+      "title": "Platform Engineering Meetup",
+      "location": "Stuttgart",
+      "start": "2024-11-07",
+      "built": "Talk: \"Contracts at the edge of a monolith\"",
+      "links": []
+    }
+  ],
+  "pages": {
+    "links": {
+      "label": "Pages",
+      "items": [
+        {
+          "label": "Home",
+          "to": "/"
+        },
+        {
+          "label": "Projects",
+          "to": "/projects"
+        },
+        {
+          "label": "Experience",
+          "to": "/experience"
+        },
+        {
+          "label": "About",
+          "to": "/about"
+        },
+        {
+          "label": "Contact",
+          "to": "/contact"
+        }
+      ]
+    },
+    "projects": {
+      "eyebrow": "Work",
+      "title": "Projects",
+      "intro": "Every project, with the problem, the decisions and what shipped.",
+      "description": "Projects and case studies."
+    },
+    "experience": {
+      "eyebrow": "Experience",
+      "title": "Experience",
+      "intro": "Where I have worked and what I built there.",
+      "description": "Work experience."
+    },
+    "about": {
+      "eyebrow": "About",
+      "title": "About",
+      "intro": "How I work, what I studied and the tools I use.",
+      "description": "Engineering principles, education and stack."
+    },
+    "contact": {
+      "eyebrow": "Contact",
+      "title": "Contact",
+      "intro": "What I can help with and how to reach me.",
+      "description": "Services and contact details."
+    },
+    "notFound": {
+      "eyebrow": "404",
+      "title": "Page not found",
+      "message": "There is nothing at this address.",
+      "homeLabel": "Go to the home page",
+      "description": "Page not found."
+    }
   }
 }

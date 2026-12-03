@@ -14,16 +14,23 @@ export type PortfolioProjectSource = {
   readonly repositoryUrl: string | null;
   readonly liveUrl: string | null;
 };
-export type Experience = {
+/** `"YYYY-MM"` (month precision) or `"YYYY"` (year precision). */
+export type MonthOrYear = string;
+/** Experience as stored: dated, technologies as a list. The site's text is derived (see normalizePortfolio). */
+export type ExperienceSource = {
   readonly id: string;
+  readonly disciplines?: readonly string[];
   readonly company: string;
   readonly role: string;
-  readonly period: string;
-  readonly tech: string;
+  readonly start: MonthOrYear;
+  readonly end: MonthOrYear | null;
+  readonly technologies: readonly string[];
   readonly description: string;
   readonly story?: { readonly paragraphs: readonly string[] };
   readonly highlights?: readonly string[];
 };
+/** Experience as rendered: the source plus its derived period text ("Oct 2023—Now") and technology line. */
+export type Experience = ExperienceSource & { readonly period: string; readonly tech: string };
 export type Capability = {
   readonly id: string;
   readonly title: string;
@@ -31,16 +38,48 @@ export type Capability = {
   readonly story?: { readonly paragraphs: readonly string[] };
 };
 export type EducationMetaRow = { readonly label: string; readonly value: string };
-export type EducationChapter = {
+export type EducationChapterSource = {
   readonly id: string;
   readonly chapterLabel: string;
-  readonly yearStart: string;
-  readonly yearEnd: string;
+  readonly start: MonthOrYear;
+  readonly end: MonthOrYear;
+  /** True while the end date is a planned graduation rather than a finished one. */
+  readonly endIsExpected: boolean;
   readonly institution: string;
   readonly degreeShort: string;
   readonly field: string;
   readonly metaPrimary: EducationMetaRow;
   readonly metaSecondary: EducationMetaRow;
+};
+/** Education as rendered: the source plus its start and end years. */
+export type EducationChapter = EducationChapterSource & { readonly yearStart: string; readonly yearEnd: string };
+/** A discipline the evidence matrix and project tags refer to; the list is content, so new ones need no code. */
+export type Discipline = { readonly id: string; readonly label: string; readonly summary: string };
+/** Where a technology was used: a project (rendered with its title) or free text (an employer, a course). */
+export type TechnologyUse = { readonly project: string } | { readonly label: string };
+export type TechnologyGroupSource = { readonly label: string; readonly items: readonly { readonly name: string; readonly usedIn: readonly TechnologyUse[] }[] };
+/** As rendered: "Used in" is one line of titles and labels. */
+export type TechnologyGroup = { readonly label: string; readonly items: readonly { readonly name: string; readonly usedIn: string; readonly projects: readonly string[] }[] };
+/** A file uploaded in the dashboard; the build copies it to `/files/<filename>` after checking `sha256`. */
+export type AssetRef = { readonly id: string; readonly filename: string; readonly sha256: string; readonly size: number };
+/** A hackathon, talk, competition or workshop (the Field log). Dates are full ISO dates. */
+export type PortfolioEvent = {
+  readonly slug: string;
+  readonly kind: "hackathon" | "talk" | "competition" | "workshop" | "other";
+  readonly title: string;
+  readonly organizer?: string;
+  readonly location?: string;
+  readonly start: string;
+  readonly end?: string;
+  /** What the owner did there. */
+  readonly role?: string;
+  /** What was built or presented. */
+  readonly built?: string;
+  readonly outcome?: { readonly text: string; readonly evidence: "verified" | "author_reported" | "prototype" };
+  readonly links: readonly { readonly label: string; readonly href: string }[];
+  /** Slug of the related project, if any. */
+  readonly project?: string;
+  readonly disciplines?: readonly string[];
 };
 export type EngineeringPrincipleEvidence = { readonly label: string; readonly descriptor: string };
 export type EngineeringPrinciple = {
@@ -50,8 +89,14 @@ export type EngineeringPrinciple = {
   readonly explanation: string;
   readonly evidence: readonly [EngineeringPrincipleEvidence, EngineeringPrincipleEvidence, EngineeringPrincipleEvidence, EngineeringPrincipleEvidence];
 };
+export type PageCopy = { readonly eyebrow: string; readonly title: string; readonly intro?: string; readonly description: string };
+export type PagesCopy = {
+  readonly links: { readonly label: string; readonly items: readonly { readonly label: string; readonly to: string }[] };
+  readonly projects: PageCopy; readonly experience: PageCopy; readonly about: PageCopy; readonly contact: PageCopy;
+  readonly notFound: { readonly eyebrow: string; readonly title: string; readonly message: string; readonly homeLabel: string; readonly description: string };
+};
 export type PortfolioDocument = {
-  readonly schemaVersion: 2;
+  readonly schemaVersion: 3;
   readonly fixture: boolean;
   readonly person: { readonly name: string; readonly role: string; readonly location: string; readonly statement: string; readonly summary: string; readonly portrait: string };
   readonly navigation: {
@@ -77,9 +122,11 @@ export type PortfolioDocument = {
       readonly questions: readonly [string, string, string, string];
     };
   };
-  readonly experience: readonly Experience[];
-  readonly technologies: readonly { readonly label: string; readonly items: readonly { readonly name: string; readonly usedIn: string }[] }[];
-  readonly education: readonly [EducationChapter, EducationChapter];
+  readonly experience: readonly ExperienceSource[];
+  readonly technologies: readonly TechnologyGroupSource[];
+  readonly disciplines: readonly Discipline[];
+  readonly events: readonly PortfolioEvent[];
+  readonly education: readonly [EducationChapterSource, EducationChapterSource];
   readonly about: { readonly description: string; readonly location: string; readonly exploration: string; readonly interestsLabel: string; readonly interests: readonly string[] };
   readonly engineeringPrinciples: readonly [EngineeringPrinciple, EngineeringPrinciple, EngineeringPrinciple, EngineeringPrinciple];
   readonly services: readonly Capability[];
@@ -89,8 +136,11 @@ export type PortfolioDocument = {
     readonly booking?: { readonly label: string; readonly detail: string; readonly accessibleLabel: string };
     readonly socials: readonly { readonly label: string; readonly href: string }[];
   };
-  readonly resume: { readonly label: string; readonly href: string } | null;
+  /** A CV: a link (repository file or URL) or a PDF uploaded in the dashboard (`asset`), or none. */
+  readonly resume: { readonly label: string; readonly href: string } | { readonly label: string; readonly asset: AssetRef } | null;
   readonly footer: { readonly statement: string; readonly backToTop: string };
+  /** Copy for the separate pages (/projects, /about, …) and the not-found page. */
+  readonly pages: PagesCopy;
   readonly labels: {
     readonly overlay: { readonly close: string; readonly closeAria: string };
     readonly projectOverlay: string; readonly experienceOverlay: string; readonly serviceOverlay: string;
@@ -99,6 +149,20 @@ export type PortfolioDocument = {
     readonly capability: string; readonly discussProject: string;
     readonly experienceTimelineAria: string; readonly experienceScrollHint: string; readonly experienceExpand: string;
     readonly principleSelectorAria: string; readonly educationLabel: string;
+    /** Shown as the end of an ongoing period ("Now"). */
+    readonly present: string;
+    /** Twelve short month names used in periods ("Jan" … "Dec"). */
+    readonly months: readonly string[];
+    /** Words for evidence levels ("Verified", "Self-reported", "Prototype"). */
+    readonly evidence: { readonly verified: string; readonly author_reported: string; readonly prototype: string };
   };
 };
-export type Portfolio = Omit<PortfolioDocument, "projects"> & { readonly projects: readonly PortfolioProject[] };
+export type Portfolio = Omit<PortfolioDocument, "projects" | "experience" | "education" | "technologies" | "resume"> & {
+  readonly resume: { readonly label: string; readonly href: string } | null;
+  readonly technologies: readonly TechnologyGroup[];
+  readonly projects: readonly PortfolioProject[];
+  readonly experience: readonly Experience[];
+  readonly education: readonly [EducationChapter, EducationChapter];
+  /** The ongoing experience entry, if any. */
+  readonly currentPosition: Experience | null;
+};

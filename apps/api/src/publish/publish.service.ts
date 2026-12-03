@@ -33,6 +33,10 @@ export class PublishService {
                         select project_id, 'published', metadata, version, now() from project_versions where status = 'draft'
                       on conflict (project_id, status) do update set metadata = excluded.metadata, version = excluded.version, updated_at = now()`);
       await db.query(`delete from project_versions where status = 'draft'`);
+      await db.query(`insert into events (slug, status, content, version, updated_at)
+                        select slug, 'published', content, version, now() from events where status = 'draft'
+                      on conflict (slug, status) do update set content = excluded.content, version = excluded.version, updated_at = now()`);
+      await db.query(`delete from events where status = 'draft'`);
       const hash = createHash("sha256").update(canonicalJson(validated)).digest("hex");
       const [created] = await rows(db, `insert into publish_jobs (state, snapshot, snapshot_hash, requested_by) values ('published', '{}', $1, $2) returning id, created_at`, [hash, actorId]);
       const snapshot = { schemaVersion: 1, source: { mode: "api", hash, publishedAt: new Date(created.created_at).toISOString(), jobId: created.id }, document: validated };

@@ -2,6 +2,24 @@
 
 This document describes the current portfolio source, not a proposed replacement architecture. Existing behavior is defined by `STABLE_BASELINE.md`; change permissions and verification requirements are defined by `AGENTS.md`, `STABILITY_CONTRACT.md`, and `CHANGE_PROTOCOL.md`. Source inspection does not constitute browser validation.
 
+## Schema-driven rendering (current since 2026-12-03, rebuild M2)
+
+`src/App.tsx` no longer composes the page. It renders `SiteRenderer` (`src/engine/`) with the site bundle
+(`config/site.json`, `config/pages/home.json`, loaded and validated by `src/app/application/siteBundle.ts`), the
+portfolio content and the component registry. Every former section component now lives in `src/blocks/`,
+`src/chrome/` or `src/primitives/` as a registered component with a Zod props schema; its markup, class names and
+scroll choreography are unchanged (verified: identical normalized DOM before/after on the home page, every overlay,
+direct project URLs and fallbacks).
+
+- Routing: `/` and `/projects/:slug` (both render `home`; the slug opens the case-study overlay). The project route
+  hook became the generic router; behaviour is the same (Back/Close/Escape agree, direct loads close to the index and
+  focus the row, unknown slugs fall back). The history entry marker is now `{ overlay: true }`.
+- Overlays: project (route-driven), experience story and service detail (modal slots) are `detail_overlay` nodes. The
+  overlay's lifecycle effect now depends only on `open`, so a re-render while open no longer re-runs focus handling.
+- Analytics: every event is a `track` action in JSON, validated against `AnalyticsEventSchema`; scroll depth is a
+  shell concern switched by `site.analytics.scrollDepth`.
+- Tests load the real module graph with `tests/helpers/app.mjs`.
+
 ## Design tokens (current since 2026-12-03, schema-driven rebuild M1)
 
 The website is being rebuilt on a schema-driven architecture (`SCHEMA_DRIVEN_ARCHITECTURE.md`). Step one is in place:
@@ -838,7 +856,7 @@ If documents and inspected code disagree, report the discrepancy and distinguish
   validates drafts-over-published as one document, promotes every draft in one transaction, freezes a hashed snapshot
   in `publish_jobs` and calls the Vercel deploy hook.
 - **Sign-in.** Passkeys (WebAuthn via `@simplewebauthn/server`, user verification required, single-use challenges,
-  counter check), a setup token that enrols only the first passkey, one-time email codes for `ADMIN_EMAIL` only
+  counter check), single-use email magic links for `ADMIN_EMAIL` only (15 minutes; consumed by a Continue click, never by opening the link), the first passkey added after a magic-link sign-in
   (Resend in production, printed to the log on localhost), hashed sessions (12 h idle, 7 d absolute, max 5), Origin
   checks on every sign-in request, double-submit CSRF on admin writes, per-route rate limits.
 - **Build integration.** `scripts/build-content.ts` gains `PORTFOLIO_SOURCE=api` (read `/api/public/snapshot` with the

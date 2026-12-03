@@ -8,6 +8,10 @@ export type PortfolioLink = {
   readonly href: string
 }
 
+export type EvidenceLevel = "verified" | "author_reported" | "prototype"
+/** A highlight: plain text, or text with its evidence level and the discipline it proves (evidence matrix). */
+export type Highlight = string | { readonly text: string; readonly evidence: EvidenceLevel; readonly discipline?: string }
+
 export type RepositoryPortfolioMetadata = {
   readonly schemaVersion: 1
   readonly title?: string
@@ -17,7 +21,9 @@ export type RepositoryPortfolioMetadata = {
   readonly role?: string
   readonly year?: string
   readonly stack?: readonly string[]
-  readonly highlights?: readonly string[]
+  readonly highlights?: readonly Highlight[]
+  /** Discipline ids (content.disciplines) this project demonstrates. */
+  readonly disciplines?: readonly string[]
   readonly order?: number
   readonly featured?: boolean
   readonly hidden?: boolean

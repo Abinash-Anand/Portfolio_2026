@@ -183,6 +183,16 @@ a { text-decoration: none; }
 .section-kicker span:first-child { color: var(--color-muted); }
 .section-header h2 { margin: 0; max-width: 1050px; font-size: var(--text-section-title); line-height: var(--leading-96); letter-spacing: calc(var(--tracking-neg-60) + var(--scene-letter, 0em)); font-weight: var(--font-weight-medium); }
 .section-note { grid-column: 2; max-width: 400px; margin: var(--space-32) 0 0; color: var(--color-muted); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.page-header h1 { margin: 0; max-width: 1050px; font-size: var(--text-section-title); line-height: var(--leading-96); letter-spacing: var(--tracking-neg-60); font-weight: var(--font-weight-medium); }
+.page-header h1:focus { outline: none; }
+.page-header h1:focus-visible { outline: 1px solid var(--color-ink); outline-offset: var(--space-12); }
+.page-header-body { grid-column: 2; }
+.page-header-intro { margin-top: var(--space-32); }
+.page-links ul { display: flex; flex-wrap: wrap; gap: var(--space-12) var(--space-24); margin: var(--space-32) 0 0; padding: 0; list-style: none; }
+.page-links a,.text-link { color: inherit; text-decoration: none; text-transform: uppercase; font-size: var(--text-10); letter-spacing: var(--tracking-120); border-bottom: 1px solid transparent; padding: var(--space-12) 0; display: inline-block; }
+.page-links a:hover,.page-links a:focus-visible,.page-links a[aria-current="page"],.text-link:hover,.text-link:focus-visible { border-bottom-color: currentColor; }
+.not-found p { max-width: 400px; margin: 0 0 var(--space-24); color: var(--color-muted); }
 .reveal .reveal-label,.reveal .reveal-heading,.reveal .reveal-meta,.principle-layout.reveal { --reveal-opacity: 0; --reveal-y: 26px; transition: --reveal-opacity var(--duration-800) var(--ease-default), --reveal-y var(--duration-800) var(--ease-default); }
 .project-row.reveal,.service-row.reveal { opacity: 0; transition: opacity var(--duration-700) var(--ease-default), padding var(--duration-350) var(--ease-default); }
 .stack-tile.reveal { opacity: 0; transition: opacity var(--duration-700) var(--ease-default) calc(min(var(--tile-col, 0), 5) * var(--duration-45)); }
@@ -367,6 +377,8 @@ a { text-decoration: none; }
 .social-links { position:relative;margin-top:5vh;display:flex;gap:var(--space-28);text-transform:uppercase;font-size:var(--text-10);letter-spacing:var(--tracking-100); }
 .social-links a { border-bottom:1px solid transparent;padding-bottom:var(--space-4);transition:border var(--duration-200)}.social-links a:hover{border-color:currentColor}
 footer { height:90px;padding:0 var(--space-gutter);background:var(--color-dark);color:var(--color-gray-146);border-top:1px solid var(--color-gray-56);display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;font-size:var(--text-9);text-transform:uppercase;letter-spacing:var(--tracking-100); }
+.page-links--footer { padding:var(--space-20) var(--space-gutter) 0;background:var(--color-dark);color:var(--color-light); }
+.page-links--footer ul { margin:0; }
 footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var(--color-light)}
 
 .magnetic { transform:translate(var(--mag-x,0),var(--mag-y,0));transition:transform var(--duration-350) var(--ease-default); }
@@ -516,6 +528,10 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
 .simple-detail { padding:12vw 20vw; }.simple-detail>span,.simple-detail small{display:block;text-transform:uppercase;letter-spacing:var(--tracking-120);font-size:var(--text-9);color:var(--color-gray-153);margin-bottom:3vw}.simple-detail h3{font-size:var(--text-18);font-weight:var(--font-weight-regular);color:var(--color-gray-170)}.simple-detail>p{font-size:var(--text-simple-detail-lead);max-width:760px;letter-spacing:var(--tracking-neg-35)}.simple-detail>div{margin-top:5vw;border-top:1px solid var(--color-gray-73);padding-top:var(--space-20)}.simple-detail a{display:inline-block;margin-top:5vw;border-bottom:1px solid;padding:var(--space-10) 0}
 .simple-detail .simple-detail-story{margin-top:2.6vw;max-width:620px}.simple-detail .simple-detail-story p{margin:0 0 var(--space-16);font-size:var(--text-17);line-height:var(--leading-160);letter-spacing:var(--tracking-neg-10);color:var(--color-gray-183)}.simple-detail .simple-detail-story p:last-child{margin-bottom:0}
 
+/* Development-only diagnostic for a schema node that cannot render (src/engine/SchemaRenderer.tsx). */
+.schema-diagnostic { display:flex;flex-direction:column;gap:var(--space-4);margin:var(--space-16) var(--space-gutter);padding:var(--space-16);border:1px dashed currentColor;font-size:var(--text-12);letter-spacing:var(--tracking-20);color:var(--color-ink);background:var(--color-surface-hover); }
+.schema-diagnostic strong { font-weight:var(--font-weight-semibold);text-transform:uppercase;letter-spacing:var(--tracking-80); }
+
 @media (max-width: 1024px) {
   .detail-body { grid-template-columns:150px 1fr;gap:var(--space-32); }
 }
@@ -579,6 +595,7 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
   .education-indicator{display:none}
   .service-row{height:92px;grid-template-columns:12% 1fr auto}.service-row strong{font-size:var(--text-vw-6-5)}
   .contact{height:108svh}.contact-sticky{padding:12vh var(--space-20) 5vh}.contact-meta{left:20px;right:20px}.contact h2{font-size:var(--text-vw-14-5)}.contact-action{font-size:var(--text-18)}.social-links{margin-top:var(--space-35)}
+  .page-links--footer{padding:var(--space-20) var(--space-20) 0}
   footer{height:auto;padding:var(--space-30) var(--space-20);display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-15)}footer span:nth-child(2),footer a{align-self:flex-start}
   .overlay-bar{padding:0 var(--space-20)}.project-detail{padding:var(--space-70) 0 10vw}.simple-detail h2{font-size:var(--text-vw-15);margin-top:var(--space-45)}.simple-detail{padding:var(--space-120) var(--space-20)}.simple-detail>p{font-size:var(--text-24)}.simple-detail .simple-detail-story{margin-top:var(--space-30)}.simple-detail .simple-detail-story p{font-size:var(--text-16)}
 }

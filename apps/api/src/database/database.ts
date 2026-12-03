@@ -1,10 +1,16 @@
 import { DataSource } from "typeorm";
 import { Initial1764720000000 } from "./migrations/0001-initial.ts";
+import { MagicLinks1764806400000 } from "./migrations/0002-magic-links.ts";
+import { DatedContent1764892800000 } from "./migrations/0003-dated-content.ts";
+import { Disciplines1764979200000 } from "./migrations/0004-disciplines.ts";
+import { Events1765065600000 } from "./migrations/0005-events.ts";
+import { Assets1765152000000 } from "./migrations/0006-assets.ts";
+import { Pages1765238400000 } from "./migrations/0007-pages.ts";
 
 // TypeORM provides the connection pool, transactions and the migration runner. Queries are explicit SQL with bound
 // parameters; content shapes are validated by the site's own contracts, so no ORM entities duplicate them.
 export function createDataSource(databaseUrl: string): DataSource {
-  return new DataSource({ type: "postgres", url: databaseUrl, migrations: [Initial1764720000000], migrationsTableName: "schema_migrations", extra: { max: 5 } });
+  return new DataSource({ type: "postgres", url: databaseUrl, migrations: [Initial1764720000000, MagicLinks1764806400000, DatedContent1764892800000, Disciplines1764979200000, Events1765065600000, Assets1765152000000, Pages1765238400000], migrationsTableName: "schema_migrations", extra: { max: 5 } });
 }
 
 /** Runs pending migrations under an advisory lock so two starting instances never migrate concurrently. */

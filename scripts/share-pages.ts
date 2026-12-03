@@ -19,6 +19,9 @@ import { createPortfolioRepository } from "../src/app/application/portfolioRepos
 import { indexTitle, projectTitle } from "../src/projectRoute.ts";
 import { parseTheme } from "../src/schema/theme.ts";
 import themeConfig from "../config/theme.json" with { type: "json" };
+import siteConfig from "../config/site.json" with { type: "json" };
+import { SiteSchema, type Site } from "../src/schema/site.ts";
+import { fillTemplate } from "../src/engine/bindings.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const cardSize = { width: 1200, height: 630 } as const;
@@ -98,8 +101,33 @@ export async function renderCard(card: ShareCard, fonts: { regular: Buffer; medi
 
 export type SharePage = { readonly path: string; readonly html: string; readonly imagePath: string; readonly card: ShareCard };
 
+/** Static routes of site.json (no parameters, not home) plus the not-found page: one HTML entry each. */
+function routePages(portfolio: Portfolio, indexHtml: string, origin: string | null, site: Site): SharePage[] {
+  const scope = { content: portfolio, site };
+  const byline = indexTitle(portfolio.person);
+  const page = (path: string, file: string, slug: string, titleTemplate: string, descriptionTemplate: string | undefined, copy: { eyebrow: string; title: string; intro?: string }): SharePage => {
+    const title = fillTemplate(titleTemplate, scope);
+    const description = descriptionTemplate ? fillTemplate(descriptionTemplate, scope) : portfolio.person.summary;
+    const image = `/og/pages/${slug}.png`;
+    return {
+      path: file,
+      imagePath: image,
+      card: { eyebrow: copy.eyebrow, kind: "Page", title: copy.title, description: copy.intro ?? description, footer: [byline, ""] },
+      html: withShareMeta(indexHtml, { title, description, path, image }, origin),
+    };
+  };
+  const pages = portfolio.pages as unknown as Record<string, { eyebrow: string; title: string; intro?: string }>;
+  const statics = site.routes.filter((route) => route.path !== "/" && !route.path.includes(":")).map((route) => {
+    const slug = route.path.slice(1).replace(/\//g, "-");
+    return page(route.path, `${route.path}/index.html`, slug, route.title, route.description, pages[route.page] ?? { eyebrow: "", title: fillTemplate(route.title, scope) });
+  });
+  // 404.html: served for unknown paths (Vercel, nginx). No canonical: it has no address of its own.
+  const notFound = site.notFound ? [{ ...page("/404", "/404.html", "not-found", site.notFound.title, site.notFound.description, portfolio.pages.notFound) }] : [];
+  return [...statics, ...notFound.map((entry) => ({ ...entry, html: entry.html.replace(/\s*<link rel="canonical"[^>]*>|\s*<meta property="og:url"[^>]*>/g, "").replace(/<title>/, '<meta name="robots" content="noindex">\n    <title>') }))];
+}
+
 /** Every page and card the build emits, derived only from the normalized portfolio. Pure, so tests can call it. */
-export function sharePages(portfolio: Portfolio, indexHtml: string, origin: string | null): SharePage[] {
+export function sharePages(portfolio: Portfolio, indexHtml: string, origin: string | null, site: Site = SiteSchema.parse(siteConfig)): SharePage[] {
   const person = portfolio.person;
   const byline = indexTitle(person);
   const index: SharePage = {
@@ -119,7 +147,7 @@ export function sharePages(portfolio: Portfolio, indexHtml: string, origin: stri
       html: withShareMeta(indexHtml, { title: projectTitle(title, person), description: summary, path: `/projects/${encodeURIComponent(slug)}`, image }, origin),
     };
   });
-  return [index, ...projects];
+  return [index, ...projects, ...routePages(portfolio, indexHtml, origin, site)];
 }
 
 export async function writeSharePages(dist: string, generated: unknown, env: Readonly<Record<string, string | undefined>>): Promise<SharePage[]> {

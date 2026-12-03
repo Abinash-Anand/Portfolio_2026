@@ -37,7 +37,7 @@ test("every admin route needs a session, and writes need CSRF", async () => {
 test("importing portfolio.json and publishing yields a snapshot that renders exactly like the file", async () => {
   const imported = await owner.request("POST", "/admin/import", realDocument);
   assert.equal(imported.status, 200, JSON.stringify(imported.body));
-  assert.deepEqual(imported.body, { sections: 15, projects: 4 });
+  assert.deepEqual(imported.body, { sections: 17, projects: 4, events: 0 });
   assert.equal((await owner.request("POST", "/admin/import", realDocument)).status, 409, "no accidental overwrite");
   const published = await owner.request("POST", "/admin/publish");
   assert.equal(published.status, 200, JSON.stringify(published.body));
@@ -117,4 +117,110 @@ test("revisions record who changed what", async () => {
   const history = (await owner.request("GET", "/admin/revisions?entity=project&key=new-product")).body;
   assert.ok(history.some((entry: { action: string }) => entry.action === "create"));
   assert.ok(history.some((entry: { action: string }) => entry.action === "update"));
+});
+
+test("content model v2: older (schemaVersion 2) exports import, and stored v2 sections are upgraded by migration 0003", async () => {
+  const { DatedContent1764892800000 } = await import("../src/database/migrations/0003-dated-content.ts");
+  const { formatPeriod } = await import("../../../src/app/application/periods.ts");
+  const labels = { present: realDocument.labels.present, months: realDocument.labels.months };
+  const v2 = {
+    ...realDocument, schemaVersion: 2,
+    experience: realDocument.experience.map(({ start, end, technologies, ...rest }: any) => ({ ...rest, period: formatPeriod(start, end, labels), tech: technologies.join(" · ") })),
+    education: realDocument.education.map(({ start, end, endIsExpected, ...rest }: any) => ({ ...rest, yearStart: start, yearEnd: end })),
+    labels: (({ present, months, ...rest }: any) => rest)(realDocument.labels),
+  };
+  const imported = await owner.request("POST", "/admin/import?replace=true", v2);
+  assert.equal(imported.status, 200, JSON.stringify(imported.body));
+  const preview = await owner.request("GET", "/admin/preview");
+  assert.deepEqual(preview.body.document.experience.map((entry: any) => [entry.start, entry.end]), realDocument.experience.map((entry: any) => [entry.start, entry.end]));
+
+  // Simulate a database written before the migration: put the v2 shapes back into the stored sections, then migrate.
+  const { DATA_SOURCE } = await import("../src/common/tokens.ts");
+  const db = server.app.get(DATA_SOURCE) as import("typeorm").DataSource;
+  await db.query(`update site_sections set content = $1 where key = 'experience'`, [JSON.stringify(v2.experience)]);
+  await db.query(`update site_sections set content = $1 where key = 'education'`, [JSON.stringify(v2.education)]);
+  await db.query(`update site_sections set content = $1 where key = 'labels'`, [JSON.stringify(v2.labels)]);
+  const runner = db.createQueryRunner();
+  try { await new DatedContent1764892800000().up(runner); } finally { await runner.release(); }
+  const [experience] = await db.query(`select content from site_sections where key = 'experience' and status = 'published'`);
+  const [education] = await db.query(`select content from site_sections where key = 'education' and status = 'published'`);
+  const [stored] = await db.query(`select content from site_sections where key = 'labels' and status = 'published'`);
+  assert.deepEqual(experience.content, realDocument.experience);
+  assert.deepEqual(education.content.map((chapter: any) => [chapter.start, chapter.end]), realDocument.education.map((chapter: any) => [chapter.start, chapter.end]));
+  assert.deepEqual([stored.content.present, stored.content.months], [labels.present, labels.months]);
+});
+
+test("content model v2 part 2: migration 0004 adds disciplines, project references, evidence labels and project tags", async () => {
+  const { Disciplines1764979200000 } = await import("../src/database/migrations/0004-disciplines.ts");
+  const { DATA_SOURCE } = await import("../src/common/tokens.ts");
+  const db = server.app.get(DATA_SOURCE) as import("typeorm").DataSource;
+  const titles = Object.fromEntries(realDocument.projects.map((project: any) => [project.slug, project.metadata.title]));
+  const textStack = realDocument.technologies.map((group: any) => ({ ...group, items: group.items.map((item: any) => ({ ...item, usedIn: item.usedIn.map((use: any) => use.project ? titles[use.project] : use.label).join(" · ") })) }));
+  const { evidence, ...oldLabels } = realDocument.labels;
+  await db.query(`update site_sections set content = $1 where key = 'technologies'`, [JSON.stringify(textStack)]);
+  await db.query(`update site_sections set content = $1 where key = 'labels'`, [JSON.stringify(oldLabels)]);
+  await db.query(`delete from site_sections where key = 'disciplines'`);
+  await db.query(`update project_versions set metadata = metadata - 'disciplines'`);
+  const runner = db.createQueryRunner();
+  try { await new Disciplines1764979200000().up(runner); } finally { await runner.release(); }
+  const section = async (key: string) => (await db.query(`select content from site_sections where key = $1 and status = 'published'`, [key]))[0]?.content;
+  assert.deepEqual(await section("technologies"), realDocument.technologies);
+  assert.deepEqual((await section("labels")).evidence, evidence);
+  assert.deepEqual(await section("disciplines"), realDocument.disciplines);
+  const tags = await db.query(`select p.slug, v.metadata->'disciplines' as tags from projects p join project_versions v on v.project_id = p.id and v.status = 'published' order by p.slug`);
+  for (const row of tags) assert.deepEqual(row.tags, realDocument.projects.find((project: any) => project.slug === row.slug).metadata.disciplines, row.slug);
+  assert.equal((await owner.request("GET", "/admin/preview")).status, 200, "the migrated content composes and validates");
+});
+
+test("events: drafts are private until publish, are validated with the whole site, and deletions reach the site on the next publish", async () => {
+  const hackathon = { slug: "spring-hack", kind: "hackathon", title: "Spring Hack", location: "Stuttgart", start: "2026-04-10", end: "2026-04-12", built: "A parking map.", outcome: { text: "2nd place", evidence: "verified" }, links: [], project: "synthgraph", disciplines: ["backend"] };
+  assert.equal((await owner.request("POST", "/admin/events", { ...hackathon, start: "2026-02-30" })).status, 400, "not a real date");
+  assert.equal((await owner.request("POST", "/admin/events", { ...hackathon, disciplines: ["astrology"] })).status, 400, "unknown discipline");
+  assert.equal((await owner.request("POST", "/admin/events", { ...hackathon, end: "2026-04-01" })).status, 400, "ends before it starts");
+  const created = await owner.request("POST", "/admin/events", hackathon);
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  assert.equal((await owner.request("POST", "/admin/events", hackathon)).status, 409, "slugs are unique");
+  assert.ok(!(await build()).body.document.events.some((event: any) => event.slug === "spring-hack"), "a draft is not published");
+  const talk = { slug: "meetup-talk", kind: "talk", title: "Meetup", start: "2026-06-01", links: [{ label: "Slides", href: "https://example.invalid/slides" }] };
+  assert.equal((await owner.request("POST", "/admin/events", talk)).status, 201);
+  const loaded = await owner.request("GET", "/admin/events/spring-hack");
+  assert.equal((await owner.request("PUT", "/admin/events/spring-hack/draft", { content: { ...hackathon, title: "Spring Hack 2026" } }, { "if-match": String(loaded.body.version + 5) })).status, 409, "stale version refused");
+  assert.equal((await owner.request("PUT", "/admin/events/spring-hack/draft", { content: { ...hackathon, title: "Spring Hack 2026" } }, { "if-match": String(loaded.body.version) })).status, 200);
+  assert.equal((await owner.request("PUT", "/admin/events/spring-hack/draft", { content: { ...hackathon, slug: "renamed" } })).status, 400, "the slug cannot change");
+  const overview = await owner.request("GET", "/admin/overview");
+  assert.deepEqual(overview.body.events.map((event: any) => event.slug), ["meetup-talk", "spring-hack"], "newest first");
+  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
+  const published = (await build()).body.document.events;
+  assert.deepEqual(published.map((event: any) => [event.slug, event.title]), [["meetup-talk", "Meetup"], ["spring-hack", "Spring Hack 2026"]]);
+  assert.equal(validateGeneratedPortfolio((await build()).body).document.events.length, 2, "the build accepts the snapshot");
+  assert.equal((await owner.request("DELETE", "/admin/events/meetup-talk")).status, 200);
+  assert.ok((await build()).body.document.events.some((event: any) => event.slug === "meetup-talk"), "still live until the next publish");
+  assert.ok((await owner.request("GET", "/admin/overview")).body.pendingChanges >= 1, "a deletion counts as a pending change");
+  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
+  assert.deepEqual((await build()).body.document.events.map((event: any) => event.slug), ["spring-hack"]);
+});
+
+test("CV upload: PDFs only, the build downloads only the published file, and a linked file cannot be deleted", async () => {
+  const pdf = Buffer.from("%PDF-1.7\nfake cv\n%%EOF\n");
+  const upload = (bytes: Uint8Array, name = "My CV (2026).PDF") => owner.request("POST", "/admin/assets", bytes, { "content-type": "application/pdf", "x-filename": encodeURIComponent(name) });
+  assert.equal((await upload(Buffer.from("<html>not a pdf"))).status, 415);
+  assert.equal((await new Browser(server.url).request("POST", "/admin/assets", pdf, { "content-type": "application/pdf" })).status, 401);
+  const uploaded = await upload(pdf);
+  assert.equal(uploaded.status, 201, JSON.stringify(uploaded.body));
+  assert.equal(uploaded.body.filename, "my-cv-2026.pdf");
+  assert.equal(uploaded.body.size, pdf.length);
+  assert.equal((await owner.request("GET", "/admin/assets")).body[0].id, uploaded.body.id);
+  const download = () => new Browser(server.url).request("GET", `/public/assets/${uploaded.body.id}`, undefined, { authorization: `Bearer ${"b".repeat(40)}` });
+  assert.equal((await download()).status, 404, "not linked by a publish yet");
+  const resume = await owner.request("GET", "/admin/sections/resume");
+  const saved = await owner.request("PUT", "/admin/sections/resume", { content: { label: "Download CV", asset: uploaded.body } }, { "if-match": String(resume.body.version) });
+  assert.ok(saved.status < 300, JSON.stringify(saved.body));
+  assert.equal((await owner.request("DELETE", `/admin/assets/${uploaded.body.id}`)).status, 409, "the draft links it");
+  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
+  const file = await fetch(`${server.url}/public/assets/${uploaded.body.id}`, { headers: { authorization: `Bearer ${"b".repeat(40)}` } });
+  assert.equal(file.status, 200);
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()), pdf);
+  const fileWrongToken = await fetch(`${server.url}/public/assets/${uploaded.body.id}`, { headers: { authorization: "Bearer wrong" } });
+  assert.equal(fileWrongToken.status, 401);
+  assert.equal((await build()).body.document.resume.asset.sha256, uploaded.body.sha256);
 });

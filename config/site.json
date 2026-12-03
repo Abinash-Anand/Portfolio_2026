@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "routes": [
+    {
+      "path": "/",
+      "page": "home",
+      "title": "{content.person.name} · {content.person.role}",
+      "description": "{content.person.summary}"
+    },
+    {
+      "path": "/projects",
+      "page": "projects",
+      "title": "{content.pages.projects.title} — {content.person.name}",
+      "description": "{content.pages.projects.description}"
+    },
+    {
+      "path": "/projects/:slug",
+      "page": "home",
+      "title": "{$params.project.metadata.title} — {content.person.name}",
+      "params": {
+        "slug": {
+          "in": "content.projects",
+          "key": "metadata.slug",
+          "as": "project"
+        }
+      },
+      "fallback": "/",
+      "space": "/projects",
+      "overlay": true,
+      "description": "{$params.project.metadata.summary}"
+    },
+    {
+      "path": "/experience",
+      "page": "experience",
+      "title": "{content.pages.experience.title} — {content.person.name}",
+      "description": "{content.pages.experience.description}"
+    },
+    {
+      "path": "/about",
+      "page": "about",
+      "title": "{content.pages.about.title} — {content.person.name}",
+      "description": "{content.pages.about.description}"
+    },
+    {
+      "path": "/contact",
+      "page": "contact",
+      "title": "{content.pages.contact.title} — {content.person.name}",
+      "description": "{content.pages.contact.description}"
+    }
+  ],
+  "chrome": {
+    "before": [
+      {
+        "id": "scroll-progress",
+        "type": "scroll_progress"
+      },
+      {
+        "id": "cursor",
+        "type": "cursor"
+      },
+      {
+        "id": "navbar",
+        "type": "navbar",
+        "props": {
+          "top": "top",
+          "pages": {
+            "work": "/projects",
+            "experience": "/experience",
+            "about": "/about",
+            "contact": "/contact"
+          }
+        },
+        "bind": {
+          "name": "content.person.name",
+          "navigation": "content.navigation",
+          "current": "$route.path"
+        },
+        "actions": [
+          {
+            "trigger": "onContactClick",
+            "type": "track",
+            "event": {
+              "name": "contact_click",
+              "kind": "navigation"
+            }
+          },
+          {
+            "trigger": "onNavigate",
+            "type": "navigate",
+            "to": "{$item.to}"
+          }
+        ]
+      }
+    ],
+    "after": [
+      {
+        "id": "project-overlay",
+        "type": "detail_overlay",
+        "bind": {
+          "$item": "$params.project",
+          "open": "$item",
+          "label": "content.labels.projectOverlay",
+          "labels": "content.labels.overlay"
+        },
+        "actions": [
+          {
+            "trigger": "onClose",
+            "type": "back",
+            "fallback": "/"
+          }
+        ],
+        "children": [
+          {
+            "id": "project-case-study",
+            "type": "case_study",
+            "bind": {
+              "project": "$item",
+              "detail": "content.projectDetail",
+              "labels": "content.labels"
+            }
+          }
+        ]
+      },
+      {
+        "id": "site-pages",
+        "type": "page_links",
+        "bind": {
+          "label": "content.pages.links.label",
+          "items": "content.pages.links.items",
+          "current": "$route.path"
+        },
+        "actions": [
+          {
+            "trigger": "onNavigate",
+            "type": "navigate",
+            "to": "{$item.to}"
+          }
+        ],
+        "style": {
+          "variant": "footer"
+        }
+      },
+      {
+        "id": "footer",
+        "type": "footer",
+        "props": {
+          "top": "top"
+        },
+        "bind": {
+          "person": "content.person",
+          "footer": "content.footer",
+          "resume": "content.resume"
+        },
+        "actions": [
+          {
+            "trigger": "onResumeClick",
+            "type": "track",
+            "event": {
+              "name": "cv_download"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "analytics": {
+    "scrollDepth": true
+  },
+  "notFound": {
+    "page": "not-found",
+    "title": "{content.pages.notFound.title} — {content.person.name}",
+    "description": "{content.pages.notFound.description}"
+  }
+}

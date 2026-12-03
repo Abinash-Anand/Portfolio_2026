@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // Dashboard browser tests: a real API (apps/api) on an emptied *_test database, the Vite dev server proxying /api to
@@ -6,6 +7,8 @@ const database = process.env.E2E_DATABASE_URL ?? "postgres://portfolio@localhost
 const apiPort = 3100;
 const sitePort = 4319;
 const secret = (character: string) => character.repeat(40);
+/** The console email adapter appends each message here, so the tests can open the sign-in link. */
+export const outbox = resolve("test-results/dashboard-outbox.jsonl");
 
 export default defineConfig({
   testDir: "e2e-dashboard",
@@ -21,7 +24,7 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         PORT: String(apiPort), DATABASE_URL: database, PUBLIC_SITE_ORIGIN: `http://localhost:${sitePort}`, ADMIN_EMAIL: "owner@e2e-owner.dev",
-        ADMIN_SETUP_TOKEN: secret("s"), EMAIL_CODE_PEPPER: secret("p"), BUILD_READ_TOKEN: secret("b"), EMAIL_TRANSPORT: "console",
+        MAGIC_LINK_PEPPER: secret("p"), EMAIL_OUTBOX_FILE: outbox, BUILD_READ_TOKEN: secret("b"), EMAIL_TRANSPORT: "console",
       },
     },
     {

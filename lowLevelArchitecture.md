@@ -13,6 +13,11 @@ any change in `ARCHITECTURE.md` and `CHANGELOG.md`.
 > dashboard uses hash routes (`/admin/#/...`) so no server rewrites are needed. See `ARCHITECTURE.md` → "Dashboard
 > and API" and `apps/api/README.md`.
 
+> **Auth change (owner, 2026-12-03, round 2; built in task 1.1):** the 6-digit email code is replaced by a magic link
+> (§6.3), the first passkey is enrolled after a magic-link sign-in instead of with `ADMIN_SETUP_TOKEN` (§6.1); email goes
+> through Brevo instead of Resend. Hosting: Render free + Neon free, kept awake by UptimeRobot; no custom domain yet.
+> Magic links (task 1.1) and the Brevo adapter (task 1.2) are built.
+
 Contents: 1 Workspace · 2 Contracts package · 3 Database · 4 Snapshot assembly · 5 API service · 6 Authentication ·
 7 Publishing · 8 Events pipeline · 9 Evidence · 10 Sandbox · 11 Build pipeline · 12 Admin Studio · 13 Public site changes ·
 14 Configuration · 15 Errors, logging, health · 16 Testing · 17 CI/CD · 18 Runbooks · 19 Limits
@@ -53,6 +58,9 @@ Root scripts (additions only):
 ---
 
 ## 2. Contracts package (Phase 5a)
+
+> *Superseded:* not built. The API imports `src/app/application` directly; Zod schemas live in `src/schema/` and the
+> content contract moves there (task 2.1). §1's `packages/*` rows and this section are kept for history.
 
 ### 2.1 Move without behaviour change
 
@@ -300,6 +308,8 @@ already a validated shape (`CaseStudySection`) that is always read and written w
 
 ### 3.4 Events
 
+> *Superseded by §20.5:* events are stored as validated JSON documents like the rest of v1.
+
 ```sql
 create table events (
   id            uuid primary key default gen_random_uuid(),
@@ -477,7 +487,7 @@ apps/api/src/
     etag.interceptor.ts
   auth/                      auth.controller.ts, passkey.service.ts (WebAuthn), email-code.service.ts, session.service.ts,
                              session.guard.ts, csrf.guard.ts, setup.guard.ts
-  mail/                      email.port.ts, resend.adapter.ts (sign-in codes and sign-in notifications only)
+  mail/                      email.ts: EmailPort with Brevo (production), Resend (alternative) and console (localhost) adapters; sign-in links and sign-in notifications only
   content/                   site sections: controller, service
   products/                  products, versions, sections, diagrams, decisions, verification, presets
   events/                    events CRUD, notes pipeline (notes.service.ts, link-fetcher.ts, enrichment.port.ts,
@@ -527,34 +537,32 @@ Errors use `application/problem+json`.
 | POST | `/auth/passkeys/register/verify` | `{response, deviceName}` → verifies attestation, stores the credential |
 | POST | `/auth/passkeys/login/options` | discoverable-credential request options (no email needed) |
 | POST | `/auth/passkeys/login/verify` | `{response}` → verifies assertion, creates session, sets cookies |
-| POST | `/auth/email-code/request` | `{email}` → always `202` (no account enumeration); sends a code only to `ADMIN_EMAIL` |
-| POST | `/auth/email-code/verify` | `{email, code}` → creates session (method `email_code`), sets cookies |
+| POST | `/auth/magic-link/request` | `{email}` → always `202` (no account enumeration); sends a link only to `ADMIN_EMAIL` |
+| POST | `/auth/magic-link/verify` | `{token}` → creates session (method `magic_link`), sets cookies |
 | GET | `/auth/me` | `{email, method, expiresAt, passkeys: [{id, deviceName, lastUsedAt}]}` or `401` |
 | DELETE | `/auth/passkeys/:id` | session + CSRF; refuses to delete the last passkey |
 | POST | `/auth/logout` | revokes session, clears cookies |
 
-**Admin — content**
+**Admin — content** (built v1 + planned v2 additions)
 
-| Method | Path | Body / response |
-| --- | --- | --- |
-| GET | `/admin/sections` | `[{key, draft?, published?, version}]` |
-| PUT | `/admin/sections/:key` | section content (validated by the key's sub-validator), `If-Match` |
-| GET | `/admin/products` | list with draft/published flags, order, visibility |
-| POST | `/admin/products` | `{slug, title, repositoryUrl?, liveUrl?}` → creates a new project (hidden) with an empty draft |
-| PATCH | `/admin/products/:slug` | `{visible?, sortOrder?, featured?, repositoryUrl?, liveUrl?}` |
-| GET | `/admin/products/:slug/draft` | full editable product (version + children) |
-| PUT | `/admin/products/:slug/draft` | metadata fields, `If-Match` |
-| PUT | `/admin/products/:slug/draft/sections/:field` | `CaseStudySection` or array for list fields |
-| PUT | `/admin/products/:slug/draft/diagrams/:visualKey` | `{kind, description, caption?, nodes[], connections[]}` (replaces the diagram atomically) |
-| DELETE | `/admin/products/:slug/draft/diagrams/:visualKey` | — |
-| PUT | `/admin/products/:slug/draft/visuals/:visualKey` | non-graph `CaseStudyVisual` |
-| PUT | `/admin/products/:slug/draft/decisions` | ordered `CaseStudyDecision[]` (+ `evidenceLevel`) |
-| PUT | `/admin/products/:slug/draft/verification` | ordered `VerificationItem[]` |
-| PUT | `/admin/products/:slug/draft/results` | `CaseStudyResults` |
-| PUT | `/admin/products/:slug/sandbox-presets` | ordered presets; each input validated by its engine |
-| POST | `/admin/products/:slug/draft/discard` | drops the draft (published unchanged) |
-| GET | `/admin/revisions?entity&entityId` | history, newest first, paginated |
-| POST | `/admin/revisions/:id/restore` | copies `before` into the current draft |
+| Method | Path | Body / response | State |
+| --- | --- | --- | --- |
+| GET | `/admin/overview` | sections, projects, pending changes, last publish | v1 |
+| GET / PUT / DELETE | `/admin/sections/:key` (`/draft` for DELETE) | section content validated by its schema, `If-Match` | v1 |
+| GET / POST | `/admin/projects` | list / create `{slug, title}` (hidden, empty draft) | v1 |
+| GET / PATCH / DELETE | `/admin/projects/:slug` | full project / `{visible?, repositoryUrl?, liveUrl?}` / delete | v1 |
+| PUT / DELETE | `/admin/projects/:slug/draft` | metadata document, `If-Match` / discard | v1 |
+| PUT | `/admin/projects-order` | ordered slugs | v1 |
+| GET | `/admin/revisions` | history, newest first | v1 |
+| POST / GET | `/admin/import`, `/admin/export` | whole document in / out | v1 |
+| GET | `/admin/preview` | drafts-over-published document for the preview | v1 |
+| GET / POST / PUT / DELETE | `/admin/events`, `/admin/events/:slug`, `/admin/events/:slug/draft` | event documents | v2 (2.4) |
+| POST / GET / DELETE | `/admin/assets`, `/admin/assets/:id` | PDF upload (`application/pdf` body, `X-Filename`) / list / delete | v2 (2.5) |
+| GET / PUT / DELETE | `/admin/documents/theme`, `/admin/documents/site`, `/admin/documents/pages/:id` | bundle documents, `If-Match` | v2 (5.3) |
+| GET / POST | `/admin/publish`, `/admin/publish/redeploy` | jobs / publish / rebuild | v1 |
+
+The product-table routes in earlier revisions of this document (`/admin/products/...`, sandbox presets,
+verification) were not built; v1 stores each project as one validated document.
 
 **Admin — events**
 
@@ -585,10 +593,13 @@ Single owner, no GitHub, no passwords. Library: `@simplewebauthn/server` (API) a
 
 ### 6.1 First-time setup (once)
 
-1. Deploy the API with `ADMIN_EMAIL` and a random `ADMIN_SETUP_TOKEN` (≥ 32 bytes).
-2. Open `/admin/setup`, paste the token, name the device; the dashboard runs passkey registration (§6.2) with
-   `X-Setup-Token`. The API creates the `admin_users` row on first use.
-3. Remove `ADMIN_SETUP_TOKEN` from the environment. While any credential exists, the setup path is closed regardless.
+1. Deploy the API with `ADMIN_EMAIL` (the only address that can sign in).
+2. Open `/admin`, choose **Email me a sign-in link**, open the link, press **Continue**: a session with method
+   `magic_link` starts.
+3. The dashboard immediately offers **Add this device** and runs passkey registration (§6.2). From then on `/admin`
+   is one button.
+4. A new device works the same way: magic link once, then add its passkey. Passkeys are listed and revocable in
+   Account.
 
 ### 6.2 Passkeys (WebAuthn)
 
@@ -609,13 +620,22 @@ login/verify       verifyAuthenticationResponse({ ..., credential: stored public
 `WEBAUTHN_RP_ID` is the site's registrable domain (passkeys are bound to it; changing domains means enrolling again).
 User verification (biometric/PIN) is required, so a passkey is two factors in one step and phishing-resistant.
 
-### 6.3 Email code (backup)
+### 6.3 Magic link (backup and enrolment)
 
-- `request`: if the email equals `ADMIN_EMAIL` (constant-time compare), create a 6-digit code with `crypto.randomInt`,
-  store `HMAC-SHA256(code, EMAIL_CODE_PEPPER)`, expire in 10 minutes, invalidate older unconsumed codes, send through
-  `EmailPort`. Throttle: 3 requests / 15 min, 10 / day. Response is identical whether or not the email matched.
-- `verify`: newest unconsumed, unexpired code; constant-time compare; 5 attempts then locked; single use.
-- After an email-code sign-in the dashboard prompts to add a passkey on this device.
+- `request {email}`: if the email equals `ADMIN_EMAIL` (constant-time compare), create a 32-byte random token, store
+  `HMAC-SHA256(token, MAGIC_LINK_PEPPER)`, expire in 15 minutes, and send
+  `<PUBLIC_SITE_ORIGIN>/admin/#/link?token=<token>` through `EmailPort` (Brevo adapter; console adapter on localhost).
+  Throttle: 5 requests / 15 min, 20 / day per owner, plus 5 / 15 min per client IP. A request never cancels earlier
+  links, so someone typing the owner's address cannot kill a link already sent. Response is identical whether or not
+  the email matched (no enumeration).
+- The link opens a page with a single **Continue** button. Only that click sends `POST /auth/magic-link/verify
+  {token}`, so mail security scanners that prefetch URLs cannot consume or use it.
+- `verify`: hash, atomically mark the unconsumed, unexpired row consumed (its owner must still be `ADMIN_EMAIL`), cancel
+  every other unused link of that owner, create a session with method `magic_link`. Single use; any failure returns
+  one generic error.
+- Residual risk: someone who knows the owner's address can use up the daily quota (20). The passkey path is never
+  affected; the quota only delays email sign-in until the next day.
+- After a magic-link sign-in the dashboard offers to add a passkey on this device.
 - Every successful sign-in (either method) sends a short notification email (time, method, device name if known; no IP).
 
 ### 6.4 Sessions and cookies
@@ -641,7 +661,7 @@ domain because every auth request goes through the Vercel `/api` proxy.
   the API host has no session cookie (it only exists on the site domain), cannot complete WebAuthn for the site's RP ID,
   and has no build token, so it can reach only `/health`, `/sandbox/runs` and the throttled sign-in endpoints.
 - Throttling (`@nestjs/throttler`, in-memory, keyed by `X-Forwarded-For` first hop with `trust proxy` = 1):
-  `/auth/*` 10/min, email codes as in §6.3, admin writes 120/min, `/sandbox/runs` 30/min,
+  `/auth/*` 10/min, magic links as in §6.3, admin writes 120/min, `/sandbox/runs` 30/min,
   `/admin/events/draft-from-notes` 10/hour.
 
 ---
@@ -792,36 +812,88 @@ API fetch (direct to the API host, not through the site proxy, so the very first
 
 ---
 
-## 12. Admin Studio (`admin/`)
+## 12. Admin Studio (`admin/`) — dashboard v2 (designed 2026-12-03, task 0.5)
 
-- Second Vite entry: `build.rollupOptions.input = { main: "index.html", admin: "admin/index.html" }`. Its own
-  `admin/main.tsx`; never imported by the public bundle (enforced by a test that greps the public chunks).
-- `vercel.json` additions: `/admin/:path*` → `/admin/index.html`; `/api/:path*` → `https://<api-host>/api/:path*`
-  (external rewrite = proxy); `X-Robots-Tag: noindex` and a strict CSP header on `/admin/*`.
-- Routing: tiny path router (same approach as `projectRoute.ts`), routes `/admin/setup` (first passkey), `/admin/sign-in`, `/admin`, `/admin/site/:key`,
-  `/admin/products`, `/admin/products/:slug/:tab` (Metadata · Thesis · Architecture · Decisions · Verification ·
-  Sandbox), `/admin/events`, `/admin/events/:slug`, `/admin/publish`.
-- Data access: `api.ts` client (fetch wrapper adding `X-CSRF-Token` from the `__Host-csrf` cookie, `If-Match`, problem+json
-  parsing); per-form state with autosave (debounced 1.5 s) and a visible "saved / unsaved / conflict" indicator.
-- Validation in the browser uses the same contract validators for instant field errors; the API re-validates.
-- Preview: an iframe at `/admin/preview` that mounts the real public `App` with a `PortfolioStore` built from
-  `/admin/preview/snapshot` (the public app already accepts a `store` prop). What the owner previews is the production
-  renderer.
-- Diagram editor: node list + connection list forms with a live render of the public diagram component; no
-  free-canvas editor (layout is computed, Phase 3).
-- Visual language: the site's tokens (paper/ink, Inter, hairlines); no component library.
-- Accessibility: labelled inputs, keyboard-complete, visible focus; the admin is tested with the same Playwright setup.
+Built v1: hash routes (`/admin/#/...`), passkey + email-code sign-in, overview, projects (form + advanced JSON),
+site sections as raw JSON, publish, account, draft preview (`admin/preview.html` renders the real site). v2 makes every
+normal edit a form, adds events, files, theme and pages, and switches sign-in to one button with a magic-link backup.
+
+### 12.1 Principles
+
+- **Forms, not JSON.** Every content type has a form generated from a declarative field spec (`admin/forms/<type>.ts`)
+  and validated with the same Zod schema the site and API use (§20). Field errors appear next to the field, by path.
+  Raw JSON stays only behind an "Advanced" disclosure for rare fields.
+- **Explicit save.** "Save draft" per screen (no autosave), an unsaved-changes guard on navigation, `If-Match`
+  versions; a conflict says "This changed in another tab. Reload to see the latest version." Nothing reaches the site
+  until **Publish**.
+- **Same look as the site** (tokens, Inter, hairlines), keyboard-complete, labelled fields, visible focus.
+- **Plain words:** screens are named by what the owner edits ("Experience", "Design"), never by keys.
+
+### 12.2 Field kinds (form engine)
+
+`text`, `textarea`, `month` (YYYY-MM picker + "I work/study here now" toggle for `end: null`), `date`, `url`,
+`email`, `select` (enums: event kind, evidence level), `refs` (multi-select of projects or disciplines by title),
+`chips` (free strings, e.g. technologies), `list` (repeatable group: add, remove with confirm, move up/down),
+`toggle`, `file` (§12.4 Files). Each spec names label, hint, limits (from the schema) and an example.
+
+### 12.3 Sign-in screens
+
+| Route | Content |
+| --- | --- |
+| `#/` (signed out) | Site name, one **Sign in** button (discoverable passkey: the browser asks for Touch ID / Face ID / Windows Hello). Below it, "Use email instead". |
+| `#/email` | Email field + **Email me a sign-in link**; afterwards always "If that address can sign in, a link is on its way. It works once, for 15 minutes." |
+| `#/link?token=…` | **Continue** (only this click signs in; mail scanners that open the link do nothing). Errors: "This link has expired or was already used. Request a new one." |
+| `#/add-device` | Shown after a magic-link sign-in when the session has no passkey on this device: device name (prefilled from the browser), **Add passkey**, "Not now". |
+
+### 12.4 Screens
+
+| Screen | Edits | Notes |
+| --- | --- | --- |
+| Overview | — | Unpublished changes per area, last publish, links to every screen, "Preview site" |
+| Profile | name, headline role, location, statement, summary, portrait path, availability, email, booking link and labels, social links, footer line | |
+| Experience | entries: company, role, start, end / "now", technologies, disciplines, description, highlights, story | Shown newest first automatically |
+| Education | the two chapters: institution, degree, field, start, end (+ "expected"), chapter label, two detail rows | |
+| Skills | groups → items: name, used in (projects), note | Replaces the free-text "used in" |
+| Disciplines | label, summary; id derived from the label, locked once referenced | Feeds the evidence matrix |
+| Principles, Services | their lists | |
+| Wording | section headings, page copy (`pages`), interface labels, evidence labels | Grouped by where the text appears |
+| Projects | list: order (move up/down), visible toggle, new project; editor tabs **Basics** (title, summary, year, role, category, disciplines, links, visual) · **Story** (overview, problem, context, constraints) · **System** (diagram nodes/connections with a live render of the public diagram) · **Decisions** · **Results** (highlights with evidence level and discipline, metrics, learnings) · **Advanced** | Builds on v1's project editor |
+| Events | list newest first; fields per §20 (kind, title, organizer, location, dates, role, built, outcome + evidence, links, project, disciplines) | Empty state: "No events yet. Add your first hackathon, talk or competition." |
+| Files | CV: current file (name, size, date), **Upload PDF** (≤ 5 MB), **Remove**; label of the footer link | Takes effect on publish |
+| Design | theme tokens grouped as Colours (swatch + hex input), Type sizes, Spacing, Motion (durations); contrast warning when a text/background pair drops below 4.5 : 1; "Reset to published" | Validated by `ThemeSchema`; preview shows it |
+| Pages | per page: its top-level sections in order with **show/hide** and move up/down; page title templates | Reordering only; adding new component types stays a code change |
+| Publish | what changed since the last publish (per area), validation result, **Publish**, job timeline (published → build triggered → live), **Rebuild** | Publishing is still whole-site and atomic |
+| Account | passkeys (device, last used, **Remove**, never the last one), "Add this device", sign out | |
+
+Preview (`admin/preview.html`) renders drafts of content, theme and pages together.
+
+### 12.5 API additions (see §5.4)
+
+`/admin/events` (list, create, get, save draft, discard, delete), `/admin/assets` (upload, list, delete),
+`/admin/documents/theme`, `/admin/documents/site`, `/admin/documents/pages/:id` (get, save draft with `If-Match`,
+discard). Documents use the same draft/published/version rows as sections; `parseSiteBundle` (with the registered
+component types) and `parseTheme` validate them on save and again at publish. The overview gains counts for events,
+files and documents. Page nodes gain an optional `hidden: true` used by the page editor (renderer skips hidden nodes).
+
+### 12.6 Testing
+
+Dashboard e2e (virtual authenticator + console email adapter): sign in by magic link, add a passkey, sign in with it;
+edit one field on every screen; create a project and an event; upload a CV; change a colour and reorder a section;
+preview shows all of it; publish succeeds. Unit tests for the form engine (spec → fields → Zod errors by path).
 
 ---
 
 ## 13. Public site changes
 
-| Change | Phase | Protected-system note |
+Since the schema-driven rebuild, public-site changes are registered components placed by JSON
+(`SCHEMA_DRIVEN_ARCHITECTURE.md`). Pages and new sections are specified there (§7, §8) and scheduled in `taskList.md`.
+
+| Change | Task | Note |
 | --- | --- | --- |
-| Imports from `@portfolio/contracts` via re-exports | 5a | No behaviour change |
-| `FieldLog` section after Experience, rendered only when `events.length > 0`; 30/70 grid, hairlines | 5d | New section; nav link added only when visible |
-| Evidence labels (`Verified · CI`, `Author-reported`, `Prototype`) | 4–6 | Hairline-boxed mono labels, no colour pills |
-| `SandboxPort` + Try It Live in Verification & outcomes | 4, 6c | Lazy chunk; reduced-motion respected |
+| Events / Field Log block, hidden while there are no events | 4.2 | Registered block; nav item only when visible |
+| "How I engineer" block (disciplines with evidence) | 4.1 | Registered block |
+| Evidence labels (`Verified · CI`, `Author-reported`, `Prototype`) | with 2.3 / 4.1 | Hairline-boxed mono labels, no colour pills |
+| `SandboxPort` + Try It Live | future scope | Lazy chunk; reduced-motion respected |
 
 ---
 
@@ -832,10 +904,9 @@ API fetch (direct to the API host, not through the site proxy, so the very first
 | `DATABASE_URL` | API | yes | Postgres connection (pooled URL on Neon) |
 | `PUBLIC_SITE_ORIGIN` | API | no | e.g. `https://<site>`; Origin check, redirects |
 | `ADMIN_EMAIL` | API | no | The only email that can sign in |
-| `ADMIN_SETUP_TOKEN` | API | yes | First passkey enrolment only; remove afterwards |
 | `WEBAUTHN_RP_ID` | API | no | Site's registrable domain, e.g. `example.dev` |
-| `EMAIL_CODE_PEPPER` | API | yes | HMAC key for stored email codes |
-| `RESEND_API_KEY`, `EMAIL_FROM` | API | key secret | Email-code and notification delivery |
+| `MAGIC_LINK_PEPPER` | API | yes | HMAC key for stored magic-link tokens (replaces `EMAIL_CODE_PEPPER`) |
+| `BREVO_API_KEY`, `EMAIL_FROM` | API | key secret | Magic-link and notification delivery through Brevo (`EMAIL_FROM` is a sender address verified in Brevo) |
 | `BUILD_READ_TOKEN` | API | yes | Expected bearer for `/public/snapshot` |
 | `VERCEL_DEPLOY_HOOK_URL` | API | yes | Publish trigger |
 | `ENRICHMENT_ENABLED`, `ANTHROPIC_API_KEY` | API | key secret | Optional enrichment |
@@ -867,7 +938,7 @@ API config is parsed at boot into a typed object; a missing or malformed value s
 | Contracts | `node --test` (existing style) | Every validator, new fields, events, snapshot hash determinism |
 | Engines | `node --test` | Parity vectors from source projects, bounds, determinism |
 | API unit | Jest | Services with in-memory repositories: snapshot assembly, merge/provenance, state machine, link classifier |
-| API integration | Jest + supertest + Compose Postgres (`postgres:16`) | Migrations up/down, CRUD, optimistic concurrency, publish transaction atomicity, passkey register/login against recorded WebAuthn vectors, email codes with a stub `EmailPort` (expiry, attempts, single use, no enumeration), setup-token closure, CSRF/Origin guards, throttling |
+| API integration | Jest + supertest + Compose Postgres (`postgres:16`) | Migrations up/down, CRUD, optimistic concurrency, publish transaction atomicity, passkey register/login against recorded WebAuthn vectors, magic links with a stub `EmailPort` (expiry, single use, replacement by a newer link, no enumeration, hashed storage), enrolment only with a session, CSRF/Origin guards, throttling |
 | Security | Jest | SSRF cases (private IPs, DNS rebinding via resolved-IP pinning, redirects), cookie flags, session expiry/revocation, allowlist rejection |
 | Build | `node --test` | `shadow` diff detects a changed field; `api` mode rejects hash mismatch |
 | E2E | Playwright | Dashboard sign-in with Chromium's virtual WebAuthn authenticator (CDP `WebAuthn.addVirtualAuthenticator`), create a project → preview → publish (deploy hook stubbed), Field Log rendering, existing public suite |
@@ -903,7 +974,7 @@ pnpm dev:api                  # http://localhost:3000/api; Vite proxies /api in 
 
 ### 18.2 First sign-in
 
-See §6.1: set `ADMIN_EMAIL` and `ADMIN_SETUP_TOKEN`, open `/admin/setup`, enrol a passkey, remove the setup token,
+See §6.1: set `ADMIN_EMAIL`, open `/admin/`, sign in with an email link, add this device's passkey,
 then enrol a second passkey on another device from the dashboard so one lost device never locks you out.
 
 ### 18.3 Phase 6a import and shadow
@@ -942,4 +1013,111 @@ then enrol a second passkey on another device from the dashboard so one lost dev
 | Snapshot size | 1 MB (build fails above) |
 | Sessions per admin | 5 active (oldest revoked) |
 | Passkeys | 10 |
-| Email codes | 3 per 15 min, 10 per day, 5 attempts each |
+| Magic links | 5 per 15 min and 20 per day per owner, 5 per 15 min per IP, single use, 15-minute expiry |
+
+---
+
+## 20. Content model v2 (designed 2026-12-03, task 0.2; built in tasks 2.1–2.5)
+
+Goal: everything that changes over time is **data with dates**, edited in the dashboard; the site derives the text
+it shows. One Zod schema (`src/schema/content.ts`) validates content in the site, the build, the API and the dashboard.
+The document's `schemaVersion` goes from 2 to 3. Changes are additive where possible, and the rendered site must stay
+identical after migration (DOM comparison, as in rebuild M2).
+
+### 20.1 Dates
+
+- Month precision everywhere: `"YYYY-MM"` (events use full dates, `"YYYY-MM-DD"`). `end: null` means ongoing.
+- Display text is derived, never stored: `formatPeriod(start, end, labels)` reproduces today's style exactly
+  (`"Jun—Aug 2026"` within one year, `"Dec 2024—Apr 2025"` across years, `"Oct 2023—Now"` when ongoing, the word from
+  `labels.present`). Month names come from `labels.months` (12 short names), so the language stays content.
+- The site is static, so nothing that ages by itself is rendered (no "2 years" durations): "Now" is stable until the
+  owner sets an end date. Ordering is by `start` descending, so a new entry moves to the top without manual ordering.
+
+### 20.2 Changed and new types
+
+```ts
+type Month = `${number}-${number}`;                       // "2026-06", validated as a real month
+type Experience = {
+  id; company; role; description; story?; highlights?;
+  start: Month; end: Month | null;                       // replaces `period`
+  technologies: string[];                                 // replaces `tech` (displayed joined by " · ")
+  disciplines?: DisciplineId[];
+};
+type EducationChapter = {
+  id; chapterLabel; institution; degreeShort; field; metaPrimary; metaSecondary;
+  start: Month; end: Month; endIsExpected: boolean;       // replaces yearStart/yearEnd strings
+};
+type Discipline = { id: DisciplineId; label: string; summary: string };   // content-defined list, ids are slugs
+// Initial ids: frontend, backend, testing, software-design, architecture, system-design, devops.
+type ProjectMetadata = { ...existing; disciplines: DisciplineId[] /* ≥ 1 */ ; highlights?: Highlight[] };
+type Highlight = string | { text: string; evidence: EvidenceLevel; discipline?: DisciplineId };  // plain strings stay valid; `discipline` places it in the evidence matrix
+type EvidenceLevel = "verified" | "author_reported" | "prototype";
+type TechnologyItem = { name: string; projects: string[] /* project slugs */; note?: string };  // replaces usedIn
+type PortfolioEvent = {
+  slug; kind: "hackathon" | "talk" | "competition" | "workshop" | "other"; title;
+  organizer?; location?; start: `${Month}-${number}`; end?: same;
+  role?; built?;                                          // what the owner did / shipped
+  outcome?: { text: string; evidence: EvidenceLevel };
+  links: { label: string; href: string }[]; project?: string /* slug */; disciplines?: DisciplineId[];
+};
+type Resume = { label: string; asset: AssetRef } | { label: string; href: string } | null;
+type AssetRef = { id: string; filename: string; sha256: string; size: number };
+type PortfolioDocumentV3 = Omit<PortfolioDocument, "schemaVersion" | "experience" | "education" | "technologies" | "resume"> & {
+  schemaVersion: 3; experience: Experience[]; education: [EducationChapter, EducationChapter];
+  disciplines: Discipline[]; technologies: { label: string; items: TechnologyItem[] }[];
+  events: PortfolioEvent[]; resume: Resume;
+  labels: PortfolioDocument["labels"] & { present: string; months: string[12]; evidence: Record<EvidenceLevel, string> };
+};
+```
+
+### 20.3 Validation rules (beyond types)
+
+- Every reference resolves: discipline ids on projects/experience/events exist in `disciplines`; technology
+  `projects` and event `project` are slugs of visible projects; unknown references are errors with the exact path.
+- `end` is not before `start`; at most one ongoing (`end: null`) entry per experience list is a warning, not an error.
+- Slugs are unique per collection and match `^[a-z0-9]+(-[a-z0-9]+)*$`.
+- URLs are `https:` (or `mailto:` where the field is an email link).
+- Text limits keep layouts intact: titles ≤ 80, summaries ≤ 280, highlights ≤ 120 characters.
+
+### 20.4 Derived view (normalizer)
+
+`normalizePortfolio` (pure, unit-tested) adds to the view the components read: `experience[].period`,
+`experience[].tech` (joined), `education[].yearStart/yearEnd` (as today), `technologies[].items[].usedIn` (titles of the
+linked projects joined with ", ", or `note`), `currentPosition` (the ongoing experience entry, if any),
+`projectsByDiscipline`, `eventsNewestFirst`. Components keep receiving the same view shape, so the rebuild's blocks need
+no changes for 2.2–2.3.
+
+### 20.5 Storage (API)
+
+Same pattern as v1 (validated JSON documents with draft/published rows and versions):
+- `site_sections` gains the keys `disciplines` and the v3 shapes of `experience`, `education`, `technologies`,
+  `resume`, `labels`.
+- New `events` table: `id, slug, status, content jsonb, version, updated_at`, unique `(slug, status)`. This replaces
+  the column-per-field design in §3.4.
+- New `assets` table: `id uuid, kind ('resume'), filename, content_type, bytes bytea, size, sha256, status, created_at`.
+  Limits: PDF only (checked by the `%PDF-` signature, not the name), ≤ 5 MB, filename reduced to `[a-z0-9._-]`.
+
+### 20.6 Snapshot
+
+```ts
+type PublishedSnapshotV2 = {
+  schemaVersion: 2;
+  source: { mode: "api"; hash; publishedAt; jobId };
+  document: PortfolioDocumentV3;                  // events inside the document
+  assets: AssetRef[];                             // published files the build must download
+  bundle?: { theme; site; pages };                // task 5.3
+};
+```
+
+The build downloads each asset from `GET /public/assets/:id` (build token), checks `sha256`, writes
+`public/files/<filename>`, and the normalizer turns `resume.asset` into `href: "/files/<filename>"`.
+
+### 20.7 Migration
+
+- `scripts/migrate-content.ts` upgrades a v2 document to v3 once: parses `period`/`yearStart`/`yearEnd` into months
+  (failing loudly on anything it cannot parse), splits `tech` on `·`, maps `usedIn` titles to project slugs (unmatched
+  text becomes `note`, e.g. "All projects"), adds `disciplines` with the initial list and tags each project from its
+  `category`/`stack` (the owner reviews the tags), `events: []`.
+- Run on `portfolio.json` and the fixture; the old files stay in Git history. The API import accepts v2 and upgrades it
+  with the same function, so an older export can still be imported.
+- Acceptance: the normalized view of the migrated document renders the same DOM as before (M2 comparison script).

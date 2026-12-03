@@ -1,12 +1,16 @@
 import type { Portfolio, PortfolioDocument, PortfolioProjectSource } from "../domain/portfolioData.ts";
 import type { PortfolioProject, PortfolioProjectMetadata } from "../domain/portfolioProject.ts";
+import { dateKey, formatPeriod, yearOf } from "./periods.ts";
 
 export function normalizeProjectMetadata(source: PortfolioProjectSource): PortfolioProjectMetadata {
   const metadata = source.metadata;
   return {
     slug: source.slug, title: metadata.title ?? source.slug, description: metadata.summary,
     year: metadata.year, category: metadata.category ?? metadata.kicker, role: metadata.role, stack: metadata.stack ?? [],
-    kicker: metadata.kicker, highlights: metadata.highlights, order: metadata.order, featured: metadata.featured ?? false, hidden: metadata.hidden ?? false,
+    kicker: metadata.kicker,
+    highlights: metadata.highlights?.map(item => typeof item === "string" ? item : item.text),
+    evidence: (metadata.highlights ?? []).map(item => typeof item === "string" ? {text: item} : item),
+    disciplines: metadata.disciplines ?? [], order: metadata.order, featured: metadata.featured ?? false, hidden: metadata.hidden ?? false,
     links: metadata.links, caseStudyReference: metadata.caseStudy, technicalVisualReferences: metadata.technicalVisuals,
     repositoryUrl: source.repositoryUrl ?? undefined, liveUrl: source.liveUrl ?? metadata.links?.find(link => link.kind === "demo")?.href,
   };
@@ -30,6 +34,31 @@ export function normalizePortfolio(document: PortfolioDocument): Portfolio {
     const order = (first.metadata.order ?? Number.MAX_SAFE_INTEGER) - (second.metadata.order ?? Number.MAX_SAFE_INTEGER);
     return order || (first.metadata.slug < second.metadata.slug ? -1 : first.metadata.slug > second.metadata.slug ? 1 : 0);
   });
-  const {projects: _projects, ...content} = document;
-  return freeze({...content, projects});
+  // Dates are data; the text the site shows is derived here, newest first, so content never states it twice.
+  const experience = [...document.experience]
+    .sort((first, second) => dateKey(second.start) - dateKey(first.start))
+    .map(entry => ({...entry, period: formatPeriod(entry.start, entry.end, document.labels), tech: entry.technologies.join(" · ")}));
+  const education = document.education.map(chapter => ({...chapter, yearStart: yearOf(chapter.start), yearEnd: yearOf(chapter.end)})) as unknown as Portfolio["education"];
+  // "Used in": a project reference shows that project's title, so it can never drift from the project itself. A
+  // reference to a hidden or deleted project is left out (the site never names a project it does not show).
+  const titles = new Map(projects.map(project => [project.metadata.slug, project.metadata.title]));
+  const technologies = document.technologies.map(group => ({
+    label: group.label,
+    items: group.items.map(item => {
+      const uses = item.usedIn.filter(use => !("project" in use) || titles.has(use.project));
+      return {
+        name: item.name,
+        usedIn: uses.map(use => "project" in use ? titles.get(use.project)! : use.label).join(" · "),
+        projects: uses.flatMap(use => "project" in use ? [use.project] : []),
+      };
+    }),
+  }));
+  // Events newest first; a related project that is hidden or deleted is not linked.
+  const events = [...document.events]
+    .sort((first, second) => (first.start < second.start ? 1 : first.start > second.start ? -1 : 0))
+    .map(({project, ...event}) => (project && titles.has(project) ? {...event, project} : event));
+  // An uploaded CV is served from /files/<filename> (copied there by the build after its checksum is verified).
+  const resume = document.resume && ("asset" in document.resume ? {label: document.resume.label, href: `/files/${document.resume.asset.filename}`} : document.resume);
+  const {projects: _projects, experience: _experience, education: _education, technologies: _technologies, events: _events, resume: _resume, ...content} = document;
+  return freeze({...content, projects, experience, education, technologies, events, resume, currentPosition: experience.find(entry => entry.end === null) ?? null});
 }

@@ -49,9 +49,12 @@ server {
     try_files $uri $uri/index.html /index.html;
   }
 
+  # Pages (/about, /contact, …) are files; anything else is the built 404 page with a 404 status.
   location / {
     add_header Cache-Control "no-cache" always;
     add_header X-Content-Type-Options "nosniff" always;
-    try_files $uri $uri/ =404;
+    try_files $uri $uri/index.html =404;
   }
+  error_page 404 /404.html;
+  location = /404.html { internal; add_header Cache-Control "no-cache" always; }
 }

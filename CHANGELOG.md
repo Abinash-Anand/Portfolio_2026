@@ -2537,3 +2537,225 @@ risk and test plan were stated to the user before any edit.
   screenshots at eight scroll positions: identical where motion is settled; the remaining differences sit in the hero
   and mid-scroll scenes, and appear between two captures of the unchanged baseline too (load-time parallax state).
 - `tsc`, 49 unit tests, build, 22 e2e tests pass.
+
+## 2026-12-03 — Schema-driven rebuild M2: registry, renderer, actions, router
+
+### Added
+
+- `config/site.json` (routes, chrome, analytics) and `config/pages/home.json`: the home page as a node tree.
+- `src/schema/node.ts`, `site.ts`, `analytics.ts`: Zod schemas for nodes, actions, routes, pages, analytics events.
+- `src/engine/`: `SchemaRenderer` (recursive, per-node fallback and error boundary), `SiteRenderer` (shell),
+  `actions` (dispatcher), `router` (history router over `site.routes`), `bindings`, `motion` (motion tokens), `assets`.
+- `src/registry/componentRegistry.ts` with 18 components in `src/blocks/`, `src/chrome/`, `src/primitives/`.
+- `site-schema` Vite plugin: an invalid site or page fails the build with the exact path.
+- `tests/schema-engine.test.mjs` (10 tests) and `tests/helpers/app.mjs` (loads the real module graph for tests).
+
+### Changed
+
+- `src/App.tsx` is a thin entry; all composition, routes, overlays and analytics wiring are JSON.
+- Hard-coded design values moved to JSON props: project visual travel `[44, 52, 48, 58]`, the initially selected
+  principle, the `top` anchor.
+- Service rows' `reveal` class follows the motion token (still never selection).
+- Existing tests now inspect all presentation files; the motion-bound checks read `m.layer({...})` declarations.
+
+### Regression Testing
+
+- Normalized DOM (attributes sorted, runtime style variables stripped) of the production build compared with the
+  previous build: identical for the home page, experience overlay open/closed, service overlay, in-app project open,
+  and a directly loaded project URL. Titles, URLs, unknown-slug fallback and focus return after closing a direct URL
+  are identical; only the internal history-state key changed.
+- No console errors or warnings on the built site (home, project URL, overlay open/close).
+- `tsc`, 59 unit tests, build, 22 e2e tests, 6 dashboard e2e tests and 16 API tests pass.
+
+## 2026-12-03 — Design documents: owner's hosting and sign-in decisions
+
+### Changed
+
+- `highLevelArchitecture.md` and `lowLevelArchitecture.md` record the owner's decisions: Render free (API) + Neon free
+  (database) + Vercel (site), API kept awake by UptimeRobot, one-button passkey sign-in with an email magic link as
+  backup and for enrolling the first passkey, Brevo for email, no custom domain yet, and the dashboard as the single
+  place for all site data. Marked as planned where the built v1 differs (6-digit email code, Resend, setup token).
+
+### Regression Testing
+
+- Documentation only; no code changed.
+
+## 2026-12-03 — T0.1: design documents marked up after the rebuild
+
+- `highLevelArchitecture.md` and `lowLevelArchitecture.md`: statements made obsolete by the schema-driven rebuild
+  (`packages/contracts`/`engines`, frozen frontend systems, the old phase table, public-site change table) are
+  corrected or marked superseded with pointers to `SCHEMA_DRIVEN_ARCHITECTURE.md` and `taskList.md`. Docs only.
+
+## 2026-12-03 — T0.2: content model v2 designed
+
+- `lowLevelArchitecture.md` §20: dated experience/education with derived display text, content-defined disciplines
+  tagged on projects, skills linked to project slugs, events, evidence levels, CV asset storage, snapshot v2 and the
+  migration plan. §3.4 marked superseded. Docs only.
+
+## 2026-12-03 — T0.3: pages and navigation designed
+
+- `SCHEMA_DRIVEN_ARCHITECTURE.md` §7: routes for `/projects`, `/experience`, `/about`, `/contact`, `/events` and a
+  not-found page alongside the unchanged home page; overlay routes that keep the page behind them; data-driven
+  navigation; focus, announcement and scroll restoration on route change; new primitives; per-route share pages and
+  hosting fallbacks. Docs only.
+
+## 2026-12-03 — T0.4: new sections designed
+
+- `SCHEMA_DRIVEN_ARCHITECTURE.md` §8: "How I engineer" evidence matrix, Events / Field Log, shared evidence label,
+  placement on home and pages, default copy; node field `visibleWhen`; highlights may name a discipline (§20). Docs only.
+
+## 2026-12-03 — T0.5: dashboard v2 designed
+
+- `lowLevelArchitecture.md` §12 rewritten: declarative form engine validated by the shared Zod schemas, one-button
+  sign-in and magic-link screens, a screen per content type (profile, experience, education, skills, disciplines,
+  wording, projects, events, files, design, pages, publish, account), API additions, test plan. §5.4's admin route
+  table now matches the built API. Docs only.
+
+## 2026-12-03 — T1.1: magic-link sign-in replaces email codes and the setup token
+
+### Changed
+
+- API: `POST /auth/magic-link/request` and `/auth/magic-link/verify` replace the 6-digit email code. Links are 32
+  random bytes stored only as an HMAC, single use, valid 15 minutes, and point at the dashboard's Continue page (only a
+  click there uses them, so mail scanners that open links sign nobody in). A request never cancels links already sent;
+  using one cancels the rest; a link whose owner is no longer `ADMIN_EMAIL` is dead. Limits: 5 per 15 minutes and 20 per
+  day per owner, 5 per 15 minutes per IP.
+- The first passkey is added after a magic-link sign-in; `ADMIN_SETUP_TOKEN` is gone. `/auth/status` now answers
+  `{ passkeys, signedIn }`.
+- Migration 0002: `magic_links` table, `email_codes` dropped, sessions created by email codes revoked.
+- Config: `MAGIC_LINK_PEPPER` (the old `EMAIL_CODE_PEPPER` name is still accepted); `EMAIL_OUTBOX_FILE` lets the
+  localhost console email adapter write messages to a file for browser tests.
+- Dashboard: one **Sign in** button (disabled with an explanation until a passkey exists), "Use email instead", a
+  Continue page for links (also when the link opens in a tab already showing the dashboard), and "Add this device"
+  right after a link sign-in. A link opened in a signed-in tab is dropped from the address bar.
+- Docs: `apps/api/README.md`, `ARCHITECTURE.md`, both design documents, `.env.example`, CI.
+
+### Regression Testing
+
+- API: 16 tests (rewritten auth tests: no-session enrolment refused, enumeration, hashed storage, Continue-page link,
+  single use, requests cannot cancel a sent link, using one cancels others, expiry, changed admin email, limits).
+- Dashboard e2e (6, virtual authenticator, real API): link sign-in → Continue → add passkey → import → edit → publish
+  → preview → sign out → one-button sign-in; a used link is refused in a signed-out browser.
+- `tsc` (site, dashboard, API), 59 unit tests, build, 22 site e2e tests.
+
+## 2026-12-03 — T1.2: Brevo email adapter
+
+### Added
+
+- `BrevoEmail` (Brevo transactional API, `api-key` header, plain-text body, 10 s timeout; failures report the HTTP
+  status only). `EMAIL_TRANSPORT` is `console | brevo | resend`; **https origins now default to `brevo`** (was
+  `resend`; nothing is deployed yet, and `EMAIL_TRANSPORT=resend` still works). `BREVO_API_KEY` and `EMAIL_FROM`
+  (`Name <address>` or an address, verified as a Brevo sender) are required for Brevo.
+- `apps/api/README.md` → "Email (Brevo)": sender verification, API key, the spam-folder note without a domain.
+
+### Regression Testing
+
+- API: 19 tests (new: exact Brevo request shape, failure without leaking body or key, sender parsing; config tests for
+  the new transport, defaults and required values).
+
+## 2026-12-03 — T1.3: sign-in screens reviewed for accessibility and wording
+
+- First visit (no passkey yet): the primary button is "Sign in with an email link" instead of a disabled Sign in.
+- Focus moves to each new view's first control (email field, Continue, Sign in) or to the "link is on its way"
+  status message, never to the page body; each view sets the browser tab title.
+- Dashboard inputs: border contrast 1.4:1 → 3.4:1 (`--field-border`), solid focus outline; sign-in buttons and text
+  links have 44 px targets; the email field uses `autocomplete="email"`.
+- Checked in Chromium at 390 px and 1280 px (simulated input, no physical device). Dashboard e2e (6) passes with new
+  focus assertions.
+
+## 2026-12-03 — T2.1: content contract ported to Zod
+
+- `src/schema/content.ts`: the whole content contract (site document, generated snapshot, project metadata, case
+  studies, technical visuals) as Zod schemas, with `contentError` keeping the `<source>.<path>: <message>` wording.
+  `portfolioContract.ts`, `repositoryContract.ts` and `projectContentContract.ts` are now thin wrappers (≈360 lines of
+  hand-written validators removed); every caller is unchanged. Project-metadata errors now use the same path style
+  as the rest (`projects.x.title: …` instead of `projects.x: $.title …`).
+- Equivalence: a differential run of 4,640 mutations of `portfolio.json` and the fixture (delete, empty, wrong type,
+  unknown key at every path) — old and new validators accept/reject identically. 59 unit, 19 API, 22 site e2e and
+  6 dashboard e2e tests pass; build passes.
+
+## 2026-12-03 — T2.2: dates instead of text (content schemaVersion 3)
+
+- Experience stores `start`/`end` (`YYYY-MM` or `YYYY`, `end: null` = ongoing) and `technologies[]`; education stores
+  `start`/`end`/`endIsExpected`; labels gain `present` and `months`. The normalizer derives the period text, the
+  technology line and the years, sorts experience newest first, and exposes `currentPosition`
+  (`src/app/application/periods.ts`, `normalizePortfolio.ts`).
+- `src/app/application/upgradeContent.ts` upgrades v2 → v3 (fails loudly on unreadable periods); used by
+  `scripts/migrate-content.ts` (run once on `portfolio.json` and the fixture), the API import endpoint (older exports
+  still import) and API migration 0003 (stored sections).
+- Verification: every authored period round-trips text → dates → identical text; production build DOM identical to the
+  baseline on home, overlays and project routes; 65 unit, 20 API (new: v2 import, migration 0003), 22 site e2e and 6
+  dashboard e2e tests pass.
+
+## 2026-12-03 — T2.3: disciplines, project tags, linked skills, evidence levels
+
+- Content: a `disciplines` list (initially frontend, backend, testing, software design, architecture, system design,
+  DevOps — editable content); projects and experience entries carry discipline tags; highlights may be
+  `{text, evidence, discipline?}` (`verified | author_reported | prototype`); labels gain `evidence` words.
+- "Used in" is a list of `{project: <slug>}` or `{label: <text>}`; the site shows the project's current title, and
+  leaves out references to hidden or deleted projects (hiding a project never blocks publishing). Visible change:
+  "Founder X" now reads "FounderX", the project's actual title, on the stack wall.
+- Upgrade (`completeContentModel`, idempotent): first-pass project tags from each project's own stack, highlights and
+  case study (for the owner to review), title-matched project references. Run on `portfolio.json` and the fixture;
+  API migration 0004 applies it to stored content and adds the `disciplines` section; the dashboard lists it.
+- Verification: 69 unit tests (new: reference rules, hidden/deleted projects, title rendering, evidence highlights,
+  tagging), 21 API tests (new: migration 0004), 22 site e2e, 6 dashboard e2e; production DOM identical to the
+  baseline except the "FounderX" spelling.
+
+## 2026-12-03 — T2.4: events (Field log) content type
+
+- Content: `events[]` (hackathon, talk, competition, workshop, other; real ISO dates; organizer, location, role, what
+  was built, outcome with evidence level, HTTPS links, related project, disciplines), validated with the whole site;
+  shown newest first; a related project that is hidden or deleted is not linked. The real site has no events yet; the
+  fixture has two for tests and development.
+- API: migration 0005 (`events` table, draft/published rows); `GET/POST /admin/events`, `GET /admin/events/:slug`,
+  `PUT /admin/events/:slug/draft` (If-Match), `DELETE …/draft`, `DELETE /admin/events/:slug`; events are part of
+  compose, preview, import, export and the atomic publish; the overview lists them and counts their drafts and
+  published deletions as pending changes.
+- Verification: 70 unit tests (new: event rules, order, hidden project), 22 API tests (new: event lifecycle), 22 site
+  e2e, 6 dashboard e2e; build passes.
+
+## 2026-12-03 — T2.5: CV upload
+
+- The API stores an uploaded CV PDF (migration 0006, `assets` table). Upload limits: 5 MB, the bytes must start with `%PDF-`, and the filename is cleaned up.
+- New routes:
+  - `POST /admin/assets`, `GET /admin/assets` and `DELETE /admin/assets/:id`. Delete returns 409 while the CV still links the file.
+  - `GET /public/assets/:id`: needs the build token and serves only the file the latest publish links.
+- `resume` can now be `{label, asset}`. In api mode the build downloads that file into `public/files/`, after checking its size and sha256. In repository mode, an asset-based CV fails the build.
+- Tests: API upload, publish and download; the build download, including a tampered file and clean-up of stale files. Checks run: tsc, 71 unit, 23 API, build.
+
+## 2026-12-03 — T3.1: page primitives
+
+- New registered primitives for the separate pages (SCHEMA_DRIVEN_ARCHITECTURE.md §7.5):
+  - `page_header`: a focusable `<h1>` with eyebrow and intro.
+  - `page_links`: a row of page links, with `aria-current` on the current one.
+  - `text_link` and `not_found`.
+- Each link is a real `<a href>` that reports `onNavigate`, so modified clicks keep native behaviour.
+- Styles use tokens only. Nothing renders them yet; the pages come in T3.2.
+- Checks: tsc, 72 unit tests, build.
+
+## 2026-12-03 — T3.2: separate pages and navigation
+
+- New routes, each a JSON page built from existing blocks plus the T3.1 primitives:
+  - `/projects`, `/experience`, `/about`, `/contact`.
+  - A not-found page for any other path (`site.notFound`).
+- Page copy lives in a new content key, `pages`, so it can be edited in the dashboard. It defaults through `completeContentModel` and API migration 0007.
+- `/projects/:slug` is now an overlay route: the case study opens over the page it was opened from, and closing returns there. The project overlay moved from the home page to the site chrome.
+- Navbar: on the home page the links scroll to sections as before; on other pages they open that section's page and mark it with `aria-current`.
+- A "Pages" link row was added above the footer on every page. It is the only DOM change on the home page, apart from the moved overlay and a live region.
+- On a route change, the shell:
+  - scrolls to the top (or to the hash target);
+  - restores the saved scroll position on Back/Forward;
+  - moves focus to the `<h1>`;
+  - announces the new title in a polite live region.
+- Checks: tsc, 72 unit, 23 API, 39 site e2e (new `e2e/pages.spec.ts`), 6 dashboard e2e, build. The home DOM was compared with the baseline: the only differences are the ones above plus the already-logged "FounderX".
+
+## 2026-12-03 — T3.3: share pages for every route, hosting fallbacks
+
+- The build now writes HTML entries for `/projects`, `/experience`, `/about` and `/contact`, plus `404.html`. Each has its own share card in `/og/pages/`.
+- Each entry carries its own title, description, canonical URL and OpenGraph tags. The text comes from the route templates in `site.json` and the content's `pages` copy.
+- `404.html` has `noindex` and no canonical URL.
+- nginx: `try_files $uri $uri/index.html =404`, and `error_page 404 /404.html`. Vercel needs no change: the static files take precedence and `404.html` is its default not-found page.
+- CI's container smoke test now checks every page title and that an unknown path returns 404.
+- Verified: unit tests (73) and build. The nginx config was tested against the built `dist/` in the nginx image: all pages 200 with their titles, unknown path 404 with noindex, unknown project slug falls back to the app.
+- The web image itself could not be rebuilt in this sandbox (npm certificate error through the proxy); CI builds it.

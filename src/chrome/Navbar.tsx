@@ -1,0 +1,65 @@
+import { useEffect, useState } from "react";
+import { z } from "zod";
+import { defineComponent, type BlockProps } from "../registry/types.ts";
+import { text } from "../registry/props.ts";
+
+const props = z.object({
+  name: text,
+  /** Anchor of the page top (the wordmark's target). */
+  top: text,
+  navigation: z.object({
+    label: text,
+    initialSection: text,
+    links: z.array(z.object({ section: text, label: text })),
+    contact: z.object({ section: text, label: text, cursor: text }),
+  }),
+  /** The page each section has of its own (`{ "work": "/projects" }`); off the home page items link there. */
+  pages: z.record(z.string(), z.string().startsWith("/")).default({}),
+  /** The rendered page's path (`$route.path`). */
+  current: z.string().default("/"),
+});
+
+function Navbar({ name, top, navigation, pages, current, actions }: BlockProps<z.infer<typeof props>>) {
+  const home = current === "/";
+  // On the home page an item scrolls to its section; elsewhere it opens the section's page (or home at that section).
+  const target = (section: string) => {
+    if (home) return { href: `#${section}`, onClick: undefined, currentPage: false };
+    const to = pages[section] ?? `/#${section}`;
+    const item = { to };
+    return { href: actions.href("onNavigate", { item }) ?? to, onClick: actions.link("onNavigate", { item }), currentPage: to === current };
+  };
+  const homeItem = { to: "/" };
+  const wordmark = home ? { href: `#${top}`, onClick: undefined } : { href: actions.href("onNavigate", { item: homeItem }) ?? "/", onClick: actions.link("onNavigate", { item: homeItem }) };
+  const contact = target(navigation.contact.section);
+  const [active, setActive] = useState<string>(navigation.initialSection);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const sections = [...document.querySelectorAll<HTMLElement>("main section[id]")];
+    const observer = new IntersectionObserver(
+      (entries) => entries.forEach((entry) => entry.isIntersecting && setActive(entry.target.id)),
+      { rootMargin: "-35% 0px -55%" },
+    );
+    sections.forEach((section) => observer.observe(section));
+    const onScroll = () => setScrolled(scrollY > 24);
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      removeEventListener("scroll", onScroll);
+    };
+  }, [current]);
+  return (
+    <header className={`nav ${scrolled ? "nav--scrolled" : ""}`}>
+      <a className="wordmark" href={wordmark.href} onClick={wordmark.onClick}>{name}</a>
+      <nav aria-label={navigation.label}>
+        {navigation.links.map(({ section, label }) => {
+          const link = target(section);
+          const on = home ? active === section : link.currentPage;
+          return <a key={section} className={on ? "active" : ""} href={link.href} onClick={link.onClick} aria-current={!home && on ? "page" : undefined}>{label}</a>;
+        })}
+      </nav>
+      <a className="nav-contact" href={contact.href} onClick={(event) => { contact.onClick?.(event); actions.emit("onContactClick"); }} aria-current={contact.currentPage ? "page" : undefined} data-cursor={navigation.contact.cursor}>{`${navigation.contact.label} `}<span>↘</span></a>
+    </header>
+  );
+}
+
+export const navbar = defineComponent({ props, component: Navbar, triggers: ["onContactClick", "onNavigate"] });

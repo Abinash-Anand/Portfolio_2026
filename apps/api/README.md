@@ -6,7 +6,7 @@ the content you publish. Design: `highLevelArchitecture.md` and `lowLevelArchite
 ## Run everything in containers
 
 ```bash
-cp apps/api/.env.example apps/api/.env     # set ADMIN_EMAIL, ADMIN_SETUP_TOKEN, EMAIL_CODE_PEPPER, BUILD_READ_TOKEN
+cp apps/api/.env.example apps/api/.env     # set ADMIN_EMAIL, MAGIC_LINK_PEPPER, BUILD_READ_TOKEN
 docker compose up --build                  # PostgreSQL + API + website on http://localhost:8090
 ```
 
@@ -38,8 +38,9 @@ pnpm --filter @portfolio/api dev           # API on http://localhost:3000/api (m
 pnpm dev                                   # site + dashboard on http://localhost:8443, /api proxied to the API
 ```
 
-Open http://localhost:8443/admin/, paste `ADMIN_SETUP_TOKEN`, create a passkey, then choose `portfolio.json` from the
-repository root to import your current site. With `EMAIL_TRANSPORT=console`, sign-in codes are printed in the API log.
+Open http://localhost:8443/admin/, choose "Use email instead" and enter `ADMIN_EMAIL`. With `EMAIL_TRANSPORT=console`
+the sign-in link is printed in the API log: open it, press **Continue**, then **Add passkey** for this device. Next
+time `/admin/` is one **Sign in** button. Then choose `portfolio.json` from the repository root to import your site.
 
 Windows (PowerShell): set the variables with `Get-Content apps/api/.env | ForEach-Object { if ($_ -match '^([A-Z_]+)=(.*)$') { Set-Item "env:$($matches[1])" $matches[2] } }` before `pnpm --filter @portfolio/api dev`.
 
@@ -58,18 +59,31 @@ pnpm test:e2e:dashboard    # dashboard in Chromium with a virtual passkey, real 
    - Start: `node apps/api/dist/apps/api/src/main.js`
    - Health check path: `/api/health/ready`
    - Environment: every variable in `apps/api/.env.example`, with `PUBLIC_SITE_ORIGIN` = your site's https origin,
-     `EMAIL_TRANSPORT=resend`, `RESEND_API_KEY`, `EMAIL_FROM` (a sender on a domain verified in Resend), and
-     `VERCEL_DEPLOY_HOOK_URL` (Vercel → Project → Settings → Git → Deploy Hooks).
+     `EMAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, `EMAIL_FROM` (see "Email" below), and `VERCEL_DEPLOY_HOOK_URL`
+     (Vercel → Project → Settings → Git → Deploy Hooks).
 3. **Vercel** — add to `vercel.json` `rewrites`, before the projects rule:
    `{ "source": "/api/:path*", "destination": "https://<your-render-service>.onrender.com/api/:path*" }`,
    and set build environment variables `PORTFOLIO_API_URL=https://<your-render-service>.onrender.com/api` and
    `PORTFOLIO_BUILD_TOKEN` (same value as the API's `BUILD_READ_TOKEN`).
-4. **First sign-in** — open `https://<site>/admin/`, enrol your passkey with `ADMIN_SETUP_TOKEN`, import
-   `portfolio.json`, then remove `ADMIN_SETUP_TOKEN` from Render and add a second passkey on another device.
+4. **First sign-in** — open `https://<site>/admin/`, choose "Use email instead", open the emailed link, press
+   **Continue**, add this device's passkey, import `portfolio.json`, and later add a passkey on a second device.
 5. **Switch the site's source** — set `PORTFOLIO_SOURCE=shadow` in Vercel and redeploy a few times: builds fail if the
    dashboard's content differs from `portfolio.json`. When they pass, set `PORTFOLIO_SOURCE=api`. From then on,
    publishing in the dashboard rebuilds the site in about 2–3 minutes. Roll back any time with `PORTFOLIO_SOURCE=repository`
    (export first from the dashboard if you edited content there).
+
+### Email (Brevo)
+
+The API sends two kinds of email, both only to `ADMIN_EMAIL`: sign-in links and "new sign-in" notices.
+
+1. Create a free Brevo account. In **Senders, domains & dedicated IPs → Senders**, add your own email address as a
+   sender and confirm it from the email Brevo sends you.
+2. In **SMTP & API → API keys**, create an API key. Put it in Render as `BREVO_API_KEY` (never in the repository).
+3. Set `EMAIL_FROM` to that verified address, optionally with a name: `Portfolio <you@example.com>`.
+
+Without your own domain, sign-in emails can land in spam: check the spam folder once and mark the sender as safe.
+Everyday sign-in uses your passkey, so this only affects the backup path. With a domain later, authenticate it in
+Brevo (**Domains**) and use an address on it. `EMAIL_TRANSPORT=resend` with `RESEND_API_KEY` remains available.
 
 The free Render tier sleeps when idle: the first dashboard request can take ~30 s, and the site build retries for
 about two minutes. Visitors are never affected.

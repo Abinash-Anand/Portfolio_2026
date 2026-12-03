@@ -35,8 +35,10 @@ export async function contentSnapshot(raw: string, mode: "repository" | "fixture
     if (document.fixture) throw new Error(`${source}: fixture=true content cannot be published`);
     assertNoPlaceholderIdentity(document, source);
   }
-  if (document.resume?.href.startsWith("/")) {
-    await access(resolve(publicDir, `.${document.resume.href}`)).catch(() => { throw new Error(`${source}: resume.href ${document.resume!.href} does not exist in public/`); });
+  const resume = document.resume;
+  if (resume && "asset" in resume) throw new Error(`${source}: resume.asset (an uploaded file) is only available when building from the dashboard (PORTFOLIO_SOURCE=api)`);
+  if (resume?.href.startsWith("/")) {
+    await access(resolve(publicDir, `.${resume.href}`)).catch(() => { throw new Error(`${source}: resume.href ${resume.href} does not exist in public/`); });
   }
   return {schemaVersion: 1 as const, source: {mode}, document};
 }
@@ -80,6 +82,20 @@ export async function apiSnapshot(env: Env, request: typeof fetch = fetch, delay
   throw new Error(`could not read the published snapshot (${lastError})`);
 }
 
+/** Downloads the uploaded CV the snapshot links into public/files/, verifying its size and sha256. */
+export async function downloadResumeAsset(snapshot: Snapshot, env: Env, request: typeof fetch = fetch, filesDir = resolve(root, "public/files")): Promise<void> {
+  await rm(filesDir, { recursive: true, force: true });
+  const resume = snapshot.document.resume;
+  if (!resume || !("asset" in resume)) return;
+  const base = env.PORTFOLIO_API_URL!.trim().replace(/\/+$/, "");
+  const response = await request(`${base}/public/assets/${resume.asset.id}`, { headers: { authorization: `Bearer ${env.PORTFOLIO_BUILD_TOKEN!.trim()}` }, signal: AbortSignal.timeout(30_000) });
+  if (!response.ok) throw new Error(`could not download the CV file (API responded ${response.status})`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.length !== resume.asset.size || createHash("sha256").update(bytes).digest("hex") !== resume.asset.sha256) throw new Error("the CV file does not match its published hash; refusing to build");
+  await mkdir(filesDir, { recursive: true });
+  await writeFile(resolve(filesDir, resume.asset.filename), bytes);
+}
+
 /** First path at which two rendered portfolios differ, or null when they are identical. */
 export function firstDifference(left: unknown, right: unknown, path = "portfolio"): string | null {
   if (canonicalJson(left) === canonicalJson(right)) return null;
@@ -101,6 +117,7 @@ export async function main(argv: readonly string[], env: Env = process.env, requ
   let snapshot: Snapshot;
   if (mode === "api") {
     snapshot = await apiSnapshot(env, request);
+    await downloadResumeAsset(snapshot, env, request);
   } else {
     const source = fixture ? "fixtures/portfolio.fixture.json" : "portfolio.json";
     snapshot = await contentSnapshot(await readFile(resolve(root, source), "utf8"), fixture ? "fixture" : "repository", source);

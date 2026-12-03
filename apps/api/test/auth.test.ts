@@ -5,12 +5,11 @@ import type { EmailPort } from "../src/mail/email.ts";
 import { Browser, ORIGIN, resetDatabase, testConfig } from "./helpers.ts";
 import { SoftwarePasskey } from "./authenticator.ts";
 
-const SETUP = "s".repeat(40);
 const sent: { to: string; subject: string; text: string }[] = [];
 const email: EmailPort = { async send(message) { sent.push(message); } };
 let url: string;
 let close: () => Promise<void>;
-let clearCodes: () => Promise<unknown>;
+let query: (sql: string, params?: unknown[]) => Promise<any>;
 
 before(async () => {
   await resetDatabase();
@@ -18,18 +17,25 @@ before(async () => {
   await created.app.listen(0, "127.0.0.1");
   url = `http://127.0.0.1:${(created.app.getHttpServer().address() as { port: number }).port}/api`;
   close = created.close;
-  clearCodes = () => created.dataSource.query("delete from email_codes");
+  query = (sql, params) => created.dataSource.query(sql, params);
 });
 after(async () => { await close(); });
-// The 3-per-15-minutes code limit is real; each test starts with a clean code history.
-beforeEach(async () => { sent.length = 0; await clearCodes(); });
+// The 3-per-15-minutes link limit is real; each test starts with a clean link history.
+beforeEach(async () => { sent.length = 0; await query("delete from magic_links"); });
 
-const codeFrom = () => /(\d{6})/.exec(sent.find((message) => /sign-in code/.test(message.subject))?.text ?? "")?.[1];
+const linkFrom = () => /https?:\/\/\S+#\/link\?token=([a-f0-9]{64})/.exec([...sent].reverse().find((message) => /sign-in link/.test(message.subject))?.text ?? "");
 
-async function enrolWithSetup(passkey: SoftwarePasskey, browser = new Browser(url)) {
-  const options = await browser.request("POST", "/auth/passkeys/register/options", {}, { "x-setup-token": SETUP });
+async function signInByLink(browser = new Browser(url)) {
+  await browser.request("POST", "/auth/magic-link/request", { email: "owner@test-owner.dev" });
+  const verified = await browser.request("POST", "/auth/magic-link/verify", { token: linkFrom()?.[1] });
+  assert.equal(verified.status, 200, JSON.stringify(verified.body));
+  return browser;
+}
+
+async function enrol(passkey: SoftwarePasskey, browser: Browser, deviceName = "Laptop") {
+  const options = await browser.request("POST", "/auth/passkeys/register/options", {});
   assert.equal(options.status, 200, JSON.stringify(options.body));
-  return browser.request("POST", "/auth/passkeys/register/verify", { response: passkey.register(options.body), deviceName: "Laptop" }, { "x-setup-token": SETUP });
+  return browser.request("POST", "/auth/passkeys/register/verify", { response: passkey.register(options.body), deviceName });
 }
 
 async function signIn(passkey: SoftwarePasskey, browser = new Browser(url), overrides = {}) {
@@ -37,30 +43,23 @@ async function signIn(passkey: SoftwarePasskey, browser = new Browser(url), over
   return { browser, result: await browser.request("POST", "/auth/passkeys/login/verify", { response: passkey.authenticate(options.body, overrides) }) };
 }
 
-test("setup: only the setup token enrols the first passkey, which signs the owner in; then setup closes", async () => {
-  assert.deepEqual((await new Browser(url).request("GET", "/auth/status")).body, { setupRequired: true, setupAvailable: true, signedIn: false });
+test("first passkey: a magic-link session enrols it; without a session nobody can", async () => {
+  assert.deepEqual((await new Browser(url).request("GET", "/auth/status")).body, { passkeys: false, signedIn: false });
   const outsider = new Browser(url);
-  assert.equal((await outsider.request("POST", "/auth/passkeys/register/options", {}, { "x-setup-token": "x".repeat(40) })).status, 403);
-  assert.equal((await outsider.request("POST", "/auth/passkeys/register/options", {})).status, 403);
-  const owner = new Browser(url);
-  const enrolled = await enrolWithSetup(new SoftwarePasskey("localhost", ORIGIN), owner);
+  assert.equal((await outsider.request("POST", "/auth/passkeys/register/options", {})).status, 401);
+  assert.equal((await outsider.request("POST", "/auth/passkeys/register/options", {}, { "x-setup-token": "s".repeat(40) })).status, 401, "no setup token path any more");
+  const owner = await signInByLink();
+  assert.equal((await owner.request("GET", "/auth/me")).body.method, "magic_link");
+  const enrolled = await enrol(new SoftwarePasskey("localhost", ORIGIN), owner);
   assert.equal(enrolled.status, 200, JSON.stringify(enrolled.body));
-  assert.ok(owner.hasSession(), "enrolment signs the owner in");
   assert.equal((await owner.request("GET", "/auth/me")).body.passkeys.length, 1);
-  assert.deepEqual((await new Browser(url).request("GET", "/auth/status")).body, { setupRequired: false, setupAvailable: false, signedIn: false });
+  assert.deepEqual((await new Browser(url).request("GET", "/auth/status")).body, { passkeys: true, signedIn: false });
   assert.equal((await owner.request("GET", "/auth/status")).body.signedIn, true);
-  assert.equal((await new Browser(url).request("POST", "/auth/passkeys/register/options", {}, { "x-setup-token": SETUP })).status, 403, "setup token is dead once a passkey exists");
 });
 
 test("passkey sign-in works, and rejects wrong origin, replayed challenges, unknown keys and cloned counters", async () => {
   const passkey = new SoftwarePasskey("localhost", ORIGIN);
-  const owner = new Browser(url);
-  assert.equal((await owner.request("POST", "/auth/passkeys/register/options", {})).status, 403, "enrolment needs a session once setup is closed");
-  // Enrol a second passkey from a signed-in session (the first test's owner is gone; sign in by email code first).
-  await owner.request("POST", "/auth/email-code/request", { email: "owner@test-owner.dev" });
-  assert.equal((await owner.request("POST", "/auth/email-code/verify", { email: "owner@test-owner.dev", code: codeFrom() })).status, 200);
-  const options = await owner.request("POST", "/auth/passkeys/register/options", {});
-  assert.equal((await owner.request("POST", "/auth/passkeys/register/verify", { response: passkey.register(options.body), deviceName: "Phone" })).status, 200);
+  assert.equal((await enrol(passkey, await signInByLink(), "Phone")).status, 200);
 
   const { browser, result } = await signIn(passkey);
   assert.equal(result.status, 200, JSON.stringify(result.body));
@@ -81,38 +80,56 @@ test("passkey sign-in works, and rejects wrong origin, replayed challenges, unkn
   assert.equal((await new Browser(url).request("POST", "/auth/passkeys/login/options", {}, { origin: "https://evil.example" })).status, 403, "cross-origin sign-in attempt refused");
 });
 
-test("email codes are rate limited per owner without revealing it", async () => {
+test("magic links are rate limited per owner without revealing it", async () => {
   const browser = new Browser(url);
-  for (let request = 0; request < 4; request++) assert.equal((await browser.request("POST", "/auth/email-code/request", { email: "owner@test-owner.dev" })).status, 202);
-  assert.equal(sent.filter((message) => /sign-in code/.test(message.subject)).length, 3, "the fourth code within 15 minutes is not sent");
+  for (let request = 0; request < 6; request++) assert.equal((await browser.request("POST", "/auth/magic-link/request", { email: "owner@test-owner.dev" })).status, 202);
+  assert.equal(sent.filter((message) => /sign-in link/.test(message.subject)).length, 5, "the sixth link within 15 minutes is not sent");
 });
 
-test("email code: never reveals the owner's address, works once, expires after five wrong attempts", async () => {
+test("magic link: never reveals the owner's address, points at the Continue page, works once, expires; requests cannot cancel a sent link; using one cancels the rest", async () => {
   const browser = new Browser(url);
-  const stranger = await browser.request("POST", "/auth/email-code/request", { email: "someone@else.dev" });
+  const stranger = await browser.request("POST", "/auth/magic-link/request", { email: "someone@else.dev" });
   assert.equal(stranger.status, 202);
   assert.equal(sent.length, 0);
-  const owner = await browser.request("POST", "/auth/email-code/request", { email: "OWNER@test-owner.dev" });
+  const owner = await browser.request("POST", "/auth/magic-link/request", { email: "OWNER@test-owner.dev" });
   assert.deepEqual(owner.body, stranger.body, "same response for any address");
-  const code = codeFrom();
-  assert.match(code ?? "", /^\d{6}$/);
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const wrong = String((Number(code) + 1 + attempt) % 1_000_000).padStart(6, "0");
-    assert.equal((await browser.request("POST", "/auth/email-code/verify", { email: "owner@test-owner.dev", code: wrong })).status, 401);
+  const link = linkFrom();
+  assert.ok(link, "the email contains a dashboard link");
+  assert.ok(link[0].startsWith(`${ORIGIN}/admin/#/link?token=`), "the link opens the dashboard's Continue page, never an API URL that signs in on GET");
+  const stored = await query("select token_hash from magic_links");
+  assert.ok(stored.every((row: { token_hash: string }) => row.token_hash !== link[1]), "only a keyed hash of the token is stored");
+
+  for (const token of ["", "nope", "a".repeat(64), link[1].toUpperCase()]) {
+    assert.equal((await new Browser(url).request("POST", "/auth/magic-link/verify", { token })).status, 401, `refuses ${token.slice(0, 8)}…`);
   }
-  assert.equal((await browser.request("POST", "/auth/email-code/verify", { email: "owner@test-owner.dev", code })).status, 401, "locked after five wrong attempts");
+  assert.equal((await browser.request("POST", "/auth/magic-link/verify", { token: link[1] })).status, 200);
+  assert.equal((await new Browser(url).request("POST", "/auth/magic-link/verify", { token: link[1] })).status, 401, "a link works once");
+
   sent.length = 0;
-  await browser.request("POST", "/auth/email-code/request", { email: "owner@test-owner.dev" });
-  const fresh = codeFrom();
-  assert.equal((await browser.request("POST", "/auth/email-code/verify", { email: "owner@test-owner.dev", code: fresh })).status, 200);
-  assert.equal((await browser.request("GET", "/auth/me")).body.method, "email_code");
-  assert.equal((await new Browser(url).request("POST", "/auth/email-code/verify", { email: "owner@test-owner.dev", code: fresh })).status, 401, "a code works once");
+  await browser.request("POST", "/auth/magic-link/request", { email: "owner@test-owner.dev" });
+  const first = linkFrom()![1];
+  await new Browser(url).request("POST", "/auth/magic-link/request", { email: "owner@test-owner.dev" });   // someone else asks too
+  const second = linkFrom()![1];
+  await browser.request("POST", "/auth/magic-link/request", { email: "owner@test-owner.dev" });
+  const third = linkFrom()![1];
+  assert.equal((await new Browser(url).request("POST", "/auth/magic-link/verify", { token: first })).status, 200, "a later request does not cancel a link already sent");
+  assert.equal((await new Browser(url).request("POST", "/auth/magic-link/verify", { token: second })).status, 401, "using one link cancels the other unused ones");
+  await query("update magic_links set consumed_at = null where token_hash <> ''");
+  await query("update magic_links set expires_at = now() - interval '1 second'");
+  assert.equal((await new Browser(url).request("POST", "/auth/magic-link/verify", { token: third })).status, 401, "expired");
+
+  sent.length = 0;
+  await browser.request("POST", "/auth/magic-link/request", { email: "owner@test-owner.dev" });
+  const beforeChange = linkFrom()![1];
+  await query("update admin_users set email = 'previous@test-owner.dev'");
+  assert.equal((await new Browser(url).request("POST", "/auth/magic-link/verify", { token: beforeChange })).status, 401, "a link for an address that is no longer ADMIN_EMAIL is dead");
+  await query("update admin_users set email = 'owner@test-owner.dev'");
 });
 
 test("sessions: CSRF and Origin are required for writes; logout revokes; cookies are HttpOnly where it matters", async () => {
   const browser = new Browser(url);
-  await browser.request("POST", "/auth/email-code/request", { email: "owner@test-owner.dev" });
-  const verify = await browser.request("POST", "/auth/email-code/verify", { email: "owner@test-owner.dev", code: codeFrom() });
+  await browser.request("POST", "/auth/magic-link/request", { email: "owner@test-owner.dev" });
+  const verify = await browser.request("POST", "/auth/magic-link/verify", { token: linkFrom()?.[1] });
   const cookies = verify.headers.getSetCookie();
   assert.ok(cookies.some((line) => /^session=.*HttpOnly.*SameSite=Lax/i.test(line)));
   assert.ok(cookies.some((line) => /^csrf=/.test(line) && !/HttpOnly/i.test(line)));
@@ -125,9 +142,7 @@ test("sessions: CSRF and Origin are required for writes; logout revokes; cookies
 });
 
 test("the last passkey cannot be deleted", async () => {
-  const browser = new Browser(url);
-  await browser.request("POST", "/auth/email-code/request", { email: "owner@test-owner.dev" });
-  await browser.request("POST", "/auth/email-code/verify", { email: "owner@test-owner.dev", code: codeFrom() });
+  const browser = await signInByLink();
   const passkeys = (await browser.request("GET", "/auth/me")).body.passkeys;
   assert.equal(passkeys.length, 2);
   assert.equal((await browser.request("DELETE", `/auth/passkeys/${encodeURIComponent(passkeys[0].id)}`)).status, 200);

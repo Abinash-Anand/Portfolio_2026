@@ -4,7 +4,7 @@ import { Notice, PageHeader, message, useLoad } from "./ui";
 
 const LABELS: Record<string, string> = {
   person: "Person & hero", navigation: "Navigation", hero: "Hero details", sections: "Section headings", projectDetail: "Case-study labels",
-  experience: "Experience", technologies: "Engineering stack", education: "Education", about: "About", engineeringPrinciples: "Engineering principles",
+  experience: "Experience", technologies: "Engineering stack", disciplines: "Disciplines", education: "Education", about: "About", engineeringPrinciples: "Engineering principles",
   services: "Services", contact: "Contact & booking", resume: "Résumé", footer: "Footer", labels: "Interface labels",
 };
 
