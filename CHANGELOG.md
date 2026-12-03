@@ -2637,3 +2637,18 @@ risk and test plan were stated to the user before any edit.
 - Dashboard e2e (6, virtual authenticator, real API): link sign-in → Continue → add passkey → import → edit → publish
   → preview → sign out → one-button sign-in; a used link is refused in a signed-out browser.
 - `tsc` (site, dashboard, API), 59 unit tests, build, 22 site e2e tests.
+
+## 2026-12-03 — T1.2: Brevo email adapter
+
+### Added
+
+- `BrevoEmail` (Brevo transactional API, `api-key` header, plain-text body, 10 s timeout; failures report the HTTP
+  status only). `EMAIL_TRANSPORT` is `console | brevo | resend`; **https origins now default to `brevo`** (was
+  `resend`; nothing is deployed yet, and `EMAIL_TRANSPORT=resend` still works). `BREVO_API_KEY` and `EMAIL_FROM`
+  (`Name <address>` or an address, verified as a Brevo sender) are required for Brevo.
+- `apps/api/README.md` → "Email (Brevo)": sender verification, API key, the spam-folder note without a domain.
+
+### Regression Testing
+
+- API: 19 tests (new: exact Brevo request shape, failure without leaking body or key, sender parsing; config tests for
+  the new transport, defaults and required values).

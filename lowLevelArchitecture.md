@@ -16,7 +16,7 @@ any change in `ARCHITECTURE.md` and `CHANGELOG.md`.
 > **Auth change (owner, 2026-12-03, round 2; built in task 1.1):** the 6-digit email code is replaced by a magic link
 > (§6.3), the first passkey is enrolled after a magic-link sign-in instead of with `ADMIN_SETUP_TOKEN` (§6.1); email goes
 > through Brevo instead of Resend. Hosting: Render free + Neon free, kept awake by UptimeRobot; no custom domain yet.
-> Magic links are built; email still goes through Resend until the Brevo adapter (task 1.2).
+> Magic links (task 1.1) and the Brevo adapter (task 1.2) are built.
 
 Contents: 1 Workspace · 2 Contracts package · 3 Database · 4 Snapshot assembly · 5 API service · 6 Authentication ·
 7 Publishing · 8 Events pipeline · 9 Evidence · 10 Sandbox · 11 Build pipeline · 12 Admin Studio · 13 Public site changes ·
@@ -487,7 +487,7 @@ apps/api/src/
     etag.interceptor.ts
   auth/                      auth.controller.ts, passkey.service.ts (WebAuthn), email-code.service.ts, session.service.ts,
                              session.guard.ts, csrf.guard.ts, setup.guard.ts
-  mail/                      email.port.ts, resend.adapter.ts (sign-in codes and sign-in notifications only)
+  mail/                      email.ts: EmailPort with Brevo (production), Resend (alternative) and console (localhost) adapters; sign-in links and sign-in notifications only
   content/                   site sections: controller, service
   products/                  products, versions, sections, diagrams, decisions, verification, presets
   events/                    events CRUD, notes pipeline (notes.service.ts, link-fetcher.ts, enrichment.port.ts,

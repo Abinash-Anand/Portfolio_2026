@@ -469,8 +469,8 @@ is checked against `STABILITY_CONTRACT.md`. The table below is kept for history.
   design, architecture, system design) through evidence from real projects.
 - **Future scope:** the sandbox ("try it live") and Claude enrichment of notes.
 
-**Implementation status:** magic links, the one-button sign-in page and first-passkey-after-link are built (task 1.1);
-email still goes through Resend until the Brevo adapter (task 1.2).
+**Implementation status:** magic links, the one-button sign-in page and first-passkey-after-link (task 1.1) and the
+Brevo email adapter (task 1.2) are built.
 
 ## 18. Risks
 
