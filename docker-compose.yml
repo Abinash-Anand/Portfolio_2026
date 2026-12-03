@@ -39,7 +39,7 @@ services:
       DATABASE_URL: postgres://portfolio:${POSTGRES_PASSWORD:-portfolio}@postgres:5432/portfolio
       PUBLIC_SITE_ORIGIN: ${PORTFOLIO_ORIGIN:-http://localhost:8080}
     ports:
-      - "127.0.0.1:3000:3000"   # local only: lets `PORTFOLIO_SOURCE=api` web builds read the snapshot
+      - "127.0.0.1:3000:3000"   # local only: lets a host-network web build read the snapshot
     depends_on:
       postgres:
         condition: service_healthy
@@ -49,10 +49,11 @@ services:
     build:
       context: .
       dockerfile: docker/web.Dockerfile
-      network: host            # an api-sourced build reads http://localhost:3000/api during the build
+      # Default: built from portfolio.json. With a deployed API, set PORTFOLIO_SOURCE=api and an https
+      # PORTFOLIO_API_URL. To build from the API running in this compose stack, see apps/api/README.md.
       args:
         PORTFOLIO_SOURCE: ${PORTFOLIO_SOURCE:-repository}
-        PORTFOLIO_API_URL: ${PORTFOLIO_API_URL:-http://localhost:3000/api}
+        PORTFOLIO_API_URL: ${PORTFOLIO_API_URL:-}
         SITE_URL: ${SITE_URL:-}
       secrets:
         - portfolio_build_token

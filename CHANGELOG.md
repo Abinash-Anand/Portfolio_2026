@@ -2468,6 +2468,10 @@ risk and test plan were stated to the user before any edit.
 - Rebuilt the web image with `PORTFOLIO_SOURCE=api`: built from the dashboard snapshot, the edit appears on the
   rebuilt page, and the build token appears in neither the image history nor its files.
 - Image sizes: web 75 MB, API 328 MB (mostly the Node runtime).
+- Follow-up fix: the first CI `docker` run failed at `docker compose build` because Compose's bake builder refuses
+  `build.network: host` without `--allow=network.host`. Host networking is only needed to build the web image from the
+  API running in the same stack, so it moved out of the compose file into a documented `docker build --network host`
+  command (the exact command verified above).
 - **Note:** this sandbox's network proxy re-signs TLS, so local builds here used a temporary copy of each Dockerfile
   with the sandbox CA added to the build stages; the committed Dockerfiles carry no CA changes and are verified
   unmodified by the CI `docker` job.

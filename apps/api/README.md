@@ -14,9 +14,15 @@ docker compose up --build                  # PostgreSQL + API + website on http:
 - Containers: `postgres` (16, volume `portfolio-pg`, also on 127.0.0.1:5433), `api` (`apps/api/Dockerfile`, Node 22
   Alpine, non-root, migrates on start, health `/api/health/ready`), `web` (`docker/web.Dockerfile`: builds the site +
   dashboard, served by unprivileged nginx with the same headers as `vercel.json`).
-- The website image is built from `portfolio.json` by default. To build it from what you published in the dashboard:
-  `PORTFOLIO_SOURCE=api PORTFOLIO_BUILD_TOKEN=<BUILD_READ_TOKEN> docker compose up -d --build web` (the build reads the
-  API on 127.0.0.1:3000; the token is a BuildKit secret and never stored in the image).
+- The website image is built from `portfolio.json` by default. To rebuild it from what you published in the dashboard
+  (the build reads the API on 127.0.0.1:3000; the token is a BuildKit secret and never stored in the image):
+
+  ```bash
+  PORTFOLIO_BUILD_TOKEN=<BUILD_READ_TOKEN> docker build --network host \
+    --build-arg PORTFOLIO_SOURCE=api --build-arg PORTFOLIO_API_URL=http://localhost:3000/api \
+    --secret id=portfolio_build_token,env=PORTFOLIO_BUILD_TOKEN -f docker/web.Dockerfile -t portfolio-web .
+  docker compose up -d web
+  ```
 - Behind your own domain, set `PORTFOLIO_ORIGIN=https://your-domain` (must be https) and put TLS in front of port 8080.
 
 ## Run it locally
