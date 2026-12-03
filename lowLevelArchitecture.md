@@ -13,6 +13,11 @@ any change in `ARCHITECTURE.md` and `CHANGELOG.md`.
 > dashboard uses hash routes (`/admin/#/...`) so no server rewrites are needed. See `ARCHITECTURE.md` → "Dashboard
 > and API" and `apps/api/README.md`.
 
+> **Planned auth change (owner, 2026-12-03, round 2):** the 6-digit email code (§6.3) is replaced by a magic link,
+> the first passkey is enrolled after a magic-link sign-in instead of with `ADMIN_SETUP_TOKEN` (§6.1), and email goes
+> through Brevo instead of Resend. Hosting: Render free + Neon free, kept awake by UptimeRobot; no custom domain yet.
+> §6.1, §6.3, §5.4, §14 and §19 describe the target; the built v1 still uses codes.
+
 Contents: 1 Workspace · 2 Contracts package · 3 Database · 4 Snapshot assembly · 5 API service · 6 Authentication ·
 7 Publishing · 8 Events pipeline · 9 Evidence · 10 Sandbox · 11 Build pipeline · 12 Admin Studio · 13 Public site changes ·
 14 Configuration · 15 Errors, logging, health · 16 Testing · 17 CI/CD · 18 Runbooks · 19 Limits
@@ -527,8 +532,8 @@ Errors use `application/problem+json`.
 | POST | `/auth/passkeys/register/verify` | `{response, deviceName}` → verifies attestation, stores the credential |
 | POST | `/auth/passkeys/login/options` | discoverable-credential request options (no email needed) |
 | POST | `/auth/passkeys/login/verify` | `{response}` → verifies assertion, creates session, sets cookies |
-| POST | `/auth/email-code/request` | `{email}` → always `202` (no account enumeration); sends a code only to `ADMIN_EMAIL` |
-| POST | `/auth/email-code/verify` | `{email, code}` → creates session (method `email_code`), sets cookies |
+| POST | `/auth/magic-link/request` | `{email}` → always `202` (no account enumeration); sends a link only to `ADMIN_EMAIL` |
+| POST | `/auth/magic-link/verify` | `{token}` → creates session (method `magic_link`), sets cookies |
 | GET | `/auth/me` | `{email, method, expiresAt, passkeys: [{id, deviceName, lastUsedAt}]}` or `401` |
 | DELETE | `/auth/passkeys/:id` | session + CSRF; refuses to delete the last passkey |
 | POST | `/auth/logout` | revokes session, clears cookies |
@@ -585,10 +590,13 @@ Single owner, no GitHub, no passwords. Library: `@simplewebauthn/server` (API) a
 
 ### 6.1 First-time setup (once)
 
-1. Deploy the API with `ADMIN_EMAIL` and a random `ADMIN_SETUP_TOKEN` (≥ 32 bytes).
-2. Open `/admin/setup`, paste the token, name the device; the dashboard runs passkey registration (§6.2) with
-   `X-Setup-Token`. The API creates the `admin_users` row on first use.
-3. Remove `ADMIN_SETUP_TOKEN` from the environment. While any credential exists, the setup path is closed regardless.
+1. Deploy the API with `ADMIN_EMAIL` (the only address that can sign in).
+2. Open `/admin`, choose **Email me a sign-in link**, open the link, press **Continue**: a session with method
+   `magic_link` starts.
+3. The dashboard immediately offers **Add this device** and runs passkey registration (§6.2). From then on `/admin`
+   is one button.
+4. A new device works the same way: magic link once, then add its passkey. Passkeys are listed and revocable in
+   Account.
 
 ### 6.2 Passkeys (WebAuthn)
 
@@ -609,13 +617,17 @@ login/verify       verifyAuthenticationResponse({ ..., credential: stored public
 `WEBAUTHN_RP_ID` is the site's registrable domain (passkeys are bound to it; changing domains means enrolling again).
 User verification (biometric/PIN) is required, so a passkey is two factors in one step and phishing-resistant.
 
-### 6.3 Email code (backup)
+### 6.3 Magic link (backup and enrolment)
 
-- `request`: if the email equals `ADMIN_EMAIL` (constant-time compare), create a 6-digit code with `crypto.randomInt`,
-  store `HMAC-SHA256(code, EMAIL_CODE_PEPPER)`, expire in 10 minutes, invalidate older unconsumed codes, send through
-  `EmailPort`. Throttle: 3 requests / 15 min, 10 / day. Response is identical whether or not the email matched.
-- `verify`: newest unconsumed, unexpired code; constant-time compare; 5 attempts then locked; single use.
-- After an email-code sign-in the dashboard prompts to add a passkey on this device.
+- `request {email}`: if the email equals `ADMIN_EMAIL` (constant-time compare), create a 32-byte random token, store
+  `HMAC-SHA256(token, MAGIC_LINK_PEPPER)`, expire in 15 minutes, invalidate older unconsumed links, and send
+  `<PUBLIC_SITE_ORIGIN>/admin/#/link?token=<token>` through `EmailPort` (Brevo adapter; console adapter on localhost).
+  Throttle: 3 requests / 15 min, 10 / day. Response is identical whether or not the email matched (no enumeration).
+- The link opens a page with a single **Continue** button. Only that click sends `POST /auth/magic-link/verify
+  {token}`, so mail security scanners that prefetch URLs cannot consume or use it.
+- `verify`: hash, find the unconsumed, unexpired row, mark it consumed in the same transaction, create a session with
+  method `magic_link`. Single use; any failure returns one generic error.
+- After a magic-link sign-in the dashboard offers to add a passkey on this device.
 - Every successful sign-in (either method) sends a short notification email (time, method, device name if known; no IP).
 
 ### 6.4 Sessions and cookies
@@ -834,8 +846,8 @@ API fetch (direct to the API host, not through the site proxy, so the very first
 | `ADMIN_EMAIL` | API | no | The only email that can sign in |
 | `ADMIN_SETUP_TOKEN` | API | yes | First passkey enrolment only; remove afterwards |
 | `WEBAUTHN_RP_ID` | API | no | Site's registrable domain, e.g. `example.dev` |
-| `EMAIL_CODE_PEPPER` | API | yes | HMAC key for stored email codes |
-| `RESEND_API_KEY`, `EMAIL_FROM` | API | key secret | Email-code and notification delivery |
+| `MAGIC_LINK_PEPPER` | API | yes | HMAC key for stored magic-link tokens (replaces `EMAIL_CODE_PEPPER`) |
+| `BREVO_API_KEY`, `EMAIL_FROM` | API | key secret | Magic-link and notification delivery through Brevo (`EMAIL_FROM` is a sender address verified in Brevo) |
 | `BUILD_READ_TOKEN` | API | yes | Expected bearer for `/public/snapshot` |
 | `VERCEL_DEPLOY_HOOK_URL` | API | yes | Publish trigger |
 | `ENRICHMENT_ENABLED`, `ANTHROPIC_API_KEY` | API | key secret | Optional enrichment |
@@ -942,4 +954,4 @@ then enrol a second passkey on another device from the dashboard so one lost dev
 | Snapshot size | 1 MB (build fails above) |
 | Sessions per admin | 5 active (oldest revoked) |
 | Passkeys | 10 |
-| Email codes | 3 per 15 min, 10 per day, 5 attempts each |
+| Magic links | 3 per 15 min, 10 per day, single use, 15-minute expiry |

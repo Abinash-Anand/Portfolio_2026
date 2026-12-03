@@ -1,7 +1,8 @@
 # High-Level Architecture — Portfolio Full-Stack Platform
 
 Status: **Proposed** (planning document; nothing in it is implemented yet unless marked *exists*).
-Date: 2026-12-03 (revised the same day: GitHub removed as a data source; dashboard sign-in by email + passkey). Companion: [`lowLevelArchitecture.md`](lowLevelArchitecture.md) (schemas, endpoints, modules, algorithms).
+Date: 2026-12-03 (revised the same day: GitHub removed as a data source; dashboard sign-in by email + passkey;
+owner's hosting and sign-in decisions recorded in §17 "Owner decisions, round 2"). Companion: [`lowLevelArchitecture.md`](lowLevelArchitecture.md) (schemas, endpoints, modules, algorithms).
 Governance: this plan follows `AGENTS.md`, `STABILITY_CONTRACT.md` and `CHANGE_PROTOCOL.md`. Each implementation phase still
 states its own affected protected systems, regression risks and verification before code changes, and records results in
 `CHANGELOG.md`.
@@ -97,7 +98,7 @@ flowchart LR
     db[(PostgreSQL)]
     build[Vercel build pipeline]
   end
-  mail[(Email provider<br/>sign-in codes)]
+  mail[(Brevo<br/>sign-in links)]
   anthropic[(Anthropic API<br/>optional enrichment)]
   vercel[(Vercel<br/>deploy hook)]
 
@@ -106,7 +107,7 @@ flowchart LR
   owner -->|edit, preview, publish| admin
   admin -->|/api same-origin proxy| api
   api --> db
-  api -->|one-time sign-in codes| mail
+  api -->|one-time sign-in links| mail
   api -.->|draft-from-notes, optional| anthropic
   api -->|publish → deploy hook| vercel
   vercel --> build
@@ -117,8 +118,9 @@ flowchart LR
 | Actor / system | Interaction | Trust |
 | --- | --- | --- |
 | Visitor | Reads static pages; may run the sandbox | Untrusted, anonymous |
-| Owner | Signs in with a passkey (email code as backup), creates and edits projects, previews, publishes | Trusted after passkey/email verification for the single allowlisted email |
-| Email provider | Delivers one-time sign-in codes to the owner's address | External processor (owner's email only) |
+| Owner | Signs in with a passkey (email magic link as backup), creates and edits projects, previews, publishes | Trusted after passkey/email verification for the single allowlisted email |
+| Email provider (Brevo) | Delivers one-time sign-in links to the owner's address | External processor (owner's email only) |
+| UptimeRobot | Calls `GET /api/health` every 5 minutes so the free API host does not sleep; alerts the owner if it is down | External monitor, sees only the health response |
 | Vercel | Hosts static site and admin; builds on deploy hook; proxies `/api` | Platform |
 | Anthropic API | Optional structured extraction from rough notes | External processor, opt-in |
 | Postgres host | Managed database | Platform |
@@ -137,7 +139,7 @@ flowchart TB
   subgraph apiHost [API host — Render web service, Docker]
     nest[NestJS app<br/>modules: auth, content, products, events,<br/>publish, sandbox, evidence, health]
   end
-  pg[(PostgreSQL 16<br/>Neon or Render Postgres)]
+  pg[(PostgreSQL 16<br/>Neon free tier)]
   pkgC[[packages/contracts<br/>types + validators]]
   pkgE[[packages/engines<br/>lineage, reliability]]
 
@@ -152,7 +154,7 @@ flowchart TB
 | Public site | Render the portfolio; routes, overlay, share pages | React 19, Vite 8, existing code | Vercel CDN (static) | None |
 | Admin Studio | Authenticated editor, preview, publish UI | React 19, Vite entry `admin/` | Vercel (static, `noindex`) | Browser only |
 | Portfolio API | Auth, validation, drafts, revisions, snapshot, publish, events pipeline, sandbox | NestJS 11, TypeORM 0.3, Node 22 | Render web service (Docker) | Stateless |
-| PostgreSQL | Editorial data, revisions, sessions, publish jobs | PostgreSQL 16 | Neon (recommended) or Render Postgres | Durable |
+| PostgreSQL | Editorial data, revisions, sessions, publish jobs | PostgreSQL 16 | Neon free tier | Durable |
 | Build pipeline | Fetch snapshot + evidence, validate, build, share pages | Existing scripts, extended | Vercel build | Ephemeral |
 | `packages/contracts` | Domain types and runtime validators (moved from `src/app/domain` and `*Contract.ts`) | TypeScript, no deps | Library | — |
 | `packages/engines` | Deterministic sandbox engines with parity tests | TypeScript, no deps | Library | — |
@@ -269,8 +271,15 @@ Browser ── HTTPS ──►│ /            static public site (CDN)         
 | Preview | Vercel preview deployments | Shared staging API (optional) or none | Neon branch | Staging data |
 | Production | Vercel production | Render production service | Neon main branch | Real |
 
-- **Cold starts.** Free Render services sleep when idle. Admin shows "waking the API…" on first request; the build
-  fetch retries with backoff for up to ~2 minutes; the sandbox falls back to local execution.
+- **Cold starts.** Free Render services sleep after about 15 idle minutes. UptimeRobot (free) calls
+  `GET /api/health` every 5 minutes to keep the API awake, and emails the owner if it stops answering. One always-on
+  free service uses about 744 of Render's 750 free instance-hours a month, so the API must stay the only free service
+  on that account. Without the monitor nothing breaks: the admin shows "waking the API…" on first request and the
+  build fetch retries for up to ~2 minutes. (Vercel's free cron runs at most once a day, so it cannot do this job.)
+- **The public site never sleeps.** It is static files on Vercel's CDN; keep-alive only concerns the dashboard and
+  publishing.
+- **No custom domain yet.** The site runs on its `*.vercel.app` address. Passkeys are bound to that domain: after a
+  later move to a custom domain, sign in once with a magic link and enrol a new passkey.
 
 ---
 
@@ -278,7 +287,7 @@ Browser ── HTTPS ──►│ /            static public site (CDN)         
 
 | Concern | Decision |
 | --- | --- |
-| Admin identity | One allowlisted owner email. Primary sign-in: **passkey** (WebAuthn, user verification required, bound to the site domain). Backup: a one-time 6-digit **email code** (hashed, 10-minute expiry, 5 attempts). First passkey enrolment requires a one-time setup token from the server environment. No passwords stored. |
+| Admin identity | One allowlisted owner email. `/admin` shows a single **Sign in** button: the browser asks for Touch ID / Face ID / Windows Hello and the owner is in (**passkey**, WebAuthn, user verification required, bound to the site domain). Backup on a new device: **Email me a sign-in link** (magic link: single use, hashed, 15-minute expiry, opens a "Continue" page that signs in on click so mail scanners that prefetch links cannot use it). First passkey: sign in once by magic link, then the dashboard enrols the device's passkey. No passwords, no registration form. |
 | Sessions | Opaque random token in an `HttpOnly; Secure; SameSite=Lax; __Host-` cookie; only its SHA-256 hash stored; 12 h idle / 7 d absolute expiry; rotation on sign-in; server-side revocation. |
 | CSRF | Double-submit token (`__Host-csrf` cookie + `X-CSRF-Token` header) on every state-changing admin request, plus `Origin` check. |
 | Transport | HTTPS everywhere; HSTS on the site. The API host is publicly reachable, but nothing is reachable without credentials except health and the sandbox: admin routes need the session cookie, which exists only on the site's domain (set through the proxy), and the snapshot needs the build token. |
@@ -306,7 +315,7 @@ enrichment admin-only).
 | Database down | None | Admin read/write fails | API health reports `db: down`; no partial writes (transactions) |
 | Build cannot reach API | None | Publish does not go live | Build fails; previous deployment stays; publish job marked failed |
 | Snapshot invalid | None | Publish rejected before deploy hook | Validation runs at publish and again in the build |
-| Email provider down | None | Email-code sign-in unavailable | Passkey sign-in unaffected; codes retried, then reported |
+| Email provider down | None | Magic-link sign-in unavailable | Passkey sign-in unaffected; sending retried, then reported |
 | Anthropic API down | None | Enrichment unavailable | Deterministic draft still produced |
 | Vercel deploy hook fails | None | Publish stuck | Job retried 3× with backoff, then failed with reason |
 
@@ -410,24 +419,46 @@ before code.
 | --- | --- | --- | --- | --- |
 | D1 | Public site stays static; API not in visitor path | Accepted (blueprint) | — | SSR (rejected: cold starts, cost) |
 | D2 | NestJS + TypeORM + PostgreSQL 16 | Accepted (blueprint) | — | Prisma, Drizzle |
-| D3 | API host | **Open** | Render web service (Docker) | Fly.io, Railway, a VPS |
-| D4 | Database host | **Open** | Neon (branching for previews, PITR) | Render Postgres, Supabase |
-| D5 | Dashboard sign-in | **Accepted** (owner, 2026-12-03) | Email + passkey; one-time email code as backup | Password + 2FA; GitHub OAuth (rejected: no GitHub) |
+| D3 | API host | **Accepted** (owner) | Render free web service (Docker), kept awake by UptimeRobot | Fly.io, Railway, a VPS |
+| D4 | Database host | **Accepted** (owner) | Neon free tier | Render Postgres (free tier expires; paid ~US$7/month), Supabase |
+| D5 | Dashboard sign-in | **Accepted** (owner, 2026-12-03, refined) | One-button passkey sign-in; email **magic link** as backup and for enrolling the first passkey | Password + 2FA; GitHub OAuth (rejected: no GitHub); 6-digit email code (built in v1, to be replaced) |
 | D6 | No GitHub data source; PostgreSQL decides which projects appear and their order | **Accepted** (owner, 2026-12-03) | Interim: `portfolio.json` in this repo | — |
 | D11 | Publishing reaches the site by rebuild (~2–3 min), not a runtime API | **Accepted** (owner, 2026-12-03) | — | Runtime fetch (rejected: visitors would depend on the API) |
-| D12 | Email provider for sign-in codes | **Open** | Resend (free tier, simple API) | Postmark, SES, SMTP |
+| D12 | Email provider for sign-in links | **Accepted** (owner) | Brevo (free tier) | Resend (used by v1), Postmark, SES |
+| D13 | Keep-alive for the API | **Accepted** (owner) | UptimeRobot pings `/api/health` every 5 min | Vercel cron (free tier: once a day only), GitHub Actions schedule |
+| D14 | Domain | **Accepted** (owner): none yet | `*.vercel.app` | Custom domain later (re-enrol passkeys after the move) |
+| D15 | Site rendering | **Accepted** (owner, schema-driven rebuild) | Pages, theme and routes are JSON (`SCHEMA_DRIVEN_ARCHITECTURE.md`), validated with Zod | Hand-composed components (retired) |
 | D7 | Claude enrichment of rough notes | **Open** | Included behind a flag, off by default | Deterministic only |
 | D8 | Admin hosted on the same Vercel project at `/admin` | Proposed | Yes | Separate subdomain/project |
 | D9 | Same-origin `/api` proxy through Vercel | Proposed | Yes | Public API domain with CORS |
-| D10 | Contracts stay hand-written validators (no Zod in the shared package) | Proposed | Yes — matches existing code | Zod everywhere |
+| D10 | Validation library | **Superseded by D15** | Zod for the site bundle now; the content contract moves to Zod in rebuild M5 | Hand-written validators (current content contract) |
 
 ---
+
+### Owner decisions, round 2 (2026-12-03)
+
+- **Hosting:** Vercel (site + dashboard), Render free (API), Neon free (database). No paid services.
+- **Keep-alive:** UptimeRobot, every 5 minutes, on `/api/health`.
+- **Sign-in:** open `/admin` → one **Sign in** button → fingerprint/face → in. Backup and first-time setup by email
+  magic link. Email through **Brevo**, only to the owner's address.
+- **No domain yet.**
+- **Dashboard scope:** everything the site shows is edited there: profile, experience, education, projects (case
+  studies), events/hackathons, skills, contact, CV. The website is purely the presentation of that data; nothing
+  that changes over time lives in code. Facts that age (current role, durations) are stored as dates and derived.
+- **Purpose of the site:** show the full range of software engineering (frontend, backend, testing, software
+  design, architecture, system design) through evidence from real projects.
+- **Future scope:** the sandbox ("try it live") and Claude enrichment of notes.
+
+**Not yet implemented** (the built v1 differs): sign-in backup is still a 6-digit email code sent through Resend, and
+the first passkey still needs `ADMIN_SETUP_TOKEN`; Brevo, magic links and the one-button page are the next auth change.
 
 ## 18. Risks
 
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
-| Free API tier sleeps during a build | High | Publish delayed | Build retries ~2 min; manual redeploy; paid tier is a one-line change |
+| Free API tier sleeps during a build | Low with UptimeRobot | Publish delayed | Keep-alive monitor; build retries ~2 min; manual redeploy; paid tier is a one-line change |
+| Sign-in emails land in spam (no own domain, so the sender cannot be fully authenticated) | Medium | Backup sign-in slower | Passkey is the everyday path; check spam once and mark the sender safe; a custom domain fixes it |
+| Free tiers change their limits | Medium | Hosting disruption | Everything is standard Docker + PostgreSQL; moving host is configuration, not code |
 | Snapshot from DB drifts from the repository content | Medium | Visible content changes | Shadow builds with strict diff before cutover |
 | Contracts extraction breaks imports | Medium | Build/test failures | Phase 5a is a pure move with compatibility re-exports; no behaviour change |
 | Admin account compromise | Low | Defacement | Passkeys, single allowlisted email, sign-in notifications, short sessions, revisions + one-click rollback publish |
@@ -439,7 +470,5 @@ before code.
 
 ## 19. Open questions for the owner
 
-1. D3/D4: confirm Render + Neon, or name the host you already use.
-2. D12: email provider for sign-in codes (Resend recommended) and the email address that may sign in.
-3. D7: enable Claude enrichment (needs an Anthropic API key on the API host; roughly US$0.03 per note)?
-4. Custom domain for the site (affects passkeys' relying-party domain, cookies and `SITE_URL`)?
+1. D7: Claude enrichment of event notes (future scope; needs an Anthropic API key, roughly US$0.03 per note).
+2. Which email address may sign in (set as `ADMIN_EMAIL` on Render; not stored in the repository).

@@ -2566,3 +2566,16 @@ risk and test plan were stated to the user before any edit.
   are identical; only the internal history-state key changed.
 - No console errors or warnings on the built site (home, project URL, overlay open/close).
 - `tsc`, 59 unit tests, build, 22 e2e tests, 6 dashboard e2e tests and 16 API tests pass.
+
+## 2026-12-03 — Design documents: owner's hosting and sign-in decisions
+
+### Changed
+
+- `highLevelArchitecture.md` and `lowLevelArchitecture.md` record the owner's decisions: Render free (API) + Neon free
+  (database) + Vercel (site), API kept awake by UptimeRobot, one-button passkey sign-in with an email magic link as
+  backup and for enrolling the first passkey, Brevo for email, no custom domain yet, and the dashboard as the single
+  place for all site data. Marked as planned where the built v1 differs (6-digit email code, Resend, setup token).
+
+### Regression Testing
+
+- Documentation only; no code changed.
