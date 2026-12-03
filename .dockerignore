@@ -1,0 +1,19 @@
+# Build contexts never include dependencies, build output, local secrets or VCS data.
+**/node_modules
+dist
+apps/api/dist
+src/app/generated
+public/generated
+.git
+.github
+.vscode
+.figma/design-context
+test-results
+playwright-report
+**/*.log
+.env
+.env.*
+!.env.example
+apps/api/.env
+.claude-replay.*
+.tmp-*

@@ -1,16 +1,74 @@
-# Local development database for apps/api. The public site does not need it (`pnpm dev` uses fixture data).
-#   docker compose up -d postgres
+# The whole application in containers: PostgreSQL, the API and the website (public site + dashboard behind nginx).
+#
+#   cp apps/api/.env.example apps/api/.env      # set ADMIN_EMAIL and the secrets (openssl rand -hex 32)
+#   docker compose up --build                   # http://localhost:8080 (dashboard: /admin/)
+#
+# Development database only (for `pnpm dev` + a locally run API):  docker compose up -d postgres
+name: portfolio
+
 services:
   postgres:
     image: postgres:16
     environment:
       POSTGRES_USER: portfolio
-      POSTGRES_PASSWORD: portfolio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-portfolio}
       POSTGRES_DB: portfolio
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - portfolio-pg:/var/lib/postgresql/data
       - ./apps/api/scripts/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portfolio -d portfolio"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: portfolio-api
+    init: true
+    env_file:
+      - path: apps/api/.env
+        required: false
+    environment:
+      # Container wiring; everything else (ADMIN_EMAIL, secrets, email) comes from apps/api/.env.
+      PORT: "3000"
+      DATABASE_URL: postgres://portfolio:${POSTGRES_PASSWORD:-portfolio}@postgres:5432/portfolio
+      PUBLIC_SITE_ORIGIN: ${PORTFOLIO_ORIGIN:-http://localhost:8080}
+    ports:
+      - "127.0.0.1:3000:3000"   # local only: lets `PORTFOLIO_SOURCE=api` web builds read the snapshot
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      network: host            # an api-sourced build reads http://localhost:3000/api during the build
+      args:
+        PORTFOLIO_SOURCE: ${PORTFOLIO_SOURCE:-repository}
+        PORTFOLIO_API_URL: ${PORTFOLIO_API_URL:-http://localhost:3000/api}
+        SITE_URL: ${SITE_URL:-}
+      secrets:
+        - portfolio_build_token
+    image: portfolio-web
+    environment:
+      API_UPSTREAM: http://api:3000
+    ports:
+      - "8080:8080"
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+secrets:
+  portfolio_build_token:
+    environment: PORTFOLIO_BUILD_TOKEN
+
 volumes:
   portfolio-pg:

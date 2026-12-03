@@ -1,0 +1,57 @@
+# Rendered at container start by the nginx image (envsubst of ${API_UPSTREAM} and ${RESOLVER} only).
+server {
+  listen 8080;
+  server_name _;
+  root /usr/share/nginx/html;
+  server_tokens off;
+  charset utf-8;
+
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+  # Same-origin API for the dashboard (cookies stay first-party). Resolved per request, so the site still serves
+  # when no API container exists.
+  location /api/ {
+    resolver ${RESOLVER} valid=30s ipv6=off;
+    set $api_upstream ${API_UPSTREAM};
+    proxy_pass $api_upstream;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    client_max_body_size 2m;
+    proxy_read_timeout 60s;
+  }
+
+  # Fingerprinted build output.
+  location /assets/ {
+    add_header Cache-Control "public, max-age=31536000, immutable" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    try_files $uri =404;
+  }
+
+  # Owner-only dashboard (same headers as vercel.json).
+  location /admin/ {
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "same-origin" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+    add_header Cache-Control "no-cache" always;
+    try_files $uri $uri/ /admin/index.html;
+  }
+  location = /admin { return 301 /admin/; }
+
+  # Per-project share pages exist as files; unknown slugs fall back to the app, which returns to the index.
+  location /projects/ {
+    add_header Cache-Control "no-cache" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    try_files $uri $uri/index.html /index.html;
+  }
+
+  location / {
+    add_header Cache-Control "no-cache" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    try_files $uri $uri/ =404;
+  }
+}

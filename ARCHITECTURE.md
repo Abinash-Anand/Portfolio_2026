@@ -829,3 +829,17 @@ If documents and inspected code disagree, report the discrepancy and distinguish
   `validateGeneratedPortfolio` accepting an `api` source and the new `canonicalJson` module.
 - **Tests.** `pnpm test:api` (16, real PostgreSQL, software WebAuthn authenticator), `pnpm test:e2e:dashboard`
   (6, Chromium virtual authenticator, real API), CI job `api`. Deployment: `apps/api/README.md`.
+
+## Containers (2026-12-03)
+
+- `apps/api/Dockerfile`: multi-stage; builds with pnpm in `node:22-bookworm-slim`, runs production dependencies on
+  `node:22-alpine` as the `node` user; health check `/api/health/ready`; migrations on start.
+- `docker/web.Dockerfile`: runs `pnpm build` (content → Vite → share pages) and serves `dist/` with
+  `nginxinc/nginx-unprivileged` on 8080. `docker/nginx.conf.template` mirrors `vercel.json`: per-project share pages
+  with app fallback, `/admin/` security headers (CSP, noindex, DENY framing), immutable `/assets/`, and a same-origin
+  `/api/` proxy resolved per request (the site serves even without an API container). `PORTFOLIO_SOURCE=api` builds
+  receive the build token as a BuildKit secret.
+- `docker-compose.yml`: `postgres` + `api` + `web`; `docker compose up -d postgres` still provides only the
+  development database. CI job `docker` builds both images, starts the stack with health checks and smoke-tests it.
+- Vercel remains the production host for the website; the images are an alternative and the basis for hosting the
+  API (Render can deploy `apps/api/Dockerfile` directly).

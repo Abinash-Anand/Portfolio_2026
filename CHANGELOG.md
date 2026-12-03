@@ -2436,3 +2436,38 @@ risk and test plan were stated to the user before any edit.
 ### Notes
 
 - Not built yet from the plan: events/Field Log, sandbox, note enrichment, image/résumé uploads.
+
+## 2026-12-03 — Containerized application
+
+### Added
+
+- `apps/api/Dockerfile` (API; Node 22 Alpine runtime, non-root, health check), `docker/web.Dockerfile` +
+  `docker/nginx.conf.template` (site + dashboard on unprivileged nginx with the `vercel.json` routing and headers and a
+  same-origin `/api` proxy), `.dockerignore`, full-stack `docker-compose.yml` (postgres + api + web), CI job `docker`.
+
+### Changed
+
+- `docker-compose.yml` now runs the whole application; `docker compose up -d postgres` still starts only the
+  development database (now bound to 127.0.0.1).
+
+### Fixed
+
+- None.
+
+### Preserved
+
+- Vercel deployment, the public site, the API and the dashboard are unchanged; containers are an additional way to run
+  them.
+
+### Regression Testing
+
+- Built both images and ran `docker compose up` here: all three containers healthy; through nginx on :8080 the home
+  page, `/projects/synthgraph` (own title), unknown-slug fallback, `/admin` redirect and `/admin/` headers, immutable
+  asset caching and the `/api` proxy (status and readiness) all behave as intended.
+- Dashboard flow in Chromium (virtual passkey) against the containers: setup → import → edit → publish, no page errors.
+- Rebuilt the web image with `PORTFOLIO_SOURCE=api`: built from the dashboard snapshot, the edit appears on the
+  rebuilt page, and the build token appears in neither the image history nor its files.
+- Image sizes: web 75 MB, API 328 MB (mostly the Node runtime).
+- **Note:** this sandbox's network proxy re-signs TLS, so local builds here used a temporary copy of each Dockerfile
+  with the sandbox CA added to the build stages; the committed Dockerfiles carry no CA changes and are verified
+  unmodified by the CI `docker` job.

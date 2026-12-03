@@ -3,6 +3,22 @@
 The private dashboard (`/admin`) and the API behind it. Visitors never call this API: the public site is rebuilt from
 the content you publish. Design: `highLevelArchitecture.md` and `lowLevelArchitecture.md` at the repository root.
 
+## Run everything in containers
+
+```bash
+cp apps/api/.env.example apps/api/.env     # set ADMIN_EMAIL, ADMIN_SETUP_TOKEN, EMAIL_CODE_PEPPER, BUILD_READ_TOKEN
+docker compose up --build                  # PostgreSQL + API + website on http://localhost:8080
+```
+
+- `http://localhost:8080/` is the public site, `/admin/` the dashboard; nginx proxies `/api` to the API container.
+- Containers: `postgres` (16, volume `portfolio-pg`, also on 127.0.0.1:5433), `api` (`apps/api/Dockerfile`, Node 22
+  Alpine, non-root, migrates on start, health `/api/health/ready`), `web` (`docker/web.Dockerfile`: builds the site +
+  dashboard, served by unprivileged nginx with the same headers as `vercel.json`).
+- The website image is built from `portfolio.json` by default. To build it from what you published in the dashboard:
+  `PORTFOLIO_SOURCE=api PORTFOLIO_BUILD_TOKEN=<BUILD_READ_TOKEN> docker compose up -d --build web` (the build reads the
+  API on 127.0.0.1:3000; the token is a BuildKit secret and never stored in the image).
+- Behind your own domain, set `PORTFOLIO_ORIGIN=https://your-domain` (must be https) and put TLS in front of port 8080.
+
 ## Run it locally
 
 ```bash

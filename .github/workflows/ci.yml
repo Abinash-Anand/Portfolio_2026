@@ -122,3 +122,44 @@ jobs:
 
       - name: Dashboard browser tests
         run: pnpm test:e2e:dashboard
+
+  # The containerized application (docker-compose.yml): build both images, start PostgreSQL + API + web, and check
+  # the site, the per-project pages, the /admin headers and the /api proxy end to end.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Throwaway API configuration
+        run: |
+          {
+            echo "ADMIN_EMAIL=owner@ci-owner.dev"
+            echo "ADMIN_SETUP_TOKEN=$(openssl rand -hex 32)"
+            echo "EMAIL_CODE_PEPPER=$(openssl rand -hex 32)"
+            echo "EMAIL_TRANSPORT=console"
+            echo "BUILD_READ_TOKEN=$(openssl rand -hex 32)"
+          } > apps/api/.env
+
+      - name: Build images
+        run: docker compose build
+
+      - name: Start the stack
+        run: docker compose up -d --wait --wait-timeout 180
+
+      - name: Smoke test
+        run: |
+          set -eu
+          curl -fsS http://localhost:8080/ > /dev/null
+          curl -fsS http://localhost:8080/projects/synthgraph | grep -q "<title>SynthGraph"
+          curl -fsS http://localhost:8080/api/health/ready | grep -q '"db":"up"'
+          curl -fsS http://localhost:8080/api/auth/status | grep -q '"setupRequired":true'
+          curl -fsSI http://localhost:8080/admin/ | grep -qi "content-security-policy"
+
+      - name: Container logs
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop
+        if: always()
+        run: docker compose down -v
