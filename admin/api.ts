@@ -2,6 +2,9 @@
 // first-party, and every write carries the double-submit CSRF header the API requires.
 
 export class SignedOut extends Error {}
+/** Shown when /api does not answer: the API is down, still starting, or not wired to this site yet. */
+export const UNREACHABLE = "The dashboard can't reach its API. If you run it with Docker, check `docker compose ps` and `docker compose logs api` (a missing value in apps/api/.env stops the API); on the hosted site, the API must be deployed and /api routed to it.";
+
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
@@ -12,13 +15,21 @@ function csrfToken(): string | undefined {
 
 export async function api<T = unknown>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
   const token = method === "GET" ? undefined : csrfToken();
-  const response = await fetch(`/api${path}`, {
-    method,
-    credentials: "same-origin",
-    headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(token ? { "x-csrf-token": token } : {}), ...headers },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      credentials: "same-origin",
+      headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(token ? { "x-csrf-token": token } : {}), ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      // A sleeping free-tier API can take ~30 s to wake; never wait forever.
+      signal: AbortSignal.timeout(45_000),
+    });
+  } catch {
+    throw new ApiError(0, UNREACHABLE);
+  }
   const data = await response.json().catch(() => undefined);
+  if ([502, 503, 504].includes(response.status) || (response.status === 404 && data === undefined)) throw new ApiError(response.status, UNREACHABLE);
   if (response.status === 401 && !path.startsWith("/auth/")) throw new SignedOut();
   if (!response.ok) throw new ApiError(response.status, data?.detail ?? data?.title ?? `request failed (${response.status})`);
   return data as T;
