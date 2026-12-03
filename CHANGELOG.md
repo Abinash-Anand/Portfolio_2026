@@ -2475,3 +2475,18 @@ risk and test plan were stated to the user before any edit.
 - **Note:** this sandbox's network proxy re-signs TLS, so local builds here used a temporary copy of each Dockerfile
   with the sandbox CA added to the build stages; the committed Dockerfiles carry no CA changes and are verified
   unmodified by the CI `docker` job.
+
+## 2026-12-03 — Containers: website on port 8090 by default
+
+### Changed
+
+- `docker-compose.yml` publishes the website on host port **8090** (was 8080) and accepts `PORTFOLIO_PORT` to pick
+  another; the API's expected origin (`PUBLIC_SITE_ORIGIN`) follows the chosen port so passkeys and the Origin check
+  keep working. nginx still listens on 8080 inside the container. CI smoke tests and `apps/api/README.md` updated.
+- Reason: on the owner's Windows machine port 8080 is held by a system service (`AgentService.exe`), so the browser
+  reached that service instead of the portfolio and kept loading.
+
+### Regression Testing
+
+- `docker compose config` renders port 8090 and origin `http://localhost:8090` by default, and both follow
+  `PORTFOLIO_PORT`; the running stack serves the site, dashboard, API and an Origin-checked passkey request on 8090.

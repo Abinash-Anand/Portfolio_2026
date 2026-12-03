@@ -150,11 +150,11 @@ jobs:
       - name: Smoke test
         run: |
           set -eu
-          curl -fsS http://localhost:8080/ > /dev/null
-          curl -fsS http://localhost:8080/projects/synthgraph | grep -q "<title>SynthGraph"
-          curl -fsS http://localhost:8080/api/health/ready | grep -q '"db":"up"'
-          curl -fsS http://localhost:8080/api/auth/status | grep -q '"setupRequired":true'
-          curl -fsSI http://localhost:8080/admin/ | grep -qi "content-security-policy"
+          curl -fsS http://localhost:8090/ > /dev/null
+          curl -fsS http://localhost:8090/projects/synthgraph | grep -q "<title>SynthGraph"
+          curl -fsS http://localhost:8090/api/health/ready | grep -q '"db":"up"'
+          curl -fsS http://localhost:8090/api/auth/status | grep -q '"setupRequired":true'
+          curl -fsSI http://localhost:8090/admin/ | grep -qi "content-security-policy"
 
       - name: Container logs
         if: failure()

@@ -7,13 +7,13 @@ the content you publish. Design: `highLevelArchitecture.md` and `lowLevelArchite
 
 ```bash
 cp apps/api/.env.example apps/api/.env     # set ADMIN_EMAIL, ADMIN_SETUP_TOKEN, EMAIL_CODE_PEPPER, BUILD_READ_TOKEN
-docker compose up --build                  # PostgreSQL + API + website on http://localhost:8080
+docker compose up --build                  # PostgreSQL + API + website on http://localhost:8090
 ```
 
-- `http://localhost:8080/` is the public site, `/admin/` the dashboard; nginx proxies `/api` to the API container.
-- Port 8080 already in use on your machine? Pick another: `PORTFOLIO_PORT=8090 docker compose up -d` (PowerShell:
-  `$env:PORTFOLIO_PORT=8090; docker compose up -d`), then open http://localhost:8090. The API's expected origin follows
-  automatically. To see what holds 8080 on Windows: `netstat -ano | findstr :8080`, then `tasklist /FI "PID eq <pid>"`.
+- `http://localhost:8090/` is the public site, `/admin/` the dashboard; nginx proxies `/api` to the API container.
+- Port 8090 already in use on your machine? Pick another: `PORTFOLIO_PORT=8095 docker compose up -d` (PowerShell:
+  `$env:PORTFOLIO_PORT=8095; docker compose up -d`), then open http://localhost:8095. The API's expected origin follows
+  automatically. To see what holds a port on Windows: `netstat -ano | findstr :8090`, then `tasklist /FI "PID eq <pid>"`.
 - Containers: `postgres` (16, volume `portfolio-pg`, also on 127.0.0.1:5433), `api` (`apps/api/Dockerfile`, Node 22
   Alpine, non-root, migrates on start, health `/api/health/ready`), `web` (`docker/web.Dockerfile`: builds the site +
   dashboard, served by unprivileged nginx with the same headers as `vercel.json`).
@@ -26,7 +26,7 @@ docker compose up --build                  # PostgreSQL + API + website on http:
     --secret id=portfolio_build_token,env=PORTFOLIO_BUILD_TOKEN -f docker/web.Dockerfile -t portfolio-web .
   docker compose up -d web
   ```
-- Behind your own domain, set `PORTFOLIO_ORIGIN=https://your-domain` (must be https) and put TLS in front of port 8080.
+- Behind your own domain, set `PORTFOLIO_ORIGIN=https://your-domain` (must be https) and put TLS in front of the published port.
 
 ## Run it locally
 

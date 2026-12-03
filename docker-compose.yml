@@ -1,8 +1,9 @@
 # The whole application in containers: PostgreSQL, the API and the website (public site + dashboard behind nginx).
 #
 #   cp apps/api/.env.example apps/api/.env      # set ADMIN_EMAIL and the secrets (openssl rand -hex 32)
-#   docker compose up --build                   # http://localhost:8080 (dashboard: /admin/)
-#   Port 8080 taken?  PORTFOLIO_PORT=8090 docker compose up -d   (PowerShell: $env:PORTFOLIO_PORT=8090 first)
+#   docker compose up --build                   # http://localhost:8090 (dashboard: /admin/)
+#   Port 8090 taken?  PORTFOLIO_PORT=8095 docker compose up -d   (PowerShell: $env:PORTFOLIO_PORT=8095 first)
+#   (8090 by default because 8080 is often held by other software, e.g. Windows agent services.)
 #
 # Development database only (for `pnpm dev` + a locally run API):  docker compose up -d postgres
 name: portfolio
@@ -39,7 +40,7 @@ services:
       PORT: "3000"
       DATABASE_URL: postgres://portfolio:${POSTGRES_PASSWORD:-portfolio}@postgres:5432/portfolio
       # Must match the address in the browser (passkeys and the Origin check depend on it).
-      PUBLIC_SITE_ORIGIN: ${PORTFOLIO_ORIGIN:-http://localhost:${PORTFOLIO_PORT:-8080}}
+      PUBLIC_SITE_ORIGIN: ${PORTFOLIO_ORIGIN:-http://localhost:${PORTFOLIO_PORT:-8090}}
     ports:
       - "127.0.0.1:3000:3000"   # local only: lets a host-network web build read the snapshot
     depends_on:
@@ -63,7 +64,7 @@ services:
     environment:
       API_UPSTREAM: http://api:3000
     ports:
-      - "${PORTFOLIO_PORT:-8080}:8080"
+      - "${PORTFOLIO_PORT:-8090}:8080"   # host port : nginx inside the container
     depends_on:
       api:
         condition: service_started
