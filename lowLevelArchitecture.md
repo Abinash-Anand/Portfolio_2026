@@ -543,28 +543,26 @@ Errors use `application/problem+json`.
 | DELETE | `/auth/passkeys/:id` | session + CSRF; refuses to delete the last passkey |
 | POST | `/auth/logout` | revokes session, clears cookies |
 
-**Admin — content**
+**Admin — content** (built v1 + planned v2 additions)
 
-| Method | Path | Body / response |
-| --- | --- | --- |
-| GET | `/admin/sections` | `[{key, draft?, published?, version}]` |
-| PUT | `/admin/sections/:key` | section content (validated by the key's sub-validator), `If-Match` |
-| GET | `/admin/products` | list with draft/published flags, order, visibility |
-| POST | `/admin/products` | `{slug, title, repositoryUrl?, liveUrl?}` → creates a new project (hidden) with an empty draft |
-| PATCH | `/admin/products/:slug` | `{visible?, sortOrder?, featured?, repositoryUrl?, liveUrl?}` |
-| GET | `/admin/products/:slug/draft` | full editable product (version + children) |
-| PUT | `/admin/products/:slug/draft` | metadata fields, `If-Match` |
-| PUT | `/admin/products/:slug/draft/sections/:field` | `CaseStudySection` or array for list fields |
-| PUT | `/admin/products/:slug/draft/diagrams/:visualKey` | `{kind, description, caption?, nodes[], connections[]}` (replaces the diagram atomically) |
-| DELETE | `/admin/products/:slug/draft/diagrams/:visualKey` | — |
-| PUT | `/admin/products/:slug/draft/visuals/:visualKey` | non-graph `CaseStudyVisual` |
-| PUT | `/admin/products/:slug/draft/decisions` | ordered `CaseStudyDecision[]` (+ `evidenceLevel`) |
-| PUT | `/admin/products/:slug/draft/verification` | ordered `VerificationItem[]` |
-| PUT | `/admin/products/:slug/draft/results` | `CaseStudyResults` |
-| PUT | `/admin/products/:slug/sandbox-presets` | ordered presets; each input validated by its engine |
-| POST | `/admin/products/:slug/draft/discard` | drops the draft (published unchanged) |
-| GET | `/admin/revisions?entity&entityId` | history, newest first, paginated |
-| POST | `/admin/revisions/:id/restore` | copies `before` into the current draft |
+| Method | Path | Body / response | State |
+| --- | --- | --- | --- |
+| GET | `/admin/overview` | sections, projects, pending changes, last publish | v1 |
+| GET / PUT / DELETE | `/admin/sections/:key` (`/draft` for DELETE) | section content validated by its schema, `If-Match` | v1 |
+| GET / POST | `/admin/projects` | list / create `{slug, title}` (hidden, empty draft) | v1 |
+| GET / PATCH / DELETE | `/admin/projects/:slug` | full project / `{visible?, repositoryUrl?, liveUrl?}` / delete | v1 |
+| PUT / DELETE | `/admin/projects/:slug/draft` | metadata document, `If-Match` / discard | v1 |
+| PUT | `/admin/projects-order` | ordered slugs | v1 |
+| GET | `/admin/revisions` | history, newest first | v1 |
+| POST / GET | `/admin/import`, `/admin/export` | whole document in / out | v1 |
+| GET | `/admin/preview` | drafts-over-published document for the preview | v1 |
+| GET / POST / PUT / DELETE | `/admin/events`, `/admin/events/:slug`, `/admin/events/:slug/draft` | event documents | v2 (2.4) |
+| POST / GET / DELETE | `/admin/assets`, `/admin/assets/:id` | PDF upload (`application/pdf` body, `X-Filename`) / list / delete | v2 (2.5) |
+| GET / PUT / DELETE | `/admin/documents/theme`, `/admin/documents/site`, `/admin/documents/pages/:id` | bundle documents, `If-Match` | v2 (5.3) |
+| GET / POST | `/admin/publish`, `/admin/publish/redeploy` | jobs / publish / rebuild | v1 |
+
+The product-table routes in earlier revisions of this document (`/admin/products/...`, sandbox presets,
+verification) were not built; v1 stores each project as one validated document.
 
 **Admin — events**
 
@@ -809,25 +807,74 @@ API fetch (direct to the API host, not through the site proxy, so the very first
 
 ---
 
-## 12. Admin Studio (`admin/`)
+## 12. Admin Studio (`admin/`) — dashboard v2 (designed 2026-12-03, task 0.5)
 
-- Second Vite entry: `build.rollupOptions.input = { main: "index.html", admin: "admin/index.html" }`. Its own
-  `admin/main.tsx`; never imported by the public bundle (enforced by a test that greps the public chunks).
-- `vercel.json` additions: `/admin/:path*` → `/admin/index.html`; `/api/:path*` → `https://<api-host>/api/:path*`
-  (external rewrite = proxy); `X-Robots-Tag: noindex` and a strict CSP header on `/admin/*`.
-- Routing: tiny path router (same approach as `projectRoute.ts`), routes `/admin/setup` (first passkey), `/admin/sign-in`, `/admin`, `/admin/site/:key`,
-  `/admin/products`, `/admin/products/:slug/:tab` (Metadata · Thesis · Architecture · Decisions · Verification ·
-  Sandbox), `/admin/events`, `/admin/events/:slug`, `/admin/publish`.
-- Data access: `api.ts` client (fetch wrapper adding `X-CSRF-Token` from the `__Host-csrf` cookie, `If-Match`, problem+json
-  parsing); per-form state with autosave (debounced 1.5 s) and a visible "saved / unsaved / conflict" indicator.
-- Validation in the browser uses the same contract validators for instant field errors; the API re-validates.
-- Preview: an iframe at `/admin/preview` that mounts the real public `App` with a `PortfolioStore` built from
-  `/admin/preview/snapshot` (the public app already accepts a `store` prop). What the owner previews is the production
-  renderer.
-- Diagram editor: node list + connection list forms with a live render of the public diagram component; no
-  free-canvas editor (layout is computed, Phase 3).
-- Visual language: the site's tokens (paper/ink, Inter, hairlines); no component library.
-- Accessibility: labelled inputs, keyboard-complete, visible focus; the admin is tested with the same Playwright setup.
+Built v1: hash routes (`/admin/#/...`), passkey + email-code sign-in, overview, projects (form + advanced JSON),
+site sections as raw JSON, publish, account, draft preview (`admin/preview.html` renders the real site). v2 makes every
+normal edit a form, adds events, files, theme and pages, and switches sign-in to one button with a magic-link backup.
+
+### 12.1 Principles
+
+- **Forms, not JSON.** Every content type has a form generated from a declarative field spec (`admin/forms/<type>.ts`)
+  and validated with the same Zod schema the site and API use (§20). Field errors appear next to the field, by path.
+  Raw JSON stays only behind an "Advanced" disclosure for rare fields.
+- **Explicit save.** "Save draft" per screen (no autosave), an unsaved-changes guard on navigation, `If-Match`
+  versions; a conflict says "This changed in another tab. Reload to see the latest version." Nothing reaches the site
+  until **Publish**.
+- **Same look as the site** (tokens, Inter, hairlines), keyboard-complete, labelled fields, visible focus.
+- **Plain words:** screens are named by what the owner edits ("Experience", "Design"), never by keys.
+
+### 12.2 Field kinds (form engine)
+
+`text`, `textarea`, `month` (YYYY-MM picker + "I work/study here now" toggle for `end: null`), `date`, `url`,
+`email`, `select` (enums: event kind, evidence level), `refs` (multi-select of projects or disciplines by title),
+`chips` (free strings, e.g. technologies), `list` (repeatable group: add, remove with confirm, move up/down),
+`toggle`, `file` (§12.4 Files). Each spec names label, hint, limits (from the schema) and an example.
+
+### 12.3 Sign-in screens
+
+| Route | Content |
+| --- | --- |
+| `#/` (signed out) | Site name, one **Sign in** button (discoverable passkey: the browser asks for Touch ID / Face ID / Windows Hello). Below it, "Use email instead". |
+| `#/email` | Email field + **Email me a sign-in link**; afterwards always "If that address can sign in, a link is on its way. It works once, for 15 minutes." |
+| `#/link?token=…` | **Continue** (only this click signs in; mail scanners that open the link do nothing). Errors: "This link has expired or was already used. Request a new one." |
+| `#/add-device` | Shown after a magic-link sign-in when the session has no passkey on this device: device name (prefilled from the browser), **Add passkey**, "Not now". |
+
+### 12.4 Screens
+
+| Screen | Edits | Notes |
+| --- | --- | --- |
+| Overview | — | Unpublished changes per area, last publish, links to every screen, "Preview site" |
+| Profile | name, headline role, location, statement, summary, portrait path, availability, email, booking link and labels, social links, footer line | |
+| Experience | entries: company, role, start, end / "now", technologies, disciplines, description, highlights, story | Shown newest first automatically |
+| Education | the two chapters: institution, degree, field, start, end (+ "expected"), chapter label, two detail rows | |
+| Skills | groups → items: name, used in (projects), note | Replaces the free-text "used in" |
+| Disciplines | label, summary; id derived from the label, locked once referenced | Feeds the evidence matrix |
+| Principles, Services | their lists | |
+| Wording | section headings, page copy (`pages`), interface labels, evidence labels | Grouped by where the text appears |
+| Projects | list: order (move up/down), visible toggle, new project; editor tabs **Basics** (title, summary, year, role, category, disciplines, links, visual) · **Story** (overview, problem, context, constraints) · **System** (diagram nodes/connections with a live render of the public diagram) · **Decisions** · **Results** (highlights with evidence level and discipline, metrics, learnings) · **Advanced** | Builds on v1's project editor |
+| Events | list newest first; fields per §20 (kind, title, organizer, location, dates, role, built, outcome + evidence, links, project, disciplines) | Empty state: "No events yet. Add your first hackathon, talk or competition." |
+| Files | CV: current file (name, size, date), **Upload PDF** (≤ 5 MB), **Remove**; label of the footer link | Takes effect on publish |
+| Design | theme tokens grouped as Colours (swatch + hex input), Type sizes, Spacing, Motion (durations); contrast warning when a text/background pair drops below 4.5 : 1; "Reset to published" | Validated by `ThemeSchema`; preview shows it |
+| Pages | per page: its top-level sections in order with **show/hide** and move up/down; page title templates | Reordering only; adding new component types stays a code change |
+| Publish | what changed since the last publish (per area), validation result, **Publish**, job timeline (published → build triggered → live), **Rebuild** | Publishing is still whole-site and atomic |
+| Account | passkeys (device, last used, **Remove**, never the last one), "Add this device", sign out | |
+
+Preview (`admin/preview.html`) renders drafts of content, theme and pages together.
+
+### 12.5 API additions (see §5.4)
+
+`/admin/events` (list, create, get, save draft, discard, delete), `/admin/assets` (upload, list, delete),
+`/admin/documents/theme`, `/admin/documents/site`, `/admin/documents/pages/:id` (get, save draft with `If-Match`,
+discard). Documents use the same draft/published/version rows as sections; `parseSiteBundle` (with the registered
+component types) and `parseTheme` validate them on save and again at publish. The overview gains counts for events,
+files and documents. Page nodes gain an optional `hidden: true` used by the page editor (renderer skips hidden nodes).
+
+### 12.6 Testing
+
+Dashboard e2e (virtual authenticator + console email adapter): sign in by magic link, add a passkey, sign in with it;
+edit one field on every screen; create a project and an event; upload a CV; change a colour and reorder a section;
+preview shows all of it; publish succeeds. Unit tests for the form engine (spec → fields → Zod errors by path).
 
 ---
 

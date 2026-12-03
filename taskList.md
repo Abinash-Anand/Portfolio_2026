@@ -53,7 +53,7 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 | 0.2 | done | Design **content model v2**: profile with dates (current role derived), experience/education with start/end dates, disciplines (frontend, backend, testing, software design, architecture, system design, DevOps) tagged on projects, skills linked to projects, events/hackathons, CV file storage (Postgres `bytea`, size limit, build copies to `public/`) | `lowLevelArchitecture.md` §3, §4 | New §20 "Content model v2" with types, validation rules, migration from `portfolio.json`, snapshot shape |
 | 0.3 | done | Design **pages and navigation (M3)**: routes `/`, `/projects`, `/about`, `/experience`, `/contact`, not-found page; navbar/footer items in `site.json`; anchors vs routes; focus and announcement on route change; share pages and Vercel/nginx rewrites per route | `SCHEMA_DRIVEN_ARCHITECTURE.md` | New §7 "Pages" with the page list, the nodes each page uses, new primitives needed |
 | 0.4 | done | Design the **new sections**: "How I engineer" (one entry per discipline, evidence pulled from tagged projects) and **Events / Field Log** (hidden until an event exists); placement on home and pages; mobile and reduced-motion behaviour | `SCHEMA_DRIVEN_ARCHITECTURE.md`; skills: `frontend-design`, `ux-copy` | New §8 "Sections" with layout description, data bindings, copy, a11y notes |
-| 0.5 | todo | Design **dashboard v2**: a form per content type (no raw JSON for normal edits), events editor, project disciplines, theme editor (token values, validated), page editor (reorder/show/hide nodes), one-button sign-in + magic-link pages | `lowLevelArchitecture.md` §12, §6 | §12 rewritten with screens, fields, validation and the API endpoints each uses |
+| 0.5 | done | Design **dashboard v2**: a form per content type (no raw JSON for normal edits), events editor, project disciplines, theme editor (token values, validated), page editor (reorder/show/hide nodes), one-button sign-in + magic-link pages | `lowLevelArchitecture.md` §12, §6 | §12 rewritten with screens, fields, validation and the API endpoints each uses |
 
 ## Phase 1 — Sign-in: one button, magic link, Brevo
 
@@ -129,6 +129,8 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 0.4: "How I engineer" is a discipline × project evidence matrix (table on desktop, list on mobile); Field log
   is a dated ruled list, hidden when there are no events; evidence labels are words, not colours. Default copy in
   SCHEMA_DRIVEN_ARCHITECTURE.md §8.5 (editable).
+- 0.5: dashboard saves explicitly (no autosave); the page editor reorders and shows/hides sections but does not
+  add new component types (still a code change); theme editor warns below 4.5:1 contrast.
 
 ## Log
 
@@ -138,3 +140,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 0.2 done — content model v2 in lowLevelArchitecture.md §20 (dates, disciplines, skill links, events, evidence, CV).
 - 0.3 done — pages, overlay routes, navigation and route-change behaviour in SCHEMA_DRIVEN_ARCHITECTURE.md §7.
 - 0.4 done — new sections designed in SCHEMA_DRIVEN_ARCHITECTURE.md §8 (matrix, field log, evidence label, placement, copy).
+- 0.5 done — dashboard v2 in lowLevelArchitecture.md §12 (form engine, sign-in screens, all screens, API additions); §5.4 matches the built API.

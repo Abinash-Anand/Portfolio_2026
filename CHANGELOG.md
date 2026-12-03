@@ -2603,3 +2603,10 @@ risk and test plan were stated to the user before any edit.
 
 - `SCHEMA_DRIVEN_ARCHITECTURE.md` §8: "How I engineer" evidence matrix, Events / Field Log, shared evidence label,
   placement on home and pages, default copy; node field `visibleWhen`; highlights may name a discipline (§20). Docs only.
+
+## 2026-12-03 — T0.5: dashboard v2 designed
+
+- `lowLevelArchitecture.md` §12 rewritten: declarative form engine validated by the shared Zod schemas, one-button
+  sign-in and magic-link screens, a screen per content type (profile, experience, education, skills, disciplines,
+  wording, projects, events, files, design, pages, publish, account), API additions, test plan. §5.4's admin route
+  table now matches the built API. Docs only.
