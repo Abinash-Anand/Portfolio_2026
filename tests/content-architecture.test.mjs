@@ -15,6 +15,7 @@ import { noAnalytics, analyticsPayload } from "../src/app/application/AnalyticsP
 import { discoverPinnedRepositories, syncPortfolio } from "../scripts/sync-github.ts";
 import * as stackLayout from "../src/stackLayout.ts";
 import * as educationMotion from "../src/educationMotion.ts";
+import * as projectRoute from "../src/projectRoute.ts";
 
 const root = resolve(import.meta.dirname, "..");
 const fixture = JSON.parse(readFileSync(resolve(root, "fixtures/portfolio.fixture.json"), "utf8"));
@@ -28,6 +29,7 @@ const load = name => {
   if (name === "./useParallaxEngine") return {useScrollSceneEngine: () => {}};
   if (name === "./stackLayout") return stackLayout;
   if (name === "./educationMotion") return educationMotion;
+  if (name === "./projectRoute") return projectRoute;
   if (name === "./app/application/portfolioProjects") return {portfolioStore: storeFor(fixture)};
   if (name === "./app/application/AnalyticsPort") return {noAnalytics};
   if (name === "react-dom") return {createPortal: () => null};

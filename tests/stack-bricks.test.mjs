@@ -12,6 +12,7 @@ import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
 import * as stackLayout from "../src/stackLayout.ts";
 import * as educationMotion from "../src/educationMotion.ts";
+import * as projectRoute from "../src/projectRoute.ts";
 import { dampenWheelDelta, wheelPassThrough, wheelSoftRange } from "../src/useParallaxEngine.ts";
 
 // Engineering Stack brick wall: the layout is a pure function of the normalized technologies data, and the unchanged
@@ -36,6 +37,7 @@ runInNewContext(`${compiled}\nmodule.exports.__test = { ProjectDetail };`, {
     if (name === "./useParallaxEngine") return {useScrollSceneEngine: () => {}};
     if (name === "./stackLayout") return stackLayout;
     if (name === "./educationMotion") return educationMotion;
+    if (name === "./projectRoute") return projectRoute;
     if (name === "./app/application/portfolioProjects") return {portfolioStore: storeFor(fixture)};
     if (name === "./app/application/AnalyticsPort") return {noAnalytics};
     if (name === "react-dom") return {createPortal: () => null};
@@ -408,4 +410,30 @@ test("unauthored project metadata renders as absent, never as a literal field-na
     assert.ok(!html.includes(`>${word}<`), `literal placeholder "${word}" rendered`);
   }
   assert.ok(!renderDetail(document, bare.slug).includes('class="architecture-flow"'), "no empty architecture strip without authored nodes");
+});
+
+// Project case-study routes: the URL names which project the existing overlay shows. Pure helpers, any base path.
+test("project routes round-trip slugs under any base and reject everything else", () => {
+  const { projectPath, slugFromPath, isProjectSpace } = projectRoute;
+  for (const base of ["/", "/portfolio/"]) {
+    for (const slug of ["synthgraph", "park-rabbit", "a b/ü"]) assert.equal(slugFromPath(base, projectPath(base, slug)), slug);
+    assert.equal(slugFromPath(base, `${base}projects/synthgraph/`), "synthgraph", "a trailing slash addresses the same project");
+    for (const pathname of [base, `${base}projects`, `${base}projects/`, `${base}projects/a/b`, `${base}other/synthgraph`, "/elsewhere/projects/x", `${base}projects/%E0%A4%A`]) {
+      assert.equal(slugFromPath(base, pathname), null, pathname);
+    }
+    assert.equal(isProjectSpace(base, `${base}projects`), true);
+    assert.equal(isProjectSpace(base, `${base}projects/a/b`), true);
+    assert.equal(isProjectSpace(base, base), false);
+  }
+  assert.equal(projectPath("/", "a b"), "/projects/a%20b");
+});
+
+test("project rows are real links to their case-study route", () => {
+  const html = render(fixture);
+  const rows = [...html.matchAll(/<a class="project-row reveal" href="([^"]+)"/g)].map(([, href]) => href);
+  const slugs = storeFor(fixture).portfolio.projects.map((project) => project.metadata.slug);
+  assert.deepEqual(rows, slugs.map((slug) => projectRoute.projectPath("/", slug)));
+  assert.doesNotMatch(html, /<button class="project-row/);
+  assert.match(appSource, /event\.button !== 0 \|\| event\.metaKey \|\| event\.ctrlKey \|\| event\.shiftKey \|\| event\.altKey/, "modified clicks must keep native link behaviour");
+  assert.deepEqual(JSON.parse(read("vercel.json")).rewrites, [{source: "/projects/:path*", destination: "/index.html"}]);
 });

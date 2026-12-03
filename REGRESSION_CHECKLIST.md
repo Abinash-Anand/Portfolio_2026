@@ -60,6 +60,18 @@ Hero (2026-10-04) is a two-zone portrait composition, not the former node-visual
 
 For each project, perform every check below on a normal-motion pointer desktop, then repeat relevant opening/content/closing checks on narrow/touch and reduced-motion layouts. “Image visual” means the existing CSS technical art, not a photographic asset. On mobile, descriptions/CTAs are always visible; hover is not required.
 
+### Project routes (all projects)
+
+`pnpm test:e2e` automates the simulated-input parts of this list (see `playwright.config.ts`); run it, then confirm by hand what it cannot: physical pointer/touch feel and the absence of a native pointer over the custom cursor.
+
+- [ ] Each row is a real link to `/projects/<slug>`: hovering shows the URL in the status bar; cmd/ctrl-click, shift-click and middle-click open it in a new tab/window and leave this page untouched; a plain click opens the overlay in place without a page load.
+- [ ] Opening pushes `/projects/<slug>` and sets the tab title to the project; Close, Escape and browser Back each close it, return the URL to the index, restore the tab title and focus the row; page scroll position is unchanged. Forward reopens it. Pressing Escape twice quickly never navigates away from the site.
+- [ ] Loading `/projects/<slug>` directly (and refreshing it) opens that project over the index; closing replaces the URL with the index and lands on that project's row, focused.
+- [ ] An unknown `/projects/<anything>` loads the index with no overlay and the URL rewritten to the index.
+- [ ] After a project closes, `#` navigation links, the hero scroll cue and Back to top still work.
+- [ ] Experience and Services details still open and close as before and never change the URL.
+- [ ] The row has no native pointer cursor on desktop (the custom cursor and its label remain); Enter activates it from the keyboard (links do not activate on Space).
+
 ### Code Sentinel
 
 - [ ] Row renders in the correct order with matching title, metadata, and copy.

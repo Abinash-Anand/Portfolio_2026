@@ -16,6 +16,7 @@ import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
 import { discoverPins, missingOptionalMetadata, syncPortfolio } from "../scripts/sync-github.ts";
 import * as stackLayout from "../src/stackLayout.ts";
 import * as educationMotion from "../src/educationMotion.ts";
+import * as projectRoute from "../src/projectRoute.ts";
 
 // Real-workflow coverage for the GitHub-backed content pipeline. Everything here is offline and synthetic:
 // it exercises the same sync/validation/normalization code used in production, never live GitHub data.
@@ -77,6 +78,7 @@ runInNewContext(compiled, {
     if (name === "./useParallaxEngine") return {useScrollSceneEngine: () => {}};
     if (name === "./stackLayout") return stackLayout;
     if (name === "./educationMotion") return educationMotion;
+    if (name === "./projectRoute") return projectRoute;
     if (name === "./app/application/portfolioProjects") return {portfolioStore: storeFor(fixture)};
     if (name === "./app/application/AnalyticsPort") return {noAnalytics};
     if (name === "react-dom") return {createPortal: () => null};

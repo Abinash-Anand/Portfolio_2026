@@ -201,7 +201,7 @@ a { text-decoration: none; }
 .projects { position:relative;z-index:2;margin-top:-18svh;background:var(--paper); }
 .project-list { border-top: 1px solid var(--ink); }
 .project-track { min-height:68svh;position:relative;border-bottom:1px solid var(--line); }
-.project-row { --project-x:0px;--project-y:0px; width: 100%; min-height: 235px; border: 0; border-bottom: 1px solid var(--line); background:var(--paper); padding: 28px 0; display: grid; grid-template-columns: 8% 44% 21% 27%; text-align: left; position: sticky;top:24svh;z-index:1;transition: padding 350ms var(--ease), background 350ms; }
+.project-row { --project-x:0px;--project-y:0px; cursor:inherit; width: 100%; min-height: 235px; border: 0; border-bottom: 1px solid var(--line); background:var(--paper); padding: 28px 0; display: grid; grid-template-columns: 8% 44% 21% 27%; text-align: left; position: sticky;top:24svh;z-index:1;transition: padding 350ms var(--ease), background 350ms; }
 .project-row:hover { background:#ecece7; }
 .project-index,.project-meta { font-size: 10px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted); }
 .project-copy { display:flex;flex-direction:column;align-items:flex-start;gap:16px;transform:perspective(1200px) translate3d(calc(var(--scene-x,0px) + var(--project-x)),calc(var(--scene-y,0px) + var(--project-y)),0) rotate(var(--scene-rotate,0deg)) scale(var(--scene-scale,1));transition:--project-x 200ms var(--ease),--project-y 200ms var(--ease); }

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useScrollSceneEngine } from "./useParallaxEngine";
 import { layoutStackTiles, stackTileMotion } from "./stackLayout";
@@ -8,6 +8,7 @@ import type { Portfolio, TechnicalVisualData, Capability, Experience as Experien
 import type { CaseStudy, CaseStudySection as CaseStudySectionData, CaseStudyVisual } from "./app/domain/caseStudy";
 import type { PortfolioStore } from "./app/application/PortfolioStore";
 import { noAnalytics, type AnalyticsPort } from "./app/application/AnalyticsPort";
+import { isProjectSpace, projectPath, slugFromPath } from "./projectRoute";
 
 type Project = PortfolioProjectView;
 type PortfolioProps = { portfolio: Portfolio; analytics?: AnalyticsPort };
@@ -437,10 +438,16 @@ function ProjectDetail({ project, detail, labels }: { project: Project; detail: 
   );
 }
 
-function ProjectRow({ project, index, onOpen, labels }: { project: Project; index: number; onOpen: () => void; labels: Portfolio["labels"] }) {
+function ProjectRow({ project, index, href, onOpen, labels }: { project: Project; index: number; href: string; onOpen: () => void; labels: Portfolio["labels"] }) {
   const visualTravel = [44, 52, 48, 58][index % 4];
+  // A plain primary click opens the overlay in place; modified and middle clicks keep native link behaviour (new tab/window).
+  const activate = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onOpen();
+  };
   return (
-    <button className="project-row reveal" onClick={onOpen} data-cursor={labels.projectCursor}>
+    <a className="project-row reveal" href={href} onClick={activate} data-cursor={labels.projectCursor}>
       <span className="project-index scroll-layer" data-scroll-layer data-y="8,0,-10" data-opacity="0.35,1,0.45" data-damping="0.14">0{index + 1}</span>
       <span className="project-copy scroll-layer" data-scroll-layer data-y="16,0,-14" data-opacity="0.3,1,0.4" data-damping="0.2" data-phase="-0.015"><span className="project-title">{project.metadata.title}</span>{project.metadata.description && <span className="project-description">{project.metadata.description}</span>}<span className="project-cta">{`${labels.projectCta} `}<b>↗</b></span></span>
       <span className="project-meta scroll-layer" data-scroll-layer data-y="10,0,-12" data-opacity="0.3,1,0.35" data-damping="0.17" data-phase="-0.03">{project.metadata.category && <span>{project.metadata.category}</span>}{project.metadata.year && <span>{project.metadata.year}</span>}</span>
@@ -449,19 +456,69 @@ function ProjectRow({ project, index, onOpen, labels }: { project: Project; inde
         <span className="project-art-layer scroll-layer" data-scroll-layer data-y={`${visualTravel},0,${-visualTravel}`} data-x="22,0,-18" data-scale="1.1,1.04,1.1" data-rotate="-1,0,1" data-damping="0.16"><TechnicalVisual visual={project.visual} /></span>
         <span className="project-overlay scroll-layer" data-scroll-layer data-y={`${visualTravel * 1.35},0,${-visualTravel * 1.35}`} data-x="-18,0,24" data-opacity="0.15,0.55,0.12" data-damping="0.14" aria-hidden="true"><i /><b>{labels.projectVisualPrefix}{index + 1}</b></span>
       </span>
-    </button>
+    </a>
   );
 }
 
+const projectBase = import.meta.env.BASE_URL;
+
+/**
+ * The URL is the source of truth for which project the existing DetailOverlay shows. Opening pushes
+ * `<base>projects/<slug>`; Close/Escape after an in-page open go back one entry, so Back, Close and Escape agree.
+ * A directly loaded project URL has no index entry behind it, so closing replaces the URL with the index and lands on
+ * that project's row. Unknown slugs fall back to the index. No scroll, focus or body-lock ownership lives here.
+ */
+function useProjectRoute(projects: readonly Project[], base: string) {
+  const find = useCallback((slug: string | null) => slug === null ? null : projects.find((project) => project.metadata.slug === slug) ?? null, [projects]);
+  const [selected, setSelected] = useState<Project | null>(() => typeof location === "undefined" ? null : find(slugFromPath(base, location.pathname)));
+  const pendingBack = useRef(false);
+  useEffect(() => {
+    if (isProjectSpace(base, location.pathname) && !find(slugFromPath(base, location.pathname))) history.replaceState(null, "", `${base}${location.search}`);
+    const onPop = () => {
+      pendingBack.current = false;
+      setSelected(find(slugFromPath(base, location.pathname)));
+    };
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
+  }, [base, find]);
+  const open = useCallback((project: Project) => {
+    history.pushState({ projectOverlay: true }, "", projectPath(base, project.metadata.slug));
+    setSelected(project);
+  }, [base]);
+  const close = useCallback(() => {
+    if (pendingBack.current) return;
+    if ((history.state as { projectOverlay?: boolean } | null)?.projectOverlay) {
+      pendingBack.current = true;
+      history.back();
+      return;
+    }
+    const slug = slugFromPath(base, location.pathname);
+    history.replaceState(null, "", `${base}${location.search}`);
+    setSelected(null);
+    if (slug === null) return;
+    const row = document.querySelector<HTMLElement>(`.project-row[href="${CSS.escape(projectPath(base, slug))}"]`);
+    row?.parentElement?.scrollIntoView({ block: "start", behavior: "instant" });
+    // After DetailOverlay's own cleanup has restored its previous focus (the document, on a direct load).
+    requestAnimationFrame(() => row?.focus({ preventScroll: true }));
+  }, [base]);
+  return { selected, open, close };
+}
+
 function Projects({ portfolio, analytics = noAnalytics }: PortfolioProps) {
-  const [selected, setSelected] = useState<Project | null>(null);
+  const { selected, open, close } = useProjectRoute(portfolio.projects, projectBase);
+  useEffect(() => {
+    if (!selected) return;
+    const previous = document.title;
+    document.title = `${selected.metadata.title} — ${portfolio.person.name}`;
+    return () => { document.title = previous; };
+  }, [selected, portfolio.person.name]);
   return (
     <section className="projects page-section" id="work" data-scroll-scene>
       <SectionHeader {...portfolio.sections.projects} />
       <div className="project-list">
-        {portfolio.projects.map((project, index) => <div className="project-track" data-scroll-scene key={project.metadata.slug}><ProjectRow project={project} index={index} onOpen={() => {setSelected(project); analytics.track({name: "project_open", projectIndex: index});}} labels={portfolio.labels} /></div>)}
+        {portfolio.projects.map((project, index) => <div className="project-track" data-scroll-scene key={project.metadata.slug}><ProjectRow project={project} index={index} href={projectPath(projectBase, project.metadata.slug)} onOpen={() => {open(project); analytics.track({name: "project_open", projectIndex: index});}} labels={portfolio.labels} /></div>)}
       </div>
-      <DetailOverlay open={!!selected} onClose={() => setSelected(null)} label={portfolio.labels.projectOverlay} labels={portfolio.labels.overlay}>
+      <DetailOverlay open={!!selected} onClose={close} label={portfolio.labels.projectOverlay} labels={portfolio.labels.overlay}>
         {selected && <ProjectDetail project={selected} detail={portfolio.projectDetail} labels={portfolio.labels} />}
       </DetailOverlay>
     </section>

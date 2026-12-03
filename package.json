@@ -8,6 +8,7 @@
     "build": "node --experimental-strip-types scripts/sync-github.ts --production && vite build",
     "sync:github": "node --experimental-strip-types scripts/sync-github.ts",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:e2e": "playwright test --trace off",
     "preview": "vite preview",
     "format": "oxfmt"
   },
@@ -18,6 +19,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

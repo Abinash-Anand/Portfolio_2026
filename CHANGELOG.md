@@ -2196,3 +2196,59 @@ risk and test plan were stated to the user before any edit.
   invisible on paper and hazes the dark sections (29 → 37–41). Deferred to an explicit decision.
 - FounderX remains sparse until its `portfolio.json` is restored in its own repository (that repository was not
   modified).
+
+## 2026-12-03 — Phase 2a: project case-study URLs, link rows, browser test suite
+
+### Added
+
+- `src/projectRoute.ts` (pure path helpers) and `useProjectRoute` in `App.tsx`: each project has a URL,
+  `/projects/<slug>`, and the URL decides which project the existing `DetailOverlay` shows.
+- `vercel.json` rewrite of `/projects/:path*` to `/index.html` so direct links and refreshes load the app.
+- Committed Playwright suite: `playwright.config.ts`, `e2e/project-routes.spec.ts`, `e2e/overlays.spec.ts`,
+  `pnpm test:e2e`, `@playwright/test` 1.63.0 (dev only) and a CI job `e2e`. Desktop (1440×900) and mobile
+  (390×844, touch) projects against the fixture-mode dev server.
+- Offline tests: path helpers round-trip under `/` and a non-root base and reject malformed paths; rows render as
+  links to their routes; modified clicks are not prevented; the Vercel rewrite is present.
+
+### Changed
+
+- Projects interaction (protected, user-authorized as part of the approved Phase 2): `ProjectRow` is an
+  `<a href>` instead of a `<button>`. A plain click still opens the overlay in place; cmd/ctrl/shift/alt and middle
+  clicks open the project in a new tab natively. Enter activates the row; Space no longer does (native link
+  semantics).
+- Opening a project pushes its URL and sets the tab title; Close, Escape and Back all return to the index.
+- `.project-row` gets `cursor: inherit` so the link shows no native pointer over the custom cursor, as the button did.
+- `STABILITY_CONTRACT.md` (Projects), `ARCHITECTURE.md` and `REGRESSION_CHECKLIST.md` describe the routed behaviour.
+
+### Fixed
+
+- None.
+
+### Preserved
+
+- `DetailOverlay` code, body lock, focus capture/restore and Escape handling; the Experience and Services overlays
+  (unrouted, URL never changes); row markup, scroll layers, hover composition, sticky rows and mobile layout; `#`
+  navigation; analytics payloads (the adapter already strips paths); the scroll engine and all motion values.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed. `pnpm test`: 44/44 passed (with a built `dist/`, so the bundle token scan ran).
+  Offline fixture build (`vite build`): succeeded.
+- `pnpm test:e2e` against the fixture dev server: 20 passed, 2 skipped by design (modifier clicks and `#` nav links
+  are desktop-only, run on the desktop project); route tests repeated 5× and the full suite 3× in parallel with no
+  failures; also passed once starting its own server
+  as CI does. Covers row click → URL/title/body lock → Escape (URL, scroll position, focus); Back/Forward/Close;
+  double Escape; direct link + refresh + close landing on the focused row; unknown slug; modified/middle clicks not
+  prevented and plain click handled; `#` nav after closing; reduced motion; no horizontal overflow; Experience and
+  Services overlays leave the URL alone; no console errors.
+- Ad hoc Playwright checks: the `<a>` row computes the same layout as the button (grid, sticky, 235 px, ink colour,
+  no underline, `cursor: none` on desktop); Enter opens and Escape returns focus to the row.
+- **Not performed:** physical trackpad/mouse/touch, cross-browser (Chromium only), and the deployed Vercel rewrite
+  (verified by configuration only until the next deploy).
+
+### Notes
+
+- An end-to-end check that a real cmd-click renders the project in the new tab was dropped: headless Chromium
+  sometimes never starts navigating a background tab under parallel load. The suite asserts the contract that
+  decides it (the click is not default-prevented and the link's `href` is the project URL), and the direct-link test
+  covers rendering at that URL.

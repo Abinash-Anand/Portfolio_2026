@@ -60,3 +60,29 @@ jobs:
       - name: Audit production dependencies
         if: matrix.node == 24
         run: pnpm audit --prod --audit-level=high
+
+  # Browser regression suite (playwright.config.ts): routing, overlay lifecycle, focus, responsive and reduced-motion
+  # checks against the development server in fixture mode. Offline and secret-free like the job above. Simulated
+  # input only; it does not replace the physical-device checks in REGRESSION_CHECKLIST.md.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: pnpm test:e2e
