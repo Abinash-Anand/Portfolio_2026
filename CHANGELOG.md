@@ -2579,3 +2579,9 @@ risk and test plan were stated to the user before any edit.
 ### Regression Testing
 
 - Documentation only; no code changed.
+
+## 2026-12-03 — T0.1: design documents marked up after the rebuild
+
+- `highLevelArchitecture.md` and `lowLevelArchitecture.md`: statements made obsolete by the schema-driven rebuild
+  (`packages/contracts`/`engines`, frozen frontend systems, the old phase table, public-site change table) are
+  corrected or marked superseded with pointers to `SCHEMA_DRIVEN_ARCHITECTURE.md` and `taskList.md`. Docs only.

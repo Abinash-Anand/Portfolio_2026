@@ -49,7 +49,7 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
-| 0.1 | todo | Mark what is outdated in `highLevelArchitecture.md` and `lowLevelArchitecture.md` after the schema-driven rebuild (frontend "protected/untouched" claims, `packages/contracts`, per-item tables vs JSON documents) | both docs; `SCHEMA_DRIVEN_ARCHITECTURE.md` | Every stale statement is corrected or marked superseded with a pointer |
+| 0.1 | done | Mark what is outdated in `highLevelArchitecture.md` and `lowLevelArchitecture.md` after the schema-driven rebuild (frontend "protected/untouched" claims, `packages/contracts`, per-item tables vs JSON documents) | both docs; `SCHEMA_DRIVEN_ARCHITECTURE.md` | Every stale statement is corrected or marked superseded with a pointer |
 | 0.2 | todo | Design **content model v2**: profile with dates (current role derived), experience/education with start/end dates, disciplines (frontend, backend, testing, software design, architecture, system design, DevOps) tagged on projects, skills linked to projects, events/hackathons, CV file storage (Postgres `bytea`, size limit, build copies to `public/`) | `lowLevelArchitecture.md` §3, §4 | New §20 "Content model v2" with types, validation rules, migration from `portfolio.json`, snapshot shape |
 | 0.3 | todo | Design **pages and navigation (M3)**: routes `/`, `/projects`, `/about`, `/experience`, `/contact`, not-found page; navbar/footer items in `site.json`; anchors vs routes; focus and announcement on route change; share pages and Vercel/nginx rewrites per route | `SCHEMA_DRIVEN_ARCHITECTURE.md` | New §7 "Pages" with the page list, the nodes each page uses, new primitives needed |
 | 0.4 | todo | Design the **new sections**: "How I engineer" (one entry per discipline, evidence pulled from tagged projects) and **Events / Field Log** (hidden until an event exists); placement on home and pages; mobile and reduced-motion behaviour | `SCHEMA_DRIVEN_ARCHITECTURE.md`; skills: `frontend-design`, `ux-copy` | New §8 "Sections" with layout description, data bindings, copy, a11y notes |
@@ -123,3 +123,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 
 - 2026-12-03 — List created. Already done before it: schema-driven M0 (contracts), M1 (design tokens), M2 (registry,
   renderer, actions, router, home page JSON); backend v1 (API, passkeys, email code, publish), dashboard v1, containers.
+- 0.1 done — design docs now mark stale parts (packages/, protected-frontend claims, phase table) as superseded.

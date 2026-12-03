@@ -59,6 +59,9 @@ Root scripts (additions only):
 
 ## 2. Contracts package (Phase 5a)
 
+> *Superseded:* not built. The API imports `src/app/application` directly; Zod schemas live in `src/schema/` and the
+> content contract moves there (task 2.1). §1's `packages/*` rows and this section are kept for history.
+
 ### 2.1 Move without behaviour change
 
 | From (*exists*) | To |
@@ -828,12 +831,15 @@ API fetch (direct to the API host, not through the site proxy, so the very first
 
 ## 13. Public site changes
 
-| Change | Phase | Protected-system note |
+Since the schema-driven rebuild, public-site changes are registered components placed by JSON
+(`SCHEMA_DRIVEN_ARCHITECTURE.md`). Pages and new sections are specified there (§7, §8) and scheduled in `taskList.md`.
+
+| Change | Task | Note |
 | --- | --- | --- |
-| Imports from `@portfolio/contracts` via re-exports | 5a | No behaviour change |
-| `FieldLog` section after Experience, rendered only when `events.length > 0`; 30/70 grid, hairlines | 5d | New section; nav link added only when visible |
-| Evidence labels (`Verified · CI`, `Author-reported`, `Prototype`) | 4–6 | Hairline-boxed mono labels, no colour pills |
-| `SandboxPort` + Try It Live in Verification & outcomes | 4, 6c | Lazy chunk; reduced-motion respected |
+| Events / Field Log block, hidden while there are no events | 4.2 | Registered block; nav item only when visible |
+| "How I engineer" block (disciplines with evidence) | 4.1 | Registered block |
+| Evidence labels (`Verified · CI`, `Author-reported`, `Prototype`) | with 2.3 / 4.1 | Hairline-boxed mono labels, no colour pills |
+| `SandboxPort` + Try It Live | future scope | Lazy chunk; reduced-motion respected |
 
 ---
 

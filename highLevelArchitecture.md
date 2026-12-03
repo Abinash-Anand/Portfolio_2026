@@ -3,6 +3,11 @@
 Status: **Proposed** (planning document; nothing in it is implemented yet unless marked *exists*).
 Date: 2026-12-03 (revised the same day: GitHub removed as a data source; dashboard sign-in by email + passkey;
 owner's hosting and sign-in decisions recorded in §17 "Owner decisions, round 2"). Companion: [`lowLevelArchitecture.md`](lowLevelArchitecture.md) (schemas, endpoints, modules, algorithms).
+> **Updated after the schema-driven rebuild (2026-12-03).** The website is now rendered from JSON (theme, pages,
+> routes) through a component registry: `SCHEMA_DRIVEN_ARCHITECTURE.md`. "Protected systems" now means the guarantees
+> in `STABILITY_CONTRACT.md` (architecture rules, visual identity, quality bars), not frozen section components. The
+> ordered work plan is `taskList.md`; the phase table in §15 is historical.
+
 Governance: this plan follows `AGENTS.md`, `STABILITY_CONTRACT.md` and `CHANGE_PROTOCOL.md`. Each implementation phase still
 states its own affected protected systems, regression risks and verification before code changes, and records results in
 `CHANGELOG.md`.
@@ -37,7 +42,8 @@ product with:
 - Multi-user CMS, roles, comments or collaborative editing (single owner).
 - Visitor accounts, visitor analytics beyond the existing privacy-reviewed Vercel analytics, or storing visitor data.
 - Server-side rendering of public pages, a runtime content API for visitors, or a headless-CMS product.
-- Replacing the scroll engine, motion system or any protected frontend system (`STABILITY_CONTRACT.md`).
+- Replacing the shared scroll-scene engine or changing the visual identity (`STABILITY_CONTRACT.md`). (Restructuring
+  the frontend into schema-driven components was approved separately and is done.)
 - GitHub as a source of content, identity or evidence. The owner's decision (2026-12-03): no data is pulled from GitHub;
   a project may still *link* to its repository like any other URL.
 
@@ -158,6 +164,10 @@ flowchart TB
 | Build pipeline | Fetch snapshot + evidence, validate, build, share pages | Existing scripts, extended | Vercel build | Ephemeral |
 | `packages/contracts` | Domain types and runtime validators (moved from `src/app/domain` and `*Contract.ts`) | TypeScript, no deps | Library | — |
 | `packages/engines` | Deterministic sandbox engines with parity tests | TypeScript, no deps | Library | — |
+
+*Superseded:* `packages/contracts` was not created. The API imports the site's contracts directly from
+`src/app/application`, and the schema-driven rebuild keeps all Zod schemas in `src/schema/` (content contract moves
+there in task 2.1). `packages/engines` belongs to the sandbox, which is future scope.
 
 Why a separate API host rather than Vercel Functions: NestJS is a long-lived process with a connection pool, background
 jobs (evidence refresh, publish tracking) and a module structure the owner wants to demonstrate; Vercel Functions would
@@ -359,6 +369,10 @@ published snapshot is also stored in `publish_jobs`, so any published state can 
 
 ## 14. Repository layout (target)
 
+*Superseded in part:* there is no `packages/` directory; the site also has `config/` (theme, site, pages),
+`src/schema/`, `src/engine/`, `src/registry/`, `src/blocks/`, `src/chrome/`, `src/primitives/`. See `AGENTS.md` →
+Project map.
+
 The web app stays at the repository root: moving `src/` would churn Vercel settings, CI and every import, which
 `AGENTS.md` rules out.
 
@@ -381,6 +395,9 @@ pnpm-workspace.yaml
 
 ## 15. Phasing
 
+*Historical.* Phases 5a–6b were delivered as backend v1 in a different shape (no `packages/contracts`, JSON documents
+instead of per-item tables, events not yet built). The current order of work is `taskList.md`.
+
 Phases 1a–2c are done (routes, four chapters, share pages, e2e suite), and GitHub was removed as a data source.
 Remaining:
 
@@ -402,6 +419,9 @@ before code.
 ---
 
 ## 16. Impact on protected frontend systems
+
+*Superseded* by the schema-driven rebuild: new UI is added as registered components used from JSON, and every change
+is checked against `STABILITY_CONTRACT.md`. The table below is kept for history.
 
 | Protected system | Impact | When |
 | --- | --- | --- |
