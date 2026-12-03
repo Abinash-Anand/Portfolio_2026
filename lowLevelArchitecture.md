@@ -999,7 +999,7 @@ type EducationChapter = {
 type Discipline = { id: DisciplineId; label: string; summary: string };   // content-defined list, ids are slugs
 // Initial ids: frontend, backend, testing, software-design, architecture, system-design, devops.
 type ProjectMetadata = { ...existing; disciplines: DisciplineId[] /* ≥ 1 */ ; highlights?: Highlight[] };
-type Highlight = string | { text: string; evidence: EvidenceLevel };       // plain strings stay valid
+type Highlight = string | { text: string; evidence: EvidenceLevel; discipline?: DisciplineId };  // plain strings stay valid; `discipline` places it in the evidence matrix
 type EvidenceLevel = "verified" | "author_reported" | "prototype";
 type TechnologyItem = { name: string; projects: string[] /* project slugs */; note?: string };  // replaces usedIn
 type PortfolioEvent = {

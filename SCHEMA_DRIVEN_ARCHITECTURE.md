@@ -48,6 +48,8 @@ The whole set (`theme`, `site`, `pages`, `content`) is one **site bundle**. The 
   collection filters such as `content.projects[metadata.slug=$params.slug]`. `"..."` spreads an object into the props;
   `"$item"` sets the item this node's children see. Bindings resolve before props validation. Collections stay
   single-sourced; pages reference them.
+- `visibleWhen` (optional) is a data path; the node renders only when it resolves to a non-empty value (used to hide
+  sections and navigation items with no content, §8.2).
 - `actions` are data. Components report triggers declared in the registry (`onItemOpen`, `onOpenStory`, `onClose`,
   `onEmailClick`…) with the item concerned; the dispatcher performs the effect. In action values, a bare path keeps its
   type (`"$index"` → 0) and `{path}` templates interpolate. A trigger whose actions include `navigate` also gives the
@@ -162,3 +164,105 @@ All styles use tokens; none adds colours or type sizes beyond `config/theme.json
 - `vercel.json`: no rewrites are needed for static routes (their HTML exists); `/projects/:slug` keeps its files;
   unknown paths get Vercel's 404 with `404.html`.
 - nginx: `try_files $uri $uri/index.html =404;` and `error_page 404 /404.html;` for the site locations.
+
+## 8. New sections (designed 2026-12-03, task 0.4; built in tasks 4.1–4.2)
+
+Both sections use the existing identity only: Inter, the current type scale and tokens, hairline rules, light paper
+ground, no new colours, cards, shadows or radii. Choices made against generic defaults: no numbered markers where the
+content is not a sequence (disciplines get none; events are marked by their date); one memorable element (the evidence
+matrix) and quiet everything else; no new scroll animation beyond the existing section-header scene.
+
+### 8.1 "How I engineer" (`engineering_matrix` block)
+
+**Job:** show in one glance that the work spans every layer of software engineering, and let a reader jump straight to
+the proof.
+
+**Desktop (≥ 801 px):** a real `<table>`: one row per discipline, one column per visible project.
+
+```
+How I engineer                                                   (section_header: eyebrow, title, note)
+Every layer, with evidence.
+
+                        SynthGraph   ParkRabbit   Eber App   FounderX
+Frontend engineering        ■            □            ■
+Backend engineering         ■            ■                       ■
+Testing                     ■                         □
+Software design             ■            ■
+Architecture                ■                                    ■
+System design                            ■            ■
+DevOps                      □                                    ■
+──────────────────────────────────────────────────────────────────────────
+Testing · SynthGraph — 230 automated tests run on every change.   Verified
+```
+
+- Row header: the discipline's label at the stack-tile name size; its one-line summary appears in the detail line when
+  the row is focused/hovered.
+- Cell: a hairline square. **Filled** = a highlight tagged with that discipline exists for that project (its evidence
+  level is shown in the detail line); **outlined** = the project is tagged with the discipline but has no written
+  evidence yet; empty = not tagged. A two-item legend sits under the table in the small label style.
+- Each marked cell is a link to the project's case study (`/projects/<slug>`, the overlay). Hover or focus updates the
+  single detail line below the table ("Testing · SynthGraph — 230 automated tests run on every change." + evidence
+  label): motion answers the reader's action, and nothing moves on its own.
+- Row and column of the active cell are underlined with the hairline (`currentColor`), the rest dims to the existing
+  muted tone, mirroring the stack wall's category emphasis.
+
+**Mobile (≤ 800 px):** the table is replaced by a list (the table is `display: none`, so assistive technology reads
+one structure): per discipline, its label and summary, then its evidence lines as links ("SynthGraph — 230 automated
+tests …"), with the evidence label at the end of each line.
+
+**Accessibility:** `<table>` with `<caption>` (visually hidden), `<th scope="col">` project names, `<th scope="row">`
+disciplines; each marked cell link has an `aria-label` with project, discipline, evidence and level; the detail line is
+`aria-live="polite"`. Keyboard: Tab moves through marked cells in reading order. Reduced motion: no change needed.
+
+**Data:** `content.disciplines`, `content.projects` (their `disciplines` tags and `highlights`). Content model v2
+(`lowLevelArchitecture.md` §20) gains one optional field: a highlight object may name its `discipline`, so evidence
+lands in the right cell.
+
+### 8.2 Events / Field Log (`events_list` block)
+
+**Job:** show work done in public and under time pressure (hackathons, talks, competitions) as dated proof.
+
+```
+Field log                                                         (section_header)
+Built in public, against the clock.
+
+MAR 2026   HackStuttgart 2026 — Stuttgart                          Hackathon
+           Realtime parking map with a team of four.
+           1st place                                               Verified   → ParkRabbit
+──────────────────────────────────────────────────────────────────────────────
+NOV 2025   Angular Meetup Stuttgart                                Talk
+           "Signals in production"
+```
+
+- A ruled list in the project-row grid (date column where the project index sits, title + place, kind at the right in
+  the small label style). Second line: what was built or presented. Third line (when present): outcome with its
+  evidence label, and a link to the related project's case study.
+- Newest first. Home shows the latest three with a "View all events" link (`text_link`) to `/events`; the page lists
+  all, with the year shown once per year group in the date column (dates are a real sequence, so they are the marker).
+- The row is not itself a button; only the explicit links are interactive (no hover-reveal of essential content).
+- **Hidden when empty:** the block renders nothing without events, and its section and navbar item are removed through
+  a generic node field `visibleWhen: <data path>` (renders the node only when the path resolves to a non-empty value).
+  No public empty state; the dashboard shows the "Add your first event" prompt instead.
+
+### 8.3 Evidence label (`evidence_label`, shared)
+
+A hairline-boxed small label in the existing tracked label style. Text comes from `content.labels.evidence`:
+`verified` → "Verified", `author_reported` → "Self-reported", `prototype` → "Prototype". No colour coding; the
+words carry the meaning.
+
+### 8.4 Placement
+
+- Home: Hero → Work → Experience → **Field log** (when events exist) → Stack → **How I engineer** → About → Services →
+  Contact.
+- `/about`: principles, **How I engineer**, education, stack. `/events`: the full Field log.
+- New content keys: `sections.engineering`, `sections.events` (section headings), `labels.evidence`,
+  `labels.allEvents`, `labels.legendEvidence`, `labels.legendTagged`.
+
+### 8.5 Copy (defaults, editable in the dashboard)
+
+| Place | Copy |
+| --- | --- |
+| How I engineer heading | eyebrow "How I engineer" · title "Every layer, with evidence." · note "Each mark opens the project where the work happened." |
+| Legend | "Written evidence" · "Worked on, evidence to come" |
+| Field log heading | eyebrow "Field log" · title "Built in public, against the clock." · note "Hackathons, talks and competitions." |
+| Link | "View all events" |

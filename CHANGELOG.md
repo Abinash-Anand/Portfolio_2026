@@ -2598,3 +2598,8 @@ risk and test plan were stated to the user before any edit.
   not-found page alongside the unchanged home page; overlay routes that keep the page behind them; data-driven
   navigation; focus, announcement and scroll restoration on route change; new primitives; per-route share pages and
   hosting fallbacks. Docs only.
+
+## 2026-12-03 — T0.4: new sections designed
+
+- `SCHEMA_DRIVEN_ARCHITECTURE.md` §8: "How I engineer" evidence matrix, Events / Field Log, shared evidence label,
+  placement on home and pages, default copy; node field `visibleWhen`; highlights may name a discipline (§20). Docs only.
