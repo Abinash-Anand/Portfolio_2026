@@ -2591,3 +2591,10 @@ risk and test plan were stated to the user before any edit.
 - `lowLevelArchitecture.md` §20: dated experience/education with derived display text, content-defined disciplines
   tagged on projects, skills linked to project slugs, events, evidence levels, CV asset storage, snapshot v2 and the
   migration plan. §3.4 marked superseded. Docs only.
+
+## 2026-12-03 — T0.3: pages and navigation designed
+
+- `SCHEMA_DRIVEN_ARCHITECTURE.md` §7: routes for `/projects`, `/experience`, `/about`, `/contact`, `/events` and a
+  not-found page alongside the unchanged home page; overlay routes that keep the page behind them; data-driven
+  navigation; focus, announcement and scroll restoration on route change; new primitives; per-route share pages and
+  hosting fallbacks. Docs only.

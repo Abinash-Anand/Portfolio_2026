@@ -51,7 +51,7 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 | --- | --- | --- | --- | --- |
 | 0.1 | done | Mark what is outdated in `highLevelArchitecture.md` and `lowLevelArchitecture.md` after the schema-driven rebuild (frontend "protected/untouched" claims, `packages/contracts`, per-item tables vs JSON documents) | both docs; `SCHEMA_DRIVEN_ARCHITECTURE.md` | Every stale statement is corrected or marked superseded with a pointer |
 | 0.2 | done | Design **content model v2**: profile with dates (current role derived), experience/education with start/end dates, disciplines (frontend, backend, testing, software design, architecture, system design, DevOps) tagged on projects, skills linked to projects, events/hackathons, CV file storage (Postgres `bytea`, size limit, build copies to `public/`) | `lowLevelArchitecture.md` §3, §4 | New §20 "Content model v2" with types, validation rules, migration from `portfolio.json`, snapshot shape |
-| 0.3 | todo | Design **pages and navigation (M3)**: routes `/`, `/projects`, `/about`, `/experience`, `/contact`, not-found page; navbar/footer items in `site.json`; anchors vs routes; focus and announcement on route change; share pages and Vercel/nginx rewrites per route | `SCHEMA_DRIVEN_ARCHITECTURE.md` | New §7 "Pages" with the page list, the nodes each page uses, new primitives needed |
+| 0.3 | done | Design **pages and navigation (M3)**: routes `/`, `/projects`, `/about`, `/experience`, `/contact`, not-found page; navbar/footer items in `site.json`; anchors vs routes; focus and announcement on route change; share pages and Vercel/nginx rewrites per route | `SCHEMA_DRIVEN_ARCHITECTURE.md` | New §7 "Pages" with the page list, the nodes each page uses, new primitives needed |
 | 0.4 | todo | Design the **new sections**: "How I engineer" (one entry per discipline, evidence pulled from tagged projects) and **Events / Field Log** (hidden until an event exists); placement on home and pages; mobile and reduced-motion behaviour | `SCHEMA_DRIVEN_ARCHITECTURE.md`; skills: `frontend-design`, `ux-copy` | New §8 "Sections" with layout description, data bindings, copy, a11y notes |
 | 0.5 | todo | Design **dashboard v2**: a form per content type (no raw JSON for normal edits), events editor, project disciplines, theme editor (token values, validated), page editor (reorder/show/hide nodes), one-button sign-in + magic-link pages | `lowLevelArchitecture.md` §12, §6 | §12 rewritten with screens, fields, validation and the API endpoints each uses |
 
@@ -123,6 +123,9 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 0.2: disciplines are a content-defined list (initial: frontend, backend, testing, software design, architecture,
   system design, DevOps), so the owner can add more without code.
 - 0.2: CV stored in PostgreSQL (≤ 5 MB PDF), copied into the site at build time.
+- 0.3: the project overlay opens over whichever page it was opened from ("background" route); direct links still
+  open over home. Navbar items scroll on home and navigate elsewhere. Unknown paths get a real not-found page instead
+  of the home page. Page copy lives in content (`pages` key).
 
 ## Log
 
@@ -130,3 +133,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
   renderer, actions, router, home page JSON); backend v1 (API, passkeys, email code, publish), dashboard v1, containers.
 - 0.1 done — design docs now mark stale parts (packages/, protected-frontend claims, phase table) as superseded.
 - 0.2 done — content model v2 in lowLevelArchitecture.md §20 (dates, disciplines, skill links, events, evidence, CV).
+- 0.3 done — pages, overlay routes, navigation and route-change behaviour in SCHEMA_DRIVEN_ARCHITECTURE.md §7.

@@ -90,3 +90,75 @@ in M5); component prop schemas check structure and catch mis-bound paths.
 3. Components receive structured props only; no inline business callbacks — interactions go through actions.
 4. Pages, routes, navbar and footer are data; adding a page needs no component change.
 5. The same components render the bundle from local files or from the API.
+
+## 7. Pages (designed 2026-12-03, task 0.3; built in tasks 3.1–3.3)
+
+Owner decision: the home page stays the complete one-pager; separate pages exist **as well**, each reusing the same
+blocks, so any section can be shared or read on its own. Case studies stay an overlay.
+
+### 7.1 Routes
+
+| Path | Page | Contents (nodes) | Title |
+| --- | --- | --- | --- |
+| `/` | `home` | unchanged (hero, work, experience, stack, about, services, contact) | `{name} · {role}` |
+| `/projects` | `projects` | `page_header` + `project_list` (all visible projects) | `{pages.projects.title} — {name}` |
+| `/projects/:slug` | *overlay route* | the project overlay over the page it was opened from | `{project title} — {name}` |
+| `/experience` | `experience` | `page_header` + `experience_timeline` + experience overlay (+ events, task 4.2) | as above |
+| `/about` | `about` | `page_header` + `principles` + "How I engineer" (task 4.1) + `education` + `stack_wall` | as above |
+| `/contact` | `contact` | `page_header` + `services_list` + service overlay + `contact` | as above |
+| `/events` | `events` | `page_header` + events list (task 4.2); route hidden while there are no events | as above |
+| anything else | `not-found` | `page_header` (404 copy) + link home | `{pages.notFound.title} — {name}` |
+
+Each route in `site.json` gains `description` (a template, used for share tags). `site.notFound` names the not-found
+page. All page copy (headings, intros, 404 text) lives in content under a new `pages` key, so it is dashboard-editable
+(addition to content model v2, `lowLevelArchitecture.md` §20).
+
+### 7.2 Overlay routes
+
+The project overlay moves from the home page into the site chrome (`site.json` → `chrome.after`), so it can open over
+any page. A route may be marked `"overlay": true`: it renders the **background** page instead of its own:
+
+- Opened in-app, the router stores the current path as `background` in the history entry; the page behind the overlay
+  does not change, and Close/Escape/Back return to it (today's behaviour, now on every page).
+- Loaded directly, the background is the route's `fallback` (`/`), and closing replaces the URL with it and focuses the
+  project's link there (today's behaviour).
+
+### 7.3 Navigation
+
+- Navbar and footer items are data in `site.json`: `{ section, to }` pairs, labels from content
+  (`navigation.links`). On the home page an item scrolls to its section (`#work`, as today, with the active-section
+  underline); on every other page it links to `to` (`/projects` …) and is underlined when it is the current route.
+- The wordmark links to `/` (or `#top` when already home). "Contact" behaves like any item.
+- Below 800 px the primary links stay hidden as today; the home page reaches every page through its sections, and each
+  page header carries a short row of links to the other pages (`page_links` primitive), so nothing is unreachable.
+- Home sections gain an optional "View all" link to their page (`section_header` prop `more`), shown only where the
+  page adds something (projects, experience).
+
+### 7.4 Route change behaviour
+
+- New page: scroll to top (or to the hash target), move focus to the page's `<h1>` (`tabindex="-1"`), announce the
+  new title through one polite live region in the shell, set `document.title`.
+- Back/Forward: restore the scroll position saved in that history entry (`history.scrollRestoration = "manual"`).
+- The scroll-scene engine already rescans on DOM changes; the shell additionally resets scene progress on route change.
+- Analytics: Vercel Analytics records history-API navigations itself; no new events.
+- Modified clicks on internal links keep native behaviour (the dispatcher's `link()`); every internal link is an
+  `<a href>`.
+
+### 7.5 New registry entries
+
+| Type | Purpose | Props |
+| --- | --- | --- |
+| `page_header` | The page's `<h1>` with eyebrow and intro, section-header typography at page scale | `eyebrow`, `title`, `intro?` |
+| `page_links` | Row of links to the other pages (mobile reachability, page ends) | `items: {label, to}[]`, `current` |
+| `text_link` | A single "View all →" style link | `label`, `to` |
+| `not_found` | 404 message with a link home | `message`, `homeLabel` |
+
+All styles use tokens; none adds colours or type sizes beyond `config/theme.json`.
+
+### 7.6 Build and hosting
+
+- `scripts/share-pages.ts` writes one HTML entry per static route (`/projects/index.html`, `/about/index.html`, …),
+  per project, and `404.html`, each with its own title, description, canonical and share card.
+- `vercel.json`: no rewrites are needed for static routes (their HTML exists); `/projects/:slug` keeps its files;
+  unknown paths get Vercel's 404 with `404.html`.
+- nginx: `try_files $uri $uri/index.html =404;` and `error_page 404 /404.html;` for the site locations.
