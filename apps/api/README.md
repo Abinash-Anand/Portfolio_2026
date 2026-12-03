@@ -11,6 +11,9 @@ docker compose up --build                  # PostgreSQL + API + website on http:
 ```
 
 - `http://localhost:8080/` is the public site, `/admin/` the dashboard; nginx proxies `/api` to the API container.
+- Port 8080 already in use on your machine? Pick another: `PORTFOLIO_PORT=8090 docker compose up -d` (PowerShell:
+  `$env:PORTFOLIO_PORT=8090; docker compose up -d`), then open http://localhost:8090. The API's expected origin follows
+  automatically. To see what holds 8080 on Windows: `netstat -ano | findstr :8080`, then `tasklist /FI "PID eq <pid>"`.
 - Containers: `postgres` (16, volume `portfolio-pg`, also on 127.0.0.1:5433), `api` (`apps/api/Dockerfile`, Node 22
   Alpine, non-root, migrates on start, health `/api/health/ready`), `web` (`docker/web.Dockerfile`: builds the site +
   dashboard, served by unprivileged nginx with the same headers as `vercel.json`).
