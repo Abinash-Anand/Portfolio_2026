@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { createRequire } from "node:module";
+import { runInNewContext } from "node:vm";
+import test from "node:test";
+import ts from "typescript";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { validatePortfolioDocument, validateGeneratedPortfolio } from "../src/app/application/portfolioContract.ts";
+import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
+import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
+import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
+import { contentSnapshot } from "../scripts/build-content.ts";
+import * as stackLayout from "../src/stackLayout.ts";
+import * as educationMotion from "../src/educationMotion.ts";
+import * as projectRoute from "../src/projectRoute.ts";
+
+// Content pipeline: the site's production content is this repository's portfolio.json, validated at build time into
+// src/app/generated/portfolio.json. No network source, no token. Offline and deterministic.
+
+const root = resolve(import.meta.dirname, "..");
+const read = (path) => readFileSync(resolve(root, path), "utf8");
+const fixture = JSON.parse(read("fixtures/portfolio.fixture.json"));
+const realDocumentText = read("portfolio.json");
+const realDocument = JSON.parse(realDocumentText);
+const storeFor = (document) => new PortfolioStore(createPortfolioRepository(document));
+
+function productionDocument() {
+  const document = structuredClone(fixture);
+  document.fixture = false;
+  document.contact = {...document.contact, email: "owner@synthetic-owner.dev", calendly: "https://calendly.com/synthetic-owner/15min", socials: [{label: "Social", href: "https://social.synthetic-owner.dev/profile"}]};
+  return document;
+}
+
+const require = createRequire(import.meta.url);
+const compiled = ts.transpileModule(read("src/App.tsx").replaceAll("import.meta.env.BASE_URL", '"/"'), {compilerOptions: {module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022}}).outputText;
+const appModule = {exports: {}};
+runInNewContext(compiled, {
+  require: (name) => {
+    if (name === "./useParallaxEngine") return {useScrollSceneEngine: () => {}};
+    if (name === "./stackLayout") return stackLayout;
+    if (name === "./educationMotion") return educationMotion;
+    if (name === "./projectRoute") return projectRoute;
+    if (name === "./app/application/portfolioProjects") return {portfolioStore: storeFor(fixture)};
+    if (name === "./app/application/AnalyticsPort") return {noAnalytics};
+    if (name === "react-dom") return {createPortal: () => null};
+    if (!["react", "react/jsx-runtime"].includes(name)) throw new Error(`Unexpected presentation dependency: ${name}`);
+    return require(name);
+  },
+  module: appModule, exports: appModule.exports, document: {body: {}}, console,
+});
+const render = (store) => renderToStaticMarkup(React.createElement(appModule.exports.default, {store}));
+
+test("the checked-in portfolio.json is real, production-valid, placeholder-free and free of phone numbers", async () => {
+  const document = validatePortfolioDocument(realDocument);
+  assert.equal(document.fixture, false);
+  assert.equal(document.contact.calendly, "https://calendly.com/abinashanandab/15min");
+  for (const placeholder of [fixture.person.name, fixture.contact.email, "example.com", "example.invalid", "alex@"]) assert.ok(!realDocumentText.toLowerCase().includes(placeholder.toLowerCase()), placeholder);
+  assert.ok(!/\+\d[\d\s().-]{8,}\d|\(\d{3}\)\s?\d{3}[-\s]\d{4}/.test(realDocumentText), "contains a phone-number-like sequence");
+  const snapshot = await contentSnapshot(realDocumentText, "repository", "portfolio.json");
+  assert.deepEqual(JSON.parse(JSON.stringify(snapshot.document)), realDocument);
+  assert.deepEqual(storeFor(realDocument).portfolio.projects.map((project) => project.metadata.slug), ["synthgraph", "parkrabbit", "eber-app", "founderx"]);
+});
+
+test("production content rejects fixture content and placeholder identity; fixture mode requires fixture content", async () => {
+  await assert.rejects(contentSnapshot(JSON.stringify(fixture), "repository", "doc"), /fixture=true content cannot be published/);
+  await assert.rejects(contentSnapshot(JSON.stringify(productionDocument()), "fixture", "doc"), /fixture mode requires fixture=true/);
+  assert.equal((await contentSnapshot(JSON.stringify(fixture), "fixture", "doc")).source.mode, "fixture");
+  for (const [change, field] of [[(doc) => { doc.contact.email = "owner@example.com"; }, "contact.email"], [(doc) => { doc.contact.socials[0].href = "https://social.example.test/profile"; }, "contact.socials[0]"], [(doc) => { doc.contact.calendly = "https://calendly.localhost/x"; }, "contact.calendly"]]) {
+    const document = productionDocument(); change(document);
+    await assert.rejects(contentSnapshot(JSON.stringify(document), "repository", "doc"), (error) => error.message.includes(field) && /reserved placeholder host/.test(error.message));
+  }
+});
+
+test("missing, malformed or outdated content fails clearly instead of falling back", async () => {
+  await assert.rejects(contentSnapshot("{", "repository", "doc"), /malformed JSON/);
+  const incomplete = productionDocument(); delete incomplete.person.name;
+  await assert.rejects(contentSnapshot(JSON.stringify(incomplete), "repository", "doc"), /person\.name/);
+  const legacy = productionDocument(); legacy.schemaVersion = 1;
+  await assert.rejects(contentSnapshot(JSON.stringify(legacy), "repository", "doc"), /schemaVersion/);
+  const withResume = productionDocument(); withResume.resume = {label: "CV", href: "/resume.pdf"};
+  const publicDir = mkdtempSync(join(tmpdir(), "public-"));
+  try {
+    await assert.rejects(contentSnapshot(JSON.stringify(withResume), "repository", "doc", publicDir), /resume\.href \/resume\.pdf does not exist/);
+    writeFileSync(join(publicDir, "resume.pdf"), "%PDF-1.7");
+    assert.equal((await contentSnapshot(JSON.stringify(withResume), "repository", "doc", publicDir)).document.resume.href, "/resume.pdf");
+  } finally { rmSync(publicDir, {recursive: true, force: true}); }
+});
+
+test("adding, removing, hiding and reordering projects needs only portfolio.json changes", () => {
+  const document = productionDocument();
+  const [first, second] = document.projects;
+  first.metadata.order = 2; second.metadata.order = 1;
+  document.projects = [first, second, {...structuredClone(first), slug: "added-project", metadata: {schemaVersion: 1, title: "added.title", order: 3}}];
+  assert.deepEqual(storeFor(document).portfolio.projects.map((project) => project.metadata.slug), [second.slug, first.slug, "added-project"]);
+  document.projects[2].metadata.hidden = true;
+  assert.ok(!render(storeFor(document)).includes("added.title"));
+  document.projects = [];
+  assert.equal(storeFor(document).portfolio.projects.length, 0);
+});
+
+function walk(directory, visit) {
+  for (const entry of readdirSync(directory, {withFileTypes: true})) {
+    const path = resolve(directory, entry.name);
+    if (entry.isDirectory()) walk(path, visit); else visit(path);
+  }
+}
+
+test("no GitHub data source, token or network request remains anywhere in the build or the client", () => {
+  for (const path of ["package.json", ".github/workflows/ci.yml", ".env.example", "vite.config.ts", "scripts/build-content.ts", "scripts/share-pages.ts"]) {
+    assert.ok(!/PORTFOLIO_GH_TOKEN|sync-github|api\.github\.com|githubusercontent|pinnedItems/i.test(read(path)), `${path}: still references the GitHub data source`);
+  }
+  assert.ok(!existsSync(resolve(root, "scripts/sync-github.ts")) && !existsSync(resolve(root, "scripts/github-source.json")));
+  const clientFiles = [resolve(root, "index.html")];
+  walk(resolve(root, "src"), (path) => { if (!path.includes(resolve(root, "src/app/generated")) && /\.(ts|tsx|css)$/.test(path)) clientFiles.push(path); });
+  for (const path of clientFiles) {
+    const text = readFileSync(path, "utf8");
+    assert.ok(!/\b[A-Z][A-Z0-9_]*_TOKEN\b/.test(text) && !/api\.github\.com|githubusercontent/i.test(text), `${path}: references a token variable or a GitHub API host`);
+    assert.ok(!/process\.env/.test(text), `${path}: reads process.env in client code`);
+  }
+  for (const layer of ["src/App.tsx", "src/app/application", "src/app/domain"]) {
+    const paths = layer.endsWith(".tsx") ? [resolve(root, layer)] : readdirSync(resolve(root, layer)).map((name) => resolve(root, layer, name));
+    for (const path of paths) assert.ok(!/\bfetch\s*\(|XMLHttpRequest|EventSource|new WebSocket|sendBeacon/.test(readFileSync(path, "utf8")), `${path}: performs a network request`);
+  }
+  const config = read("vite.config.ts");
+  assert.ok(!/envPrefix|loadEnv|\bdefine\s*:/.test(config), "vite.config.ts must not widen client-exposed environment variables");
+});
+
+test("a built client bundle contains no token-shaped strings", { skip: !existsSync(resolve(root, "dist")) && "no dist/ build present" }, () => {
+  walk(resolve(root, "dist"), (path) => {
+    if (!/\.(js|css|html|json|map|txt)$/.test(path)) return;
+    const text = readFileSync(path, "utf8");
+    assert.ok(!/\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|sk-ant-[A-Za-z0-9_-]{20,})\b/.test(text), `${path}: token-shaped string in the client bundle`);
+  });
+});
+
+test("rendering the content performs zero network requests", () => {
+  const original = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = async () => { requests++; throw new Error("the browser must not fetch"); };
+  try { assert.ok(render(storeFor(realDocument)).includes("SynthGraph")); }
+  finally { globalThis.fetch = original; }
+  assert.equal(requests, 0);
+});

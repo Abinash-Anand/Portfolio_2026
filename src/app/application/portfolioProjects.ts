@@ -2,17 +2,18 @@ import { validatePortfolioDocument, validateGeneratedPortfolio } from "./portfol
 import { createPortfolioRepository } from "./portfolioRepository";
 import { PortfolioStore } from "./PortfolioStore";
 
-const snapshots = import.meta.glob("../generated/githubPortfolio.json", { eager: true, import: "default" });
+// Content comes from the build's generated snapshot of this repository's portfolio.json (`pnpm content`), or, in
+// development by default, from the fixture. No network source exists.
+const snapshots = import.meta.glob("../generated/portfolio.json", { eager: true, import: "default" });
 const fixtures = import.meta.env.DEV ? import.meta.glob("../../../fixtures/portfolio.fixture.json", { eager: true, import: "default" }) : {};
-const mode = import.meta.env.VITE_PORTFOLIO_DATA_MODE ?? (import.meta.env.DEV ? "fixture" : "github");
-if (mode !== "github" && mode !== "fixture") throw new Error("VITE_PORTFOLIO_DATA_MODE must be github or fixture");
-if (import.meta.env.PROD && mode !== "github") throw new Error("Production rendering requires GitHub mode");
+const mode = import.meta.env.VITE_PORTFOLIO_DATA_MODE ?? (import.meta.env.DEV ? "fixture" : "snapshot");
+if (mode !== "snapshot" && mode !== "fixture") throw new Error("VITE_PORTFOLIO_DATA_MODE must be snapshot or fixture");
+if (import.meta.env.PROD && mode !== "snapshot") throw new Error("Production rendering requires the generated snapshot");
 const fixtureMode = import.meta.env.DEV && mode === "fixture";
-const generated = fixtureMode ? undefined : validateGeneratedPortfolio(Object.values(snapshots)[0]);
-const document = generated?.document ?? validatePortfolioDocument(Object.values(fixtures)[0], "development fixture");
+const document = fixtureMode ? validatePortfolioDocument(Object.values(fixtures)[0], "development fixture") : validateGeneratedPortfolio(Object.values(snapshots)[0]).document;
 if (fixtureMode && !document.fixture) throw new Error("Development fixture mode requires fixture=true");
-if (import.meta.env.PROD && document.fixture) throw new Error("Production cannot render fixture portfolio content; synchronize GitHub sources first");
-export const portfolioStore = new PortfolioStore(createPortfolioRepository(document, generated?.projects === undefined ? undefined : {schemaVersion: 1, projects: generated.projects}));
+if (import.meta.env.PROD && document.fixture) throw new Error("Production cannot render fixture portfolio content; run `pnpm content` first");
+export const portfolioStore = new PortfolioStore(createPortfolioRepository(document));
 export const portfolioProjects = portfolioStore.portfolio.projects;
 
 export type PortfolioProjectView = (typeof portfolioProjects)[number];

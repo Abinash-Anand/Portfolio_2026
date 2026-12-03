@@ -3,7 +3,7 @@
 // so `/projects/<slug>` needs its own <title>/description/OpenGraph tags. Each page is the built index.html with
 // only its head metadata swapped: the same bundle loads and the app's project route opens the overlay.
 //
-// Input is the validated snapshot the build already rendered (src/app/generated/githubPortfolio.json), normalized
+// Input is the validated snapshot the build already rendered (src/app/generated/portfolio.json), normalized
 // through the same repository the app uses, so a card can never show a field the site does not. Absolute URLs come
 // from SITE_URL or Vercel's production domain; without one, image and canonical tags are omitted (previews then
 // show text only) rather than pointing at a guessed host.
@@ -118,8 +118,8 @@ export function sharePages(portfolio: Portfolio, indexHtml: string, origin: stri
 }
 
 export async function writeSharePages(dist: string, generated: unknown, env: Readonly<Record<string, string | undefined>>): Promise<SharePage[]> {
-  const { document, projects } = validateGeneratedPortfolio(generated);
-  const portfolio = createPortfolioRepository(document, projects === undefined ? undefined : { schemaVersion: 1, projects }).getPortfolio();
+  const { document } = validateGeneratedPortfolio(generated);
+  const portfolio = createPortfolioRepository(document).getPortfolio();
   const origin = siteOrigin(env);
   const pages = sharePages(portfolio, await readFile(resolve(dist, "index.html"), "utf8"), origin);
   const require = createRequire(import.meta.url);
@@ -139,7 +139,7 @@ export async function writeSharePages(dist: string, generated: unknown, env: Rea
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const generated = JSON.parse(await readFile(resolve(root, "src/app/generated/githubPortfolio.json"), "utf8"));
+  const generated = JSON.parse(await readFile(resolve(root, "src/app/generated/portfolio.json"), "utf8"));
   writeSharePages(resolve(root, "dist"), generated, process.env).then(
     (pages) => console.log(`share-pages: ${pages.length} pages (${pages.map((page) => page.path).join(", ")})`),
     (error: unknown) => { console.error(`share-pages failed: ${error instanceof Error ? error.message : String(error)}`); process.exitCode = 1; },

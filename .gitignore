@@ -1,7 +1,6 @@
 node_modules/
 dist/
-src/app/generated/githubProjects.json*
-src/app/generated/githubPortfolio.json*
+src/app/generated/
 public/generated/
 build/
 .cache/

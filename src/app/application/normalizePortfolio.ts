@@ -1,6 +1,5 @@
 import type { Portfolio, PortfolioDocument, PortfolioProjectSource } from "../domain/portfolioData.ts";
 import type { PortfolioProject, PortfolioProjectMetadata } from "../domain/portfolioProject.ts";
-import type { RepositoryProject } from "../domain/repositoryProject.ts";
 
 export function normalizeProjectMetadata(source: PortfolioProjectSource): PortfolioProjectMetadata {
   const metadata = source.metadata;
@@ -19,25 +18,15 @@ function freeze<Value>(value: Value): Value {
   }
   return value;
 }
-export function normalizePortfolio(document: PortfolioDocument, imported: readonly RepositoryProject[] | undefined): Portfolio {
-  const sources = imported === undefined ? document.projects.map(source => ({source, evidence: undefined, readme: undefined})) : imported.map(project => {
-    const source: PortfolioProjectSource = {
-      slug: project.slug,
-      metadata: {schemaVersion: 1, ...project.editorial, title: project.editorial?.title ?? project.evidence.name, summary: project.editorial?.summary ?? (project.evidence.description?.trim() ? project.evidence.description : undefined)},
-      repositoryUrl: project.evidence.url, liveUrl: null,
-    };
-    return {source, evidence: project.evidence, readme: project.readme};
-  });
-  const projects: PortfolioProject[] = sources.filter(({source}) => !source.metadata.hidden).map(({source, evidence, readme}) => {
-    return {
-      metadata: normalizeProjectMetadata(source),
-      narrative: source.metadata.narrative ?? {architecture: []},
-      visual: source.metadata.visual ?? document.hero.visual,
-      implementation: source.metadata.implementation ?? document.projectDetail.implementation,
-      caseStudy: source.metadata.caseStudyContent, evidence, readme,
-    };
-  });
-  if (imported === undefined) projects.sort((first, second) => {
+export function normalizePortfolio(document: PortfolioDocument): Portfolio {
+  const projects: PortfolioProject[] = document.projects.filter(source => !source.metadata.hidden).map(source => ({
+    metadata: normalizeProjectMetadata(source),
+    narrative: source.metadata.narrative ?? {architecture: []},
+    visual: source.metadata.visual ?? document.hero.visual,
+    implementation: source.metadata.implementation ?? document.projectDetail.implementation,
+    caseStudy: source.metadata.caseStudyContent,
+  }));
+  projects.sort((first, second) => {
     const order = (first.metadata.order ?? Number.MAX_SAFE_INTEGER) - (second.metadata.order ?? Number.MAX_SAFE_INTEGER);
     return order || (first.metadata.slug < second.metadata.slug ? -1 : first.metadata.slug > second.metadata.slug ? 1 : 0);
   });

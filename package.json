@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node --experimental-strip-types scripts/sync-github.ts --production && vite build && node --experimental-strip-types scripts/share-pages.ts",
-    "sync:github": "node --experimental-strip-types scripts/sync-github.ts",
+    "build": "node --experimental-strip-types scripts/build-content.ts && vite build && node --experimental-strip-types scripts/share-pages.ts",
+    "content": "node --experimental-strip-types scripts/build-content.ts",
+    "content:fixture": "node --experimental-strip-types scripts/build-content.ts --fixture",
+    "dev:content": "node --experimental-strip-types scripts/build-content.ts && VITE_PORTFOLIO_DATA_MODE=snapshot vite",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:e2e": "playwright test --trace off",
     "preview": "vite preview",

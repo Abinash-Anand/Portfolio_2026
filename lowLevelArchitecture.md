@@ -1,6 +1,7 @@
 # Low-Level Architecture — Portfolio Full-Stack Platform
 
-Status: **Proposed** (planning document). Date: 2026-12-03.
+Status: **Proposed** (planning document). Date: 2026-12-03, revised the same day: no GitHub data source; dashboard
+sign-in by email + passkey; publishing reaches the site by rebuild.
 Read [`highLevelArchitecture.md`](highLevelArchitecture.md) first; this document specifies how each container is built.
 Names, shapes and limits here are the implementation contract for Phases 5–6; a phase may refine them, and records
 any change in `ARCHITECTURE.md` and `CHANGELOG.md`.
@@ -52,7 +53,7 @@ Root scripts (additions only):
 | --- | --- |
 | `src/app/domain/portfolioData.ts` | `packages/contracts/src/portfolioData.ts` |
 | `src/app/domain/portfolioProject.ts` | `packages/contracts/src/portfolioProject.ts` |
-| `src/app/domain/repositoryProject.ts` | `packages/contracts/src/repositoryProject.ts` |
+| `src/app/domain/repositoryProject.ts` (project metadata types only since 2026-12-03) | `packages/contracts/src/projectMetadata.ts` |
 | `src/app/domain/caseStudy.ts` | `packages/contracts/src/caseStudy.ts` |
 | `src/app/application/portfolioContract.ts` | `packages/contracts/src/portfolioContract.ts` |
 | `src/app/application/repositoryContract.ts` | `packages/contracts/src/repositoryContract.ts` |
@@ -146,7 +147,7 @@ create table site_sections (
 create table products (
   id            uuid primary key default gen_random_uuid(),
   slug          text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-  repository    text,                         -- "owner/name" for evidence; null for non-GitHub products
+  repository_url text check (repository_url ~ '^https://'),  -- optional link shown on the site; never read
   live_url      text check (live_url ~ '^https://'),
   visible       boolean not null default false,
   sort_order    integer not null,
@@ -330,7 +331,7 @@ create table revisions (
   action      text not null,        -- 'create' | 'update' | 'delete' | 'publish' | 'restore'
   before      jsonb,
   after       jsonb,
-  actor_github_id bigint not null,
+  actor_id    uuid not null references admin_users(id),
   created_at  timestamptz not null default now()
 );
 create index revisions_entity on revisions (entity, entity_id, created_at desc);
@@ -341,36 +342,58 @@ create table publish_jobs (
   snapshot      jsonb,              -- the full PublishedSnapshot that was frozen
   snapshot_hash char(64),           -- sha256 of canonical JSON
   error         text,
-  requested_by  bigint not null,
+  requested_by  uuid not null references admin_users(id),
   build_fetched_at timestamptz,     -- set when the build downloads this snapshot
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
 create unique index publish_jobs_one_active on publish_jobs ((true)) where state in ('queued','validating','triggering');
 
+create table admin_users (
+  id            uuid primary key default gen_random_uuid(),
+  email         citext not null unique,      -- must equal ADMIN_EMAIL; one row in practice (needs `create extension citext`)
+  created_at    timestamptz not null default now()
+);
+
+create table webauthn_credentials (
+  id            text primary key,            -- credential ID, base64url
+  admin_user_id uuid not null references admin_users(id) on delete cascade,
+  public_key    bytea not null,              -- COSE public key
+  counter       bigint not null default 0,
+  transports    text[] not null default '{}',
+  device_name   text not null,               -- owner-chosen label, e.g. "MacBook Touch ID"
+  backed_up     boolean not null,            -- synced passkey
+  created_at    timestamptz not null default now(),
+  last_used_at  timestamptz
+);
+
+create table auth_challenges (
+  id            uuid primary key default gen_random_uuid(),
+  purpose       text not null check (purpose in ('register', 'authenticate')),
+  challenge     text not null,
+  expires_at    timestamptz not null,        -- now() + 5 minutes; deleted on use (single use)
+  admin_user_id uuid references admin_users(id) on delete cascade
+);
+
+create table email_codes (
+  id            uuid primary key default gen_random_uuid(),
+  admin_user_id uuid not null references admin_users(id) on delete cascade,
+  code_hash     char(64) not null,           -- HMAC-SHA256(code, EMAIL_CODE_PEPPER)
+  attempts      smallint not null default 0, -- locked at 5
+  expires_at    timestamptz not null,        -- now() + 10 minutes
+  consumed_at   timestamptz
+);
+
 create table admin_sessions (
   id            uuid primary key default gen_random_uuid(),
   token_hash    char(64) not null unique,   -- sha256(token); the token itself is never stored
-  github_user_id bigint not null,
+  admin_user_id uuid not null references admin_users(id) on delete cascade,
+  method        text not null check (method in ('passkey', 'email_code')),
   csrf_secret   char(64) not null,
   created_at    timestamptz not null default now(),
   last_seen_at  timestamptz not null default now(),
   expires_at    timestamptz not null,
   revoked_at    timestamptz
-);
-
-create table oauth_states (
-  state         char(64) primary key,
-  code_verifier text not null,
-  return_to     text not null default '/admin',
-  expires_at    timestamptz not null      -- now() + 10 minutes; single use
-);
-
-create table repository_evidence (
-  repository    text primary key,         -- "owner/name"
-  payload       jsonb not null,           -- RepositoryProject.evidence + {checks: [...], fetchedAt}
-  fetched_at    timestamptz not null,
-  error         text
 );
 ```
 
@@ -389,41 +412,39 @@ create table repository_evidence (
 
 ### 4.1 Shape
 
-The API produces exactly what the build already consumes, plus events, so `normalizePortfolio`, `PortfolioStore` and
-the whole frontend stay unchanged:
+The API produces the same document the build already validates today (`portfolio.json` shape), plus events, so
+`normalizePortfolio`, `PortfolioStore` and the whole frontend stay unchanged:
 
 ```ts
 type PublishedSnapshot = {
   schemaVersion: 1;
   source: { mode: "api"; hash: string; publishedAt: string; jobId: string };
-  document: PortfolioDocument;                 // schemaVersion 2, fixture=false, projects: []
-  projects: RepositoryProject[];               // one per visible product, in sort_order
+  document: PortfolioDocument;                 // schemaVersion 2, fixture=false, projects: PortfolioProjectSource[]
   events?: PortfolioEvent[];                   // published, newest first (Phase 5d)
 };
 ```
 
-`validateGeneratedPortfolio` gains `source.mode: "api"` (and `"shadow"` for the comparison build); everything else in
-it is reused.
+`validateGeneratedPortfolio` (*exists*, accepts `source.mode: "repository" | "fixture"`) gains `"api"` and an optional
+`events` field; everything else in it is reused.
 
 ### 4.2 Algorithm (`SnapshotService.assemble(status)`)
 
 1. Read all `site_sections` rows with the requested status (`published`, or `draft` falling back to `published` for
    preview). Missing required key → error naming the key.
-2. Compose `document = { schemaVersion: 2, fixture: false, ...sections, projects: [] }`.
-3. Read visible products ordered by `sort_order`; for each, the version with the requested status.
-4. Build `RepositoryProject` per product:
-   - `slug` ← `products.slug`
-   - `evidence` ← `repository_evidence.payload` for `products.repository` (or a synthetic evidence block with
-     `url = live_url` for non-GitHub products)
-   - `editorial` ← `RepositoryPortfolioMetadata` assembled from `product_versions` + child tables:
-     sections → `caseStudyContent.{overview,…}`, diagrams + nodes + connections → graph `visuals`, `case_study_visuals`
-     → other visuals (merged by `position`), decisions → `technicalDecisions`, results/links/verification, `framing`.
-   - `readme` ← `null` (README is never a content source, as today).
+2. Read visible products ordered by `sort_order`, then slug; for each, the version with the requested status.
+3. Build a `PortfolioProjectSource` per product:
+   - `slug` ← `products.slug`; `repositoryUrl` ← `products.repository_url`; `liveUrl` ← `products.live_url`
+   - `metadata` ← project metadata assembled from `product_versions` + child tables, with `order` = position in the
+     visible list: sections → `caseStudyContent.{overview,…}`, diagrams + nodes + connections → graph `visuals`,
+     `case_study_visuals` → other visuals (merged by `position`), decisions → `technicalDecisions`,
+     results/links/verification, `framing`.
+4. Compose `document = { schemaVersion: 2, fixture: false, ...sections, projects }`.
 5. Read published events ordered by `starts_on desc`.
-6. `validatePublishedSnapshot` (runs `validatePortfolioDocument`, `validateRepositorySnapshot`, event validators).
+6. `validatePublishedSnapshot` (runs `validatePortfolioDocument` and the event validators).
 7. Canonicalize (sorted keys, no whitespace) → `sha256` → `source.hash`.
 
-Determinism: identical database state ⇒ identical hash. Tested by assembling twice and by a golden fixture.
+Determinism: identical database state ⇒ identical hash. Tested by assembling twice and by a golden fixture (import
+`portfolio.json` → assemble → the normalized `Portfolio` deep-equals the one built from the file).
 
 ---
 
@@ -432,7 +453,7 @@ Determinism: identical database state ⇒ identical hash. Tested by assembling t
 ### 5.1 Stack
 
 Node 22 LTS, NestJS 11, TypeORM 0.3 with `pg`, `@nestjs/throttler`, `helmet`, `cookie-parser`, `nestjs-pino`,
-`@anthropic-ai/sdk` (enrichment only), Jest + supertest. Exact versions are pinned at implementation time
+`@simplewebauthn/server` (passkeys), `@anthropic-ai/sdk` (enrichment only), Jest + supertest. Exact versions are pinned at implementation time
 (≥ 2 weeks old).
 
 ### 5.2 Module layout
@@ -447,17 +468,18 @@ apps/api/src/
     contract.pipe.ts         ContractPipe(validator) → 400 problem+json with the validator's path/reason
     problem.filter.ts        maps errors to RFC 9457 problem+json
     etag.interceptor.ts
-  auth/                      controller, service, session.guard.ts, csrf.guard.ts, github.client.ts
+  auth/                      auth.controller.ts, passkey.service.ts (WebAuthn), email-code.service.ts, session.service.ts,
+                             session.guard.ts, csrf.guard.ts, setup.guard.ts
+  mail/                      email.port.ts, resend.adapter.ts (sign-in codes and sign-in notifications only)
   content/                   site sections: controller, service
   products/                  products, versions, sections, diagrams, decisions, verification, presets
   events/                    events CRUD, notes pipeline (notes.service.ts, link-fetcher.ts, enrichment.port.ts,
                              anthropic.enrichment.ts)
   publish/                   publish.controller.ts, publish.service.ts (state machine), deploy-hook.client.ts
   snapshot/                  snapshot.service.ts (assembly §4), public.controller.ts
-  evidence/                  evidence.service.ts (GitHub evidence refresh), scheduler
   sandbox/                   sandbox.controller.ts (engines from @portfolio/engines)
   health/                    health.controller.ts
-  import/                    github-import.service.ts (one-time Phase 6a import)
+  import/                    portfolio-import.service.ts (one-time import of portfolio.json), export (same shape back)
 ```
 
 ### 5.3 Validation
@@ -494,9 +516,14 @@ Errors use `application/problem+json`.
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/auth/github/start?returnTo=/admin/...` | creates `oauth_states` row, redirects to GitHub authorize (scope: none; PKCE S256) |
-| GET | `/auth/github/callback?code&state` | verifies state, exchanges code, fetches `/user`, checks allowlist, creates session, sets cookies, redirects |
-| GET | `/auth/me` | `{githubUserId, login, avatarUrl, expiresAt}` or `401` |
+| POST | `/auth/passkeys/register/options` | first passkey: `X-Setup-Token` required; later passkeys: an active session; returns WebAuthn creation options |
+| POST | `/auth/passkeys/register/verify` | `{response, deviceName}` → verifies attestation, stores the credential |
+| POST | `/auth/passkeys/login/options` | discoverable-credential request options (no email needed) |
+| POST | `/auth/passkeys/login/verify` | `{response}` → verifies assertion, creates session, sets cookies |
+| POST | `/auth/email-code/request` | `{email}` → always `202` (no account enumeration); sends a code only to `ADMIN_EMAIL` |
+| POST | `/auth/email-code/verify` | `{email, code}` → creates session (method `email_code`), sets cookies |
+| GET | `/auth/me` | `{email, method, expiresAt, passkeys: [{id, deviceName, lastUsedAt}]}` or `401` |
+| DELETE | `/auth/passkeys/:id` | session + CSRF; refuses to delete the last passkey |
 | POST | `/auth/logout` | revokes session, clears cookies |
 
 **Admin — content**
@@ -506,8 +533,8 @@ Errors use `application/problem+json`.
 | GET | `/admin/sections` | `[{key, draft?, published?, version}]` |
 | PUT | `/admin/sections/:key` | section content (validated by the key's sub-validator), `If-Match` |
 | GET | `/admin/products` | list with draft/published flags, order, visibility |
-| POST | `/admin/products` | `{slug, repository?, liveUrl?}` → creates product + empty draft |
-| PATCH | `/admin/products/:slug` | `{visible?, sortOrder?, featured?, repository?, liveUrl?}` |
+| POST | `/admin/products` | `{slug, title, repositoryUrl?, liveUrl?}` → creates a new project (hidden) with an empty draft |
+| PATCH | `/admin/products/:slug` | `{visible?, sortOrder?, featured?, repositoryUrl?, liveUrl?}` |
 | GET | `/admin/products/:slug/draft` | full editable product (version + children) |
 | PUT | `/admin/products/:slug/draft` | metadata fields, `If-Match` |
 | PUT | `/admin/products/:slug/draft/sections/:field` | `CaseStudySection` or array for list fields |
@@ -540,46 +567,75 @@ Errors use `application/problem+json`.
 | POST | `/admin/publish` | `202 {jobId}`; `409` if a job is active |
 | GET | `/admin/publish/:jobId` | job with state history |
 | GET | `/admin/publish` | recent jobs |
-| POST | `/admin/evidence/refresh` | refreshes GitHub evidence now |
-| POST | `/admin/import/github` | Phase 6a one-time import (dry-run flag returns a diff) |
+| POST | `/admin/import/portfolio-json?dryRun=` | Phase 6a one-time import of the repository's `portfolio.json` (body); dry run returns the diff |
+| GET | `/admin/export` | current published content as a `portfolio.json`-shaped document (rollback/backup) |
 
 ---
 
 ## 6. Authentication and session security
 
-### 6.1 GitHub OAuth (authorization code + PKCE)
+Single owner, no GitHub, no passwords. Library: `@simplewebauthn/server` (API) and `@simplewebauthn/browser` (dashboard).
+
+### 6.1 First-time setup (once)
+
+1. Deploy the API with `ADMIN_EMAIL` and a random `ADMIN_SETUP_TOKEN` (≥ 32 bytes).
+2. Open `/admin/setup`, paste the token, name the device; the dashboard runs passkey registration (§6.2) with
+   `X-Setup-Token`. The API creates the `admin_users` row on first use.
+3. Remove `ADMIN_SETUP_TOKEN` from the environment. While any credential exists, the setup path is closed regardless.
+
+### 6.2 Passkeys (WebAuthn)
 
 ```
-/auth/github/start
-  state = random(32B) hex; verifier = random(32B) base64url; challenge = S256(verifier)
-  insert oauth_states(state, verifier, returnTo (must start with "/admin"), expires = +10 min)
-  302 → https://github.com/login/oauth/authorize?client_id&redirect_uri&state&code_challenge&code_challenge_method=S256
-/auth/github/callback
-  row = delete from oauth_states where state=$1 and expires_at > now() returning *   (single use)
-  token = POST https://github.com/login/oauth/access_token {client_id, client_secret, code, code_verifier}
-  user  = GET https://api.github.com/user (Bearer token)        → discard the GitHub token afterwards
-  if user.id ∉ ADMIN_GITHUB_IDS → 403 (and audit log line, no session)
-  session = random(32B); csrf = random(32B)
-  insert admin_sessions(token_hash = sha256(session), csrf_secret = csrf, expires = now()+7d)
-  Set-Cookie: __Host-session=<session>; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800
-  Set-Cookie: __Host-csrf=<csrf>;       Path=/; Secure; SameSite=Strict                 (readable by the admin JS)
-  302 → returnTo
+register/options   generateRegistrationOptions({ rpName: "Portfolio dashboard", rpID: WEBAUTHN_RP_ID,
+                     userName: ADMIN_EMAIL, userID: admin_users.id, attestationType: "none",
+                     authenticatorSelection: { residentKey: "required", userVerification: "required" },
+                     excludeCredentials: existing })                      → store challenge (5 min, single use)
+register/verify    verifyRegistrationResponse({ expectedChallenge, expectedOrigin: PUBLIC_SITE_ORIGIN,
+                     expectedRPID: WEBAUTHN_RP_ID, requireUserVerification: true })
+                                                                          → insert webauthn_credentials
+login/options      generateAuthenticationOptions({ rpID, userVerification: "required", allowCredentials: [] })
+login/verify       verifyAuthenticationResponse({ ..., credential: stored public key + counter,
+                     requireUserVerification: true })                     → counter must increase unless both are 0
+                                                                            (synced passkeys) → create session
 ```
 
-No OAuth scopes are requested (identity only). The GitHub access token is never stored.
+`WEBAUTHN_RP_ID` is the site's registrable domain (passkeys are bound to it; changing domains means enrolling again).
+User verification (biometric/PIN) is required, so a passkey is two factors in one step and phishing-resistant.
 
-### 6.2 Guards
+### 6.3 Email code (backup)
+
+- `request`: if the email equals `ADMIN_EMAIL` (constant-time compare), create a 6-digit code with `crypto.randomInt`,
+  store `HMAC-SHA256(code, EMAIL_CODE_PEPPER)`, expire in 10 minutes, invalidate older unconsumed codes, send through
+  `EmailPort`. Throttle: 3 requests / 15 min, 10 / day. Response is identical whether or not the email matched.
+- `verify`: newest unconsumed, unexpired code; constant-time compare; 5 attempts then locked; single use.
+- After an email-code sign-in the dashboard prompts to add a passkey on this device.
+- Every successful sign-in (either method) sends a short notification email (time, method, device name if known; no IP).
+
+### 6.4 Sessions and cookies
+
+```
+session = random(32B); csrf = random(32B)
+insert admin_sessions(token_hash = sha256(session), csrf_secret = csrf, method, expires = now()+7d)
+Set-Cookie: __Host-session=<session>; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800
+Set-Cookie: __Host-csrf=<csrf>;       Path=/; Secure; SameSite=Strict                 (readable by the dashboard JS)
+```
+
+At most 5 active sessions (oldest revoked). Logout revokes the row and clears both cookies. Cookies are set on the site
+domain because every auth request goes through the Vercel `/api` proxy.
+
+### 6.5 Guards
 
 - `SessionGuard`: reads `__Host-session`, looks up `sha256`, rejects revoked/expired, rejects if
   `last_seen_at < now() - 12h` (idle), updates `last_seen_at` at most once a minute.
-- `CsrfGuard` (non-GET admin routes): header `X-CSRF-Token` must equal the session's `csrf_secret` (constant-time) and
-  `Origin` must equal `PUBLIC_SITE_ORIGIN`.
+- `CsrfGuard` (non-GET admin and passkey-management routes): header `X-CSRF-Token` must equal the session's
+  `csrf_secret` (constant-time) and `Origin` must equal `PUBLIC_SITE_ORIGIN`.
+- `SetupGuard`: only while no credential exists, and only with a valid `X-Setup-Token`.
 - No proxy-secret guard: a `vercel.json` rewrite cannot add request headers, and it is not needed — a direct request to
-  the API host has no session cookie (it only exists on the site domain) and no build token, so it can reach only
-  `/health` and `/sandbox/runs`, which are public anyway. The OAuth `redirect_uri` is
-  `${PUBLIC_SITE_ORIGIN}/api/auth/github/callback`, so the callback and its `Set-Cookie` pass through the proxy.
+  the API host has no session cookie (it only exists on the site domain), cannot complete WebAuthn for the site's RP ID,
+  and has no build token, so it can reach only `/health`, `/sandbox/runs` and the throttled sign-in endpoints.
 - Throttling (`@nestjs/throttler`, in-memory, keyed by `X-Forwarded-For` first hop with `trust proxy` = 1):
-  `/auth/*` 10/min, admin writes 120/min, `/sandbox/runs` 30/min, `/admin/events/draft-from-notes` 10/hour.
+  `/auth/*` 10/min, email codes as in §6.3, admin writes 120/min, `/sandbox/runs` 30/min,
+  `/admin/events/draft-from-notes` 10/hour.
 
 ---
 
@@ -624,9 +680,9 @@ notes, links ─► 1 normalize ─► 2 deterministic extraction ─► 3 link 
 
 1. **Normalize**: trim, collapse whitespace, cap 8 000 chars; extract URLs from the text and the `links` field; dedupe.
 2. **Deterministic**: dates (`YYYY-MM-DD`, `12–14 Oct 2026`, `Oct 12, 2026` …) → `startsOn/endsOn`; link kind by host:
-   `github.com/<o>/<r>` → repository, `linkedin.com/posts|feed` → post, `devpost.com` → event, `youtube.com|youtu.be`
+   `github.com/<o>/<r>` (or any code host) → repository (classification only; nothing is fetched), `linkedin.com/posts|feed` → post, `devpost.com` → event, `youtube.com|youtu.be`
    → video, `docs.google.com/presentation|speakerdeck.com` → slides, else other; slug from title + year.
-3. **Link titles** (`LinkFetcher`): allowlisted hosts only (`github.com`, `devpost.com`, `lu.ma`, `meetup.com`,
+3. **Link titles** (`LinkFetcher`): allowlisted hosts only (`devpost.com`, `lu.ma`, `meetup.com`,
    `eventbrite.com`, `linkedin.com`, `youtube.com`, configurable), HTTPS only, DNS resolved and rejected if any address
    is private/loopback/link-local/ULA, connect to the resolved IP with SNI, 3 s timeout, 256 KB cap, max 2 redirects that
    must stay on the allowlist, parse `<title>`/`og:title` only. Failures become warnings, never errors.
@@ -682,20 +738,12 @@ is reviewed by the owner before saving.
 
 ---
 
-## 9. Repository evidence
+## 9. Evidence (owner-entered)
 
-`EvidenceService.refresh(repository)` using a read-only fine-grained token (`GITHUB_EVIDENCE_TOKEN`, public repos
-read-only):
-
-| Call | Stored |
-| --- | --- |
-| `GET /repos/{o}/{r}` | name, description, url, default branch, topics, language, archived |
-| `GET /repos/{o}/{r}/commits/{branch}` | HEAD sha, commit date |
-| `GET /repos/{o}/{r}/commits/{sha}/check-runs` | `[{name, conclusion, completedAt}]` |
-
-Runs on publish (products in the snapshot) and nightly at 04:41 UTC. Failures keep the previous payload and record
-`error`; the snapshot carries `fetchedAt` so the site can print "CI passing on `abc1234`, 3 Dec 2026". This replaces the
-build-time GitHub reads after cutover, so the Vercel build no longer needs a GitHub token.
+Nothing is fetched from GitHub or any other system. Verification items (`verification_items`) are created in the
+dashboard: kind (tests, ci, benchmark, deployment, manual), label, optional detail, optional HTTPS source link and an
+evidence level. The site prints the label and links the source; an item without a source link can be at most
+`author_reported` (enforced by the contract).
 
 ---
 
@@ -721,18 +769,19 @@ export interface SandboxEngine<I, O> {
 
 ## 11. Build pipeline
 
-`scripts/sync-content.ts` replaces the entry of `scripts/sync-github.ts` (which remains as the GitHub adapter):
+`scripts/build-content.ts` (*exists*) is the single entry point; `PORTFOLIO_SOURCE` selects the source:
 
 | `PORTFOLIO_SOURCE` | Behaviour |
 | --- | --- |
-| `github` (default until 6b) | Today's behaviour; plus, from 5d, `GET /public/snapshot` for `events` only |
-| `shadow` (6a) | Fetch both, normalize both, deep-compare `Portfolio` objects; any difference fails the build with a path-level diff; deploy from GitHub |
-| `api` (6b) | Fetch the snapshot only; validate; write `githubPortfolio.json` with `source.mode: "api"` |
-| `fixture` | Unchanged local/CI mode |
+| `repository` (*exists*, default until 6b) | Validate this repository's `portfolio.json`; from 5d also `GET /public/snapshot` for `events` only |
+| `shadow` (6a) | Read both, normalize both, deep-compare the `Portfolio` objects; any difference fails the build with a path-level diff; deploy from the file |
+| `api` (6b) | Fetch the snapshot only; validate; write `src/app/generated/portfolio.json` with `source.mode: "api"` |
+| `--fixture` flag | Development fixture (CI e2e and local checks) |
 
-API fetch (direct to the API host, not through the site proxy, so the very first deployment can build): `GET ${PORTFOLIO_API_URL}/public/snapshot` with `Authorization: Bearer ${PORTFOLIO_BUILD_TOKEN}`; retries at
-0, 5, 15, 30, 60 s (covers a sleeping free instance); verifies `ETag` equals `source.hash` and re-hashes the body.
-`vite build` and `scripts/share-pages.ts` are unchanged. The build prints source, hash and job id.
+API fetch (direct to the API host, not through the site proxy, so the very first deployment can build):
+`GET ${PORTFOLIO_API_URL}/public/snapshot` with `Authorization: Bearer ${PORTFOLIO_BUILD_TOKEN}`; retries at 0, 5, 15,
+30, 60 s (covers a sleeping free instance); verifies `ETag` equals `source.hash` and re-hashes the body. `vite build` and
+`scripts/share-pages.ts` are unchanged. The build prints source, hash and job id.
 
 ---
 
@@ -742,7 +791,7 @@ API fetch (direct to the API host, not through the site proxy, so the very first
   `admin/main.tsx`; never imported by the public bundle (enforced by a test that greps the public chunks).
 - `vercel.json` additions: `/admin/:path*` → `/admin/index.html`; `/api/:path*` → `https://<api-host>/api/:path*`
   (external rewrite = proxy); `X-Robots-Tag: noindex` and a strict CSP header on `/admin/*`.
-- Routing: tiny path router (same approach as `projectRoute.ts`), routes `/admin`, `/admin/site/:key`,
+- Routing: tiny path router (same approach as `projectRoute.ts`), routes `/admin/setup` (first passkey), `/admin/sign-in`, `/admin`, `/admin/site/:key`,
   `/admin/products`, `/admin/products/:slug/:tab` (Metadata · Thesis · Architecture · Decisions · Verification ·
   Sandbox), `/admin/events`, `/admin/events/:slug`, `/admin/publish`.
 - Data access: `api.ts` client (fetch wrapper adding `X-CSRF-Token` from the `__Host-csrf` cookie, `If-Match`, problem+json
@@ -775,15 +824,16 @@ API fetch (direct to the API host, not through the site proxy, so the very first
 | --- | --- | --- | --- |
 | `DATABASE_URL` | API | yes | Postgres connection (pooled URL on Neon) |
 | `PUBLIC_SITE_ORIGIN` | API | no | e.g. `https://<site>`; Origin check, redirects |
-| `GITHUB_OAUTH_CLIENT_ID` / `_SECRET` | API | secret | Admin sign-in |
-| `ADMIN_GITHUB_IDS` | API | no | Comma-separated numeric ids (owner: one id) |
-| `GITHUB_EVIDENCE_TOKEN` | API | yes | Read-only evidence refresh |
+| `ADMIN_EMAIL` | API | no | The only email that can sign in |
+| `ADMIN_SETUP_TOKEN` | API | yes | First passkey enrolment only; remove afterwards |
+| `WEBAUTHN_RP_ID` | API | no | Site's registrable domain, e.g. `example.dev` |
+| `EMAIL_CODE_PEPPER` | API | yes | HMAC key for stored email codes |
+| `RESEND_API_KEY`, `EMAIL_FROM` | API | key secret | Email-code and notification delivery |
 | `BUILD_READ_TOKEN` | API | yes | Expected bearer for `/public/snapshot` |
 | `VERCEL_DEPLOY_HOOK_URL` | API | yes | Publish trigger |
 | `ENRICHMENT_ENABLED`, `ANTHROPIC_API_KEY` | API | key secret | Optional enrichment |
-| `PORTFOLIO_SOURCE` | Vercel build | no | `github` \| `shadow` \| `api` |
+| `PORTFOLIO_SOURCE` | Vercel build | no | `repository` \| `shadow` \| `api` |
 | `PORTFOLIO_API_URL`, `PORTFOLIO_BUILD_TOKEN` | Vercel build | token secret | Snapshot fetch |
-| `PORTFOLIO_GH_TOKEN` | Vercel build | yes | Exists; removed after 6b |
 | `SITE_URL` | Vercel build | no | Exists (share pages) |
 
 API config is parsed at boot into a typed object; a missing or malformed value stops the process with a clear message.
@@ -797,7 +847,7 @@ API config is parsed at boot into a typed object; a missing or malformed value s
   validator path (e.g. `caseStudyContent.visuals[1].connections[0].to: unknown node`).
 - Status codes: 400 validation, 401 no session, 403 not allowlisted/CSRF, 404, 409 version conflict/active publish,
   413 body too large (1 MB admin, 16 KB sandbox), 429 throttled, 503 not ready.
-- Logs: `nestjs-pino`, JSON, fields `reqId`, `method`, `route`, `status`, `ms`, `githubUserId` (admin only); bodies,
+- Logs: `nestjs-pino`, JSON, fields `reqId`, `method`, `route`, `status`, `ms`, `adminUserId` (admin only); bodies,
   cookies, tokens and notes are redacted.
 - Health: `/health` (process), `/health/ready` (`select 1`, pending migrations = 0).
 
@@ -810,11 +860,11 @@ API config is parsed at boot into a typed object; a missing or malformed value s
 | Contracts | `node --test` (existing style) | Every validator, new fields, events, snapshot hash determinism |
 | Engines | `node --test` | Parity vectors from source projects, bounds, determinism |
 | API unit | Jest | Services with in-memory repositories: snapshot assembly, merge/provenance, state machine, link classifier |
-| API integration | Jest + supertest + Compose Postgres (`postgres:16`) | Migrations up/down, CRUD, optimistic concurrency, publish transaction atomicity, auth flow with a stubbed GitHub, CSRF/Origin/proxy guards, throttling |
+| API integration | Jest + supertest + Compose Postgres (`postgres:16`) | Migrations up/down, CRUD, optimistic concurrency, publish transaction atomicity, passkey register/login against recorded WebAuthn vectors, email codes with a stub `EmailPort` (expiry, attempts, single use, no enumeration), setup-token closure, CSRF/Origin guards, throttling |
 | Security | Jest | SSRF cases (private IPs, DNS rebinding via resolved-IP pinning, redirects), cookie flags, session expiry/revocation, allowlist rejection |
 | Build | `node --test` | `shadow` diff detects a changed field; `api` mode rejects hash mismatch |
-| E2E | Playwright | Admin sign-in (stubbed OAuth in test mode), edit → preview → publish (deploy hook stubbed), Field Log rendering, existing public suite |
-| Golden | `node --test` | Import from the current GitHub snapshot → assemble → normalized `Portfolio` deep-equals today's |
+| E2E | Playwright | Dashboard sign-in with Chromium's virtual WebAuthn authenticator (CDP `WebAuthn.addVirtualAuthenticator`), create a project → preview → publish (deploy hook stubbed), Field Log rendering, existing public suite |
+| Golden | `node --test` | Import `portfolio.json` → assemble → normalized `Portfolio` deep-equals the one built from the file |
 
 The enrichment adapter is tested with a recorded response; CI never calls the Anthropic API.
 
@@ -844,22 +894,27 @@ pnpm --filter @portfolio/api seed:fixture
 pnpm dev:api                  # http://localhost:3000/api; Vite proxies /api in dev
 ```
 
-### 18.2 Phase 6a import and shadow
+### 18.2 First sign-in
 
-1. `POST /admin/import/github?dryRun=true` → review the reported diff (should be "no changes" on a fresh DB).
+See §6.1: set `ADMIN_EMAIL` and `ADMIN_SETUP_TOKEN`, open `/admin/setup`, enrol a passkey, remove the setup token,
+then enrol a second passkey on another device from the dashboard so one lost device never locks you out.
+
+### 18.3 Phase 6a import and shadow
+
+1. `POST /admin/import/portfolio-json?dryRun=true` with the repository's `portfolio.json` → review the reported diff.
 2. Import for real; publish once (no deploy) to freeze a snapshot.
-3. Set `PORTFOLIO_SOURCE=shadow` in Vercel; redeploy; require 7 consecutive clean shadow builds (the daily scheduled
-   deploy provides them).
-4. Freeze GitHub JSON edits (README note in each repo).
+3. Set `PORTFOLIO_SOURCE=shadow` in Vercel; redeploy; require 7 consecutive clean shadow builds over at least 3 days
+   (redeploys and publishes both count).
+4. Stop editing `portfolio.json` by hand; edits now happen in the dashboard.
 
-### 18.3 Cutover (6b) and rollback
+### 18.4 Cutover (6b) and rollback
 
 - Cutover: set `PORTFOLIO_SOURCE=api`, redeploy, verify every `/projects/<slug>` returns 200 with the expected title,
   run the e2e suite against production URLs (read-only checks).
-- Rollback: set `PORTFOLIO_SOURCE=github`, redeploy. Content edited in the admin after cutover is not in GitHub; export
-  it first with `GET /admin/export` (returns the GitHub-era JSON files) if the rollback is permanent.
+- Rollback: set `PORTFOLIO_SOURCE=repository`, redeploy. Content edited in the dashboard after cutover is not in the
+  file; export it first with `GET /admin/export` and commit it as `portfolio.json` if the rollback is permanent.
 
-### 18.4 Restore
+### 18.5 Restore
 
 - Database: provider point-in-time restore to a branch → point `DATABASE_URL` at it → verify → promote.
 - Content only: republish a previous publish job (§7.2).
@@ -879,3 +934,5 @@ pnpm dev:api                  # http://localhost:3000/api; Vite proxies /api in 
 | Admin request body | 1 MB |
 | Snapshot size | 1 MB (build fails above) |
 | Sessions per admin | 5 active (oldest revoked) |
+| Passkeys | 10 |
+| Email codes | 3 per 15 min, 10 per day, 5 attempts each |

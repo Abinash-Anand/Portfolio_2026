@@ -38,20 +38,3 @@ export type RepositoryPortfolioMetadata = {
   readonly implementation?: ProjectImplementation
   readonly caseStudyContent?: CaseStudy
 }
-
-export type RepositoryProject = {
-  readonly slug: string
-  readonly evidence: {
-    readonly repository: string
-    readonly name: string
-    readonly description: string | null
-    readonly url: string
-    readonly defaultBranch: string
-    readonly revision: string
-    readonly topics: readonly string[]
-    readonly language: string | null
-    readonly archived: boolean
-  }
-  readonly editorial: RepositoryPortfolioMetadata | null
-  readonly readme: { readonly path: string; readonly markdown: string } | null
-}

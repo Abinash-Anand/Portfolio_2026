@@ -40,21 +40,14 @@ jobs:
         run: pnpm exec tsc --noEmit
 
       - name: Type-check build scripts
-        run: pnpm exec tsc --noEmit --strict --skipLibCheck --target ES2022 --module nodenext --moduleResolution nodenext --allowImportingTsExtensions scripts/sync-github.ts scripts/portfolio-contract.ts scripts/share-pages.ts
+        run: pnpm exec tsc --noEmit --strict --skipLibCheck --target ES2022 --module nodenext --moduleResolution nodenext --allowImportingTsExtensions scripts/build-content.ts scripts/share-pages.ts
 
-      # `pnpm build` is the production build: it runs the authenticated GitHub sync, so it needs PORTFOLIO_GH_TOKEN and
-      # real data, which only Vercel provides (secrets are also unavailable to pull requests from forks). CI therefore
-      # stays offline and secret-free: it synchronizes the checked-in development fixture and compiles the bundle. The
-      # output is never deployed; it exists so the tests below can scan the built bundle for tokens and GitHub hosts.
-      - name: Build (offline, development fixture data)
-        env:
-          PORTFOLIO_DATA_MODE: fixture
-        run: |
-          node --experimental-strip-types scripts/sync-github.ts
-          pnpm exec vite build
-          node --experimental-strip-types scripts/share-pages.ts
+      # The production build needs no secrets or network: content is this repository's portfolio.json. CI runs the exact
+      # build Vercel runs (content → vite build → share pages), so the tests below also scan the real bundle.
+      - name: Build (production)
+        run: pnpm build
 
-      # Offline contract, synchronization, security and generic-rendering tests; no network, no token.
+      # Offline contract, content, security and generic-rendering tests; no network, no secrets.
       - name: Test
         run: pnpm test
 

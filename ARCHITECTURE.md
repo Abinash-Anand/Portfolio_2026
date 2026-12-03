@@ -2,6 +2,25 @@
 
 This document describes the current portfolio source, not a proposed replacement architecture. Existing behavior is defined by `STABLE_BASELINE.md`; change permissions and verification requirements are defined by `AGENTS.md`, `STABILITY_CONTRACT.md`, and `CHANGE_PROTOCOL.md`. Source inspection does not constitute browser validation.
 
+## Content source (current since 2026-12-03)
+
+**GitHub is no longer a data source.** All production content — site copy and every project, including case studies —
+lives in this repository's root `portfolio.json` (`fixture: false`, `projects[]` ordered by `metadata.order`).
+`pnpm build` runs `scripts/build-content.ts` (validate; reject fixture content, placeholder identity and a missing
+résumé file; write `src/app/generated/portfolio.json` with `source.mode: "repository"`), then `vite build`, then
+`scripts/share-pages.ts`. The build needs no token, secret or network access, so CI runs the same production build.
+`src/app/application/portfolioProjects.ts` reads that snapshot (`VITE_PORTFOLIO_DATA_MODE=snapshot`, the production
+default) or the development fixture (`fixture`, the development default); `pnpm dev:content` runs the dev server on the
+real content. `normalizePortfolio(document)` orders projects by `metadata.order`, then slug; slugs and therefore
+`/projects/<slug>` URLs are unchanged from the GitHub era (lower-cased repository names).
+
+Removed: `scripts/sync-github.ts`, `scripts/github-source.json`, `PORTFOLIO_GH_TOKEN`, pinned-repository discovery,
+per-repository `portfolio.json` files as sources, `RepositoryProject`/repository evidence in the domain model, and the
+daily scheduled deploy that only existed to pick up GitHub changes. Later sections of this document that describe
+GitHub synchronization, pins, repository evidence or `githubPortfolio.json` are **historical**; this section supersedes
+them. The interim repository file is replaced by the owner's private dashboard and database as planned in
+`highLevelArchitecture.md` / `lowLevelArchitecture.md`.
+
 ## Architectural Principles
 
 | Principle | Current implementation and boundaries |

@@ -1,6 +1,6 @@
 import type { CaseStudy } from "./caseStudy.ts";
 import type { TechnicalVisualData, ProjectImplementation } from "./portfolioData.ts";
-import type { RepositoryPortfolioMetadata, RepositoryProject } from "./repositoryProject.ts";
+import type { RepositoryPortfolioMetadata } from "./repositoryProject.ts";
 
 export type PortfolioProjectMetadata = {
   readonly slug: string;
@@ -41,6 +41,4 @@ export type PortfolioProject = {
   readonly caseStudy?: CaseStudy;
   readonly visual: TechnicalVisualData;
   readonly implementation: ProjectImplementation;
-  readonly evidence?: RepositoryProject["evidence"];
-  readonly readme?: RepositoryProject["readme"];
 };

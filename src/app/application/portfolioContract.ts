@@ -1,5 +1,4 @@
 import type { PortfolioDocument, TechnicalVisualData } from "../domain/portfolioData.ts";
-import type { RepositoryProject } from "../domain/repositoryProject.ts";
 import { validatePortfolioMetadata, validateTechnicalVisual } from "./repositoryContract.ts";
 
 type Check<Value> = (value: unknown, path: string) => Value;
@@ -108,31 +107,16 @@ export function validatePortfolioDocument(value: unknown, source = "portfolio.js
   for (const group of data.technologies) unique(group.items.map(item => item.name), `technologies.${group.label}`);
   return data;
 }
-export function validateRepositorySnapshot(value: unknown): readonly RepositoryProject[] {
-  const evidence = object({repository: text, name: text, description: nullable(rawText), url, defaultBranch: text, revision: text, topics: array(text), language: nullable(text), archived: bool});
-  const snapshot = object({schemaVersion: literal(1), projects: array(object({slug: text, evidence, editorial: nullable(metadata), readme: nullable(object({path: text, markdown: rawText}))}))})(value, "githubProjects.json");
-  const identities = new Set<string>();
-  for (const project of snapshot.projects) {
-    if (project.editorial?.caseStudyContent && project.editorial.caseStudyContent.projectSlug !== project.slug) fail(`githubProjects.json.${project.slug}.caseStudyContent.projectSlug`, "must match its repository slug");
-    if (!/^[a-z0-9][a-z0-9._-]*$/.test(project.slug) || project.slug !== project.evidence.name.toLowerCase() || project.evidence.repository.split("/").length !== 2 || project.evidence.repository.split("/")[1].toLowerCase() !== project.slug || identities.has(project.slug) || !/^[a-f0-9]{40}$/.test(project.evidence.revision)) fail(`githubProjects.json.${project.slug}`, "invalid or duplicate repository identity/revision");
-    identities.add(project.slug);
-  }
-  return snapshot.projects;
-}
-export function validateGeneratedPortfolio(value: unknown): {document: PortfolioDocument; projects?: readonly RepositoryProject[]} {
-  if (!value || typeof value !== "object" || Array.isArray(value)) fail("githubPortfolio.json", "missing generated data; run sync:github (see .env.example) or use explicit development fixture mode");
+/** The build's generated snapshot: the validated root document, from this repository (production) or the fixture. */
+export function validateGeneratedPortfolio(value: unknown): {document: PortfolioDocument} {
+  const name = "generated portfolio.json";
+  if (!value || typeof value !== "object" || Array.isArray(value)) fail(name, "missing generated data; run `pnpm content` (or `pnpm content:fixture` for local fixture data)");
   const input = value as Record<string, unknown>;
-  if (input.schemaVersion !== 1) fail("githubPortfolio.json.schemaVersion", "must equal 1");
-  if (Object.keys(input).some(key => !["schemaVersion", "source", "document", "projects"].includes(key))) fail("githubPortfolio.json", "unsupported field");
-  const data = validatePortfolioDocument(input.document, "githubPortfolio.json.document");
+  if (input.schemaVersion !== 1) fail(`${name}.schemaVersion`, "must equal 1");
+  if (Object.keys(input).some(key => !["schemaVersion", "source", "document"].includes(key))) fail(name, "unsupported field");
   const source = input.source as Record<string, unknown> | undefined;
-  if (source?.mode === "fixture") {
-    if (Object.keys(source).length !== 1 || !data.fixture || input.projects !== undefined) fail("githubPortfolio.json", "invalid fixture snapshot");
-    return {document: data};
-  }
-  const origin = object({mode: literal("github"), owner: text, repository: text, revision: text, pinnedRepositories: array(text)})(input.source, "githubPortfolio.json.source");
-  if (data.fixture || !/^[a-f0-9]{40}$/.test(origin.revision) || origin.repository.split("/")[0].toLowerCase() !== origin.owner.toLowerCase()) fail("githubPortfolio.json.source", "invalid production origin/fixture state");
-  const projects = validateRepositorySnapshot({schemaVersion: 1, projects: input.projects});
-  if (origin.pinnedRepositories.length !== projects.length || projects.some((project, index) => project.evidence.repository !== origin.pinnedRepositories[index])) fail("githubPortfolio.json.source.pinnedRepositories", "must match project identities in pinned order");
-  return {document: data, projects};
+  if (!source || typeof source !== "object" || Object.keys(source).length !== 1 || (source.mode !== "repository" && source.mode !== "fixture")) fail(`${name}.source`, "must be {mode: \"repository\" | \"fixture\"}");
+  const data = validatePortfolioDocument(input.document, `${name}.document`);
+  if ((source!.mode === "fixture") !== data.fixture) fail(`${name}.source`, "fixture content and source mode must agree");
+  return {document: data};
 }

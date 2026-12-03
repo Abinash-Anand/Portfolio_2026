@@ -7,12 +7,11 @@ import test from "node:test";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { validatePortfolioDocument, validateGeneratedPortfolio, validateRepositorySnapshot } from "../src/app/application/portfolioContract.ts";
+import { validatePortfolioDocument, validateGeneratedPortfolio } from "../src/app/application/portfolioContract.ts";
 import { validatePortfolioMetadata } from "../src/app/application/repositoryContract.ts";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { noAnalytics, analyticsPayload } from "../src/app/application/AnalyticsPort.ts";
-import { discoverPinnedRepositories, syncPortfolio } from "../scripts/sync-github.ts";
 import * as stackLayout from "../src/stackLayout.ts";
 import * as educationMotion from "../src/educationMotion.ts";
 import * as projectRoute from "../src/projectRoute.ts";
@@ -116,100 +115,11 @@ test("structured evidence validates references, decisions and sourced metrics", 
   }
 });
 
-const revision = "a".repeat(40);
-const source = {owner: "fixture-owner", repository: "fixture-owner/portfolio"};
-const pinnedNode = name => ({__typename: "Repository", name, nameWithOwner: `fixture-owner/${name}`, url: `https://github.com/fixture-owner/${name}`, description: `${name}.evidence`, defaultBranchRef: {name: "main"}, owner: {login: "fixture-owner"}});
-const file = (value, path = "portfolio.json") => {const bytes = Buffer.from(JSON.stringify(value)); return {type: "file", encoding: "base64", path, size: bytes.length, content: bytes.toString("base64")};};
-
-test("GraphQL discovery filters unions and infrastructure, preserving pin order", async () => {
-  const api = {graphql: async () => ({viewer: {login: source.owner}, user: {login: source.owner, pinnedItems: {nodes: [{__typename: "Gist"}, pinnedNode("project-beta"), pinnedNode("portfolio"), pinnedNode("project-alpha")]}}})};
-  assert.deepEqual(await discoverPinnedRepositories(source, api), ["fixture-owner/project-beta", "fixture-owner/project-alpha"]);
-});
-
-test("offline synchronization consumes self-contained repository content without a registry", async () => {
-  const document = alternateDocument(); document.fixture = false; document.projects = [];
-  document.contact = {...document.contact, email: "contact@synthetic-owner.dev", calendly: "https://calendly.com/synthetic-owner/15min", socials: [{label: "social.alternate", href: "https://social.synthetic-owner.dev/profile"}]};
-  const editorial = alternateDocument().projects.map(project => project.metadata);
-  const metadataByName = new Map(alternateDocument().projects.map((project, index) => [project.slug, editorial[index]]));
-  metadataByName.set("project-gamma", {schemaVersion: 1, title: "project-gamma.title", summary: "project-gamma.summary"});
-  editorial[0].order = 999; editorial[1].order = 0;
-  editorial[0].implementation = {lines: ["implementation.beta"], summary: "implementation.beta.summary"};
-  editorial[0].caseStudyContent = {projectSlug: "project-beta", results: {status: "not-documented"}};
-  let pins = ["project-beta", "project-alpha"];
-  let invalid = false;
-  let missingMetadata = false;
-  let malformed = false;
-  const calls = [];
-  const request = async (input, options) => {
-    const url = new URL(input); calls.push(url.pathname);
-    if (url.pathname === "/graphql") {
-      assert.ok(JSON.parse(options.body).query.includes("pinnedItems"));
-      return Response.json({data: {viewer: {login: source.owner}, user: {login: source.owner, pinnedItems: {nodes: pins.map(pinnedNode)}}}});
-    }
-    const name = url.pathname.split("/")[3];
-    if (url.pathname.endsWith(`/repos/${source.owner}/${name}`)) return Response.json({name, full_name: `${source.owner}/${name}`, default_branch: "main", description: `${name}.evidence`, topics: [], language: null, archived: false});
-    if (url.pathname.endsWith("/commits/main")) return Response.json({sha: revision});
-    if (url.pathname.endsWith("/readme")) return new Response(null, {status: 404});
-    if (url.pathname.endsWith("/contents/portfolio.json")) {
-      if (name === "portfolio") return Response.json(file(document));
-      if (missingMetadata) return new Response(null, {status: 404});
-      if (malformed) return Response.json({type: "file", encoding: "base64", path: "portfolio.json", size: 1, content: Buffer.from("{").toString("base64")});
-      const metadata = metadataByName.get(name);
-      assert.ok(metadata, `Unknown synthetic repository ${name}`);
-      return Response.json(file(invalid ? {...metadata, narrative: {problem: 7}} : metadata));
-    }
-    throw new Error(`Unexpected synthetic request ${input}`);
-  };
-  const synchronized = await syncPortfolio(source, "synthetic-test-only", request);
-  validateGeneratedPortfolio(synchronized.snapshot);
-  const portfolio = new PortfolioStore(createPortfolioRepository(synchronized.snapshot.document, {schemaVersion: 1, projects: synchronized.snapshot.projects})).portfolio;
-  assert.deepEqual(portfolio.projects.map(project => project.metadata.slug), pins);
-  assert.equal(portfolio.projects[0].narrative.problem, editorial[0].narrative.problem);
-  assert.equal(portfolio.projects[0].implementation.lines[0], "implementation.beta");
-  assert.equal(portfolio.projects[0].caseStudy.projectSlug, "project-beta");
-  assert.equal(portfolio.projects[0].visual.label, editorial[0].visual.label);
-  const html = renderToStaticMarkup(React.createElement(App, {store: new PortfolioStore(createPortfolioRepository(synchronized.snapshot.document, {schemaVersion: 1, projects: synchronized.snapshot.projects}))}));
-  assert.ok(html.includes(editorial[0].title) && html.includes(editorial[1].title));
-  assert.ok(html.indexOf(editorial[0].title) < html.indexOf(editorial[1].title));
-  assert.ok(!calls.some(path => path.endsWith("/users/fixture-owner/repos")));
-  pins.reverse();
-  const reordered = await syncPortfolio(source, "synthetic-test-only", request);
-  assert.deepEqual(reordered.snapshot.source.pinnedRepositories, pins.map(name => `${source.owner}/${name}`));
-  pins.pop();
-  const removed = await syncPortfolio(source, "synthetic-test-only", request);
-  assert.equal(removed.snapshot.projects.length, 1);
-  pins.push("project-gamma");
-  const added = await syncPortfolio(source, "synthetic-test-only", request);
-  assert.deepEqual(added.snapshot.projects.map(project => project.slug), pins);
-  missingMetadata = true;
-  const missing = await syncPortfolio(source, "synthetic-test-only", request);
-  assert.ok(missing.snapshot.projects.every(project => project.editorial === null));
-  missingMetadata = false;
-  malformed = true;
-  await assert.rejects(syncPortfolio(source, "synthetic-test-only", request), /malformed JSON/);
-  malformed = false;
-  invalid = true;
-  await assert.rejects(syncPortfolio(source, "synthetic-test-only", request), /narrative.problem/);
-  assert.throws(() => validateRepositorySnapshot({schemaVersion: 1, projects: [{...synchronized.snapshot.projects[0], editorial: {...editorial[0], caseStudyContent: {projectSlug: "wrong-project"}}}]}), /must match its repository slug/);
-});
-
-test("fixtures cannot masquerade as generated production data", async () => {
-  assert.throws(() => validateGeneratedPortfolio({schemaVersion: 1, source: {mode: "github", ...source, revision, pinnedRepositories: []}, document: fixture, projects: []}), /fixture/);
-  let requests = 0;
-  await assert.rejects(syncPortfolio(source, "", async () => {requests++; throw new Error("must not run");}), /PORTFOLIO_GH_TOKEN/);
-  assert.equal(requests, 0);
-});
-
-test("missing repository metadata cannot inherit a same-slug fixture registry", () => {
-  const document = clone();
-  const slug = document.projects[0].slug;
-  const imported = {schemaVersion: 1, projects: [{slug, editorial: null, readme: null, evidence: {repository: `${source.owner}/${slug}`, name: slug, description: null, url: `https://github.com/${source.owner}/${slug}`, defaultBranch: "main", revision, topics: [], language: null, archived: false}}]};
-  const project = new PortfolioStore(createPortfolioRepository(document, imported)).portfolio.projects[0];
-  assert.equal(project.metadata.title, slug);
-  for (const absent of [project.metadata.description, project.metadata.year, project.metadata.category, project.metadata.role, project.narrative.problem, project.narrative.constraints, project.narrative.decision, project.narrative.result]) assert.equal(absent, undefined);
-  assert.deepEqual(project.narrative.architecture, []);
-  assert.equal(project.caseStudy, undefined);
-  assert.equal(project.readme, null);
+test("fixtures cannot masquerade as generated production data", () => {
+  assert.throws(() => validateGeneratedPortfolio({schemaVersion: 1, source: {mode: "repository"}, document: fixture}), /fixture content and source mode must agree/);
+  assert.throws(() => validateGeneratedPortfolio({schemaVersion: 1, source: {mode: "github"}, document: fixture}), /source/);
+  assert.throws(() => validateGeneratedPortfolio({schemaVersion: 1, source: {mode: "fixture"}, document: fixture, projects: []}), /unsupported field/);
+  assert.equal(validateGeneratedPortfolio({schemaVersion: 1, source: {mode: "fixture"}, document: fixture}).document.fixture, true);
 });
 
 test("contact and analytics remain generic and omit personal payloads", () => {

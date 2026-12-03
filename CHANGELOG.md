@@ -2337,3 +2337,54 @@ risk and test plan were stated to the user before any edit.
 
 - Set `SITE_URL` in Vercel if the site uses a custom domain; otherwise cards point at the `*.vercel.app` production
   domain Vercel provides.
+
+## 2026-12-03 — Content source: GitHub removed; content lives in this repository
+
+### Added
+
+- Root `portfolio.json` now carries every project (`projects[]`: SynthGraph, ParkRabbit, Eber, FounderX with
+  `metadata.order` 1–4), copied once from each repository's `portfolio.json` at its current default-branch revision
+  (SynthGraph `d19e4b0`, ParkRabbit `551f2a2`, Eber-app `b7294dd`; FounderX has none, so only its title, as before).
+- `scripts/build-content.ts` (`pnpm content`, `pnpm content:fixture`, `pnpm dev:content`): validates and writes
+  `src/app/generated/portfolio.json`.
+- `tests/content-pipeline.test.mjs`: the real document is production-valid and placeholder-free; fixture content and
+  placeholder identity cannot be published; malformed/incomplete/legacy content and a missing résumé fail; projects are
+  added/removed/hidden/reordered by data only; no GitHub source, token or client network request remains; the bundle
+  has no token-shaped strings; rendering makes zero requests.
+
+### Changed
+
+- Build/data pipeline (protected; requested by the owner): `pnpm build` = content → vite build → share pages, with no
+  token or network. `VITE_PORTFOLIO_DATA_MODE` is `snapshot | fixture` (was `github | fixture`). The generated file is
+  `src/app/generated/portfolio.json` (was `githubPortfolio.json`). `normalizePortfolio`/`createPortfolioRepository`
+  take only the document; project order comes from `metadata.order`.
+- CI runs the real production build (`pnpm build`) instead of an offline fixture build.
+- `ARCHITECTURE.md` (new current-state section; GitHub sections marked historical), `PRIVACY.md`, `.env.example`
+  (only optional `SITE_URL`), and both architecture plans (no GitHub; email + passkey sign-in; publish by rebuild).
+
+### Removed
+
+- `scripts/sync-github.ts`, `scripts/github-source.json`, `scripts/portfolio-contract.ts`, the `PORTFOLIO_GH_TOKEN`
+  requirement, `.github/workflows/scheduled-deploy.yml`, `RepositoryProject` and the repository-snapshot validator,
+  `tests/github-activation.test.mjs` and the GitHub-specific content-architecture tests.
+
+### Preserved
+
+- Everything visitors see. A parity check normalized today's GitHub data (from read-only clones of the four
+  repositories) with the previous code and the new repository content with the new code: identical portfolio objects
+  apart from the new explicit `order` field. Slugs and `/projects/<slug>` URLs are unchanged.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit` and the script type-check: passed. `pnpm build` (production, no token): 4 projects, 5 share
+  pages. `pnpm test`: 41/41 passed (bundle scan ran on the production `dist/`). `pnpm test:e2e`: 22 passed, 2 skipped
+  by design. `pnpm dev:content` in Chromium: SynthGraph, ParkRabbit, Eber, FounderX rows; `/projects/synthgraph` opens
+  with its diagram; no console errors.
+- **Not performed:** the Vercel deployment itself (next push to `main`).
+
+### Notes
+
+- After deploying, `PORTFOLIO_GH_TOKEN` can be deleted from the Vercel project settings, and the `VERCEL_DEPLOY_HOOK`
+  GitHub secret used only by the removed scheduled workflow can be deleted too.
+- Editing content until the dashboard exists means editing `portfolio.json` here; the project repositories'
+  `portfolio.json` files are no longer read.
