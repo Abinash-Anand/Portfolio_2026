@@ -1,0 +1,58 @@
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Patch, Post, Put, Query, UseGuards } from "@nestjs/common";
+import { ContractViolation } from "../common/problem.filter.ts";
+import { Admin, AdminGuard } from "../auth/session.ts";
+import type { AdminSession } from "../auth/auth.service.ts";
+import { PublishService } from "../publish/publish.service.ts";
+import { ContentService, isSectionKey, type SectionKey } from "./content.service.ts";
+
+function version(header: string | undefined): number | null {
+  if (header === undefined || header === "") return null;
+  const value = Number(header.replace(/"/g, ""));
+  if (!Number.isInteger(value) || value < 0) throw new ContractViolation("If-Match must be a version number");
+  return value;
+}
+function sectionKey(key: string): SectionKey {
+  if (!isSectionKey(key)) throw new ContractViolation(`unknown section ${key}`);
+  return key;
+}
+function field(body: unknown, name: string): unknown {
+  if (!body || typeof body !== "object" || !(name in body)) throw new ContractViolation(`${name} is required`);
+  return (body as Record<string, unknown>)[name];
+}
+
+/** Dashboard API. Every route requires a session; writes also require same-origin + CSRF (AdminGuard). */
+@Controller("admin")
+@UseGuards(AdminGuard)
+export class ContentController {
+  constructor(private readonly content: ContentService, private readonly publishing: PublishService) {}
+
+  @Get("overview") overview() { return this.content.overview(); }
+  @Get("preview") preview() { return this.content.preview(); }
+
+  @Get("sections/:key") getSection(@Param("key") key: string) { return this.content.getSection(sectionKey(key)); }
+  @Put("sections/:key") saveSection(@Param("key") key: string, @Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
+    return this.content.saveSection(sectionKey(key), field(body, "content"), version(ifMatch), admin.userId);
+  }
+  @Delete("sections/:key/draft") discardSection(@Param("key") key: string, @Admin() admin: AdminSession) { return this.content.discardSectionDraft(sectionKey(key), admin.userId); }
+
+  @Get("projects") projects() { return this.content.listProjects(); }
+  @Post("projects") createProject(@Body() body: Record<string, unknown>, @Admin() admin: AdminSession) { return this.content.createProject(body ?? {}, admin.userId); }
+  @Put("projects-order") reorder(@Body() body: unknown, @Admin() admin: AdminSession) { return this.content.reorderProjects(field(body, "slugs"), admin.userId); }
+  @Get("projects/:slug") project(@Param("slug") slug: string) { return this.content.getProject(slug); }
+  @Put("projects/:slug/draft") saveProject(@Param("slug") slug: string, @Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
+    return this.content.saveProjectDraft(slug, field(body, "metadata"), version(ifMatch), admin.userId);
+  }
+  @Patch("projects/:slug") settings(@Param("slug") slug: string, @Body() body: Record<string, unknown>, @Admin() admin: AdminSession) { return this.content.updateProjectSettings(slug, body ?? {}, admin.userId); }
+  @Delete("projects/:slug/draft") discardProject(@Param("slug") slug: string, @Admin() admin: AdminSession) { return this.content.discardProjectDraft(slug, admin.userId); }
+  @Delete("projects/:slug") deleteProject(@Param("slug") slug: string, @Admin() admin: AdminSession) { return this.content.deleteProject(slug, admin.userId); }
+
+  @Get("revisions") revisions(@Query("entity") entity?: string, @Query("key") key?: string) { return this.content.revisions(entity, key); }
+
+  @Post("import") @HttpCode(200)
+  import(@Body() body: unknown, @Query("replace") replace: string | undefined, @Admin() admin: AdminSession) { return this.content.importDocument(body, replace === "true", admin.userId); }
+  @Get("export") export() { return this.content.exportDocument(); }
+
+  @Post("publish") @HttpCode(200) publish(@Admin() admin: AdminSession) { return this.publishing.publish(admin.userId); }
+  @Get("publish") publishes() { return this.publishing.recent(); }
+  @Post("publish/redeploy") @HttpCode(200) redeploy() { return this.publishing.redeployLatest(); }
+}

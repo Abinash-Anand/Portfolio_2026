@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { after, before, test } from "node:test";
+import { validateGeneratedPortfolio } from "../../../src/app/application/portfolioContract.ts";
+import { createPortfolioRepository } from "../../../src/app/application/portfolioRepository.ts";
+import { PublishService } from "../src/publish/publish.service.ts";
+import { Browser, signedIn, startTestApp, type TestApp, type SentEmail } from "./helpers.ts";
+
+// The repository root is the nearest ancestor with pnpm-workspace.yaml (works from the compiled dist/ tree too).
+let repoRoot = fileURLToPath(new URL(".", import.meta.url));
+while (!existsSync(resolve(repoRoot, "pnpm-workspace.yaml"))) repoRoot = resolve(repoRoot, "..");
+const realDocument = JSON.parse(readFileSync(resolve(repoRoot, "portfolio.json"), "utf8"));
+const normalized = (document: unknown) => JSON.parse(JSON.stringify(createPortfolioRepository(document).getPortfolio()));
+
+let server: TestApp & { sent: SentEmail[] };
+let owner: Browser;
+const hookCalls: number[] = [];
+let hookStatus = 200;
+const build = (headers: Record<string, string> = {}) => new Browser(server.url).request("GET", "/public/snapshot", undefined, { authorization: `Bearer ${"b".repeat(40)}`, ...headers });
+
+before(async () => {
+  server = await startTestApp({ VERCEL_DEPLOY_HOOK_URL: "https://deploy-hook.test/hook" }, { throttle: false });
+  server.app.get(PublishService).request = (async () => { hookCalls.push(Date.now()); return new Response(null, { status: hookStatus }); }) as typeof fetch;
+  owner = await signedIn(server);
+});
+after(async () => { await server.close(); });
+
+test("every admin route needs a session, and writes need CSRF", async () => {
+  assert.equal((await new Browser(server.url).request("GET", "/admin/overview")).status, 401);
+  assert.equal((await owner.request("POST", "/admin/publish", undefined, { "x-csrf-token": "forged" })).status, 403);
+  assert.equal((await build({ authorization: "Bearer wrong" })).status, 401, "the build token is required for the snapshot");
+  assert.equal((await build()).status, 404, "nothing published yet");
+});
+
+test("importing portfolio.json and publishing yields a snapshot that renders exactly like the file", async () => {
+  const imported = await owner.request("POST", "/admin/import", realDocument);
+  assert.equal(imported.status, 200, JSON.stringify(imported.body));
+  assert.deepEqual(imported.body, { sections: 15, projects: 4 });
+  assert.equal((await owner.request("POST", "/admin/import", realDocument)).status, 409, "no accidental overwrite");
+  const published = await owner.request("POST", "/admin/publish");
+  assert.equal(published.status, 200, JSON.stringify(published.body));
+  assert.equal(published.body.state, "triggered");
+  assert.equal(hookCalls.length, 1);
+  const snapshot = await build();
+  assert.equal(snapshot.status, 200);
+  const { document } = validateGeneratedPortfolio(snapshot.body);
+  assert.equal(snapshot.body.source.mode, "api");
+  assert.equal(snapshot.headers.get("etag"), `"${snapshot.body.source.hash}"`);
+  assert.deepEqual(normalized(document), normalized(realDocument), "same site as portfolio.json");
+  assert.equal((await build({ "if-none-match": `"${snapshot.body.source.hash}"` })).status, 304);
+  assert.deepEqual(normalized((await owner.request("GET", "/admin/export")).body), normalized(realDocument), "export round-trips");
+});
+
+test("drafts are private until publish; invalid content is refused with the field path", async () => {
+  const before = (await build()).body.source.hash;
+  const created = await owner.request("POST", "/admin/projects", { slug: "new-product", title: "New Product" });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  assert.equal((await owner.request("POST", "/admin/projects", { slug: "new-product", title: "x" })).status, 409);
+  assert.equal((await owner.request("POST", "/admin/projects", { slug: "Bad Slug", title: "x" })).status, 400);
+  const invalid = await owner.request("PUT", "/admin/projects/new-product/draft", { metadata: { title: "New Product", narrative: { problem: 7 } } }, { "if-match": "1" });
+  assert.equal(invalid.status, 400);
+  assert.match(invalid.body.detail, /narrative/);
+  const saved = await owner.request("PUT", "/admin/projects/new-product/draft", { metadata: { title: "New Product", summary: "A new thing.", year: "2026" } }, { "if-match": "1" });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal((await owner.request("PUT", "/admin/projects/new-product/draft", { metadata: { title: "Stale" } }, { "if-match": "1" })).status, 409, "stale editor tab");
+  let preview = (await owner.request("GET", "/admin/preview")).body;
+  assert.ok(!preview.document.projects.some((project: { slug: string }) => project.slug === "new-product"), "hidden until made visible");
+  assert.equal((await owner.request("PATCH", "/admin/projects/new-product", { visible: true, liveUrl: "https://example-live.dev" })).status, 200);
+  preview = (await owner.request("GET", "/admin/preview")).body;
+  assert.equal(preview.error, null);
+  assert.equal(preview.document.projects.at(-1).slug, "new-product");
+  assert.equal((await build()).body.source.hash, before, "the build still gets the old published snapshot");
+  assert.ok((await owner.request("GET", "/admin/overview")).body.pendingChanges >= 2);
+
+  const badSection = await owner.request("PUT", "/admin/sections/contact", { content: { ...realDocument.contact, email: "not-an-email" } });
+  assert.equal(badSection.status, 400);
+  const footer = { ...realDocument.footer, statement: "Built with care." };
+  assert.equal((await owner.request("PUT", "/admin/sections/footer", { content: footer })).status, 200);
+
+  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
+  const after = (await build()).body;
+  assert.notEqual(after.source.hash, before);
+  const portfolio = createPortfolioRepository(after.document).getPortfolio();
+  assert.deepEqual(portfolio.projects.map((project) => project.metadata.slug), ["synthgraph", "parkrabbit", "eber-app", "founderx", "new-product"]);
+  assert.equal(portfolio.footer.statement, "Built with care.");
+  assert.equal(portfolio.projects.at(-1)!.metadata.liveUrl, "https://example-live.dev");
+  assert.equal((await owner.request("GET", "/admin/overview")).body.pendingChanges, 0);
+});
+
+test("reordering, hiding and deleting projects reach the site on the next publish", async () => {
+  const order = ["new-product", "synthgraph", "parkrabbit", "eber-app", "founderx"];
+  assert.equal((await owner.request("PUT", "/admin/projects-order", { slugs: order.slice(1) })).status, 400, "must list every project");
+  assert.equal((await owner.request("PUT", "/admin/projects-order", { slugs: order })).status, 200);
+  assert.equal((await owner.request("PATCH", "/admin/projects/founderx", { visible: false })).status, 200);
+  assert.equal((await owner.request("DELETE", "/admin/projects/parkrabbit")).status, 200);
+  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
+  const slugs = createPortfolioRepository((await build()).body.document).getPortfolio().projects.map((project) => project.metadata.slug);
+  assert.deepEqual(slugs, ["new-product", "synthgraph", "eber-app"]);
+});
+
+test("a failing deploy hook keeps content published and can be retried", async () => {
+  hookStatus = 500;
+  hookCalls.length = 0;
+  const job = await owner.request("POST", "/admin/publish");
+  assert.equal(job.body.state, "failed");
+  assert.match(job.body.error, /deploy hook responded 500; content is published/);
+  assert.equal(hookCalls.length, 3, "three attempts");
+  hookStatus = 200;
+  const retried = await owner.request("POST", "/admin/publish/redeploy");
+  assert.equal(retried.body.state, "triggered");
+  assert.equal((await owner.request("GET", "/admin/publish")).body[0].id, job.body.id);
+});
+
+test("revisions record who changed what", async () => {
+  const history = (await owner.request("GET", "/admin/revisions?entity=project&key=new-product")).body;
+  assert.ok(history.some((entry: { action: string }) => entry.action === "create"));
+  assert.ok(history.some((entry: { action: string }) => entry.action === "update"));
+});

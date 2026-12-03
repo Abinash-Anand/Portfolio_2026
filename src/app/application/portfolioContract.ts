@@ -115,7 +115,10 @@ export function validateGeneratedPortfolio(value: unknown): {document: Portfolio
   if (input.schemaVersion !== 1) fail(`${name}.schemaVersion`, "must equal 1");
   if (Object.keys(input).some(key => !["schemaVersion", "source", "document"].includes(key))) fail(name, "unsupported field");
   const source = input.source as Record<string, unknown> | undefined;
-  if (!source || typeof source !== "object" || Object.keys(source).length !== 1 || (source.mode !== "repository" && source.mode !== "fixture")) fail(`${name}.source`, "must be {mode: \"repository\" | \"fixture\"}");
+  // "api": content published from the dashboard, identified by the publish job and the snapshot hash.
+  const apiSource = source?.mode === "api" && Object.keys(source).every(key => ["mode", "hash", "publishedAt", "jobId"].includes(key))
+    && typeof source.hash === "string" && /^[a-f0-9]{64}$/.test(source.hash) && typeof source.publishedAt === "string" && typeof source.jobId === "string";
+  if (!source || typeof source !== "object" || !(apiSource || (Object.keys(source).length === 1 && (source.mode === "repository" || source.mode === "fixture")))) fail(`${name}.source`, "must be {mode: \"repository\" | \"fixture\"} or an api publish {mode, hash, publishedAt, jobId}");
   const data = validatePortfolioDocument(input.document, `${name}.document`);
   if ((source!.mode === "fixture") !== data.fixture) fail(`${name}.source`, "fixture content and source mode must agree");
   return {document: data};

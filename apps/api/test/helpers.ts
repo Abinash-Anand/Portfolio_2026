@@ -31,13 +31,25 @@ export async function resetDatabase(): Promise<void> {
 
 export type TestApp = { app: INestApplication; url: string; config: Config; close(): Promise<void> };
 
-export async function startTestApp(overrides: Record<string, string> = {}): Promise<TestApp> {
+export type SentEmail = { to: string; subject: string; text: string };
+export async function startTestApp(overrides: Record<string, string> = {}, options: { throttle?: boolean } = {}): Promise<TestApp & { sent: SentEmail[] }> {
   await resetDatabase();
   const config = testConfig(overrides);
-  const { app, close } = await createApp(config, { logger: false });
+  const sent: SentEmail[] = [];
+  const { app, close } = await createApp(config, { logger: false, throttle: options.throttle ?? true, email: { async send(message) { sent.push(message); } } });
   await app.listen(0, "127.0.0.1");
   const address = app.getHttpServer().address() as { port: number };
-  return { app, url: `http://127.0.0.1:${address.port}/api`, config, close };
+  return { app, url: `http://127.0.0.1:${address.port}/api`, config, close, sent };
+}
+
+/** A browser signed in as the owner via the email-code flow. */
+export async function signedIn(server: TestApp & { sent: SentEmail[] }): Promise<Browser> {
+  const browser = new Browser(server.url);
+  await browser.request("POST", "/auth/email-code/request", { email: server.config.adminEmail });
+  const code = /(\d{6})/.exec([...server.sent].reverse().find((message) => /sign-in code/.test(message.subject))?.text ?? "")?.[1];
+  const verified = await browser.request("POST", "/auth/email-code/verify", { email: server.config.adminEmail, code });
+  if (verified.status !== 200) throw new Error(`sign-in failed: ${JSON.stringify(verified.body)}`);
+  return browser;
 }
 
 /** A minimal cookie-keeping HTTP client that behaves like the dashboard in a browser (same Origin, CSRF header). */
