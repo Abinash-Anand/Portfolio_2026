@@ -53,6 +53,10 @@ export function normalizePortfolio(document: PortfolioDocument): Portfolio {
       };
     }),
   }));
-  const {projects: _projects, experience: _experience, education: _education, technologies: _technologies, ...content} = document;
-  return freeze({...content, projects, experience, education, technologies, currentPosition: experience.find(entry => entry.end === null) ?? null});
+  // Events newest first; a related project that is hidden or deleted is not linked.
+  const events = [...document.events]
+    .sort((first, second) => (first.start < second.start ? 1 : first.start > second.start ? -1 : 0))
+    .map(({project, ...event}) => (project && titles.has(project) ? {...event, project} : event));
+  const {projects: _projects, experience: _experience, education: _education, technologies: _technologies, events: _events, ...content} = document;
+  return freeze({...content, projects, experience, education, technologies, events, currentPosition: experience.find(entry => entry.end === null) ?? null});
 }

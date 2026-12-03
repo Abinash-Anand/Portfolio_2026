@@ -46,6 +46,15 @@ export class ContentController {
   @Delete("projects/:slug/draft") discardProject(@Param("slug") slug: string, @Admin() admin: AdminSession) { return this.content.discardProjectDraft(slug, admin.userId); }
   @Delete("projects/:slug") deleteProject(@Param("slug") slug: string, @Admin() admin: AdminSession) { return this.content.deleteProject(slug, admin.userId); }
 
+  @Get("events") events() { return this.content.listEvents(); }
+  @Post("events") createEvent(@Body() body: Record<string, unknown>, @Admin() admin: AdminSession) { return this.content.createEvent(body ?? {}, admin.userId); }
+  @Get("events/:slug") event(@Param("slug") slug: string) { return this.content.getEvent(slug); }
+  @Put("events/:slug/draft") saveEvent(@Param("slug") slug: string, @Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
+    return this.content.saveEventDraft(slug, field(body, "content"), version(ifMatch), admin.userId);
+  }
+  @Delete("events/:slug/draft") discardEvent(@Param("slug") slug: string, @Admin() admin: AdminSession) { return this.content.discardEventDraft(slug, admin.userId); }
+  @Delete("events/:slug") deleteEvent(@Param("slug") slug: string, @Admin() admin: AdminSession) { return this.content.deleteEvent(slug, admin.userId); }
+
   @Get("revisions") revisions(@Query("entity") entity?: string, @Query("key") key?: string) { return this.content.revisions(entity, key); }
 
   @Post("import") @HttpCode(200)

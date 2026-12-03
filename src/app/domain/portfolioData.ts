@@ -60,6 +60,25 @@ export type TechnologyUse = { readonly project: string } | { readonly label: str
 export type TechnologyGroupSource = { readonly label: string; readonly items: readonly { readonly name: string; readonly usedIn: readonly TechnologyUse[] }[] };
 /** As rendered: "Used in" is one line of titles and labels. */
 export type TechnologyGroup = { readonly label: string; readonly items: readonly { readonly name: string; readonly usedIn: string; readonly projects: readonly string[] }[] };
+/** A hackathon, talk, competition or workshop (the Field log). Dates are full ISO dates. */
+export type PortfolioEvent = {
+  readonly slug: string;
+  readonly kind: "hackathon" | "talk" | "competition" | "workshop" | "other";
+  readonly title: string;
+  readonly organizer?: string;
+  readonly location?: string;
+  readonly start: string;
+  readonly end?: string;
+  /** What the owner did there. */
+  readonly role?: string;
+  /** What was built or presented. */
+  readonly built?: string;
+  readonly outcome?: { readonly text: string; readonly evidence: "verified" | "author_reported" | "prototype" };
+  readonly links: readonly { readonly label: string; readonly href: string }[];
+  /** Slug of the related project, if any. */
+  readonly project?: string;
+  readonly disciplines?: readonly string[];
+};
 export type EngineeringPrincipleEvidence = { readonly label: string; readonly descriptor: string };
 export type EngineeringPrinciple = {
   readonly id: string;
@@ -98,6 +117,7 @@ export type PortfolioDocument = {
   readonly experience: readonly ExperienceSource[];
   readonly technologies: readonly TechnologyGroupSource[];
   readonly disciplines: readonly Discipline[];
+  readonly events: readonly PortfolioEvent[];
   readonly education: readonly [EducationChapterSource, EducationChapterSource];
   readonly about: { readonly description: string; readonly location: string; readonly exploration: string; readonly interestsLabel: string; readonly interests: readonly string[] };
   readonly engineeringPrinciples: readonly [EngineeringPrinciple, EngineeringPrinciple, EngineeringPrinciple, EngineeringPrinciple];

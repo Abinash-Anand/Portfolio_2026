@@ -4,6 +4,7 @@ import type { PortfolioDocument, PortfolioProjectSource } from "../../../../src/
 import { validatePortfolioDocument } from "../../../../src/app/application/portfolioContract.ts";
 import { upgradePortfolioDocument } from "../../../../src/app/application/upgradeContent.ts";
 import { validatePortfolioMetadata } from "../../../../src/app/application/repositoryContract.ts";
+import { EventSchema, parseWith } from "../../../../src/schema/content.ts";
 import { assertNoPlaceholderIdentity } from "../../../../scripts/build-content.ts";
 import type { Config } from "../config.ts";
 import { CONFIG, DATA_SOURCE } from "../common/tokens.ts";
@@ -63,6 +64,15 @@ export class ContentService {
       projects.push({ slug, metadata: { ...(version.metadata as object), schemaVersion: 1, order: projects.length + 1 } as PortfolioProjectSource["metadata"], repositoryUrl: version.repository_url, liveUrl: version.live_url });
     }
     document.projects = projects;
+    const eventRows = await rows<{ slug: string; status: string; content: { start: string } }>(db, `select slug, status, content from events`);
+    document.events = [...new Set(eventRows.map((row) => row.slug))]
+      .map((slug) => {
+        const versions = eventRows.filter((row) => row.slug === slug);
+        return view === "preview" ? (versions.find((row) => row.status === "draft") ?? versions.find((row) => row.status === "published")) : versions.find((row) => row.status === "published");
+      })
+      .filter((row) => row !== undefined)
+      .map((row) => row!.content)
+      .sort((first, second) => (first.start < second.start ? 1 : first.start > second.start ? -1 : 0));
     return { document, missing };
   }
 
@@ -94,11 +104,13 @@ export class ContentService {
   async overview() {
     const sections = await rows<{ key: string; status: string; version: number; updated_at: string }>(this.db, `select key, status, version, updated_at from site_sections`);
     const projects = await this.listProjects();
+    const events = await this.listEvents();
     const [job] = await rows(this.db, `select id, state, snapshot_hash, error, created_at, build_fetched_at from publish_jobs order by created_at desc limit 1`);
     const sectionList = SECTION_KEYS.map((key) => ({ key, published: sections.some((row) => row.key === key && row.status === "published"), hasDraft: sections.some((row) => row.key === key && row.status === "draft") }));
     return {
       initialized: sectionList.every((section) => section.published || section.hasDraft),
-      pendingChanges: sectionList.filter((section) => section.hasDraft).length + projects.filter((project) => project.hasDraft).length + (await this.pendingStructuralChanges()),
+      pendingChanges: sectionList.filter((section) => section.hasDraft).length + projects.filter((project) => project.hasDraft).length + events.filter((event) => event.hasDraft).length + (await this.pendingStructuralChanges()),
+      events,
       sections: sectionList,
       projects,
       latestPublish: job ? publishSummary(job) : null,
@@ -109,7 +121,7 @@ export class ContentService {
   private async pendingStructuralChanges(): Promise<number> {
     const [last] = await rows<{ created_at: string }>(this.db, `select created_at from publish_jobs order by created_at desc limit 1`);
     const [changes] = await rows<{ n: number }>(this.db,
-      `select count(*)::int as n from revisions where entity = 'project' and action in ('settings', 'reorder', 'delete') and ($1::timestamptz is null or created_at > $1)`, [last?.created_at ?? null]);
+      `select count(*)::int as n from revisions where (entity = 'project' and action in ('settings', 'reorder', 'delete') or entity = 'event' and action = 'delete') and ($1::timestamptz is null or created_at > $1)`, [last?.created_at ?? null]);
     return changes.n;
   }
 
@@ -271,6 +283,93 @@ export class ContentService {
       [entity ?? null, key ?? null]);
   }
 
+  // --- Events ----------------------------------------------------------------------------------------------------------------
+
+  async listEvents() {
+    const found = await rows<{ slug: string; status: string; content: { title: string; start: string; kind: string }; version: number; updated_at: string }>(this.db, `select slug, status, content, version, updated_at from events`);
+    return [...new Set(found.map((row) => row.slug))].map((slug) => {
+      const draft = found.find((row) => row.slug === slug && row.status === "draft");
+      const published = found.find((row) => row.slug === slug && row.status === "published");
+      const current = (draft ?? published)!;
+      return { slug, title: current.content.title, kind: current.content.kind, start: current.content.start, published: published !== undefined, hasDraft: draft !== undefined, version: current.version, updatedAt: current.updated_at };
+    }).sort((first, second) => (first.start < second.start ? 1 : -1));
+  }
+
+  async getEvent(slug: string) {
+    const found = await rows<{ status: string; content: unknown; version: number }>(this.db, `select status, content, version from events where slug = $1`, [slug]);
+    if (found.length === 0) throw new ContractViolation(`unknown event ${slug}`, HttpStatus.NOT_FOUND);
+    const draft = found.find((row) => row.status === "draft");
+    const published = found.find((row) => row.status === "published");
+    return { slug, published: published?.content ?? null, draft: draft?.content ?? null, version: draft?.version ?? published?.version ?? 0 };
+  }
+
+  /** New event as a draft; it reaches the site on the next publish. */
+  async createEvent(input: Record<string, unknown>, actorId: string) {
+    const event = { links: [], ...input };
+    this.validateEvent(event, typeof input.slug === "string" ? input.slug : "new");
+    const slug = (event as unknown as { slug: string }).slug;
+    return this.db.transaction(async (db) => {
+      await db.query(`select pg_advisory_xact_lock(hashtext('content'))`);
+      const [existing] = await rows(db, `select 1 from events where slug = $1 limit 1`, [slug]);
+      if (existing) throw conflict(`an event with the slug ${slug} already exists`);
+      await this.assertDocumentStillValid(db, slug, event);
+      await db.query(`insert into events (slug, status, content) values ($1, 'draft', $2)`, [slug, JSON.stringify(event)]);
+      await revision(db, "event", slug, "create", null, event, actorId);
+      return { slug, version: 1 };
+    });
+  }
+
+  async saveEventDraft(slug: string, content: unknown, ifMatch: number | null, actorId: string) {
+    const event = this.validateEvent(content, slug);
+    if (event.slug !== slug) throw new ContractViolation("the slug cannot change; create a new event instead");
+    return this.db.transaction(async (db) => {
+      await db.query(`select pg_advisory_xact_lock(hashtext('content'))`);
+      const current = await rows<{ status: string; content: unknown; version: number }>(db, `select status, content, version from events where slug = $1`, [slug]);
+      if (current.length === 0) throw new ContractViolation(`unknown event ${slug}`, HttpStatus.NOT_FOUND);
+      const version = current.find((row) => row.status === "draft")?.version ?? current.find((row) => row.status === "published")!.version;
+      if (ifMatch !== null && ifMatch !== version) throw conflict(`event ${slug} changed since you loaded it (version ${version}); reload`);
+      await this.assertDocumentStillValid(db, slug, event);
+      await db.query(
+        `insert into events (slug, status, content, version, updated_at) values ($1, 'draft', $2, $3, now())
+         on conflict (slug, status) do update set content = excluded.content, version = excluded.version, updated_at = now()`,
+        [slug, JSON.stringify(event), version + 1],
+      );
+      await revision(db, "event", slug, "update", current.find((row) => row.status === "draft")?.content ?? current.find((row) => row.status === "published")?.content ?? null, event, actorId);
+      return { slug, version: version + 1 };
+    });
+  }
+
+  async discardEventDraft(slug: string, actorId: string) {
+    const deleted = await rows(this.db, `delete from events where slug = $1 and status = 'draft' returning content`, [slug]);
+    if (deleted.length) await revision(this.db, "event", slug, "discard", deleted[0].content, null, actorId);
+    return { slug, discarded: deleted.length > 0 };
+  }
+
+  /** Removes the event; the live site loses it on the next publish. */
+  async deleteEvent(slug: string, actorId: string) {
+    const deleted = await rows(this.db, `delete from events where slug = $1 returning status, content`, [slug]);
+    if (deleted.length === 0) throw new ContractViolation(`unknown event ${slug}`, HttpStatus.NOT_FOUND);
+    // Only removing a published event changes the live site; a draft-only event leaves nothing to publish.
+    const wasPublished = deleted.some((row) => row.status === "published");
+    await revision(this.db, "event", slug, wasPublished ? "delete" : "discard", deleted[0].content, null, actorId);
+    return { slug, deleted: true };
+  }
+
+  private validateEvent(content: unknown, slug: string) {
+    try {
+      return parseWith(EventSchema, content, `events.${slug}`) as { slug: string };
+    } catch (error) {
+      throw new ContractViolation(error instanceof Error ? error.message : "invalid event");
+    }
+  }
+
+  /** The whole site must stay valid with this event in it (discipline references, unique slugs). */
+  private async assertDocumentStillValid(db: Db, slug: string, event: unknown) {
+    const { document, missing } = await this.compose("preview", db);
+    document.events = [...(document.events as { slug: string }[]).filter((item) => item.slug !== slug), event];
+    this.validateDocument(document, missing);
+  }
+
   // --- Import / export ------------------------------------------------------------------------------------------------------
 
   /** One-time import of a portfolio.json document as published content (refuses to overwrite unless `replace`). */
@@ -287,7 +386,7 @@ export class ContentService {
       await db.query(`select pg_advisory_xact_lock(hashtext('content'))`);
       const [{ n }] = await rows<{ n: number }>(db, `select (select count(*) from site_sections) + (select count(*) from projects) as n`);
       if (Number(n) > 0 && !replace) throw conflict("the dashboard already has content; import with replace=true to overwrite it");
-      await db.query(`delete from project_versions; delete from projects; delete from site_sections;`);
+      await db.query(`delete from project_versions; delete from projects; delete from site_sections; delete from events;`);
       for (const key of SECTION_KEYS) {
         await db.query(`insert into site_sections (key, status, content) values ($1, 'published', $2)`, [key, JSON.stringify((document as Record<string, unknown>)[key] ?? null)]);
       }
@@ -298,8 +397,9 @@ export class ContentService {
           [source.slug, hidden !== true, index + 1, source.repositoryUrl, source.liveUrl]);
         await db.query(`insert into project_versions (project_id, status, metadata) values ($1, 'published', $2)`, [project.id, JSON.stringify(metadata)]);
       }
-      await revision(db, "site", "*", "import", null, { sections: SECTION_KEYS.length, projects: ordered.length }, actorId);
-      return { sections: SECTION_KEYS.length, projects: ordered.length };
+      for (const event of document.events) await db.query(`insert into events (slug, status, content) values ($1, 'published', $2)`, [event.slug, JSON.stringify(event)]);
+      await revision(db, "site", "*", "import", null, { sections: SECTION_KEYS.length, projects: ordered.length, events: document.events.length }, actorId);
+      return { sections: SECTION_KEYS.length, projects: ordered.length, events: document.events.length };
     });
   }
 

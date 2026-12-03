@@ -70,7 +70,7 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 | 2.1 | done | Port the content contract to **Zod** (one schema for site, build, API, dashboard); keep error messages path-exact | §20 (0.2); `src/app/application/portfolioContract.ts` | All existing content tests pass against the Zod schema; hand-written validators removed |
 | 2.2 | done | **Dates instead of text**: profile/experience/education dates; derived current role, durations, "now"; migrate `portfolio.json` and the fixture | §20 | Site renders identically from migrated data; derived values unit-tested |
 | 2.3 | done | **Disciplines and skills**: project discipline tags, skills linked to projects; migrate existing content | §20 | Contract + migration + tests |
-| 2.4 | todo | **Events** content type in the contract, API (table or document), snapshot and build | §20, §3.4 | API CRUD + publish include events; build accepts snapshots with and without events |
+| 2.4 | done | **Events** content type in the contract, API (table or document), snapshot and build | §20, §3.4 | API CRUD + publish include events; build accepts snapshots with and without events |
 | 2.5 | todo | **CV upload**: API stores the PDF, build writes it to `public/`, footer link uses it | §20 | Upload size/type limits tested; build output contains the file |
 
 ## Phase 3 — Pages (rebuild M3)
@@ -154,3 +154,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 2.1 done — content contract in Zod (src/schema/content.ts); 4,640-mutation differential check: identical verdicts.
 - 2.2 done — content schemaVersion 3 with dates; derived text identical (DOM compared); API migration 0003 + v2 import.
 - 2.3 done — disciplines, project tags, linked skills, evidence highlights; API migration 0004.
+- 2.4 done — events in content, API (table, CRUD, publish), snapshot and build; fixture has two sample events.

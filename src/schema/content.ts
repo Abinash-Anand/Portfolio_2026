@@ -133,6 +133,22 @@ export const ProjectMetadataSchema = z.strictObject({
   uniqueBy(metadata.technicalVisuals ?? [], (item) => item.id, context, ["technicalVisuals"], "must have unique identifiers");
 });
 
+// --- Events -----------------------------------------------------------------------------------------------------
+
+const isoDate = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, "must be a date as YYYY-MM-DD").refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value), "must be a real calendar date");
+
+export const EventSchema = z.strictObject({
+  slug: text.refine((value) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value), "must be lowercase words joined by hyphens"),
+  kind: z.enum(["hackathon", "talk", "competition", "workshop", "other"]),
+  title: text, organizer: text.optional(), location: text.optional(),
+  start: isoDate, end: isoDate.optional(),
+  role: text.optional(), built: text.optional(),
+  outcome: z.strictObject({ text, evidence: evidenceLevel }).optional(),
+  links: z.array(z.strictObject({ label: text, href: https })),
+  project: slug.optional(),
+  disciplines: z.array(disciplineId).optional(),
+}).refine((event) => !event.end || event.end >= event.start, { message: "must not end before it starts", path: ["end"] });
+
 // --- Site document ------------------------------------------------------------------------------------------------
 
 const heading = z.strictObject({ index: text, eyebrow: text, title: text, note: text.optional() });
@@ -170,6 +186,7 @@ export const PortfolioDocumentSchema = z.strictObject({
     usedIn: z.array(z.union([z.strictObject({ project: slug }), z.strictObject({ label: text })], { error: "must be {project: <slug>} or {label: <text>}" })).min(1, "must name at least one project or place"),
   })) })),
   disciplines: z.array(z.strictObject({ id: disciplineId, label: text, summary: text })),
+  events: z.array(EventSchema),
   education: exactly(educationChapter, 2),
   about: z.strictObject({ description: text, location: text, exploration: text, interestsLabel: text, interests: z.array(text) }),
   engineeringPrinciples: exactly(principle, 4),
@@ -211,6 +228,8 @@ export const PortfolioDocumentSchema = z.strictObject({
     project.metadata.highlights?.forEach((item, position) => { if (typeof item !== "string") checkDiscipline(item.discipline, ["projects", index, "metadata", "highlights", position, "discipline"]); });
   });
   document.experience.forEach((entry, index) => entry.disciplines?.forEach((id, position) => checkDiscipline(id, ["experience", index, "disciplines", position])));
+  document.events.forEach((event, index) => event.disciplines?.forEach((id, position) => checkDiscipline(id, ["events", index, "disciplines", position])));
+  uniqueBy(document.events, (event) => event.slug, context, ["events"]);
 
 });
 

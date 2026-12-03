@@ -61,3 +61,22 @@ test("the upgrade tags projects from their own content and keeps non-project pla
   assert.deepEqual(upgradeTechnologies([{ label: "x", items: [{ name: "React", usedIn: "Founder X · Letstream" }] }], projects), [{ label: "x", items: [{ name: "React", usedIn: [{ project: "founderx" }, { label: "Letstream" }] }] }]);
   assert.equal(completeContentModel(document), document, "a complete document is returned unchanged");
 });
+
+test("events: validated, shown newest first, and never linked to a project the site does not show", () => {
+  const fixture = read("fixtures/portfolio.fixture.json");
+  const view = normalizePortfolio(validatePortfolioDocument(fixture));
+  assert.deepEqual(view.events.map((event) => event.slug), [...fixture.events].sort((a, b) => (a.start < b.start ? 1 : -1)).map((event) => event.slug));
+  const linked = fixture.events.find((event) => event.project);
+  assert.equal(view.events.find((event) => event.slug === linked.slug).project, linked.project);
+  const hidden = structuredClone(fixture);
+  hidden.projects.find((project) => project.slug === linked.project).metadata.hidden = true;
+  assert.equal(normalizePortfolio(validatePortfolioDocument(hidden)).events.find((event) => event.slug === linked.slug).project, undefined);
+  const broken = (change) => { const copy = structuredClone(fixture); change(copy.events[0]); return () => validatePortfolioDocument(copy); };
+  assert.throws(broken((event) => { event.start = "2025-02-30"; }), /events\[0\]\.start: must be a real calendar date/);
+  assert.throws(broken((event) => { event.end = "2020-01-01"; }), /events\[0\]\.end: must not end before it starts/);
+  assert.throws(broken((event) => { event.kind = "party"; }), /events\[0\]\.kind/);
+  assert.throws(broken((event) => { event.links = [{ label: "x", href: "http://insecure.example" }]; }), /events\[0\]\.links\[0\]\.href/);
+  assert.throws(broken((event) => { event.disciplines = ["nope"]; }), /events\[0\]\.disciplines\[0\]: unknown discipline nope/);
+  assert.throws(() => { const copy = structuredClone(fixture); copy.events.push({ ...copy.events[0] }); validatePortfolioDocument(copy); }, /events: must contain unique identities/);
+  assert.deepEqual(normalizePortfolio(validatePortfolioDocument(read("portfolio.json"))).events, [], "no events yet on the real site");
+});

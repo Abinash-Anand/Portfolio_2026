@@ -37,7 +37,7 @@ test("every admin route needs a session, and writes need CSRF", async () => {
 test("importing portfolio.json and publishing yields a snapshot that renders exactly like the file", async () => {
   const imported = await owner.request("POST", "/admin/import", realDocument);
   assert.equal(imported.status, 200, JSON.stringify(imported.body));
-  assert.deepEqual(imported.body, { sections: 16, projects: 4 });
+  assert.deepEqual(imported.body, { sections: 16, projects: 4, events: 0 });
   assert.equal((await owner.request("POST", "/admin/import", realDocument)).status, 409, "no accidental overwrite");
   const published = await owner.request("POST", "/admin/publish");
   assert.equal(published.status, 200, JSON.stringify(published.body));
@@ -170,4 +170,32 @@ test("content model v2 part 2: migration 0004 adds disciplines, project referenc
   const tags = await db.query(`select p.slug, v.metadata->'disciplines' as tags from projects p join project_versions v on v.project_id = p.id and v.status = 'published' order by p.slug`);
   for (const row of tags) assert.deepEqual(row.tags, realDocument.projects.find((project: any) => project.slug === row.slug).metadata.disciplines, row.slug);
   assert.equal((await owner.request("GET", "/admin/preview")).status, 200, "the migrated content composes and validates");
+});
+
+test("events: drafts are private until publish, are validated with the whole site, and deletions reach the site on the next publish", async () => {
+  const hackathon = { slug: "spring-hack", kind: "hackathon", title: "Spring Hack", location: "Stuttgart", start: "2026-04-10", end: "2026-04-12", built: "A parking map.", outcome: { text: "2nd place", evidence: "verified" }, links: [], project: "synthgraph", disciplines: ["backend"] };
+  assert.equal((await owner.request("POST", "/admin/events", { ...hackathon, start: "2026-02-30" })).status, 400, "not a real date");
+  assert.equal((await owner.request("POST", "/admin/events", { ...hackathon, disciplines: ["astrology"] })).status, 400, "unknown discipline");
+  assert.equal((await owner.request("POST", "/admin/events", { ...hackathon, end: "2026-04-01" })).status, 400, "ends before it starts");
+  const created = await owner.request("POST", "/admin/events", hackathon);
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  assert.equal((await owner.request("POST", "/admin/events", hackathon)).status, 409, "slugs are unique");
+  assert.ok(!(await build()).body.document.events.some((event: any) => event.slug === "spring-hack"), "a draft is not published");
+  const talk = { slug: "meetup-talk", kind: "talk", title: "Meetup", start: "2026-06-01", links: [{ label: "Slides", href: "https://example.invalid/slides" }] };
+  assert.equal((await owner.request("POST", "/admin/events", talk)).status, 201);
+  const loaded = await owner.request("GET", "/admin/events/spring-hack");
+  assert.equal((await owner.request("PUT", "/admin/events/spring-hack/draft", { content: { ...hackathon, title: "Spring Hack 2026" } }, { "if-match": String(loaded.body.version + 5) })).status, 409, "stale version refused");
+  assert.equal((await owner.request("PUT", "/admin/events/spring-hack/draft", { content: { ...hackathon, title: "Spring Hack 2026" } }, { "if-match": String(loaded.body.version) })).status, 200);
+  assert.equal((await owner.request("PUT", "/admin/events/spring-hack/draft", { content: { ...hackathon, slug: "renamed" } })).status, 400, "the slug cannot change");
+  const overview = await owner.request("GET", "/admin/overview");
+  assert.deepEqual(overview.body.events.map((event: any) => event.slug), ["meetup-talk", "spring-hack"], "newest first");
+  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
+  const published = (await build()).body.document.events;
+  assert.deepEqual(published.map((event: any) => [event.slug, event.title]), [["meetup-talk", "Meetup"], ["spring-hack", "Spring Hack 2026"]]);
+  assert.equal(validateGeneratedPortfolio((await build()).body).document.events.length, 2, "the build accepts the snapshot");
+  assert.equal((await owner.request("DELETE", "/admin/events/meetup-talk")).status, 200);
+  assert.ok((await build()).body.document.events.some((event: any) => event.slug === "meetup-talk"), "still live until the next publish");
+  assert.ok((await owner.request("GET", "/admin/overview")).body.pendingChanges >= 1, "a deletion counts as a pending change");
+  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
+  assert.deepEqual((await build()).body.document.events.map((event: any) => event.slug), ["spring-hack"]);
 });

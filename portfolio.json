@@ -1328,5 +1328,6 @@
       "label": "DevOps",
       "summary": "Builds, containers and pipelines that ship the work."
     }
-  ]
+  ],
+  "events": []
 }

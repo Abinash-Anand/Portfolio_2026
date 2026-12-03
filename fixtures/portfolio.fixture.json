@@ -1050,5 +1050,42 @@
       "label": "DevOps",
       "summary": "Builds, containers and pipelines that ship the work."
     }
+  ],
+  "events": [
+    {
+      "slug": "stream-hack-2025",
+      "kind": "hackathon",
+      "title": "Stream Hack 2025",
+      "organizer": "Example Labs",
+      "location": "Berlin",
+      "start": "2025-03-14",
+      "end": "2025-03-16",
+      "role": "Backend and event pipeline",
+      "built": "A live incident map fed by service events.",
+      "outcome": {
+        "text": "1st place",
+        "evidence": "verified"
+      },
+      "links": [
+        {
+          "label": "Results",
+          "href": "https://example.invalid/stream-hack/results"
+        }
+      ],
+      "project": "northstar",
+      "disciplines": [
+        "backend",
+        "system-design"
+      ]
+    },
+    {
+      "slug": "platform-meetup-talk",
+      "kind": "talk",
+      "title": "Platform Engineering Meetup",
+      "location": "Stuttgart",
+      "start": "2024-11-07",
+      "built": "Talk: \"Contracts at the edge of a monolith\"",
+      "links": []
+    }
   ]
 }

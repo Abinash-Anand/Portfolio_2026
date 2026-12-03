@@ -2701,3 +2701,16 @@ risk and test plan were stated to the user before any edit.
 - Verification: 69 unit tests (new: reference rules, hidden/deleted projects, title rendering, evidence highlights,
   tagging), 21 API tests (new: migration 0004), 22 site e2e, 6 dashboard e2e; production DOM identical to the
   baseline except the "FounderX" spelling.
+
+## 2026-12-03 — T2.4: events (Field log) content type
+
+- Content: `events[]` (hackathon, talk, competition, workshop, other; real ISO dates; organizer, location, role, what
+  was built, outcome with evidence level, HTTPS links, related project, disciplines), validated with the whole site;
+  shown newest first; a related project that is hidden or deleted is not linked. The real site has no events yet; the
+  fixture has two for tests and development.
+- API: migration 0005 (`events` table, draft/published rows); `GET/POST /admin/events`, `GET /admin/events/:slug`,
+  `PUT /admin/events/:slug/draft` (If-Match), `DELETE …/draft`, `DELETE /admin/events/:slug`; events are part of
+  compose, preview, import, export and the atomic publish; the overview lists them and counts their drafts and
+  published deletions as pending changes.
+- Verification: 70 unit tests (new: event rules, order, hidden project), 22 API tests (new: event lifecycle), 22 site
+  e2e, 6 dashboard e2e; build passes.
