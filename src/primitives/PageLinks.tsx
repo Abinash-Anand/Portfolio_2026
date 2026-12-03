@@ -5,9 +5,9 @@ import { text } from "../registry/props.ts";
 // A row of links to the other pages. Each link reports `onNavigate` with its item; the node's navigate action decides.
 const props = z.object({ label: text, items: z.array(z.object({ label: text, to: z.string().startsWith("/") })).min(1), current: z.string().optional() });
 
-function PageLinks({ label, items, current, actions }: BlockProps<z.infer<typeof props>>) {
+function PageLinks({ label, items, current, style, actions }: BlockProps<z.infer<typeof props>>) {
   return (
-    <nav className="page-links" aria-label={label}>
+    <nav className={style?.variant ? `page-links page-links--${style.variant}` : "page-links"} aria-label={label}>
       <ul>
         {items.map((item) => (
           <li key={item.to}>
@@ -19,4 +19,4 @@ function PageLinks({ label, items, current, actions }: BlockProps<z.infer<typeof
   );
 }
 
-export const pageLinks = defineComponent({ props, component: PageLinks, triggers: ["onNavigate"] });
+export const pageLinks = defineComponent({ props, component: PageLinks, triggers: ["onNavigate"], variants: ["footer"] });

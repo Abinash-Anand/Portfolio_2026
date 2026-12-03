@@ -5,33 +5,61 @@
     {
       "id": "hero",
       "type": "hero",
-      "props": { "anchor": "top" },
-      "bind": { "person": "content.person", "scrollCue": "content.hero.scrollCue" }
+      "props": {
+        "anchor": "top"
+      },
+      "bind": {
+        "person": "content.person",
+        "scrollCue": "content.hero.scrollCue"
+      }
     },
     {
       "id": "work",
       "type": "section",
-      "style": { "variant": "projects" },
-      "props": { "anchor": "work" },
+      "style": {
+        "variant": "projects"
+      },
+      "props": {
+        "anchor": "work"
+      },
       "children": [
-        { "id": "work-header", "type": "section_header", "bind": { "...": "content.sections.projects" } },
+        {
+          "id": "work-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.projects"
+          }
+        },
         {
           "id": "project-list",
           "type": "project_list",
-          "props": { "visualTravel": [44, 52, 48, 58] },
-          "bind": { "projects": "content.projects", "labels": "content.labels" },
+          "props": {
+            "visualTravel": [
+              44,
+              52,
+              48,
+              58
+            ]
+          },
+          "bind": {
+            "projects": "content.projects",
+            "labels": "content.labels"
+          },
           "actions": [
-            { "trigger": "onItemOpen", "type": "navigate", "to": "/projects/{$item.metadata.slug}", "overlay": true },
-            { "trigger": "onItemOpen", "type": "track", "event": { "name": "project_open", "projectIndex": "$index" } }
-          ]
-        },
-        {
-          "id": "project-overlay",
-          "type": "detail_overlay",
-          "bind": { "$item": "$params.project", "open": "$item", "label": "content.labels.projectOverlay", "labels": "content.labels.overlay" },
-          "actions": [{ "trigger": "onClose", "type": "back", "fallback": "/" }],
-          "children": [
-            { "id": "project-case-study", "type": "case_study", "bind": { "project": "$item", "detail": "content.projectDetail", "labels": "content.labels" } }
+            {
+              "trigger": "onItemOpen",
+              "type": "navigate",
+              "to": "/projects/{$item.metadata.slug}",
+              "overlay": true
+            },
+            {
+              "trigger": "onItemOpen",
+              "type": "track",
+              "event": {
+                "name": "project_open",
+                "projectIndex": "$index"
+              }
+            }
           ]
         }
       ]
@@ -39,23 +67,61 @@
     {
       "id": "experience",
       "type": "section",
-      "style": { "variant": "experience" },
-      "props": { "anchor": "experience" },
+      "style": {
+        "variant": "experience"
+      },
+      "props": {
+        "anchor": "experience"
+      },
       "children": [
-        { "id": "experience-header", "type": "section_header", "bind": { "...": "content.sections.experience" } },
+        {
+          "id": "experience-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.experience"
+          }
+        },
         {
           "id": "experience-timeline",
           "type": "experience_timeline",
-          "bind": { "entries": "content.experience", "labels": "content.labels" },
-          "actions": [{ "trigger": "onOpenStory", "type": "openModal", "modal": "experience-story", "item": "$item" }]
+          "bind": {
+            "entries": "content.experience",
+            "labels": "content.labels"
+          },
+          "actions": [
+            {
+              "trigger": "onOpenStory",
+              "type": "openModal",
+              "modal": "experience-story",
+              "item": "$item"
+            }
+          ]
         },
         {
           "id": "experience-overlay",
           "type": "detail_overlay",
-          "bind": { "$item": "$modal.experience-story", "open": "$item", "label": "content.labels.experienceOverlay", "labels": "content.labels.overlay" },
-          "actions": [{ "trigger": "onClose", "type": "closeModal", "modal": "experience-story" }],
+          "bind": {
+            "$item": "$modal.experience-story",
+            "open": "$item",
+            "label": "content.labels.experienceOverlay",
+            "labels": "content.labels.overlay"
+          },
+          "actions": [
+            {
+              "trigger": "onClose",
+              "type": "closeModal",
+              "modal": "experience-story"
+            }
+          ],
           "children": [
-            { "id": "experience-story", "type": "experience_story", "bind": { "entry": "$item", "technologiesLabel": "content.labels.experienceTechnologies" } }
+            {
+              "id": "experience-story",
+              "type": "experience_story",
+              "bind": {
+                "entry": "$item",
+                "technologiesLabel": "content.labels.experienceTechnologies"
+              }
+            }
           ]
         }
       ]
@@ -63,48 +129,139 @@
     {
       "id": "stack",
       "type": "section",
-      "style": { "variant": "stack" },
-      "props": { "anchor": "stack" },
+      "style": {
+        "variant": "stack"
+      },
+      "props": {
+        "anchor": "stack"
+      },
       "children": [
-        { "id": "stack-header", "type": "section_header", "bind": { "...": "content.sections.stack" } },
-        { "id": "stack-wall", "type": "stack_wall", "bind": { "groups": "content.technologies", "label": "content.sections.stack.eyebrow", "usedInLabel": "content.labels.usedIn" } }
+        {
+          "id": "stack-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.stack"
+          }
+        },
+        {
+          "id": "stack-wall",
+          "type": "stack_wall",
+          "bind": {
+            "groups": "content.technologies",
+            "label": "content.sections.stack.eyebrow",
+            "usedInLabel": "content.labels.usedIn"
+          }
+        }
       ]
     },
     {
       "id": "about",
       "type": "section",
-      "style": { "variant": "about" },
-      "props": { "anchor": "about" },
+      "style": {
+        "variant": "about"
+      },
+      "props": {
+        "anchor": "about"
+      },
       "children": [
-        { "id": "about-header", "type": "section_header", "bind": { "...": "content.sections.about" } },
-        { "id": "principles", "type": "principles", "props": { "initialIndex": 1 }, "bind": { "principles": "content.engineeringPrinciples", "label": "content.labels.principleSelectorAria" } },
-        { "id": "education", "type": "education", "bind": { "label": "content.labels.educationLabel", "chapters": "content.education" } }
+        {
+          "id": "about-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.about"
+          }
+        },
+        {
+          "id": "principles",
+          "type": "principles",
+          "props": {
+            "initialIndex": 1
+          },
+          "bind": {
+            "principles": "content.engineeringPrinciples",
+            "label": "content.labels.principleSelectorAria"
+          }
+        },
+        {
+          "id": "education",
+          "type": "education",
+          "bind": {
+            "label": "content.labels.educationLabel",
+            "chapters": "content.education"
+          }
+        }
       ]
     },
     {
       "id": "services",
       "type": "section",
-      "style": { "variant": "services" },
-      "props": { "anchor": "services" },
+      "style": {
+        "variant": "services"
+      },
+      "props": {
+        "anchor": "services"
+      },
       "children": [
-        { "id": "services-header", "type": "section_header", "bind": { "...": "content.sections.services" } },
+        {
+          "id": "services-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.services"
+          }
+        },
         {
           "id": "services-list",
           "type": "services_list",
-          "bind": { "services": "content.services", "cursorLabel": "content.labels.serviceCursor", "selectedId": "$modal.service-detail.id" },
-          "actions": [{ "trigger": "onItemClick", "type": "openModal", "modal": "service-detail", "item": "$item" }]
+          "bind": {
+            "services": "content.services",
+            "cursorLabel": "content.labels.serviceCursor",
+            "selectedId": "$modal.service-detail.id"
+          },
+          "actions": [
+            {
+              "trigger": "onItemClick",
+              "type": "openModal",
+              "modal": "service-detail",
+              "item": "$item"
+            }
+          ]
         },
         {
           "id": "service-overlay",
           "type": "detail_overlay",
-          "bind": { "$item": "$modal.service-detail", "open": "$item", "label": "content.labels.serviceOverlay", "labels": "content.labels.overlay" },
-          "actions": [{ "trigger": "onClose", "type": "closeModal", "modal": "service-detail" }],
+          "bind": {
+            "$item": "$modal.service-detail",
+            "open": "$item",
+            "label": "content.labels.serviceOverlay",
+            "labels": "content.labels.overlay"
+          },
+          "actions": [
+            {
+              "trigger": "onClose",
+              "type": "closeModal",
+              "modal": "service-detail"
+            }
+          ],
           "children": [
             {
               "id": "service-detail",
               "type": "service_detail",
-              "bind": { "service": "$item", "kicker": "content.labels.capability", "email": "content.contact.email", "cta": "content.labels.discussProject" },
-              "actions": [{ "trigger": "onEmailClick", "type": "track", "event": { "name": "contact_click", "kind": "email" } }]
+              "bind": {
+                "service": "$item",
+                "kicker": "content.labels.capability",
+                "email": "content.contact.email",
+                "cta": "content.labels.discussProject"
+              },
+              "actions": [
+                {
+                  "trigger": "onEmailClick",
+                  "type": "track",
+                  "event": {
+                    "name": "contact_click",
+                    "kind": "email"
+                  }
+                }
+              ]
             }
           ]
         }
@@ -113,12 +270,37 @@
     {
       "id": "contact",
       "type": "contact",
-      "props": { "anchor": "contact" },
-      "bind": { "contact": "content.contact" },
+      "props": {
+        "anchor": "contact"
+      },
+      "bind": {
+        "contact": "content.contact"
+      },
       "actions": [
-        { "trigger": "onEmailClick", "type": "track", "event": { "name": "contact_click", "kind": "email" } },
-        { "trigger": "onBookingClick", "type": "track", "event": { "name": "contact_click", "kind": "calendly" } },
-        { "trigger": "onSocialClick", "type": "track", "event": { "name": "contact_click", "kind": "social" } }
+        {
+          "trigger": "onEmailClick",
+          "type": "track",
+          "event": {
+            "name": "contact_click",
+            "kind": "email"
+          }
+        },
+        {
+          "trigger": "onBookingClick",
+          "type": "track",
+          "event": {
+            "name": "contact_click",
+            "kind": "calendly"
+          }
+        },
+        {
+          "trigger": "onSocialClick",
+          "type": "track",
+          "event": {
+            "name": "contact_click",
+            "kind": "social"
+          }
+        }
       ]
     }
   ]

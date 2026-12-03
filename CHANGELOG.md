@@ -2733,3 +2733,19 @@ risk and test plan were stated to the user before any edit.
 - Each link is a real `<a href>` that reports `onNavigate`, so modified clicks keep native behaviour.
 - Styles use tokens only. Nothing renders them yet; the pages come in T3.2.
 - Checks: tsc, 72 unit tests, build.
+
+## 2026-12-03 — T3.2: separate pages and navigation
+
+- New routes, each a JSON page built from existing blocks plus the T3.1 primitives:
+  - `/projects`, `/experience`, `/about`, `/contact`.
+  - A not-found page for any other path (`site.notFound`).
+- Page copy lives in a new content key, `pages`, so it can be edited in the dashboard. It defaults through `completeContentModel` and API migration 0007.
+- `/projects/:slug` is now an overlay route: the case study opens over the page it was opened from, and closing returns there. The project overlay moved from the home page to the site chrome.
+- Navbar: on the home page the links scroll to sections as before; on other pages they open that section's page and mark it with `aria-current`.
+- A "Pages" link row was added above the footer on every page. It is the only DOM change on the home page, apart from the moved overlay and a live region.
+- On a route change, the shell:
+  - scrolls to the top (or to the hash target);
+  - restores the saved scroll position on Back/Forward;
+  - moves focus to the `<h1>`;
+  - announces the new title in a polite live region.
+- Checks: tsc, 72 unit, 23 API, 39 site e2e (new `e2e/pages.spec.ts`), 6 dashboard e2e, build. The home DOM was compared with the baseline: the only differences are the ones above plus the already-logged "FounderX".

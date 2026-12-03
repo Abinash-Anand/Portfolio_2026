@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "id": "about",
+  "children": [
+    {
+      "id": "about-page",
+      "type": "section",
+      "style": {
+        "variant": "about"
+      },
+      "props": {
+        "anchor": "about"
+      },
+      "children": [
+        {
+          "id": "about-page-header",
+          "type": "page_header",
+          "bind": {
+            "...": "content.pages.about"
+          },
+          "children": [
+            {
+              "id": "about-page-links",
+              "type": "page_links",
+              "bind": {
+                "label": "content.pages.links.label",
+                "items": "content.pages.links.items",
+                "current": "$route.path"
+              },
+              "actions": [
+                {
+                  "trigger": "onNavigate",
+                  "type": "navigate",
+                  "to": "{$item.to}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "principles",
+          "type": "principles",
+          "props": {
+            "initialIndex": 1
+          },
+          "bind": {
+            "principles": "content.engineeringPrinciples",
+            "label": "content.labels.principleSelectorAria"
+          }
+        },
+        {
+          "id": "education",
+          "type": "education",
+          "bind": {
+            "label": "content.labels.educationLabel",
+            "chapters": "content.education"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stack",
+      "type": "section",
+      "style": {
+        "variant": "stack"
+      },
+      "props": {
+        "anchor": "stack"
+      },
+      "children": [
+        {
+          "id": "stack-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.stack"
+          }
+        },
+        {
+          "id": "stack-wall",
+          "type": "stack_wall",
+          "bind": {
+            "groups": "content.technologies",
+            "label": "content.sections.stack.eyebrow",
+            "usedInLabel": "content.labels.usedIn"
+          }
+        }
+      ]
+    }
+  ]
+}

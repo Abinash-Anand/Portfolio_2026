@@ -115,12 +115,22 @@ export function upgradeTechnologies(groups: unknown, projects: readonly Json[]):
 }
 
 /** Adds the task 2.3 fields to a schemaVersion 3 document when they are missing; idempotent. */
+/** Starting copy for the separate pages (task 3.2); edited in the dashboard afterwards. */
+export const defaultPages = {
+  links: { label: "Pages", items: [{ label: "Home", to: "/" }, { label: "Projects", to: "/projects" }, { label: "Experience", to: "/experience" }, { label: "About", to: "/about" }, { label: "Contact", to: "/contact" }] },
+  projects: { eyebrow: "Work", title: "Projects", intro: "Every project, with the problem, the decisions and what shipped.", description: "Projects and case studies." },
+  experience: { eyebrow: "Experience", title: "Experience", intro: "Where I have worked and what I built there.", description: "Work experience." },
+  about: { eyebrow: "About", title: "About", intro: "How I work, what I studied and the tools I use.", description: "Engineering principles, education and stack." },
+  contact: { eyebrow: "Contact", title: "Contact", intro: "What I can help with and how to reach me.", description: "Services and contact details." },
+  notFound: { eyebrow: "404", title: "Page not found", message: "There is nothing at this address.", homeLabel: "Go to the home page", description: "Page not found." },
+};
+
 export function completeContentModel(input: unknown): unknown {
   const document = input as Json;
   if (!document || typeof document !== "object" || document.schemaVersion !== 3) return input;
   const firstTime = !Array.isArray(document.disciplines);
   const textUses = (document.technologies ?? []).some((group: Json) => (group.items ?? []).some((item: Json) => typeof item.usedIn === "string"));
-  if (!firstTime && !textUses && document.labels?.evidence && Array.isArray(document.events)) return input;
+  if (!firstTime && !textUses && document.labels?.evidence && Array.isArray(document.events) && document.pages) return input;
   return {
     ...document,
     projects: firstTime ? (document.projects ?? []).map((project: Json) => ({ ...project, metadata: project.metadata?.disciplines ? project.metadata : { ...project.metadata, disciplines: suggestDisciplines(project.metadata ?? {}) } })) : document.projects,
@@ -128,5 +138,6 @@ export function completeContentModel(input: unknown): unknown {
     disciplines: firstTime ? defaultDisciplines : document.disciplines,
     labels: document.labels?.evidence ? document.labels : { ...document.labels, evidence: defaultEvidenceLabels },
     events: Array.isArray(document.events) ? document.events : [],
+    pages: document.pages ?? defaultPages,
   };
 }

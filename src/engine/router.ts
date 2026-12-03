@@ -1,5 +1,5 @@
 import { getPathValue, resolvePath, type Scope } from "./bindings.ts";
-import type { Route } from "../schema/site.ts";
+import type { Route, Site } from "../schema/site.ts";
 
 // History-API router over `site.routes`. The URL decides which page renders and which entity a parameterised route
 // addresses; parameters that resolve to nothing (or paths inside a route's `space` that match no route) fall back.
@@ -51,7 +51,7 @@ function defaultMatch(routes: readonly Route[]): RouteMatch {
  * Which route renders `path`. Parameters are checked against their collection; the entity is exposed as
  * `$params.<as>`. Unknown paths render the root route without a redirect (as before the router existed).
  */
-export function resolveRoute(routes: readonly Route[], path: string, scope: Scope): Resolution {
+export function resolveRoute(routes: readonly Route[], path: string, scope: Scope, notFound?: Site["notFound"]): Resolution {
   for (const route of routes) {
     const raw = matchPath(route.path, path);
     if (!raw) continue;
@@ -66,11 +66,16 @@ export function resolveRoute(routes: readonly Route[], path: string, scope: Scop
   }
   const space = routes.find((route) => route.space && (trim(path) === route.space || path.startsWith(`${route.space}/`)));
   if (space) return { match: defaultMatch(routes), redirect: space.fallback ?? "/" };
+  if (notFound) return { match: { route: { path: "*", page: notFound.page, title: notFound.title, description: notFound.description }, params: {} } };
   return { match: defaultMatch(routes) };
 }
 
-type State = { readonly path: string; readonly match: RouteMatch };
-type HistoryState = { readonly overlay?: boolean } | null;
+/**
+ * `background`: for an overlay route, the path of the page rendered behind it. `cause`: how this state was reached
+ * (the shell scrolls to the top on "push", restores the saved position on "pop").
+ */
+export type State = { readonly path: string; readonly match: RouteMatch; readonly background?: string; readonly cause: "load" | "push" | "pop" | "replace" };
+type HistoryState = { readonly overlay?: boolean; readonly background?: string; readonly scroll?: number } | null;
 
 export class Router {
   private state: State;
@@ -80,12 +85,15 @@ export class Router {
   private readonly base: string;
   private readonly scope: () => Scope;
 
-  constructor(routes: readonly Route[], base: string, scope: () => Scope) {
+  private readonly notFound: Site["notFound"];
+
+  constructor(routes: readonly Route[], base: string, scope: () => Scope, notFound?: Site["notFound"]) {
     this.routes = routes;
+    this.notFound = notFound;
     this.base = base;
     this.scope = scope;
     const path = typeof location === "undefined" ? "/" : this.relative(location.pathname);
-    this.state = this.settle(path, "replace");
+    this.state = this.settle(path, "load");
   }
 
   /** Base-relative path ("/projects/x") → document href ("<base>projects/x"). */
@@ -108,8 +116,8 @@ export class Router {
 
   /** Pushes `path`. `overlay` marks the entry as opened in-app, so `back()` can return to the page behind it. */
   navigate(path: string, options: { overlay?: boolean } = {}): void {
-    history.pushState(options.overlay ? { overlay: true } : null, "", this.href(path));
-    this.update(this.settle(path, "replace"));
+    history.pushState(options.overlay ? { overlay: true, background: this.state.background ?? this.state.path } : null, "", this.href(path));
+    this.update(this.settle(path.split("#")[0] || "/", "push"));
   }
 
   /**
@@ -126,7 +134,7 @@ export class Router {
     }
     const { route, params } = this.state.match;
     const raw = Object.fromEntries(Object.entries(params).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
-    const closed = route.path === "/" ? this.state.path : buildPath(route.path, raw);
+    const closed = route.path === "/" || route.path === "*" ? this.state.path : buildPath(route.path, raw);
     history.replaceState(null, "", `${this.href(fallback)}${location.search}`);
     this.update(this.settle(fallback, "replace"));
     if (trim(closed) === trim(fallback)) return;
@@ -137,14 +145,25 @@ export class Router {
 
   private onPop = () => {
     this.pendingBack = false;
-    this.update(this.settle(this.relative(location.pathname), "replace"));
+    this.update(this.settle(this.relative(location.pathname), "pop"));
   };
 
-  private settle(path: string, mode: "replace"): State {
-    const { match, redirect } = resolveRoute(this.routes, path, this.scope());
-    if (redirect === undefined) return { path, match };
-    if (mode === "replace" && typeof history !== "undefined") history.replaceState(null, "", `${this.href(redirect)}${location.search}`);
-    return { path: redirect, match: resolveRoute(this.routes, redirect, this.scope()).match };
+  private settle(path: string, cause: State["cause"]): State {
+    const resolved = resolveRoute(this.routes, path, this.scope(), this.notFound);
+    let { match } = resolved;
+    if (resolved.redirect !== undefined) {
+      if (typeof history !== "undefined") history.replaceState(null, "", `${this.href(resolved.redirect)}${location.search}`);
+      path = resolved.redirect;
+      match = resolveRoute(this.routes, path, this.scope(), this.notFound).match;
+    }
+    if (!match.route.overlay) return { path, match, cause };
+    const stored = typeof history === "undefined" ? undefined : (history.state as HistoryState)?.background;
+    return { path, match, cause, background: stored ?? match.route.fallback ?? "/" };
+  }
+
+  /** The route of the page to render: the background page under an overlay route, else the route itself. */
+  page(state: State = this.state): RouteMatch {
+    return state.background === undefined ? state.match : resolveRoute(this.routes, state.background, this.scope(), this.notFound).match;
   }
 
   private update(next: State) {

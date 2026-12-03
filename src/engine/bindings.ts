@@ -8,6 +8,8 @@ export type Scope = {
   readonly item?: unknown;
   readonly index?: number;
   readonly modal?: Readonly<Record<string, unknown>>;
+  /** The rendered page: `{ path, page }` (`$route.path` is the page behind an open overlay). */
+  readonly route?: { readonly path: string; readonly page: string };
 };
 
 const segmentPattern = /([^.[\]]+)(?:\[([^\]=]+)=([^\]]+)\])?/g;
@@ -32,10 +34,11 @@ const roots: Record<string, (scope: Scope) => unknown> = {
   $item: (scope) => scope.item,
   $index: (scope) => scope.index,
   $modal: (scope) => scope.modal,
+  $route: (scope) => scope.route,
 };
 
 export function isDataPath(text: string): boolean {
-  return /^(?:content|site|\$params|\$item|\$index|\$modal)(?:[.[]|$)/.test(text);
+  return /^(?:content|site|\$params|\$route|\$item|\$index|\$modal)(?:[.[]|$)/.test(text);
 }
 
 /** The value at `path`, or `undefined` when any step is missing. Filters pick the first matching collection item. */

@@ -1329,5 +1329,63 @@
       "summary": "Builds, containers and pipelines that ship the work."
     }
   ],
-  "events": []
+  "events": [],
+  "pages": {
+    "links": {
+      "label": "Pages",
+      "items": [
+        {
+          "label": "Home",
+          "to": "/"
+        },
+        {
+          "label": "Projects",
+          "to": "/projects"
+        },
+        {
+          "label": "Experience",
+          "to": "/experience"
+        },
+        {
+          "label": "About",
+          "to": "/about"
+        },
+        {
+          "label": "Contact",
+          "to": "/contact"
+        }
+      ]
+    },
+    "projects": {
+      "eyebrow": "Work",
+      "title": "Projects",
+      "intro": "Every project, with the problem, the decisions and what shipped.",
+      "description": "Projects and case studies."
+    },
+    "experience": {
+      "eyebrow": "Experience",
+      "title": "Experience",
+      "intro": "Where I have worked and what I built there.",
+      "description": "Work experience."
+    },
+    "about": {
+      "eyebrow": "About",
+      "title": "About",
+      "intro": "How I work, what I studied and the tools I use.",
+      "description": "Engineering principles, education and stack."
+    },
+    "contact": {
+      "eyebrow": "Contact",
+      "title": "Contact",
+      "intro": "What I can help with and how to reach me.",
+      "description": "Services and contact details."
+    },
+    "notFound": {
+      "eyebrow": "404",
+      "title": "Page not found",
+      "message": "There is nothing at this address.",
+      "homeLabel": "Go to the home page",
+      "description": "Page not found."
+    }
+  }
 }

@@ -14,7 +14,7 @@ const token = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
  * `content.projects[metadata.slug=$params.slug]`.
  */
 export const dataPath = z.string().regex(
-  /^(?:content|site|\$params|\$item|\$index|\$modal)(?:\.[A-Za-z0-9_-]+(?:\[[A-Za-z0-9_.-]+=[$A-Za-z0-9_.-]+\])?)*$/,
+  /^(?:content|site|\$params|\$route|\$item|\$index|\$modal)(?:\.[A-Za-z0-9_-]+(?:\[[A-Za-z0-9_.-]+=[$A-Za-z0-9_.-]+\])?)*$/,
   "a data path such as content.projects or $params.slug",
 );
 

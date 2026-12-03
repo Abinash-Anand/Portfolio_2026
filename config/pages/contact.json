@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "id": "contact",
+  "children": [
+    {
+      "id": "contact-page",
+      "type": "section",
+      "style": {
+        "variant": "services"
+      },
+      "props": {
+        "anchor": "services"
+      },
+      "children": [
+        {
+          "id": "contact-page-header",
+          "type": "page_header",
+          "bind": {
+            "...": "content.pages.contact"
+          },
+          "children": [
+            {
+              "id": "contact-page-links",
+              "type": "page_links",
+              "bind": {
+                "label": "content.pages.links.label",
+                "items": "content.pages.links.items",
+                "current": "$route.path"
+              },
+              "actions": [
+                {
+                  "trigger": "onNavigate",
+                  "type": "navigate",
+                  "to": "{$item.to}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "services-list",
+          "type": "services_list",
+          "bind": {
+            "services": "content.services",
+            "cursorLabel": "content.labels.serviceCursor",
+            "selectedId": "$modal.service-detail.id"
+          },
+          "actions": [
+            {
+              "trigger": "onItemClick",
+              "type": "openModal",
+              "modal": "service-detail",
+              "item": "$item"
+            }
+          ]
+        },
+        {
+          "id": "service-overlay",
+          "type": "detail_overlay",
+          "bind": {
+            "$item": "$modal.service-detail",
+            "open": "$item",
+            "label": "content.labels.serviceOverlay",
+            "labels": "content.labels.overlay"
+          },
+          "actions": [
+            {
+              "trigger": "onClose",
+              "type": "closeModal",
+              "modal": "service-detail"
+            }
+          ],
+          "children": [
+            {
+              "id": "service-detail",
+              "type": "service_detail",
+              "bind": {
+                "service": "$item",
+                "kicker": "content.labels.capability",
+                "email": "content.contact.email",
+                "cta": "content.labels.discussProject"
+              },
+              "actions": [
+                {
+                  "trigger": "onEmailClick",
+                  "type": "track",
+                  "event": {
+                    "name": "contact_click",
+                    "kind": "email"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "type": "contact",
+      "props": {
+        "anchor": "contact"
+      },
+      "bind": {
+        "contact": "content.contact"
+      },
+      "actions": [
+        {
+          "trigger": "onEmailClick",
+          "type": "track",
+          "event": {
+            "name": "contact_click",
+            "kind": "email"
+          }
+        },
+        {
+          "trigger": "onBookingClick",
+          "type": "track",
+          "event": {
+            "name": "contact_click",
+            "kind": "calendly"
+          }
+        },
+        {
+          "trigger": "onSocialClick",
+          "type": "track",
+          "event": {
+            "name": "contact_click",
+            "kind": "social"
+          }
+        }
+      ]
+    }
+  ]
+}

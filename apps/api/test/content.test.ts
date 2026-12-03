@@ -37,7 +37,7 @@ test("every admin route needs a session, and writes need CSRF", async () => {
 test("importing portfolio.json and publishing yields a snapshot that renders exactly like the file", async () => {
   const imported = await owner.request("POST", "/admin/import", realDocument);
   assert.equal(imported.status, 200, JSON.stringify(imported.body));
-  assert.deepEqual(imported.body, { sections: 16, projects: 4, events: 0 });
+  assert.deepEqual(imported.body, { sections: 17, projects: 4, events: 0 });
   assert.equal((await owner.request("POST", "/admin/import", realDocument)).status, 409, "no accidental overwrite");
   const published = await owner.request("POST", "/admin/publish");
   assert.equal(published.status, 200, JSON.stringify(published.body));

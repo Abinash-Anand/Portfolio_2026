@@ -21,13 +21,23 @@ export const RouteSchema = z
     fallback: routePath.optional(),
     /** Prefix that also falls back (e.g. `/projects` and malformed `/projects/a/b`). */
     space: routePath.optional(),
+    /** Share-card description template (task 3.3). */
+    description: template.optional(),
+    /**
+     * An overlay route renders the page behind it: the page it was opened from in-app, else `fallback` (or "/").
+     */
+    overlay: z.boolean().optional(),
   })
   .strict();
+
+/** What any path outside every route renders. */
+export const NotFoundSchema = z.object({ page: nodeId, title: template, description: template.optional() }).strict();
 
 export const SiteSchema = z
   .object({
     version: z.literal(1),
     routes: z.array(RouteSchema).min(1),
+    notFound: NotFoundSchema.optional(),
     chrome: z.object({ before: z.array(NodeSchema), after: z.array(NodeSchema) }).strict(),
     analytics: z.object({ scrollDepth: z.boolean() }).strict(),
   })
@@ -77,6 +87,7 @@ export function parseSiteBundle(input: { site: unknown; pages: Record<string, un
     const names = [...route.path.matchAll(/:([a-zA-Z0-9]+)/g)].map((match) => match[1]);
     for (const name of names) if (!route.params?.[name]) throw new Error(`Invalid site: route ${route.path} does not say where :${name} comes from`);
   }
+  if (site.data.notFound && !pages[site.data.notFound.page]) throw new Error(`Invalid site: notFound renders unknown page ${site.data.notFound.page}`);
   const chrome = [...site.data.chrome.before, ...site.data.chrome.after];
   for (const page of Object.values(pages)) {
     const seen = new Set<string>();

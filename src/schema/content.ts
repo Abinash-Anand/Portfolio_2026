@@ -174,6 +174,14 @@ const educationChapter = z.strictObject({ id: text, chapterLabel: text, start: m
 const experienceEntry = z.strictObject({ id: text, disciplines: z.array(disciplineId).optional(), company: text, role: text, start: monthOrYear, end: monthOrYear.nullable(), technologies: z.array(text), description: text, story: story.optional(), highlights: z.array(text).optional() })
   .refine((entry) => notBefore(entry.start, entry.end), { message: "must not end before it starts", path: ["end"] });
 
+const pageCopy = z.strictObject({ eyebrow: text, title: text, intro: text.optional(), description: text });
+const internalPath = z.string().regex(/^\/[a-z0-9/-]*$/, "must be a site path such as /projects");
+export const PagesSchema = z.strictObject({
+  links: z.strictObject({ label: text, items: z.array(z.strictObject({ label: text, to: internalPath })).min(1) }),
+  projects: pageCopy, experience: pageCopy, about: pageCopy, contact: pageCopy,
+  notFound: z.strictObject({ eyebrow: text, title: text, message: text, homeLabel: text, description: text }),
+});
+
 export const PortfolioDocumentSchema = z.strictObject({
   schemaVersion: z.literal(3),
   fixture: z.boolean(),
@@ -210,6 +218,7 @@ export const PortfolioDocumentSchema = z.strictObject({
     z.strictObject({ label: text, asset: AssetRefSchema }),
   ], { error: "must be {label, href} or {label, asset}" }).nullable(),
   footer: z.strictObject({ statement: text, backToTop: text }),
+  pages: PagesSchema,
   labels: z.strictObject({
     overlay: z.strictObject({ close: text, closeAria: text }), projectOverlay: text, experienceOverlay: text, serviceOverlay: text,
     projectCta: text, projectCursor: text, projectVisualPrefix: text, experienceCursor: text, serviceCursor: text, caseProgressAria: text,

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "not-found",
+  "children": [
+    {
+      "id": "not-found-page",
+      "type": "section",
+      "style": {
+        "variant": "about"
+      },
+      "props": {
+        "anchor": "not-found"
+      },
+      "children": [
+        {
+          "id": "not-found-header",
+          "type": "page_header",
+          "bind": {
+            "eyebrow": "content.pages.notFound.eyebrow",
+            "title": "content.pages.notFound.title"
+          }
+        },
+        {
+          "id": "not-found-message",
+          "type": "not_found",
+          "bind": {
+            "message": "content.pages.notFound.message",
+            "homeLabel": "content.pages.notFound.homeLabel"
+          },
+          "actions": [
+            {
+              "trigger": "onNavigate",
+              "type": "navigate",
+              "to": "{$item.to}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

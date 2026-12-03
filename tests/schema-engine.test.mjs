@@ -55,13 +55,16 @@ test("schemas reject CSS, unknown actions, bad paths, duplicate ids and dangling
   duplicate.pages.home.children.push({ id: "hero", type: "hero" });
   assert.throws(() => parseSiteBundle(duplicate), /duplicate node id hero/);
   const dangling = config();
-  dangling.site.routes.push({ path: "/about", page: "about", title: "x" });
-  assert.throws(() => parseSiteBundle(dangling), /unknown page about/);
+  dangling.site.routes.push({ path: "/elsewhere", page: "elsewhere", title: "x" });
+  assert.throws(() => parseSiteBundle(dangling), /unknown page elsewhere/);
+  const missingNotFound = config();
+  missingNotFound.site.notFound.page = "gone";
+  assert.throws(() => parseSiteBundle(missingNotFound), /notFound renders unknown page gone/);
   const unregistered = config();
   unregistered.pages.home.children.push({ id: "mystery", type: "mystery_widget" });
   assert.throws(() => parseSiteBundle(unregistered, registeredTypes), /unregistered type mystery_widget/);
   const paramless = config();
-  delete paramless.site.routes[1].params;
+  delete paramless.site.routes.find((route) => route.path === "/projects/:slug").params;
   assert.throws(() => parseSiteBundle(paramless), /does not say where :slug comes from/);
 });
 
@@ -93,10 +96,17 @@ test("the router matches parameters and falls back for unknown entities and malf
   assert.equal(project.redirect, undefined);
   assert.equal(project.match.route.path, "/projects/:slug");
   assert.equal(project.match.params.project, content.projects[0]);
-  for (const path of ["/projects/not-a-project", "/projects", "/projects/", "/projects/a/b"]) assert.equal(resolveRoute(site.routes, path, scope).redirect, "/", path);
-  const unknown = resolveRoute(site.routes, "/somewhere-else", scope);
+  assert.equal(project.match.route.overlay, true, "a project opens as an overlay over another page");
+  for (const path of ["/projects/not-a-project", "/projects/a/b"]) assert.equal(resolveRoute(site.routes, path, scope).redirect, "/", path);
+  for (const path of ["/projects", "/projects/", "/about", "/experience", "/contact"]) {
+    const page = resolveRoute(site.routes, path, scope, site.notFound);
+    assert.equal(page.redirect, undefined, path);
+    assert.equal(page.match.route.page, path.replace(/\/$/, "").slice(1), path);
+  }
+  const unknown = resolveRoute(site.routes, "/somewhere-else", scope, site.notFound);
   assert.equal(unknown.redirect, undefined, "paths outside every route keep their URL");
-  assert.equal(unknown.match.route.path, "/");
+  assert.equal(unknown.match.route.page, "not-found");
+  assert.equal(resolveRoute(site.routes, "/somewhere-else", scope).match.route.path, "/", "without notFound, the home page renders");
 });
 
 test("route titles in site.json match the titles the share pages use", () => {

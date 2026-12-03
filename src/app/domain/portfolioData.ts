@@ -89,6 +89,12 @@ export type EngineeringPrinciple = {
   readonly explanation: string;
   readonly evidence: readonly [EngineeringPrincipleEvidence, EngineeringPrincipleEvidence, EngineeringPrincipleEvidence, EngineeringPrincipleEvidence];
 };
+export type PageCopy = { readonly eyebrow: string; readonly title: string; readonly intro?: string; readonly description: string };
+export type PagesCopy = {
+  readonly links: { readonly label: string; readonly items: readonly { readonly label: string; readonly to: string }[] };
+  readonly projects: PageCopy; readonly experience: PageCopy; readonly about: PageCopy; readonly contact: PageCopy;
+  readonly notFound: { readonly eyebrow: string; readonly title: string; readonly message: string; readonly homeLabel: string; readonly description: string };
+};
 export type PortfolioDocument = {
   readonly schemaVersion: 3;
   readonly fixture: boolean;
@@ -133,6 +139,8 @@ export type PortfolioDocument = {
   /** A CV: a link (repository file or URL) or a PDF uploaded in the dashboard (`asset`), or none. */
   readonly resume: { readonly label: string; readonly href: string } | { readonly label: string; readonly asset: AssetRef } | null;
   readonly footer: { readonly statement: string; readonly backToTop: string };
+  /** Copy for the separate pages (/projects, /about, …) and the not-found page. */
+  readonly pages: PagesCopy;
   readonly labels: {
     readonly overlay: { readonly close: string; readonly closeAria: string };
     readonly projectOverlay: string; readonly experienceOverlay: string; readonly serviceOverlay: string;
