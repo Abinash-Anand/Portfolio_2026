@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { dateKey, monthOrYearPattern } from "../app/application/periods.ts";
 
 // The content contract (portfolio.json, the generated snapshot, project metadata and case studies) as Zod schemas,
 // shared by the site, the build, the API and the dashboard. Errors keep the established, path-exact form
@@ -134,10 +135,17 @@ const heading = z.strictObject({ index: text, eyebrow: text, title: text, note: 
 const story = z.strictObject({ paragraphs: z.array(text) });
 const principle = z.strictObject({ id: text, label: text, statement: text, explanation: text, evidence: exactly(z.strictObject({ label: text, descriptor: text }), 4) });
 const metaRow = z.strictObject({ label: text, value: text });
-const educationChapter = z.strictObject({ id: text, chapterLabel: text, yearStart: text, yearEnd: text, institution: text, degreeShort: text, field: text, metaPrimary: metaRow, metaSecondary: metaRow });
+/** "YYYY-MM" or "YYYY". */
+const monthOrYear = z.string().regex(monthOrYearPattern, "must be a date as YYYY-MM or YYYY");
+/** Order check only between well-formed dates (a malformed one is reported by its own field). */
+const notBefore = (start: string, end: string | null) => end === null || !monthOrYearPattern.test(start) || !monthOrYearPattern.test(end) || dateKey(end) >= dateKey(start);
+const educationChapter = z.strictObject({ id: text, chapterLabel: text, start: monthOrYear, end: monthOrYear, endIsExpected: z.boolean(), institution: text, degreeShort: text, field: text, metaPrimary: metaRow, metaSecondary: metaRow })
+  .refine((chapter) => notBefore(chapter.start, chapter.end), { message: "must not end before it starts", path: ["end"] });
+const experienceEntry = z.strictObject({ id: text, company: text, role: text, start: monthOrYear, end: monthOrYear.nullable(), technologies: z.array(text), description: text, story: story.optional(), highlights: z.array(text).optional() })
+  .refine((entry) => notBefore(entry.start, entry.end), { message: "must not end before it starts", path: ["end"] });
 
 export const PortfolioDocumentSchema = z.strictObject({
-  schemaVersion: z.literal(2),
+  schemaVersion: z.literal(3),
   fixture: z.boolean(),
   person: z.strictObject({ name: text, role: text, location: text, statement: text, summary: text, portrait: imageUrl }),
   navigation: z.strictObject({ label: text, initialSection: sectionId, links: z.array(z.strictObject({ section: sectionId, label: text })), contact: z.strictObject({ section: sectionId, label: text, cursor: text }) }),
@@ -152,7 +160,7 @@ export const PortfolioDocumentSchema = z.strictObject({
       implementationDetail: text, technicalSurface: text, learnings: text, metrics: text, links: text, undocumentedResult: text, questions: labels(4),
     }).optional(),
   }),
-  experience: z.array(z.strictObject({ id: text, company: text, role: text, period: text, tech: text, description: text, story: story.optional(), highlights: z.array(text).optional() })),
+  experience: z.array(experienceEntry),
   technologies: z.array(z.strictObject({ label: text, items: z.array(z.strictObject({ name: text, usedIn: text })) })),
   education: exactly(educationChapter, 2),
   about: z.strictObject({ description: text, location: text, exploration: text, interestsLabel: text, interests: z.array(text) }),
@@ -169,6 +177,7 @@ export const PortfolioDocumentSchema = z.strictObject({
     projectCta: text, projectCursor: text, projectVisualPrefix: text, experienceCursor: text, serviceCursor: text, caseProgressAria: text,
     usedIn: text, experienceTechnologies: text, capability: text, discussProject: text, experienceTimelineAria: text,
     experienceScrollHint: text, experienceExpand: text, principleSelectorAria: text, educationLabel: text,
+    present: text, months: z.array(text).length(12, "must contain 12 month names"),
   }),
 }).superRefine((document, context) => {
   if (Boolean(document.contact.calendly) !== Boolean(document.contact.booking)) context.addIssue({ code: "custom", message: "calendly and booking labels must be supplied together or both omitted", path: ["contact"] });

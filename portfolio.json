@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "fixture": false,
   "person": {
     "name": "Abinash Anand",
@@ -555,8 +555,6 @@
       "id": "hft-stuttgart",
       "company": "HFT Stuttgart",
       "role": "Student Assistant, Facility Data Systems",
-      "period": "Jun—Aug 2026",
-      "tech": "Python · SOAP/WSDL · pytest",
       "description": "Owned and shipped a facility-data automation tool for HISinOne, from system design and service integration through production verification.",
       "story": {
         "paragraphs": [
@@ -569,14 +567,19 @@
         "200+ records processed",
         "10+ buildings covered",
         "100% test suite passing"
+      ],
+      "start": "2026-06",
+      "end": "2026-08",
+      "technologies": [
+        "Python",
+        "SOAP/WSDL",
+        "pytest"
       ]
     },
     {
       "id": "letstream",
       "company": "Letstream",
       "role": "Software Development Engineer I",
-      "period": "Dec 2024—Apr 2025",
-      "tech": "Angular · RxJS · GraphQL",
       "description": "Built and optimized a real-time logistics dashboard in Angular, while helping move the team from Vue to Angular.",
       "story": {
         "paragraphs": [
@@ -591,14 +594,19 @@
         "40% faster initial load",
         "30% less server overhead",
         "15% faster code-review cycle"
+      ],
+      "start": "2024-12",
+      "end": "2025-04",
+      "technologies": [
+        "Angular",
+        "RxJS",
+        "GraphQL"
       ]
     },
     {
       "id": "elluminati-ventures",
       "company": "Elluminati",
       "role": "Software Engineer, Full Stack Intern (MEAN)",
-      "period": "Oct 2023—Oct 2024",
-      "tech": "Angular · Node.js · Express · MongoDB",
       "description": "Built Eber across the stack, from the Angular application and real-time tracking to the Node.js backend, APIs, payments, and notifications.",
       "story": {
         "paragraphs": [
@@ -612,6 +620,14 @@
         "Full ride-lifecycle REST API",
         "Real-time WebSocket tracking",
         "Stripe payments integrated"
+      ],
+      "start": "2023-10",
+      "end": "2024-10",
+      "technologies": [
+        "Angular",
+        "Node.js",
+        "Express",
+        "MongoDB"
       ]
     }
   ],
@@ -773,8 +789,6 @@
     {
       "id": "foundation",
       "chapterLabel": "Foundation",
-      "yearStart": "2020",
-      "yearEnd": "2024",
       "institution": "Bharati Vidyapeeth (DU) College of Engineering, Pune",
       "degreeShort": "B.Tech",
       "field": "Information Technology",
@@ -785,13 +799,14 @@
       "metaSecondary": {
         "label": "Period",
         "value": "2020 → 2024"
-      }
+      },
+      "start": "2020",
+      "end": "2024",
+      "endIsExpected": false
     },
     {
       "id": "depth",
       "chapterLabel": "Depth",
-      "yearStart": "2025",
-      "yearEnd": "2027",
       "institution": "HFT Stuttgart",
       "degreeShort": "M.Sc.",
       "field": "Software Technology",
@@ -802,7 +817,10 @@
       "metaSecondary": {
         "label": "Status",
         "value": "Present"
-      }
+      },
+      "start": "2025",
+      "end": "2027",
+      "endIsExpected": true
     }
   ],
   "about": {
@@ -1025,6 +1043,21 @@
     "experienceScrollHint": "Scroll to change year",
     "experienceExpand": "Read full story",
     "principleSelectorAria": "Engineering decision lenses",
-    "educationLabel": "Education"
+    "educationLabel": "Education",
+    "present": "Now",
+    "months": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ]
   }
 }

@@ -29,7 +29,7 @@ function alternateDocument() {
   const document = clone();
   document.person = {name: "person.alternate", role: "role.alternate", location: "location.alternate", statement: "hero.alternate\nhero.second-line", summary: "summary.alternate", portrait: "/images/portrait.alternate.svg"};
   document.projects = ["project-beta", "project-alpha"].map((slug, index) => ({slug, metadata: {schemaVersion: 1, title: `${slug}.title`, summary: `${slug}.summary`, year: "year.alternate", role: "role.alternate", category: "category.alternate", stack: ["technology.alternate"], order: index, visual: {kind: "nodes", label: `${slug}.visual`}, narrative: {problem: `${slug}.problem`, constraints: `${slug}.constraints`, decision: `${slug}.decision`, result: `${slug}.result`, architecture: [`${slug}.node`]}}, repositoryUrl: null, liveUrl: null}));
-  document.experience = [{id: "experience-alternate", company: "company.alternate", role: "role.alternate", period: "period.alternate", tech: "technology.alternate", description: "experience.alternate"}];
+  document.experience = [{id: "experience-alternate", company: "company.alternate", role: "role.alternate", start: "2001-02", end: null, technologies: ["technology.alternate"], description: "experience.alternate"}];
   document.technologies = [{label: "stack.alternate", items: [{name: "technology.alternate", usedIn: "project-beta.title"}]}];
   document.services = [{id: "service-alternate", title: "service.alternate", description: "capability.alternate"}];
   document.contact = {...document.contact, email: "contact@fixture.invalid", calendly: "https://calendly.com/fixture-owner/15min", headingLines: ["contact.alternate"], socials: [{label: "social.alternate", href: "https://example.invalid/social"}]};
@@ -89,7 +89,7 @@ test("project metadata validates structured content and fails explicitly", () =>
   const obsolete = clone(); obsolete.narratives = {};
   assert.throws(() => validatePortfolioDocument(obsolete), /narratives: is not supported/);
   const previousVersion = clone(); previousVersion.schemaVersion = 1;
-  assert.throws(() => validatePortfolioDocument(previousVersion), /schemaVersion: must equal 2/);
+  assert.throws(() => validatePortfolioDocument(previousVersion), /schemaVersion: must equal 3/);
 });
 
 test("structured evidence validates references, decisions and sourced metrics", () => {
@@ -130,7 +130,7 @@ test("application source contains no authored fixture identity or registry impor
     }
   }
   audit(resolve(root, "src"));
-  const authoredValues = [...prohibited, ...fixture.projects.flatMap(item => [item.metadata.year, item.metadata.role, ...item.metadata.stack]), ...fixture.experience.flatMap(item => [item.period, item.tech]), ...fixture.contact.socials.map(item => item.href)];
+  const authoredValues = [...prohibited, ...fixture.projects.flatMap(item => [item.metadata.year, item.metadata.role, ...item.metadata.stack]), ...fixture.experience.flatMap(item => item.technologies), ...fixture.contact.socials.map(item => item.href)];
   for (const { path, source } of presentation) {
     const parsed = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const inspect = (node) => {

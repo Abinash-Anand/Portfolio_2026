@@ -2,6 +2,7 @@ import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import type { DataSource, EntityManager } from "typeorm";
 import type { PortfolioDocument, PortfolioProjectSource } from "../../../../src/app/domain/portfolioData.ts";
 import { validatePortfolioDocument } from "../../../../src/app/application/portfolioContract.ts";
+import { upgradePortfolioDocument } from "../../../../src/app/application/upgradeContent.ts";
 import { validatePortfolioMetadata } from "../../../../src/app/application/repositoryContract.ts";
 import { assertNoPlaceholderIdentity } from "../../../../scripts/build-content.ts";
 import type { Config } from "../config.ts";
@@ -44,7 +45,7 @@ export class ContentService {
       const published = sections.find((row) => row.key === key && row.status === "published");
       return view === "preview" ? (draft ?? published) : published;
     };
-    const document: Record<string, unknown> = { schemaVersion: 2, fixture: false };
+    const document: Record<string, unknown> = { schemaVersion: 3, fixture: false };
     const missing: string[] = [];
     for (const key of SECTION_KEYS) {
       const row = pick(key);
@@ -276,7 +277,8 @@ export class ContentService {
   async importDocument(input: unknown, replace: boolean, actorId: string) {
     let document: PortfolioDocument;
     try {
-      document = validatePortfolioDocument(input, "import");
+      // Older exports (schemaVersion 2) are upgraded with the same function as the repository migration.
+      document = validatePortfolioDocument(upgradePortfolioDocument(input), "import");
     } catch (error) {
       throw new ContractViolation(error instanceof Error ? error.message : "invalid document");
     }

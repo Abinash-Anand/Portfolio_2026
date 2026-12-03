@@ -14,16 +14,22 @@ export type PortfolioProjectSource = {
   readonly repositoryUrl: string | null;
   readonly liveUrl: string | null;
 };
-export type Experience = {
+/** `"YYYY-MM"` (month precision) or `"YYYY"` (year precision). */
+export type MonthOrYear = string;
+/** Experience as stored: dated, technologies as a list. The site's text is derived (see normalizePortfolio). */
+export type ExperienceSource = {
   readonly id: string;
   readonly company: string;
   readonly role: string;
-  readonly period: string;
-  readonly tech: string;
+  readonly start: MonthOrYear;
+  readonly end: MonthOrYear | null;
+  readonly technologies: readonly string[];
   readonly description: string;
   readonly story?: { readonly paragraphs: readonly string[] };
   readonly highlights?: readonly string[];
 };
+/** Experience as rendered: the source plus its derived period text ("Oct 2023—Now") and technology line. */
+export type Experience = ExperienceSource & { readonly period: string; readonly tech: string };
 export type Capability = {
   readonly id: string;
   readonly title: string;
@@ -31,17 +37,21 @@ export type Capability = {
   readonly story?: { readonly paragraphs: readonly string[] };
 };
 export type EducationMetaRow = { readonly label: string; readonly value: string };
-export type EducationChapter = {
+export type EducationChapterSource = {
   readonly id: string;
   readonly chapterLabel: string;
-  readonly yearStart: string;
-  readonly yearEnd: string;
+  readonly start: MonthOrYear;
+  readonly end: MonthOrYear;
+  /** True while the end date is a planned graduation rather than a finished one. */
+  readonly endIsExpected: boolean;
   readonly institution: string;
   readonly degreeShort: string;
   readonly field: string;
   readonly metaPrimary: EducationMetaRow;
   readonly metaSecondary: EducationMetaRow;
 };
+/** Education as rendered: the source plus its start and end years. */
+export type EducationChapter = EducationChapterSource & { readonly yearStart: string; readonly yearEnd: string };
 export type EngineeringPrincipleEvidence = { readonly label: string; readonly descriptor: string };
 export type EngineeringPrinciple = {
   readonly id: string;
@@ -51,7 +61,7 @@ export type EngineeringPrinciple = {
   readonly evidence: readonly [EngineeringPrincipleEvidence, EngineeringPrincipleEvidence, EngineeringPrincipleEvidence, EngineeringPrincipleEvidence];
 };
 export type PortfolioDocument = {
-  readonly schemaVersion: 2;
+  readonly schemaVersion: 3;
   readonly fixture: boolean;
   readonly person: { readonly name: string; readonly role: string; readonly location: string; readonly statement: string; readonly summary: string; readonly portrait: string };
   readonly navigation: {
@@ -77,9 +87,9 @@ export type PortfolioDocument = {
       readonly questions: readonly [string, string, string, string];
     };
   };
-  readonly experience: readonly Experience[];
+  readonly experience: readonly ExperienceSource[];
   readonly technologies: readonly { readonly label: string; readonly items: readonly { readonly name: string; readonly usedIn: string }[] }[];
-  readonly education: readonly [EducationChapter, EducationChapter];
+  readonly education: readonly [EducationChapterSource, EducationChapterSource];
   readonly about: { readonly description: string; readonly location: string; readonly exploration: string; readonly interestsLabel: string; readonly interests: readonly string[] };
   readonly engineeringPrinciples: readonly [EngineeringPrinciple, EngineeringPrinciple, EngineeringPrinciple, EngineeringPrinciple];
   readonly services: readonly Capability[];
@@ -99,6 +109,16 @@ export type PortfolioDocument = {
     readonly capability: string; readonly discussProject: string;
     readonly experienceTimelineAria: string; readonly experienceScrollHint: string; readonly experienceExpand: string;
     readonly principleSelectorAria: string; readonly educationLabel: string;
+    /** Shown as the end of an ongoing period ("Now"). */
+    readonly present: string;
+    /** Twelve short month names used in periods ("Jan" … "Dec"). */
+    readonly months: readonly string[];
   };
 };
-export type Portfolio = Omit<PortfolioDocument, "projects"> & { readonly projects: readonly PortfolioProject[] };
+export type Portfolio = Omit<PortfolioDocument, "projects" | "experience" | "education"> & {
+  readonly projects: readonly PortfolioProject[];
+  readonly experience: readonly Experience[];
+  readonly education: readonly [EducationChapter, EducationChapter];
+  /** The ongoing experience entry, if any. */
+  readonly currentPosition: Experience | null;
+};

@@ -2673,3 +2673,16 @@ risk and test plan were stated to the user before any edit.
 - Equivalence: a differential run of 4,640 mutations of `portfolio.json` and the fixture (delete, empty, wrong type,
   unknown key at every path) — old and new validators accept/reject identically. 59 unit, 19 API, 22 site e2e and
   6 dashboard e2e tests pass; build passes.
+
+## 2026-12-03 — T2.2: dates instead of text (content schemaVersion 3)
+
+- Experience stores `start`/`end` (`YYYY-MM` or `YYYY`, `end: null` = ongoing) and `technologies[]`; education stores
+  `start`/`end`/`endIsExpected`; labels gain `present` and `months`. The normalizer derives the period text, the
+  technology line and the years, sorts experience newest first, and exposes `currentPosition`
+  (`src/app/application/periods.ts`, `normalizePortfolio.ts`).
+- `src/app/application/upgradeContent.ts` upgrades v2 → v3 (fails loudly on unreadable periods); used by
+  `scripts/migrate-content.ts` (run once on `portfolio.json` and the fixture), the API import endpoint (older exports
+  still import) and API migration 0003 (stored sections).
+- Verification: every authored period round-trips text → dates → identical text; production build DOM identical to the
+  baseline on home, overlays and project routes; 65 unit, 20 API (new: v2 import, migration 0003), 22 site e2e and 6
+  dashboard e2e tests pass.

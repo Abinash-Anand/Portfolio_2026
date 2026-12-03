@@ -118,3 +118,34 @@ test("revisions record who changed what", async () => {
   assert.ok(history.some((entry: { action: string }) => entry.action === "create"));
   assert.ok(history.some((entry: { action: string }) => entry.action === "update"));
 });
+
+test("content model v2: older (schemaVersion 2) exports import, and stored v2 sections are upgraded by migration 0003", async () => {
+  const { DatedContent1764892800000 } = await import("../src/database/migrations/0003-dated-content.ts");
+  const { formatPeriod } = await import("../../../src/app/application/periods.ts");
+  const labels = { present: realDocument.labels.present, months: realDocument.labels.months };
+  const v2 = {
+    ...realDocument, schemaVersion: 2,
+    experience: realDocument.experience.map(({ start, end, technologies, ...rest }: any) => ({ ...rest, period: formatPeriod(start, end, labels), tech: technologies.join(" · ") })),
+    education: realDocument.education.map(({ start, end, endIsExpected, ...rest }: any) => ({ ...rest, yearStart: start, yearEnd: end })),
+    labels: (({ present, months, ...rest }: any) => rest)(realDocument.labels),
+  };
+  const imported = await owner.request("POST", "/admin/import?replace=true", v2);
+  assert.equal(imported.status, 200, JSON.stringify(imported.body));
+  const preview = await owner.request("GET", "/admin/preview");
+  assert.deepEqual(preview.body.document.experience.map((entry: any) => [entry.start, entry.end]), realDocument.experience.map((entry: any) => [entry.start, entry.end]));
+
+  // Simulate a database written before the migration: put the v2 shapes back into the stored sections, then migrate.
+  const { DATA_SOURCE } = await import("../src/common/tokens.ts");
+  const db = server.app.get(DATA_SOURCE) as import("typeorm").DataSource;
+  await db.query(`update site_sections set content = $1 where key = 'experience'`, [JSON.stringify(v2.experience)]);
+  await db.query(`update site_sections set content = $1 where key = 'education'`, [JSON.stringify(v2.education)]);
+  await db.query(`update site_sections set content = $1 where key = 'labels'`, [JSON.stringify(v2.labels)]);
+  const runner = db.createQueryRunner();
+  try { await new DatedContent1764892800000().up(runner); } finally { await runner.release(); }
+  const [experience] = await db.query(`select content from site_sections where key = 'experience' and status = 'published'`);
+  const [education] = await db.query(`select content from site_sections where key = 'education' and status = 'published'`);
+  const [stored] = await db.query(`select content from site_sections where key = 'labels' and status = 'published'`);
+  assert.deepEqual(experience.content, realDocument.experience);
+  assert.deepEqual(education.content.map((chapter: any) => [chapter.start, chapter.end]), realDocument.education.map((chapter: any) => [chapter.start, chapter.end]));
+  assert.deepEqual([stored.content.present, stored.content.months], [labels.present, labels.months]);
+});

@@ -1,5 +1,6 @@
 import type { Portfolio, PortfolioDocument, PortfolioProjectSource } from "../domain/portfolioData.ts";
 import type { PortfolioProject, PortfolioProjectMetadata } from "../domain/portfolioProject.ts";
+import { dateKey, formatPeriod, yearOf } from "./periods.ts";
 
 export function normalizeProjectMetadata(source: PortfolioProjectSource): PortfolioProjectMetadata {
   const metadata = source.metadata;
@@ -30,6 +31,11 @@ export function normalizePortfolio(document: PortfolioDocument): Portfolio {
     const order = (first.metadata.order ?? Number.MAX_SAFE_INTEGER) - (second.metadata.order ?? Number.MAX_SAFE_INTEGER);
     return order || (first.metadata.slug < second.metadata.slug ? -1 : first.metadata.slug > second.metadata.slug ? 1 : 0);
   });
-  const {projects: _projects, ...content} = document;
-  return freeze({...content, projects});
+  // Dates are data; the text the site shows is derived here, newest first, so content never states it twice.
+  const experience = [...document.experience]
+    .sort((first, second) => dateKey(second.start) - dateKey(first.start))
+    .map(entry => ({...entry, period: formatPeriod(entry.start, entry.end, document.labels), tech: entry.technologies.join(" · ")}));
+  const education = document.education.map(chapter => ({...chapter, yearStart: yearOf(chapter.start), yearEnd: yearOf(chapter.end)})) as unknown as Portfolio["education"];
+  const {projects: _projects, experience: _experience, education: _education, ...content} = document;
+  return freeze({...content, projects, experience, education, currentPosition: experience.find(entry => entry.end === null) ?? null});
 }
