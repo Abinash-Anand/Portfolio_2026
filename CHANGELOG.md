@@ -2585,3 +2585,9 @@ risk and test plan were stated to the user before any edit.
 - `highLevelArchitecture.md` and `lowLevelArchitecture.md`: statements made obsolete by the schema-driven rebuild
   (`packages/contracts`/`engines`, frozen frontend systems, the old phase table, public-site change table) are
   corrected or marked superseded with pointers to `SCHEMA_DRIVEN_ARCHITECTURE.md` and `taskList.md`. Docs only.
+
+## 2026-12-03 — T0.2: content model v2 designed
+
+- `lowLevelArchitecture.md` §20: dated experience/education with derived display text, content-defined disciplines
+  tagged on projects, skills linked to project slugs, events, evidence levels, CV asset storage, snapshot v2 and the
+  migration plan. §3.4 marked superseded. Docs only.

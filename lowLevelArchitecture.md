@@ -308,6 +308,8 @@ already a validated shape (`CaseStudySection`) that is always read and written w
 
 ### 3.4 Events
 
+> *Superseded by §20.5:* events are stored as validated JSON documents like the rest of v1.
+
 ```sql
 create table events (
   id            uuid primary key default gen_random_uuid(),
@@ -961,3 +963,110 @@ then enrol a second passkey on another device from the dashboard so one lost dev
 | Sessions per admin | 5 active (oldest revoked) |
 | Passkeys | 10 |
 | Magic links | 3 per 15 min, 10 per day, single use, 15-minute expiry |
+
+---
+
+## 20. Content model v2 (designed 2026-12-03, task 0.2; built in tasks 2.1–2.5)
+
+Goal: everything that changes over time is **data with dates**, edited in the dashboard; the site derives the text
+it shows. One Zod schema (`src/schema/content.ts`) validates content in the site, the build, the API and the dashboard.
+The document's `schemaVersion` goes from 2 to 3. Changes are additive where possible, and the rendered site must stay
+identical after migration (DOM comparison, as in rebuild M2).
+
+### 20.1 Dates
+
+- Month precision everywhere: `"YYYY-MM"` (events use full dates, `"YYYY-MM-DD"`). `end: null` means ongoing.
+- Display text is derived, never stored: `formatPeriod(start, end, labels)` reproduces today's style exactly
+  (`"Jun—Aug 2026"` within one year, `"Dec 2024—Apr 2025"` across years, `"Oct 2023—Now"` when ongoing, the word from
+  `labels.present`). Month names come from `labels.months` (12 short names), so the language stays content.
+- The site is static, so nothing that ages by itself is rendered (no "2 years" durations): "Now" is stable until the
+  owner sets an end date. Ordering is by `start` descending, so a new entry moves to the top without manual ordering.
+
+### 20.2 Changed and new types
+
+```ts
+type Month = `${number}-${number}`;                       // "2026-06", validated as a real month
+type Experience = {
+  id; company; role; description; story?; highlights?;
+  start: Month; end: Month | null;                       // replaces `period`
+  technologies: string[];                                 // replaces `tech` (displayed joined by " · ")
+  disciplines?: DisciplineId[];
+};
+type EducationChapter = {
+  id; chapterLabel; institution; degreeShort; field; metaPrimary; metaSecondary;
+  start: Month; end: Month; endIsExpected: boolean;       // replaces yearStart/yearEnd strings
+};
+type Discipline = { id: DisciplineId; label: string; summary: string };   // content-defined list, ids are slugs
+// Initial ids: frontend, backend, testing, software-design, architecture, system-design, devops.
+type ProjectMetadata = { ...existing; disciplines: DisciplineId[] /* ≥ 1 */ ; highlights?: Highlight[] };
+type Highlight = string | { text: string; evidence: EvidenceLevel };       // plain strings stay valid
+type EvidenceLevel = "verified" | "author_reported" | "prototype";
+type TechnologyItem = { name: string; projects: string[] /* project slugs */; note?: string };  // replaces usedIn
+type PortfolioEvent = {
+  slug; kind: "hackathon" | "talk" | "competition" | "workshop" | "other"; title;
+  organizer?; location?; start: `${Month}-${number}`; end?: same;
+  role?; built?;                                          // what the owner did / shipped
+  outcome?: { text: string; evidence: EvidenceLevel };
+  links: { label: string; href: string }[]; project?: string /* slug */; disciplines?: DisciplineId[];
+};
+type Resume = { label: string; asset: AssetRef } | { label: string; href: string } | null;
+type AssetRef = { id: string; filename: string; sha256: string; size: number };
+type PortfolioDocumentV3 = Omit<PortfolioDocument, "schemaVersion" | "experience" | "education" | "technologies" | "resume"> & {
+  schemaVersion: 3; experience: Experience[]; education: [EducationChapter, EducationChapter];
+  disciplines: Discipline[]; technologies: { label: string; items: TechnologyItem[] }[];
+  events: PortfolioEvent[]; resume: Resume;
+  labels: PortfolioDocument["labels"] & { present: string; months: string[12]; evidence: Record<EvidenceLevel, string> };
+};
+```
+
+### 20.3 Validation rules (beyond types)
+
+- Every reference resolves: discipline ids on projects/experience/events exist in `disciplines`; technology
+  `projects` and event `project` are slugs of visible projects; unknown references are errors with the exact path.
+- `end` is not before `start`; at most one ongoing (`end: null`) entry per experience list is a warning, not an error.
+- Slugs are unique per collection and match `^[a-z0-9]+(-[a-z0-9]+)*$`.
+- URLs are `https:` (or `mailto:` where the field is an email link).
+- Text limits keep layouts intact: titles ≤ 80, summaries ≤ 280, highlights ≤ 120 characters.
+
+### 20.4 Derived view (normalizer)
+
+`normalizePortfolio` (pure, unit-tested) adds to the view the components read: `experience[].period`,
+`experience[].tech` (joined), `education[].yearStart/yearEnd` (as today), `technologies[].items[].usedIn` (titles of the
+linked projects joined with ", ", or `note`), `currentPosition` (the ongoing experience entry, if any),
+`projectsByDiscipline`, `eventsNewestFirst`. Components keep receiving the same view shape, so the rebuild's blocks need
+no changes for 2.2–2.3.
+
+### 20.5 Storage (API)
+
+Same pattern as v1 (validated JSON documents with draft/published rows and versions):
+- `site_sections` gains the keys `disciplines` and the v3 shapes of `experience`, `education`, `technologies`,
+  `resume`, `labels`.
+- New `events` table: `id, slug, status, content jsonb, version, updated_at`, unique `(slug, status)`. This replaces
+  the column-per-field design in §3.4.
+- New `assets` table: `id uuid, kind ('resume'), filename, content_type, bytes bytea, size, sha256, status, created_at`.
+  Limits: PDF only (checked by the `%PDF-` signature, not the name), ≤ 5 MB, filename reduced to `[a-z0-9._-]`.
+
+### 20.6 Snapshot
+
+```ts
+type PublishedSnapshotV2 = {
+  schemaVersion: 2;
+  source: { mode: "api"; hash; publishedAt; jobId };
+  document: PortfolioDocumentV3;                  // events inside the document
+  assets: AssetRef[];                             // published files the build must download
+  bundle?: { theme; site; pages };                // task 5.3
+};
+```
+
+The build downloads each asset from `GET /public/assets/:id` (build token), checks `sha256`, writes
+`public/files/<filename>`, and the normalizer turns `resume.asset` into `href: "/files/<filename>"`.
+
+### 20.7 Migration
+
+- `scripts/migrate-content.ts` upgrades a v2 document to v3 once: parses `period`/`yearStart`/`yearEnd` into months
+  (failing loudly on anything it cannot parse), splits `tech` on `·`, maps `usedIn` titles to project slugs (unmatched
+  text becomes `note`, e.g. "All projects"), adds `disciplines` with the initial list and tags each project from its
+  `category`/`stack` (the owner reviews the tags), `events: []`.
+- Run on `portfolio.json` and the fixture; the old files stay in Git history. The API import accepts v2 and upgrades it
+  with the same function, so an older export can still be imported.
+- Acceptance: the normalized view of the migrated document renders the same DOM as before (M2 comparison script).
