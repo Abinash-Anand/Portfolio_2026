@@ -70,6 +70,8 @@ For each project, perform every check below on a normal-motion pointer desktop, 
 - [ ] An unknown `/projects/<anything>` loads the index with no overlay and the URL rewritten to the index.
 - [ ] After a project closes, `#` navigation links, the hero scroll cue and Back to top still work.
 - [ ] Experience and Services details still open and close as before and never change the URL.
+- [ ] After a production build, `dist/projects/<slug>/index.html` exists for each visible project with that project's title/description/OpenGraph tags, `dist/og/` holds a 1200×630 card per page, and `dist/index.html` carries the person's title rather than the template's. On the deployed site, a project URL pasted into a link-preview validator shows its own title, description and card.
+- [ ] The tab title follows the open project and returns to `<name> · <role>` on close, including after a direct load.
 - [ ] The row has no native pointer cursor on desktop (the custom cursor and its label remain); Enter activates it from the keyboard (links do not activate on Space).
 
 ### Code Sentinel

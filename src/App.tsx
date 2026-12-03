@@ -8,7 +8,7 @@ import type { Portfolio, TechnicalVisualData, Capability, Experience as Experien
 import type { CaseStudy, CaseStudySection as CaseStudySectionData, CaseStudyVisual } from "./app/domain/caseStudy";
 import type { PortfolioStore } from "./app/application/PortfolioStore";
 import { noAnalytics, type AnalyticsPort } from "./app/application/AnalyticsPort";
-import { isProjectSpace, projectPath, slugFromPath } from "./projectRoute";
+import { indexTitle, isProjectSpace, projectPath, projectTitle, slugFromPath } from "./projectRoute";
 
 type Project = PortfolioProjectView;
 type PortfolioProps = { portfolio: Portfolio; analytics?: AnalyticsPort };
@@ -506,12 +506,11 @@ function useProjectRoute(projects: readonly Project[], base: string) {
 
 function Projects({ portfolio, analytics = noAnalytics }: PortfolioProps) {
   const { selected, open, close } = useProjectRoute(portfolio.projects, projectBase);
+  // A directly loaded project page ships with that project's title, so closing sets the index title rather than
+  // restoring whatever the document started with.
   useEffect(() => {
-    if (!selected) return;
-    const previous = document.title;
-    document.title = `${selected.metadata.title} — ${portfolio.person.name}`;
-    return () => { document.title = previous; };
-  }, [selected, portfolio.person.name]);
+    document.title = selected ? projectTitle(selected.metadata.title, portfolio.person) : indexTitle(portfolio.person);
+  }, [selected, portfolio.person]);
   return (
     <section className="projects page-section" id="work" data-scroll-scene>
       <SectionHeader {...portfolio.sections.projects} />

@@ -82,9 +82,12 @@ test("a direct link loads the project, survives refresh, and closing lands on it
   await expect(overlay(page).locator(".detail-title")).toHaveText("Northstar");
   await page.reload();
   await expect(overlay(page).locator(".detail-title")).toHaveText("Northstar");
+  await expect(page).toHaveTitle(/^Northstar — /);
   await page.keyboard.press("Escape");
   await expect(overlay(page)).toHaveCount(0);
   expect(path(page)).toBe("/");
+  await expect(page).toHaveTitle(/ · /, { timeout: 2_000 });
+  expect(await page.title()).not.toMatch(/Northstar/);
   const target = row(page, "Northstar");
   await expect(target).toBeInViewport();
   await expect(target).toBeFocused();

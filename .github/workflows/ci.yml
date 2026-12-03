@@ -40,7 +40,7 @@ jobs:
         run: pnpm exec tsc --noEmit
 
       - name: Type-check build scripts
-        run: pnpm exec tsc --noEmit --strict --skipLibCheck --target ES2022 --module nodenext --moduleResolution nodenext --allowImportingTsExtensions scripts/sync-github.ts scripts/portfolio-contract.ts
+        run: pnpm exec tsc --noEmit --strict --skipLibCheck --target ES2022 --module nodenext --moduleResolution nodenext --allowImportingTsExtensions scripts/sync-github.ts scripts/portfolio-contract.ts scripts/share-pages.ts
 
       # `pnpm build` is the production build: it runs the authenticated GitHub sync, so it needs PORTFOLIO_GH_TOKEN and
       # real data, which only Vercel provides (secrets are also unavailable to pull requests from forks). CI therefore
@@ -52,6 +52,7 @@ jobs:
         run: |
           node --experimental-strip-types scripts/sync-github.ts
           pnpm exec vite build
+          node --experimental-strip-types scripts/share-pages.ts
 
       # Offline contract, synchronization, security and generic-rendering tests; no network, no token.
       - name: Test

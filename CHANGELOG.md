@@ -2296,3 +2296,44 @@ risk and test plan were stated to the user before any edit.
 - Production builds validate the root `portfolio.json` from the default branch against the code being built, so this
   contract change must reach `main` as one commit with its data; a preview build of this branch against an older
   `main` fails closed (the last good deployment stays live).
+
+## 2026-12-03 — Phase 2c: share pages and cards
+
+### Added
+
+- `scripts/share-pages.ts`, run at the end of `pnpm build` (and in CI's offline build): per-project
+  `dist/projects/<slug>/index.html` with its own title/description/canonical/OpenGraph/Twitter tags, a rewritten
+  `dist/index.html`, and a 1200×630 PNG card per page in `dist/og/`. Dev dependencies `satori` 0.63.2,
+  `@resvg/resvg-js` 2.6.2, `@fontsource/inter` 5.2.8 (build-time only).
+- `indexTitle`/`projectTitle` in `src/projectRoute.ts`, shared by the app and the build.
+- `tests/share-pages.test.mjs`: tag replacement/escaping/no duplicates, shell untouched, no guessed host without an
+  origin, origin precedence and https rule, one page per visible project plus index from normalized data, absent
+  fields stay absent on cards, real PNGs at 1200×630 written for every page.
+
+### Changed
+
+- The deployed page title was the Vite template's "Figma Make App"; it is now `<name> · <role>`, and the app keeps
+  it in sync (project title while open, index title otherwise).
+
+### Fixed
+
+- Closing a directly loaded project would have restored the project's own title (the document's starting title);
+  the app now sets the index title explicitly. Covered by the direct-link e2e test.
+
+### Preserved
+
+- The client bundle (no new runtime dependency), routing, overlay lifecycle, `robots: noindex`.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit` and the CI script type-check (now including `scripts/share-pages.ts`): passed.
+  `pnpm test`: 51/51 passed. `pnpm test:e2e`: 22 passed, 2 skipped by design.
+- Fixture build + share step: 5 pages and 5 cards written in ~2 s; cards inspected visually (title, description,
+  category, byline, year; nothing clipped).
+- **Not performed:** a production build with real data (needs the GitHub token, only on Vercel), and link-preview
+  validators against the deployed URLs.
+
+### Notes
+
+- Set `SITE_URL` in Vercel if the site uses a custom domain; otherwise cards point at the `*.vercel.app` production
+  domain Vercel provides.

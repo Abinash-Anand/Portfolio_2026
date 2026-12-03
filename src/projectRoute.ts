@@ -28,3 +28,12 @@ export function slugFromPath(base: string, pathname: string): string | null {
 export function isProjectSpace(base: string, pathname: string): boolean {
   return pathname.startsWith(`${base}${segment}`) || pathname === `${base}${segment.slice(0, -1)}`;
 }
+
+/** Document titles, shared by the app and the build-time share pages so both always agree. */
+export function indexTitle(person: { readonly name: string; readonly role: string }): string {
+  return `${person.name} · ${person.role}`;
+}
+
+export function projectTitle(projectName: string, person: { readonly name: string }): string {
+  return `${projectName} — ${person.name}`;
+}

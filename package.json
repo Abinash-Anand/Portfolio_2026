@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node --experimental-strip-types scripts/sync-github.ts --production && vite build",
+    "build": "node --experimental-strip-types scripts/sync-github.ts --production && vite build && node --experimental-strip-types scripts/share-pages.ts",
     "sync:github": "node --experimental-strip-types scripts/sync-github.ts",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:e2e": "playwright test --trace off",
@@ -19,7 +19,9 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@fontsource/inter": "5.2.8",
     "@playwright/test": "1.63.0",
+    "@resvg/resvg-js": "2.6.2",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
@@ -27,6 +29,7 @@
     "tailwindcss": "^4.0.0",
     "@tailwindcss/vite": "^4.0.0",
     "oxfmt": "^0.2.0",
+    "satori": "0.63.2",
     "typescript": "^5.7.0",
     "vite": "^8.0.5"
   }
