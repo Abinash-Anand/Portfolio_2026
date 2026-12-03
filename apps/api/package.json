@@ -1,0 +1,31 @@
+{
+  "name": "@portfolio/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/apps/api/src/main.js",
+    "dev": "tsc -p tsconfig.json && node --enable-source-maps dist/apps/api/src/main.js",
+    "test": "tsc -p tsconfig.json && node --enable-source-maps --test --test-concurrency=1 \"dist/apps/api/test/**/*.test.js\""
+  },
+  "dependencies": {
+    "@nestjs/common": "11.2.11",
+    "@nestjs/core": "11.2.11",
+    "@nestjs/platform-express": "11.2.11",
+    "@nestjs/throttler": "6.8.0",
+    "@simplewebauthn/server": "14.1.0",
+    "cookie-parser": "1.4.7",
+    "helmet": "8.3.0",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "typeorm": "0.3.31"
+  },
+  "devDependencies": {
+    "@simplewebauthn/browser": "14.0.0",
+    "@types/cookie-parser": "1.4.10",
+    "@types/express": "5.0.6",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

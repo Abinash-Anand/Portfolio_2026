@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { loadConfig } from "../src/config.ts";
+import { Browser, startTestApp, type TestApp } from "./helpers.ts";
+
+let server: TestApp;
+before(async () => { server = await startTestApp(); });
+after(async () => { await server.close(); });
+
+test("health and readiness report a migrated database", async () => {
+  const browser = new Browser(server.url);
+  assert.deepEqual((await browser.request("GET", "/health")).body, { status: "ok" });
+  assert.deepEqual((await browser.request("GET", "/health/ready")).body, { db: "up", migrations: "current" });
+});
+
+test("errors are problem+json without internals, and security headers are set", async () => {
+  const response = await new Browser(server.url).request("GET", "/does-not-exist");
+  assert.equal(response.status, 404);
+  assert.match(response.headers.get("content-type") ?? "", /application\/problem\+json/);
+  assert.equal(response.body.status, 404);
+  assert.equal(response.headers.get("x-powered-by"), null);
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+});
+
+test("configuration fails fast on missing or unsafe values", () => {
+  const base = { DATABASE_URL: "postgres://x", PUBLIC_SITE_ORIGIN: "https://site.dev", ADMIN_EMAIL: "Owner@Site.dev", EMAIL_CODE_PEPPER: "p".repeat(40), BUILD_READ_TOKEN: "b".repeat(40), RESEND_API_KEY: "re_x" };
+  const config = loadConfig(base);
+  assert.equal(config.adminEmail, "owner@site.dev");
+  assert.equal(config.secureCookies, true);
+  assert.equal(config.webauthnRpId, "site.dev");
+  assert.equal(config.email.transport, "resend");
+  assert.throws(() => loadConfig({ ...base, ADMIN_EMAIL: "" }), /ADMIN_EMAIL is required/);
+  assert.throws(() => loadConfig({ ...base, PUBLIC_SITE_ORIGIN: "http://site.dev" }), /must be https/);
+  assert.throws(() => loadConfig({ ...base, BUILD_READ_TOKEN: "short" }), /at least 32/);
+  assert.throws(() => loadConfig({ ...base, EMAIL_TRANSPORT: "console" }), /only allowed for a localhost/);
+  assert.throws(() => loadConfig({ ...base, RESEND_API_KEY: "" }), /RESEND_API_KEY is required/);
+});

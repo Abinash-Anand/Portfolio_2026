@@ -1,0 +1,16 @@
+# Local development database for apps/api. The public site does not need it (`pnpm dev` uses fixture data).
+#   docker compose up -d postgres
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: portfolio
+      POSTGRES_DB: portfolio
+    ports:
+      - "5433:5432"
+    volumes:
+      - portfolio-pg:/var/lib/postgresql/data
+      - ./apps/api/scripts/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+volumes:
+  portfolio-pg:
