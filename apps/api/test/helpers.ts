@@ -62,12 +62,12 @@ export class Browser {
       method,
       headers: {
         origin: ORIGIN,
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
+        ...(body === undefined || body instanceof Uint8Array ? {} : { "content-type": "application/json" }),
         ...(this.csrf && method !== "GET" ? { "x-csrf-token": this.csrf } : {}),
         cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join("; "),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : body instanceof Uint8Array ? body : JSON.stringify(body),
     });
     for (const line of response.headers.getSetCookie()) {
       const [pair] = line.split(";");

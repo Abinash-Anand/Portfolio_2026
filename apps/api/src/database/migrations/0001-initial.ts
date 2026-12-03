@@ -105,7 +105,7 @@ export class Initial1764720000000 implements MigrationInterface {
   }
 
   async down(db: QueryRunner): Promise<void> {
-    await db.query(`drop table if exists events, publish_jobs, revisions, project_versions, projects, site_sections, admin_sessions,
+    await db.query(`drop table if exists assets, events, publish_jobs, revisions, project_versions, projects, site_sections, admin_sessions,
       email_codes, auth_challenges, webauthn_credentials, admin_users`);
   }
 }

@@ -60,6 +60,8 @@ export type TechnologyUse = { readonly project: string } | { readonly label: str
 export type TechnologyGroupSource = { readonly label: string; readonly items: readonly { readonly name: string; readonly usedIn: readonly TechnologyUse[] }[] };
 /** As rendered: "Used in" is one line of titles and labels. */
 export type TechnologyGroup = { readonly label: string; readonly items: readonly { readonly name: string; readonly usedIn: string; readonly projects: readonly string[] }[] };
+/** A file uploaded in the dashboard; the build copies it to `/files/<filename>` after checking `sha256`. */
+export type AssetRef = { readonly id: string; readonly filename: string; readonly sha256: string; readonly size: number };
 /** A hackathon, talk, competition or workshop (the Field log). Dates are full ISO dates. */
 export type PortfolioEvent = {
   readonly slug: string;
@@ -128,7 +130,8 @@ export type PortfolioDocument = {
     readonly booking?: { readonly label: string; readonly detail: string; readonly accessibleLabel: string };
     readonly socials: readonly { readonly label: string; readonly href: string }[];
   };
-  readonly resume: { readonly label: string; readonly href: string } | null;
+  /** A CV: a link (repository file or URL) or a PDF uploaded in the dashboard (`asset`), or none. */
+  readonly resume: { readonly label: string; readonly href: string } | { readonly label: string; readonly asset: AssetRef } | null;
   readonly footer: { readonly statement: string; readonly backToTop: string };
   readonly labels: {
     readonly overlay: { readonly close: string; readonly closeAria: string };
@@ -146,7 +149,8 @@ export type PortfolioDocument = {
     readonly evidence: { readonly verified: string; readonly author_reported: string; readonly prototype: string };
   };
 };
-export type Portfolio = Omit<PortfolioDocument, "projects" | "experience" | "education" | "technologies"> & {
+export type Portfolio = Omit<PortfolioDocument, "projects" | "experience" | "education" | "technologies" | "resume"> & {
+  readonly resume: { readonly label: string; readonly href: string } | null;
   readonly technologies: readonly TechnologyGroup[];
   readonly projects: readonly PortfolioProject[];
   readonly experience: readonly Experience[];

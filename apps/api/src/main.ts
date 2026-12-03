@@ -23,6 +23,7 @@ export async function createApp(config: Config, options: { logger?: false; email
   app.use(helmet());
   app.use(cookieParser());
   app.useBodyParser("json", { limit: "1mb" });
+  app.useBodyParser("raw", { type: "application/pdf", limit: "5mb" });   // CV upload only (AssetsService checks it)
   app.useGlobalFilters(new ProblemFilter());
   app.enableShutdownHooks();
   const close = async () => { await app.close(); if (dataSource.isInitialized) await dataSource.destroy(); };

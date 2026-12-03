@@ -13,7 +13,7 @@ import { validatePortfolioDocument, validateGeneratedPortfolio } from "../src/ap
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
-import { apiSnapshot, contentSnapshot, firstDifference } from "../scripts/build-content.ts";
+import { apiSnapshot, contentSnapshot, downloadResumeAsset, firstDifference } from "../scripts/build-content.ts";
 import { canonicalJson } from "../src/app/application/canonicalJson.ts";
 import { createHash } from "node:crypto";
 import * as stackLayout from "../src/stackLayout.ts";
@@ -168,4 +168,22 @@ test("shadow comparison names the first differing field", () => {
   const rendered = (document) => JSON.parse(JSON.stringify(storeFor(document).portfolio));
   assert.equal(firstDifference(rendered(realDocument), rendered(realDocument)), null);
   assert.equal(firstDifference(rendered(realDocument), rendered(edited)), "portfolio.projects.1.metadata.description");
+});
+
+test("api source: the uploaded CV is downloaded into public/files and checked against its hash", async () => {
+  const {mkdtemp, readFile: read, readdir} = await import("node:fs/promises");
+  const {tmpdir} = await import("node:os");
+  const {join} = await import("node:path");
+  const dir = join(await mkdtemp(join(tmpdir(), "cv-")), "files");
+  const pdf = Buffer.from("%PDF-1.7 cv");
+  const asset = {id: "6f1c1a52-9a43-4c6c-9a4b-2f0f5f0f5f0f", filename: "cv.pdf", sha256: createHash("sha256").update(pdf).digest("hex"), size: pdf.length};
+  const snapshot = {document: {...realDocument, resume: {label: "CV", asset}}};
+  const urls = [];
+  await downloadResumeAsset(snapshot, apiEnv, async (url) => { urls.push(url); return new Response(pdf); }, dir);
+  assert.equal(urls[0], `https://api.example-owner.dev/api/public/assets/${asset.id}`);
+  assert.deepEqual(await read(join(dir, "cv.pdf")), pdf);
+  await assert.rejects(downloadResumeAsset(snapshot, apiEnv, async () => new Response("tampered"), dir), /does not match/);
+  await downloadResumeAsset({document: realDocument}, apiEnv, fetch, dir);
+  await assert.rejects(readdir(dir), "stale files are cleared");
+  await assert.rejects(contentSnapshot(JSON.stringify({...realDocument, resume: {label: "CV", asset}}), "repository", "portfolio.json"), /only available when building from the dashboard/);
 });

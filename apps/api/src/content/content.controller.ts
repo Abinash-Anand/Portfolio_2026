@@ -3,6 +3,7 @@ import { ContractViolation } from "../common/problem.filter.ts";
 import { Admin, AdminGuard } from "../auth/session.ts";
 import type { AdminSession } from "../auth/auth.service.ts";
 import { PublishService } from "../publish/publish.service.ts";
+import { AssetsService } from "./assets.service.ts";
 import { ContentService, isSectionKey, type SectionKey } from "./content.service.ts";
 
 function version(header: string | undefined): number | null {
@@ -24,7 +25,7 @@ function field(body: unknown, name: string): unknown {
 @Controller("admin")
 @UseGuards(AdminGuard)
 export class ContentController {
-  constructor(private readonly content: ContentService, private readonly publishing: PublishService) {}
+  constructor(private readonly content: ContentService, private readonly publishing: PublishService, private readonly files: AssetsService) {}
 
   @Get("overview") overview() { return this.content.overview(); }
   @Get("preview") preview() { return this.content.preview(); }
@@ -54,6 +55,10 @@ export class ContentController {
   }
   @Delete("events/:slug/draft") discardEvent(@Param("slug") slug: string, @Admin() admin: AdminSession) { return this.content.discardEventDraft(slug, admin.userId); }
   @Delete("events/:slug") deleteEvent(@Param("slug") slug: string, @Admin() admin: AdminSession) { return this.content.deleteEvent(slug, admin.userId); }
+
+  @Get("assets") assets() { return this.files.list(); }
+  @Post("assets") upload(@Body() body: unknown, @Headers("x-filename") filename: string | undefined, @Admin() admin: AdminSession) { return this.files.upload(body, filename, admin.userId); }
+  @Delete("assets/:id") deleteAsset(@Param("id") id: string, @Admin() admin: AdminSession) { return this.files.remove(id, admin.userId); }
 
   @Get("revisions") revisions(@Query("entity") entity?: string, @Query("key") key?: string) { return this.content.revisions(entity, key); }
 

@@ -199,3 +199,28 @@ test("events: drafts are private until publish, are validated with the whole sit
   assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
   assert.deepEqual((await build()).body.document.events.map((event: any) => event.slug), ["spring-hack"]);
 });
+
+test("CV upload: PDFs only, the build downloads only the published file, and a linked file cannot be deleted", async () => {
+  const pdf = Buffer.from("%PDF-1.7\nfake cv\n%%EOF\n");
+  const upload = (bytes: Uint8Array, name = "My CV (2026).PDF") => owner.request("POST", "/admin/assets", bytes, { "content-type": "application/pdf", "x-filename": encodeURIComponent(name) });
+  assert.equal((await upload(Buffer.from("<html>not a pdf"))).status, 415);
+  assert.equal((await new Browser(server.url).request("POST", "/admin/assets", pdf, { "content-type": "application/pdf" })).status, 401);
+  const uploaded = await upload(pdf);
+  assert.equal(uploaded.status, 201, JSON.stringify(uploaded.body));
+  assert.equal(uploaded.body.filename, "my-cv-2026.pdf");
+  assert.equal(uploaded.body.size, pdf.length);
+  assert.equal((await owner.request("GET", "/admin/assets")).body[0].id, uploaded.body.id);
+  const download = () => new Browser(server.url).request("GET", `/public/assets/${uploaded.body.id}`, undefined, { authorization: `Bearer ${"b".repeat(40)}` });
+  assert.equal((await download()).status, 404, "not linked by a publish yet");
+  const resume = await owner.request("GET", "/admin/sections/resume");
+  const saved = await owner.request("PUT", "/admin/sections/resume", { content: { label: "Download CV", asset: uploaded.body } }, { "if-match": String(resume.body.version) });
+  assert.ok(saved.status < 300, JSON.stringify(saved.body));
+  assert.equal((await owner.request("DELETE", `/admin/assets/${uploaded.body.id}`)).status, 409, "the draft links it");
+  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
+  const file = await fetch(`${server.url}/public/assets/${uploaded.body.id}`, { headers: { authorization: `Bearer ${"b".repeat(40)}` } });
+  assert.equal(file.status, 200);
+  assert.deepEqual(Buffer.from(await file.arrayBuffer()), pdf);
+  const fileWrongToken = await fetch(`${server.url}/public/assets/${uploaded.body.id}`, { headers: { authorization: "Bearer wrong" } });
+  assert.equal(fileWrongToken.status, 401);
+  assert.equal((await build()).body.document.resume.asset.sha256, uploaded.body.sha256);
+});

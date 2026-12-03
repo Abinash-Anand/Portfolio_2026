@@ -133,6 +133,16 @@ export const ProjectMetadataSchema = z.strictObject({
   uniqueBy(metadata.technicalVisuals ?? [], (item) => item.id, context, ["technicalVisuals"], "must have unique identifiers");
 });
 
+// --- Files ------------------------------------------------------------------------------------------------------
+
+export const MAX_ASSET_BYTES = 5 * 1024 * 1024;
+export const AssetRefSchema = z.strictObject({
+  id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, "must be an asset id"),
+  filename: z.string().regex(/^[a-z0-9][a-z0-9._-]{0,80}\.pdf$/, "must be a lowercase PDF file name"),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/, "must be a SHA-256 hex digest"),
+  size: z.number().int().min(1).max(MAX_ASSET_BYTES),
+});
+
 // --- Events -----------------------------------------------------------------------------------------------------
 
 const isoDate = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, "must be a date as YYYY-MM-DD").refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value), "must be a real calendar date");
@@ -195,7 +205,10 @@ export const PortfolioDocumentSchema = z.strictObject({
     email, calendly: https.optional(), booking: z.strictObject({ label: text, detail: text, accessibleLabel: text }).optional(),
     availability: text, location: text, headingLines: z.array(text), cursor: text, socials: z.array(z.strictObject({ label: text, href: https })),
   }),
-  resume: z.strictObject({ label: text, href: resumeUrl }).nullable(),
+  resume: z.union([
+    z.strictObject({ label: text, href: resumeUrl }),
+    z.strictObject({ label: text, asset: AssetRefSchema }),
+  ], { error: "must be {label, href} or {label, asset}" }).nullable(),
   footer: z.strictObject({ statement: text, backToTop: text }),
   labels: z.strictObject({
     overlay: z.strictObject({ close: text, closeAria: text }), projectOverlay: text, experienceOverlay: text, serviceOverlay: text,

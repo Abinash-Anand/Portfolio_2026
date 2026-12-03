@@ -1,4 +1,5 @@
-import { Controller, Get, HttpStatus, Inject, Req, Res } from "@nestjs/common";
+import { Controller, Get, HttpStatus, Inject, Req, Res , Param} from "@nestjs/common";
+import { AssetsService } from "../content/assets.service.ts";
 import { SkipThrottle } from "@nestjs/throttler";
 import type { Request, Response } from "express";
 import type { Config } from "../config.ts";
@@ -10,7 +11,22 @@ import { PublishService } from "./publish.service.ts";
 /** Read by the site build only (bearer token); serves published content, never drafts. */
 @Controller("public")
 export class PublicController {
-  constructor(@Inject(CONFIG) private readonly config: Config, private readonly publish: PublishService) {}
+  constructor(@Inject(CONFIG) private readonly config: Config, private readonly publish: PublishService, private readonly assets: AssetsService) {}
+
+  /** The build downloads the published CV file here; only the file the latest publish links is served. */
+  @Get("assets/:id")
+  @SkipThrottle()
+  async asset(@Param("id") id: string, @Req() request: Request, @Res() response: Response) {
+    const token = /^Bearer (.+)$/.exec(request.get("authorization") ?? "")?.[1];
+    if (!token || !safeEqual(token, this.config.buildReadToken)) throw new ContractViolation("a valid build token is required", HttpStatus.UNAUTHORIZED);
+    const latest = await this.publish.latestSnapshot();
+    const linked = (latest?.snapshot as any)?.document?.resume?.asset?.id;
+    const file = linked === id ? await this.assets.bytes(id) : null;
+    if (!file) throw new ContractViolation("no published file with this id", HttpStatus.NOT_FOUND);
+    response.setHeader("content-type", "application/pdf");
+    response.setHeader("cache-control", "no-store");
+    response.end(file.bytes);
+  }
 
   @Get("snapshot")
   @SkipThrottle()

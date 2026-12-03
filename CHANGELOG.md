@@ -2714,3 +2714,12 @@ risk and test plan were stated to the user before any edit.
   published deletions as pending changes.
 - Verification: 70 unit tests (new: event rules, order, hidden project), 22 API tests (new: event lifecycle), 22 site
   e2e, 6 dashboard e2e; build passes.
+
+## 2026-12-03 — T2.5: CV upload
+
+- The API stores an uploaded CV PDF (migration 0006, `assets` table). Upload limits: 5 MB, the bytes must start with `%PDF-`, and the filename is cleaned up.
+- New routes:
+  - `POST /admin/assets`, `GET /admin/assets` and `DELETE /admin/assets/:id`. Delete returns 409 while the CV still links the file.
+  - `GET /public/assets/:id`: needs the build token and serves only the file the latest publish links.
+- `resume` can now be `{label, asset}`. In api mode the build downloads that file into `public/files/`, after checking its size and sha256. In repository mode, an asset-based CV fails the build.
+- Tests: API upload, publish and download; the build download, including a tampered file and clean-up of stale files. Checks run: tsc, 71 unit, 23 API, build.
