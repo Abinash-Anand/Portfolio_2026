@@ -2662,3 +2662,14 @@ risk and test plan were stated to the user before any edit.
   links have 44 px targets; the email field uses `autocomplete="email"`.
 - Checked in Chromium at 390 px and 1280 px (simulated input, no physical device). Dashboard e2e (6) passes with new
   focus assertions.
+
+## 2026-12-03 — T2.1: content contract ported to Zod
+
+- `src/schema/content.ts`: the whole content contract (site document, generated snapshot, project metadata, case
+  studies, technical visuals) as Zod schemas, with `contentError` keeping the `<source>.<path>: <message>` wording.
+  `portfolioContract.ts`, `repositoryContract.ts` and `projectContentContract.ts` are now thin wrappers (≈360 lines of
+  hand-written validators removed); every caller is unchanged. Project-metadata errors now use the same path style
+  as the rest (`projects.x.title: …` instead of `projects.x: $.title …`).
+- Equivalence: a differential run of 4,640 mutations of `portfolio.json` and the fixture (delete, empty, wrong type,
+  unknown key at every path) — old and new validators accept/reject identically. 59 unit, 19 API, 22 site e2e and
+  6 dashboard e2e tests pass; build passes.

@@ -1,0 +1,230 @@
+import { z } from "zod";
+
+// The content contract (portfolio.json, the generated snapshot, project metadata and case studies) as Zod schemas,
+// shared by the site, the build, the API and the dashboard. Errors keep the established, path-exact form
+// `<source>.<path>: <message>` (see `contentError`).
+
+// --- Primitives -------------------------------------------------------------------------------------------------
+
+const text = z.string().refine((value) => value.trim().length > 0, "must be a non-empty string");
+const rawText = z.string();
+const isHttps = (href: string): boolean => {
+  try {
+    const parsed = new URL(href);
+    return parsed.protocol === "https:" && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+};
+const https = text.refine(isHttps, "must be an HTTPS URL without credentials");
+const localPath = (extensions: RegExp) => (href: string) => /^\/(?!\/)[A-Za-z0-9_./-]+$/.test(href) && extensions.test(href) && !href.split("/").includes("..");
+const imageUrl = text.refine((href) => localPath(/\.(jpg|jpeg|png|webp|avif|svg)$/i)(href) || isHttps(href), "must be a local image path or an HTTPS URL");
+const resumeUrl = text.refine((href) => localPath(/\.pdf$/)(href) || isHttps(href), "must be a local PDF path or an HTTPS URL");
+/** Case-study links: HTTPS, a local path or an in-page fragment. */
+const safeHref = text.refine((href) => /^#[A-Za-z0-9_-]+$/.test(href) || localPath(/./)(href) || isHttps(href), "must be HTTPS without credentials, a local path or a fragment");
+const relativePath = text.refine(
+  (value) => !value.startsWith("/") && !value.includes("\\") && !value.split("/").some((segment) => !segment || segment === "." || segment === "..") && !/[:?#%\s]/.test(value),
+  "must be a safe repository-relative path",
+);
+const email = text.refine((value) => /^[^\s@<>?&#]+@[^\s@<>?&#]+\.[^\s@<>?&#]+$/.test(value), "must be an email address");
+const slug = text.refine((value) => /^[a-z0-9][a-z0-9._-]*$/.test(value) && ![".", ".."].includes(value), "must be a lowercase repository slug");
+const labels = (count: number) => z.array(text).length(count, `must contain ${count} labels`);
+const exactly = <T extends z.ZodType>(item: T, count: number) => z.array(item).length(count, `must contain ${count} items`);
+const sectionId = z.enum(["top", "work", "experience", "stack", "about", "services", "contact"], "must reference an existing section");
+
+function uniqueBy<T>(items: readonly T[], key: (item: T) => string, context: z.RefinementCtx, path: PropertyKey[], message = "must contain unique identities"): void {
+  const seen = new Set<string>();
+  for (const item of items) {
+    const value = key(item);
+    if (seen.has(value)) { context.addIssue({ code: "custom", message, path }); return; }
+    seen.add(value);
+  }
+}
+
+// --- Project visuals and case studies ----------------------------------------------------------------------------
+
+export const TechnicalVisualSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.enum(["nodes", "radar"]), label: text }),
+  z.strictObject({ kind: z.literal("pipeline"), labels: z.tuple([text, text, text]) }),
+  z.strictObject({ kind: z.literal("retrieval"), labels: z.tuple([text, text, text, text]) }),
+], { error: "must be an existing technical visual kind" });
+
+const link = z.strictObject({ kind: z.enum(["repository", "demo", "documentation", "evidence", "other"]), label: text, href: safeHref });
+const section = z.strictObject({ title: text.optional(), paragraphs: z.array(text).min(1, "must be an array with at least 1 items"), visualIds: z.array(text).optional() });
+const results = z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("not-documented"), note: text.optional() }),
+  z.strictObject({
+    status: z.literal("documented"),
+    summary: section,
+    metrics: z.array(z.strictObject({ label: text, value: z.number().finite(), unit: text, source: link })).optional(),
+    links: z.array(link).optional(),
+  }),
+], { error: "must be documented or not-documented results" });
+const node = z.strictObject({ id: text, label: text, responsibility: text.optional() });
+const connection = z.strictObject({ from: text, to: text, label: text.optional() });
+const visualBase = { id: text, description: text, caption: text.optional(), source: link.optional() };
+const graphKinds = ["architecture-diagram", "request-flow", "data-flow", "component-map", "deployment-topology"] as const;
+const caseStudyVisual = z.discriminatedUnion("kind", [
+  ...graphKinds.map((kind) => z.strictObject({ ...visualBase, kind: z.literal(kind), nodes: z.array(node).min(1, "must be an array with at least 1 items"), connections: z.array(connection) })),
+  z.strictObject({ ...visualBase, kind: z.literal("sequence-flow"), participants: z.array(node).min(1, "must be an array with at least 1 items"), steps: z.array(z.strictObject({ from: text, to: text, message: text })) }),
+  z.strictObject({ ...visualBase, kind: z.literal("code-excerpt"), language: text, code: text }),
+  z.strictObject({ ...visualBase, kind: z.literal("terminal-excerpt"), commands: z.array(text).min(1, "must be an array with at least 1 items"), output: rawText.optional() }),
+  z.strictObject({ ...visualBase, kind: z.literal("ui-evidence"), assetPath: safeHref, alt: text }),
+] as unknown as [z.ZodObject, ...z.ZodObject[]], { error: "must be a supported structured visual kind" }).superRefine((visual, context) => {
+  const record = visual as { nodes?: { id: string }[]; participants?: { id: string }[]; connections?: { from: string; to: string }[]; steps?: { from: string; to: string }[] };
+  const nodes = record.nodes ?? record.participants;
+  if (!nodes) return;
+  const ids = nodes.map((item) => item.id);
+  uniqueBy(ids, (id) => id, context, [], "must have unique identifiers");
+  for (const edge of record.connections ?? record.steps ?? []) {
+    if (!ids.includes(edge.from) || !ids.includes(edge.to)) { context.addIssue({ code: "custom", message: "connections must reference declared nodes/participants", path: [] }); return; }
+  }
+});
+const decision = z.strictObject({
+  id: text, title: text, decision: section, constraints: z.array(text).optional(), rationale: section.optional(),
+  alternatives: z.array(z.strictObject({ approach: text, tradeOff: text })).optional(), implementation: section.optional(),
+  result: results.optional(), learning: section.optional(),
+});
+
+export const CaseStudySchema = z.strictObject({
+  projectSlug: slug, overview: section.optional(), context: section.optional(), problem: section.optional(), role: section.optional(),
+  constraints: z.array(section).optional(), architecture: section.optional(), technicalDecisions: z.array(decision).optional(),
+  implementation: section.optional(), challenges: z.array(section).optional(), results: results.optional(),
+  learnings: z.array(section).optional(), visuals: z.array(caseStudyVisual).optional(), links: z.array(link).optional(),
+}).superRefine((study, context) => {
+  uniqueBy(study.technicalDecisions ?? [], (item) => item.id, context, ["technicalDecisions"], "must have unique identifiers");
+  const visualIds = (study.visuals ?? []).map((item) => (item as { id: string }).id);
+  uniqueBy(visualIds, (id) => id, context, ["visuals"], "must have unique identifiers");
+  const references = (input: unknown): void => {
+    if (!input || typeof input !== "object") return;
+    const record = input as Record<string, unknown>;
+    if (Array.isArray(record.visualIds)) for (const id of record.visualIds) if (!visualIds.includes(id as string)) context.addIssue({ code: "custom", message: `undeclared visual reference ${String(id)}`, path: [] });
+    Object.values(record).forEach(references);
+  };
+  references(study);
+});
+
+export const NarrativeSchema = z.strictObject({ problem: text, constraints: text, decision: text, result: text, architecture: z.array(text) });
+export const ImplementationSchema = z.strictObject({ lines: z.array(text), summary: text });
+
+export const ProjectMetadataSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  title: text.optional(), summary: text.optional(), category: text.optional(), kicker: text.optional(), role: text.optional(), year: text.optional(),
+  stack: z.array(text).optional(), highlights: z.array(text).optional(),
+  order: z.number().int().min(0).refine(Number.isSafeInteger, "must be a non-negative safe integer").optional(),
+  featured: z.boolean().optional(), hidden: z.boolean().optional(),
+  links: z.array(z.strictObject({ kind: z.enum(["repository", "demo", "documentation", "evidence", "other"]), label: text, href: https })).optional(),
+  caseStudy: z.strictObject({ path: relativePath.refine((value) => value.endsWith(".json"), "must reference a structured JSON file"), title: text.optional(), summary: text.optional() }).optional(),
+  technicalVisuals: z.array(z.strictObject({
+    id: text, kind: z.enum(["architecture-diagram", "request-flow", "data-flow", "component-map", "sequence-flow", "deployment-topology", "code-excerpt", "terminal-excerpt", "ui-evidence"]),
+    path: relativePath, description: text,
+  })).optional(),
+  visual: TechnicalVisualSchema.optional(),
+  narrative: NarrativeSchema.optional(),
+  implementation: ImplementationSchema.optional(),
+  caseStudyContent: CaseStudySchema.optional(),
+}).superRefine((metadata, context) => {
+  if (metadata.caseStudy && metadata.caseStudyContent) context.addIssue({ code: "custom", message: "cannot coexist with a caseStudy file reference", path: ["caseStudyContent"] });
+  uniqueBy(metadata.technicalVisuals ?? [], (item) => item.id, context, ["technicalVisuals"], "must have unique identifiers");
+});
+
+// --- Site document ------------------------------------------------------------------------------------------------
+
+const heading = z.strictObject({ index: text, eyebrow: text, title: text, note: text.optional() });
+const story = z.strictObject({ paragraphs: z.array(text) });
+const principle = z.strictObject({ id: text, label: text, statement: text, explanation: text, evidence: exactly(z.strictObject({ label: text, descriptor: text }), 4) });
+const metaRow = z.strictObject({ label: text, value: text });
+const educationChapter = z.strictObject({ id: text, chapterLabel: text, yearStart: text, yearEnd: text, institution: text, degreeShort: text, field: text, metaPrimary: metaRow, metaSecondary: metaRow });
+
+export const PortfolioDocumentSchema = z.strictObject({
+  schemaVersion: z.literal(2),
+  fixture: z.boolean(),
+  person: z.strictObject({ name: text, role: text, location: text, statement: text, summary: text, portrait: imageUrl }),
+  navigation: z.strictObject({ label: text, initialSection: sectionId, links: z.array(z.strictObject({ section: sectionId, label: text })), contact: z.strictObject({ section: sectionId, label: text, cursor: text }) }),
+  hero: z.strictObject({ visual: TechnicalVisualSchema, scrollCue: z.strictObject({ label: text, section: sectionId }) }),
+  sections: z.strictObject({ projects: heading, experience: heading, stack: heading, about: heading, services: heading }),
+  projects: z.array(z.strictObject({ slug, metadata: ProjectMetadataSchema, repositoryUrl: https.nullable(), liveUrl: https.nullable() })),
+  projectDetail: z.strictObject({
+    storySteps: labels(4), decisionLabels: labels(4), sectionLabels: labels(4), implementation: ImplementationSchema,
+    architecture: z.strictObject({ activeLabel: text, descriptionSuffix: text }),
+    caseStudyLabels: z.strictObject({
+      overview: text, context: text, role: text, category: text, decisions: text, rationale: text, alternatives: text, chosen: text,
+      implementationDetail: text, technicalSurface: text, learnings: text, metrics: text, links: text, undocumentedResult: text, questions: labels(4),
+    }).optional(),
+  }),
+  experience: z.array(z.strictObject({ id: text, company: text, role: text, period: text, tech: text, description: text, story: story.optional(), highlights: z.array(text).optional() })),
+  technologies: z.array(z.strictObject({ label: text, items: z.array(z.strictObject({ name: text, usedIn: text })) })),
+  education: exactly(educationChapter, 2),
+  about: z.strictObject({ description: text, location: text, exploration: text, interestsLabel: text, interests: z.array(text) }),
+  engineeringPrinciples: exactly(principle, 4),
+  services: z.array(z.strictObject({ id: text, title: text, description: text, story: story.optional() })),
+  contact: z.strictObject({
+    email, calendly: https.optional(), booking: z.strictObject({ label: text, detail: text, accessibleLabel: text }).optional(),
+    availability: text, location: text, headingLines: z.array(text), cursor: text, socials: z.array(z.strictObject({ label: text, href: https })),
+  }),
+  resume: z.strictObject({ label: text, href: resumeUrl }).nullable(),
+  footer: z.strictObject({ statement: text, backToTop: text }),
+  labels: z.strictObject({
+    overlay: z.strictObject({ close: text, closeAria: text }), projectOverlay: text, experienceOverlay: text, serviceOverlay: text,
+    projectCta: text, projectCursor: text, projectVisualPrefix: text, experienceCursor: text, serviceCursor: text, caseProgressAria: text,
+    usedIn: text, experienceTechnologies: text, capability: text, discussProject: text, experienceTimelineAria: text,
+    experienceScrollHint: text, experienceExpand: text, principleSelectorAria: text, educationLabel: text,
+  }),
+}).superRefine((document, context) => {
+  if (Boolean(document.contact.calendly) !== Boolean(document.contact.booking)) context.addIssue({ code: "custom", message: "calendly and booking labels must be supplied together or both omitted", path: ["contact"] });
+  document.projects.forEach((project, index) => {
+    const content = project.metadata.caseStudyContent;
+    if (content && content.projectSlug !== project.slug) context.addIssue({ code: "custom", message: "must match its project slug", path: ["projects", index, "metadata", "caseStudyContent", "projectSlug"] });
+  });
+  uniqueBy(document.projects, (project) => project.slug, context, ["projects"]);
+  uniqueBy(document.experience, (item) => item.id, context, ["experience"]);
+  uniqueBy(document.education, (item) => item.id, context, ["education"]);
+  uniqueBy(document.services, (item) => item.id, context, ["services"]);
+  uniqueBy(document.technologies, (group) => group.label, context, ["technologies"]);
+  uniqueBy(document.navigation.links, (link) => link.section, context, ["navigation", "links"]);
+  document.technologies.forEach((group, index) => uniqueBy(group.items, (item) => item.name, context, ["technologies", index, "items"]));
+});
+
+/** The build's generated snapshot: `{schemaVersion: 1, source, document}`. */
+export const GeneratedPortfolioSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  source: z.union([
+    z.strictObject({ mode: z.enum(["repository", "fixture"]) }),
+    z.strictObject({ mode: z.literal("api"), hash: z.string().regex(/^[a-f0-9]{64}$/), publishedAt: z.string(), jobId: z.string() }),
+  ], { error: 'must be {mode: "repository" | "fixture"} or an api publish {mode, hash, publishedAt, jobId}' }),
+  document: z.unknown(),
+}, { error: "unsupported field" });
+
+// --- Errors -------------------------------------------------------------------------------------------------------
+
+function formatPath(path: readonly PropertyKey[]): string {
+  return path.map((segment) => (typeof segment === "number" ? `[${segment}]` : `.${String(segment)}`)).join("");
+}
+
+/** The first issue as `<source><path>: <message>`, in the wording the content contract has always used. */
+export function contentError(source: string, error: z.ZodError): Error {
+  const issue = error.issues[0]!;
+  let path: PropertyKey[] = [...issue.path];
+  let message = issue.message;
+  if (issue.code === "unrecognized_keys") {
+    path = [...path, issue.keys[0]!];
+    message = "is not supported";
+  } else if (issue.code === "invalid_value" && !/^must /.test(issue.message)) {
+    message = issue.values.length === 1 ? `must equal ${String(issue.values[0])}` : `must be one of ${issue.values.map(String).join(", ")}`;
+  } else if (issue.code === "invalid_type" && !/^must |unsupported/.test(issue.message)) {
+    message = issue.expected === "string" ? "must be a non-empty string" : issue.expected === "array" ? "must be an array" : issue.expected === "object" ? "must be an object" : issue.expected === "boolean" ? "must be boolean" : `must be ${issue.expected}`;
+  } else if (issue.code === "too_small" && issue.origin === "number") {
+    message = "must be a non-negative safe integer";
+  }
+  return new Error(`${source}${formatPath(path)}: ${message}`);
+}
+
+/**
+ * Validates `value` and returns it unchanged (the schemas never transform content, and callers rely on getting their
+ * own object back), or throws the first issue in contract wording.
+ */
+export function parseWith<T>(schema: z.ZodType<T>, value: unknown, source: string): T {
+  const result = schema.safeParse(value);
+  if (!result.success) throw contentError(source, result.error);
+  return value as T;
+}

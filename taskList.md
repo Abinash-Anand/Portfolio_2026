@@ -67,7 +67,7 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
-| 2.1 | todo | Port the content contract to **Zod** (one schema for site, build, API, dashboard); keep error messages path-exact | §20 (0.2); `src/app/application/portfolioContract.ts` | All existing content tests pass against the Zod schema; hand-written validators removed |
+| 2.1 | done | Port the content contract to **Zod** (one schema for site, build, API, dashboard); keep error messages path-exact | §20 (0.2); `src/app/application/portfolioContract.ts` | All existing content tests pass against the Zod schema; hand-written validators removed |
 | 2.2 | todo | **Dates instead of text**: profile/experience/education dates; derived current role, durations, "now"; migrate `portfolio.json` and the fixture | §20 | Site renders identically from migrated data; derived values unit-tested |
 | 2.3 | todo | **Disciplines and skills**: project discipline tags, skills linked to projects; migrate existing content | §20 | Contract + migration + tests |
 | 2.4 | todo | **Events** content type in the contract, API (table or document), snapshot and build | §20, §3.4 | API CRUD + publish include events; build accepts snapshots with and without events |
@@ -146,3 +146,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 1.1 done — magic links replace email codes and the setup token (API, migration, dashboard screens, tests, docs); review findings fixed.
 - 1.2 done — Brevo adapter (default for https), sender validation, README setup steps; 19 API tests pass.
 - 1.3 done — sign-in a11y/UX pass: email link primary on first visit, focus management, titles, field contrast, 44 px targets.
+- 2.1 done — content contract in Zod (src/schema/content.ts); 4,640-mutation differential check: identical verdicts.
