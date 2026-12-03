@@ -1,0 +1,160 @@
+import { useEffect, useMemo, useState } from "react";
+import { validatePortfolioMetadata } from "../src/app/application/repositoryContract";
+import { api, ApiError, type ProjectDetail } from "./api";
+import { Field, Notice, PageHeader, go, message, useLoad } from "./ui";
+import { statusLabel } from "./Projects";
+
+type Link = { kind: "repository" | "demo" | "documentation" | "evidence" | "other"; label: string; href: string };
+const BASIC = ["title", "summary", "category", "kicker", "role", "year", "stack", "highlights", "links"] as const;
+const LINK_KINDS: Link["kind"][] = ["repository", "demo", "documentation", "evidence", "other"];
+
+type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; stack: string; highlights: string; links: Link[]; advanced: string };
+
+function toForm(metadata: Record<string, unknown>): Form {
+  const advanced = Object.fromEntries(Object.entries(metadata).filter(([key]) => !(BASIC as readonly string[]).includes(key) && key !== "schemaVersion" && key !== "order"));
+  const text = (key: string) => (typeof metadata[key] === "string" ? (metadata[key] as string) : "");
+  return {
+    title: text("title"), summary: text("summary"), category: text("category"), kicker: text("kicker"), role: text("role"), year: text("year"),
+    stack: ((metadata.stack as string[] | undefined) ?? []).join(", "), highlights: ((metadata.highlights as string[] | undefined) ?? []).join("\n"),
+    links: ((metadata.links as Link[] | undefined) ?? []).map((link) => ({ ...link })), advanced: JSON.stringify(advanced, null, 2),
+  };
+}
+
+/** Form → metadata; empty optional fields are omitted (the site renders nothing for them). */
+function toMetadata(form: Form): { metadata?: Record<string, unknown>; error?: string } {
+  let advanced: Record<string, unknown>;
+  try {
+    advanced = form.advanced.trim() ? JSON.parse(form.advanced) : {};
+    if (!advanced || typeof advanced !== "object" || Array.isArray(advanced)) return { error: "Case study & advanced must be a JSON object." };
+  } catch (error) {
+    return { error: `Case study & advanced is not valid JSON: ${error instanceof Error ? error.message : ""}` };
+  }
+  const metadata: Record<string, unknown> = { schemaVersion: 1, ...advanced, title: form.title.trim() };
+  for (const key of ["summary", "category", "kicker", "role", "year"] as const) if (form[key].trim()) metadata[key] = form[key].trim();
+  const stack = form.stack.split(",").map((item) => item.trim()).filter(Boolean);
+  if (stack.length) metadata.stack = stack;
+  const highlights = form.highlights.split("\n").map((item) => item.trim()).filter(Boolean);
+  if (highlights.length) metadata.highlights = highlights;
+  const links = form.links.filter((link) => link.label.trim() || link.href.trim()).map((link) => ({ kind: link.kind, label: link.label.trim(), href: link.href.trim() }));
+  if (links.length) metadata.links = links;
+  return { metadata };
+}
+
+export function ProjectEditor({ slug, onSignedOut, onChanged }: { slug: string; onSignedOut: () => void; onChanged: () => void }) {
+  const { data, error, reload } = useLoad(() => api<ProjectDetail>("GET", `/admin/projects/${encodeURIComponent(slug)}`), [slug], onSignedOut);
+  const [form, setForm] = useState<Form | null>(null);
+  const [settings, setSettings] = useState({ visible: false, repositoryUrl: "", liveUrl: "" });
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (!data) return;
+    setForm(toForm((data.draft ?? data.published ?? { title: slug }) as Record<string, unknown>));
+    setSettings({ visible: data.visible, repositoryUrl: data.repositoryUrl ?? "", liveUrl: data.liveUrl ?? "" });
+    setDirty(false);
+  }, [data, slug]);
+
+  const built = useMemo(() => (form ? toMetadata(form) : {}), [form]);
+  const validation = useMemo(() => {
+    if (built.error) return built.error;
+    if (!built.metadata) return null;
+    if (!String(built.metadata.title ?? "").trim()) return "Title is required.";
+    try { validatePortfolioMetadata(built.metadata, slug); return null; } catch (failure) { return message(failure); }
+  }, [built, slug]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key === "s") { event.preventDefault(); void save(); } };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+  useEffect(() => {
+    const onLeave = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault(); };
+    addEventListener("beforeunload", onLeave);
+    return () => removeEventListener("beforeunload", onLeave);
+  }, [dirty]);
+
+  if (error) return <Notice tone="error">{error}</Notice>;
+  if (!data || !form) return <p className="muted">Loading…</p>;
+
+  const update = (patch: Partial<Form>) => { setForm({ ...form, ...patch }); setDirty(true); };
+  async function save() {
+    if (!built.metadata || validation || saving) return;
+    setSaving(true); setNotice(null);
+    try {
+      await api("PUT", `/admin/projects/${encodeURIComponent(slug)}/draft`, { metadata: built.metadata }, { "if-match": String(data!.version) });
+      setNotice({ tone: "ok", text: "Draft saved. Publish to put it on the site." });
+      reload(); onChanged();
+    } catch (failure) {
+      setNotice({ tone: "error", text: failure instanceof ApiError && failure.status === 409 ? `${failure.message} Your edits are still here; copy them before reloading.` : message(failure) });
+    } finally { setSaving(false); }
+  }
+  async function saveSettings() {
+    setNotice(null);
+    try { await api("PATCH", `/admin/projects/${encodeURIComponent(slug)}`, { visible: settings.visible, repositoryUrl: settings.repositoryUrl.trim() || null, liveUrl: settings.liveUrl.trim() || null }); setNotice({ tone: "ok", text: "Settings saved." }); reload(); onChanged(); }
+    catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
+  }
+  async function discard() {
+    if (!confirm("Discard your unpublished changes to this project?")) return;
+    try { await api("DELETE", `/admin/projects/${encodeURIComponent(slug)}/draft`); reload(); onChanged(); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
+  }
+  async function remove() {
+    if (prompt(`Type ${slug} to delete this project. It leaves the site at the next publish.`) !== slug) return;
+    try { await api("DELETE", `/admin/projects/${encodeURIComponent(slug)}`); onChanged(); go("projects"); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
+  }
+
+  return (
+    <section>
+      <PageHeader eyebrow={`/projects/${slug} · ${statusLabel({ published: data.published !== null, hasDraft: data.draft !== null })}`} title={form.title || slug}
+        actions={<>
+          {data.draft && data.published && <button className="button" onClick={discard}>Discard draft</button>}
+          <button className="button button--primary" onClick={save} disabled={saving || validation !== null}>{saving ? "Saving…" : dirty ? "Save draft" : "Saved"}</button>
+        </>} />
+      {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+      {validation && <Notice tone="error">{validation}</Notice>}
+
+      <fieldset className="panel">
+        <legend>Basics</legend>
+        <Field label="Title"><input value={form.title} onChange={(event) => update({ title: event.target.value })} /></Field>
+        <Field label="Summary" hint="One or two sentences on the project row and at the top of the case study."><textarea rows={3} value={form.summary} onChange={(event) => update({ summary: event.target.value })} /></Field>
+        <div className="grid-3">
+          <Field label="Category"><input value={form.category} onChange={(event) => update({ category: event.target.value })} /></Field>
+          <Field label="Role"><input value={form.role} onChange={(event) => update({ role: event.target.value })} /></Field>
+          <Field label="Year"><input value={form.year} onChange={(event) => update({ year: event.target.value })} /></Field>
+        </div>
+        <Field label="Kicker" hint="Optional short label above the case-study title; defaults to the category."><input value={form.kicker} onChange={(event) => update({ kicker: event.target.value })} /></Field>
+        <Field label="Stack" hint="Comma-separated."><input value={form.stack} onChange={(event) => update({ stack: event.target.value })} /></Field>
+        <Field label="Highlights" hint="One per line. A leading number (e.g. “230+ automated tests”) is shown large."><textarea rows={4} value={form.highlights} onChange={(event) => update({ highlights: event.target.value })} /></Field>
+      </fieldset>
+
+      <fieldset className="panel">
+        <legend>Links</legend>
+        {form.links.map((link, index) => (
+          <div className="link-row" key={index}>
+            <select aria-label="Link kind" value={link.kind} onChange={(event) => update({ links: form.links.map((item, position) => position === index ? { ...item, kind: event.target.value as Link["kind"] } : item) })}>{LINK_KINDS.map((kind) => <option key={kind}>{kind}</option>)}</select>
+            <input aria-label="Link label" placeholder="Label" value={link.label} onChange={(event) => update({ links: form.links.map((item, position) => position === index ? { ...item, label: event.target.value } : item) })} />
+            <input aria-label="Link URL" placeholder="https://…" value={link.href} onChange={(event) => update({ links: form.links.map((item, position) => position === index ? { ...item, href: event.target.value } : item) })} />
+            <button className="icon" aria-label="Remove link" onClick={() => update({ links: form.links.filter((_, position) => position !== index) })}>×</button>
+          </div>
+        ))}
+        <button className="link" onClick={() => update({ links: [...form.links, { kind: "repository", label: "", href: "" }] })}>Add link</button>
+      </fieldset>
+
+      <fieldset className="panel">
+        <legend>Case study &amp; advanced (JSON)</legend>
+        <p className="muted">Narrative, implementation, visual, and the full case study (overview, problem, architecture diagrams, decisions, results). Checked against the same rules the site uses as you type.</p>
+        <textarea className="code" rows={18} spellCheck={false} value={form.advanced} onChange={(event) => update({ advanced: event.target.value })} />
+      </fieldset>
+
+      <fieldset className="panel">
+        <legend>On the site</legend>
+        <label className="toggle"><input type="checkbox" checked={settings.visible} onChange={(event) => setSettings({ ...settings, visible: event.target.checked })} /> Shown on site</label>
+        <div className="grid-2">
+          <Field label="Repository URL" hint="Optional link; nothing is read from it."><input value={settings.repositoryUrl} onChange={(event) => setSettings({ ...settings, repositoryUrl: event.target.value })} /></Field>
+          <Field label="Live URL"><input value={settings.liveUrl} onChange={(event) => setSettings({ ...settings, liveUrl: event.target.value })} /></Field>
+        </div>
+        <div className="panel-actions"><button className="button" onClick={saveSettings}>Save settings</button><button className="button button--danger" onClick={remove}>Delete project</button></div>
+      </fieldset>
+    </section>
+  );
+}

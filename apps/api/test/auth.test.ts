@@ -38,7 +38,7 @@ async function signIn(passkey: SoftwarePasskey, browser = new Browser(url), over
 }
 
 test("setup: only the setup token enrols the first passkey, which signs the owner in; then setup closes", async () => {
-  assert.deepEqual((await new Browser(url).request("GET", "/auth/status")).body, { setupRequired: true, setupAvailable: true });
+  assert.deepEqual((await new Browser(url).request("GET", "/auth/status")).body, { setupRequired: true, setupAvailable: true, signedIn: false });
   const outsider = new Browser(url);
   assert.equal((await outsider.request("POST", "/auth/passkeys/register/options", {}, { "x-setup-token": "x".repeat(40) })).status, 403);
   assert.equal((await outsider.request("POST", "/auth/passkeys/register/options", {})).status, 403);
@@ -47,7 +47,8 @@ test("setup: only the setup token enrols the first passkey, which signs the owne
   assert.equal(enrolled.status, 200, JSON.stringify(enrolled.body));
   assert.ok(owner.hasSession(), "enrolment signs the owner in");
   assert.equal((await owner.request("GET", "/auth/me")).body.passkeys.length, 1);
-  assert.deepEqual((await new Browser(url).request("GET", "/auth/status")).body, { setupRequired: false, setupAvailable: false });
+  assert.deepEqual((await new Browser(url).request("GET", "/auth/status")).body, { setupRequired: false, setupAvailable: false, signedIn: false });
+  assert.equal((await owner.request("GET", "/auth/status")).body.signedIn, true);
   assert.equal((await new Browser(url).request("POST", "/auth/passkeys/register/options", {}, { "x-setup-token": SETUP })).status, 403, "setup token is dead once a passkey exists");
 });
 

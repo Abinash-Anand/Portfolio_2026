@@ -806,3 +806,26 @@ If documents and inspected code disagree, report the discrepancy and distinguish
 - **Titles.** `indexTitle`/`projectTitle` in `src/projectRoute.ts` are the single formula for both the static pages and the running app; the app sets the index title when no project is open, so closing a directly loaded project does not leave its title behind.
 - **Absolute URLs.** `og:image`, `og:url` and canonical need an origin: `SITE_URL`, else Vercel's `VERCEL_PROJECT_PRODUCTION_URL`. Without either the tags are omitted (text-only previews) and the build warns; it never guesses a host. Paths assume the site is served at `/` (Vercel); a non-root `FIGMA_PUBLIC_URL` base is not supported by the share pages.
 - **Unchanged.** `robots: noindex` from `.figma/make/site.json` still applies to every page (previews work regardless). Absent fields stay absent on cards, as on the site.
+
+## Dashboard and API (2026-12-03, Phases 5–6 v1)
+
+- **Where.** `apps/api` (pnpm workspace package): NestJS 11 as ESM, TypeORM 0.3 for the pool, transactions and
+  migrations (explicit SQL), PostgreSQL 16. `admin/` is a second and third Vite entry (`admin/index.html` dashboard,
+  `admin/preview.html` draft preview) built into separate bundles; the public bundle does not include them.
+- **Content model (v1 simplification of `lowLevelArchitecture.md` §3).** Each site section and each project's
+  metadata is one JSON document with a `draft` and a `published` row, validated by the site's own contracts
+  (`validatePortfolioDocument`, `validatePortfolioMetadata`) imported directly from `src/app/application` (no separate
+  contracts package yet). Projects carry `slug`, `visible`, `sort_order` and optional repository/live links. Publish
+  validates drafts-over-published as one document, promotes every draft in one transaction, freezes a hashed snapshot
+  in `publish_jobs` and calls the Vercel deploy hook.
+- **Sign-in.** Passkeys (WebAuthn via `@simplewebauthn/server`, user verification required, single-use challenges,
+  counter check), a setup token that enrols only the first passkey, one-time email codes for `ADMIN_EMAIL` only
+  (Resend in production, printed to the log on localhost), hashed sessions (12 h idle, 7 d absolute, max 5), Origin
+  checks on every sign-in request, double-submit CSRF on admin writes, per-route rate limits.
+- **Build integration.** `scripts/build-content.ts` gains `PORTFOLIO_SOURCE=api` (read `/api/public/snapshot` with the
+  build token, verify the hash with the shared `canonicalJson`) and `shadow` (fail if the dashboard's published content
+  renders differently from `portfolio.json`). `repository` stays the default until the owner switches.
+- **Unchanged public site.** No public component, route, motion or style changed; the only shared-code change is
+  `validateGeneratedPortfolio` accepting an `api` source and the new `canonicalJson` module.
+- **Tests.** `pnpm test:api` (16, real PostgreSQL, software WebAuthn authenticator), `pnpm test:e2e:dashboard`
+  (6, Chromium virtual authenticator, real API), CI job `api`. Deployment: `apps/api/README.md`.

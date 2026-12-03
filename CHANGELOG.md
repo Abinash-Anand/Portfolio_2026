@@ -2388,3 +2388,51 @@ risk and test plan were stated to the user before any edit.
   GitHub secret used only by the removed scheduled workflow can be deleted too.
 - Editing content until the dashboard exists means editing `portfolio.json` here; the project repositories'
   `portfolio.json` files are no longer read.
+
+## 2026-12-03 — Backend and dashboard (v1)
+
+### Added
+
+- `apps/api`: NestJS 11 + PostgreSQL API (four commits: foundation; passkey + email-code sign-in; content drafts,
+  preview, publish and build snapshot; dashboard integration). Migrations, typed fail-fast config, problem+json errors,
+  helmet, rate limits, revision history, deploy-hook publishing, `portfolio.json` import/export.
+- `admin/`: the owner-only dashboard (`/admin/`): passkey setup and sign-in with email-code backup; projects list
+  (order, visibility, create); project editor (basics, links, case study JSON with live validation by the site's own
+  rules, settings, delete); site-content editor per section; publish page with history and retry; account page
+  (passkeys, sign out); `/admin/preview.html` renders the real site from drafts.
+- `scripts/build-content.ts`: `PORTFOLIO_SOURCE=api` and `shadow`; `src/app/application/canonicalJson.ts` shared by
+  the API and the build.
+- `docker-compose.yml`, `apps/api/.env.example`, `apps/api/README.md` (local run and Render + Neon + Vercel deploy),
+  `vercel.json` security headers for `/admin`, CI job `api` (PostgreSQL service).
+
+### Changed
+
+- Build/config (protected): Vite gains the two dashboard entries and a development `/api` proxy; the workspace gains
+  `apps/api`; `validateGeneratedPortfolio` accepts snapshots published from the dashboard. Root `tsconfig.json`
+  includes `admin/`.
+
+### Fixed
+
+- None.
+
+### Preserved
+
+- The public site: no component, route, motion, style or content changed; `portfolio.json` remains the default build
+  source until the owner switches to `api`.
+
+### Regression Testing
+
+- `pnpm test:api`: 16/16 against PostgreSQL 16 (setup, passkey sign-in with real WebAuthn signatures and its
+  rejections, email codes incl. lockout and rate limits, CSRF/Origin, publish atomicity, deploy-hook retry, import →
+  publish → snapshot renders identically to `portfolio.json`).
+- `pnpm test:e2e:dashboard`: 6/6 in Chromium with a virtual authenticator and a real API.
+- `pnpm test`: 44/44; `pnpm test:e2e`: 22 passed, 2 skipped by design; `pnpm build`: public site unchanged, dashboard
+  in separate bundles (`admin` JS ≈ 10 KB gzip); type checks (root, scripts, API) pass.
+- Live check: `PORTFOLIO_SOURCE=api` built from a dashboard snapshot; `shadow` failed at exactly the field edited in
+  the dashboard.
+- **Not performed:** a deployed API (needs the owner's Render/Neon/Resend accounts), real Touch ID / Windows Hello
+  hardware (virtual authenticator only), Safari/Firefox.
+
+### Notes
+
+- Not built yet from the plan: events/Field Log, sandbox, note enrichment, image/résumé uploads.

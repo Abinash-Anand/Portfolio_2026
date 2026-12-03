@@ -33,3 +33,10 @@ Unknown events/invalid values are dropped. Extra properties are stripped rather 
 Local tests verify event typing, runtime payload stripping, provider isolation, no-op behavior and privacy-signal suppression. They do **not** certify deployed vendor scripts, delivery, service settings, retention, legal compliance or server-side processing. Standard HTTP transport necessarily exposes connection information to the receiving service; do not mistake an absent explicit IP event field for a guarantee that servers cannot see a connection's IP address. Review Vercel's current provider policy before opting in. Keep analytics disabled if the deployment cannot meet the required privacy policy.
 
 The build needs no credentials: content is this repository's `portfolio.json`. Any secret added later (for the planned dashboard API) belongs only in server environments, never in browser code, analytics, generated output, or this document.
+
+## Dashboard (owner only)
+
+The private dashboard stores only the owner's email address, passkey public keys (never private keys), hashed session
+tokens and hashed one-time codes. Sessions use first-party cookies (`HttpOnly` session cookie, a readable CSRF cookie)
+on the site's own domain. Emails go only to the owner's address, through Resend in production. No visitor data is
+stored; visitors never call the API.

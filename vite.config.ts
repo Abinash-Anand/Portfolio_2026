@@ -16,6 +16,14 @@ export default defineConfig(({ mode }) => {
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
+      // The public site, plus the owner-only dashboard and its draft preview as separate entries/bundles.
+      rollupOptions: {
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          admin: path.resolve(__dirname, 'admin/index.html'),
+          preview: path.resolve(__dirname, 'admin/preview.html'),
+        },
+      },
     },
     plugins: [
 react(),
@@ -34,6 +42,8 @@ react(),
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
+      // Dashboard API in development (apps/api). Same-origin for the browser, like the Vercel rewrite in production.
+      proxy: { '/api': process.env.PORTFOLIO_API_DEV_URL || 'http://localhost:3000' },
       watch: {
         ignored: [
           '**/.figma/**',

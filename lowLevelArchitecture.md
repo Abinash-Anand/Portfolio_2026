@@ -6,6 +6,13 @@ Read [`highLevelArchitecture.md`](highLevelArchitecture.md) first; this document
 Names, shapes and limits here are the implementation contract for Phases 5–6; a phase may refine them, and records
 any change in `ARCHITECTURE.md` and `CHANGELOG.md`.
 
+> **Implemented v1 (2026-12-03), differences from this plan:** site sections and project metadata are stored as
+> validated JSON documents (`site_sections`, `projects` + `project_versions`) instead of the per-item tables in §3.3;
+> the API imports the site's contracts directly instead of a `packages/contracts` move (§2); events, the sandbox and
+> enrichment (§8, §10) are not built yet; publish job states are `published | triggered | built | failed`; the
+> dashboard uses hash routes (`/admin/#/...`) so no server rewrites are needed. See `ARCHITECTURE.md` → "Dashboard
+> and API" and `apps/api/README.md`.
+
 Contents: 1 Workspace · 2 Contracts package · 3 Database · 4 Snapshot assembly · 5 API service · 6 Authentication ·
 7 Publishing · 8 Events pipeline · 9 Evidence · 10 Sandbox · 11 Build pipeline · 12 Admin Studio · 13 Public site changes ·
 14 Configuration · 15 Errors, logging, health · 16 Testing · 17 CI/CD · 18 Runbooks · 19 Limits

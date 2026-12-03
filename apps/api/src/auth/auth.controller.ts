@@ -23,9 +23,10 @@ function text(body: unknown, field: string): string {
 export class AuthController {
   constructor(@Inject(CONFIG) private readonly config: Config, private readonly auth: AuthService, private readonly guard: AdminGuard) {}
 
+  /** Answers "is setup needed, am I signed in?" without an error status, so the dashboard's first load is quiet. */
   @Get("status")
-  status() {
-    return this.auth.status();
+  async status(@Req() request: AdminRequest) {
+    return { ...(await this.auth.status()), signedIn: (await this.guard.authenticate(request, false)) !== null };
   }
 
   @Post("passkeys/register/options")

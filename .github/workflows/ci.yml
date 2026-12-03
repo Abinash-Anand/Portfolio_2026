@@ -80,3 +80,45 @@ jobs:
 
       - name: Browser tests
         run: pnpm test:e2e
+
+  # Dashboard API (apps/api) against a real PostgreSQL: unit/integration tests, then the dashboard browser tests
+  # (virtual WebAuthn authenticator, real API, Vite dev server). Offline apart from the database service.
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: portfolio
+          POSTGRES_PASSWORD: portfolio
+          POSTGRES_DB: portfolio_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U portfolio" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://portfolio:portfolio@localhost:5433/portfolio_test
+      E2E_DATABASE_URL: postgres://portfolio:portfolio@localhost:5433/portfolio_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: API tests
+        run: pnpm test:api
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Dashboard browser tests
+        run: pnpm test:e2e:dashboard

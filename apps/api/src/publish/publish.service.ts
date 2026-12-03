@@ -6,13 +6,7 @@ import { CONFIG, DATA_SOURCE } from "../common/tokens.ts";
 import { ContractViolation } from "../common/problem.filter.ts";
 import { rows } from "../database/database.ts";
 import { ContentService, publishSummary, revision } from "../content/content.service.ts";
-
-/** JSON with object keys sorted at every level, so equal content always hashes equally. */
-export function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  if (value && typeof value === "object") return `{${Object.keys(value).filter((key) => (value as Record<string, unknown>)[key] !== undefined).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson((value as Record<string, unknown>)[key])}`).join(",")}}`;
-  return JSON.stringify(value);
-}
+import { canonicalJson } from "../../../../src/app/application/canonicalJson.ts";
 
 @Injectable()
 export class PublishService {

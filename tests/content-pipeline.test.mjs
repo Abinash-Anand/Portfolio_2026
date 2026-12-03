@@ -12,7 +12,9 @@ import { validatePortfolioDocument, validateGeneratedPortfolio } from "../src/ap
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
-import { contentSnapshot } from "../scripts/build-content.ts";
+import { apiSnapshot, contentSnapshot, firstDifference } from "../scripts/build-content.ts";
+import { canonicalJson } from "../src/app/application/canonicalJson.ts";
+import { createHash } from "node:crypto";
 import * as stackLayout from "../src/stackLayout.ts";
 import * as educationMotion from "../src/educationMotion.ts";
 import * as projectRoute from "../src/projectRoute.ts";
@@ -143,4 +145,42 @@ test("rendering the content performs zero network requests", () => {
   try { assert.ok(render(storeFor(realDocument)).includes("SynthGraph")); }
   finally { globalThis.fetch = original; }
   assert.equal(requests, 0);
+});
+
+// --- Dashboard API as the content source (PORTFOLIO_SOURCE=api / shadow) --------------------------------------------
+
+function publishedResponse(document, {hash, status = 200} = {}) {
+  const digest = hash ?? createHash("sha256").update(canonicalJson(document)).digest("hex");
+  const body = {schemaVersion: 1, source: {mode: "api", hash: digest, publishedAt: "2026-12-03T00:00:00.000Z", jobId: "job-1"}, document};
+  return new Response(JSON.stringify(body), {status, headers: {etag: `"${createHash("sha256").update(canonicalJson(document)).digest("hex")}"`, "content-type": "application/json"}});
+}
+const apiEnv = {PORTFOLIO_API_URL: "https://api.example-owner.dev/api", PORTFOLIO_BUILD_TOKEN: "t".repeat(40)};
+
+test("api source: reads the published snapshot with the build token and verifies its hash", async () => {
+  const calls = [];
+  const snapshot = await apiSnapshot(apiEnv, async (url, init) => { calls.push({url, init}); return publishedResponse(realDocument); }, [0]);
+  assert.equal(calls[0].url, "https://api.example-owner.dev/api/public/snapshot");
+  assert.equal(calls[0].init.headers.authorization, `Bearer ${"t".repeat(40)}`);
+  assert.deepEqual(JSON.parse(JSON.stringify(snapshot.document)), realDocument);
+  await assert.rejects(apiSnapshot(apiEnv, async () => publishedResponse(realDocument, {hash: "0".repeat(64)}), [0]), /hash mismatch/);
+  await assert.rejects(apiSnapshot(apiEnv, async () => new Response(null, {status: 401}), [0, 0]), /rejected PORTFOLIO_BUILD_TOKEN/);
+  await assert.rejects(apiSnapshot(apiEnv, async () => publishedResponse(fixture), [0]), /fixture/);
+  await assert.rejects(apiSnapshot({PORTFOLIO_API_URL: "http://api.example-owner.dev"}, fetch, [0]), /needs PORTFOLIO_API_URL and PORTFOLIO_BUILD_TOKEN/);
+  await assert.rejects(apiSnapshot({...apiEnv, PORTFOLIO_API_URL: "http://api.example-owner.dev"}, fetch, [0]), /must be https/);
+});
+
+test("api source: retries while the API wakes up, then gives up with the reason", async () => {
+  let attempts = 0;
+  const flaky = async () => (++attempts < 3 ? new Response(null, {status: 503}) : publishedResponse(realDocument));
+  await apiSnapshot(apiEnv, flaky, [0, 0, 0]);
+  assert.equal(attempts, 3);
+  await assert.rejects(apiSnapshot(apiEnv, async () => { throw new TypeError("fetch failed"); }, [0, 0]), /could not read the published snapshot \(fetch failed\)/);
+});
+
+test("shadow comparison names the first differing field", () => {
+  const edited = structuredClone(realDocument);
+  edited.projects[1].metadata.summary = "changed";
+  const rendered = (document) => JSON.parse(JSON.stringify(storeFor(document).portfolio));
+  assert.equal(firstDifference(rendered(realDocument), rendered(realDocument)), null);
+  assert.equal(firstDifference(rendered(realDocument), rendered(edited)), "portfolio.projects.1.metadata.description");
 });
