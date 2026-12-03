@@ -56,7 +56,7 @@ test("one page and card per visible project plus the index, from normalized data
   document.projects[0].metadata = { schemaVersion: 1, title: "Bare" };
   const portfolio = createPortfolioRepository(document).getPortfolio();
   const pages = sharePages(portfolio, indexHtml, "https://example.dev");
-  assert.deepEqual(pages.map((page) => page.path), ["/index.html", ...portfolio.projects.map((project) => `/projects/${project.metadata.slug}/index.html`)]);
+  assert.deepEqual(pages.map((page) => page.path), ["/index.html", ...portfolio.projects.map((project) => `/projects/${project.metadata.slug}/index.html`), "/projects/index.html", "/experience/index.html", "/about/index.html", "/contact/index.html", "/404.html"]);
   assert.match(pages[0].html, new RegExp(`<title>${portfolio.person.name} · ${portfolio.person.role}</title>`));
   const bare = pages.find((page) => page.card.title === "Bare");
   assert.ok(bare);
@@ -78,4 +78,21 @@ test("cards render as 1200×630 PNGs and the build step writes every page and im
   } finally {
     await rm(dist, { recursive: true, force: true });
   }
+});
+
+test("every static route gets its own page with its title and description, plus a noindex 404 page", () => {
+  const portfolio = createPortfolioRepository(structuredClone(fixture)).getPortfolio();
+  const pages = sharePages(portfolio, indexHtml, "https://example.dev");
+  for (const [route, copy] of [["projects", portfolio.pages.projects], ["experience", portfolio.pages.experience], ["about", portfolio.pages.about], ["contact", portfolio.pages.contact]]) {
+    const page = pages.find((entry) => entry.path === `/${route}/index.html`);
+    assert.ok(page, route);
+    assert.match(page.html, new RegExp(`<title>${copy.title} — ${portfolio.person.name}</title>`));
+    assert.match(page.html, new RegExp(`<meta name="description" content="${copy.description}">`));
+    assert.match(page.html, new RegExp(`<link rel="canonical" href="https://example.dev/${route}">`));
+    assert.equal(page.imagePath, `/og/pages/${route}.png`);
+  }
+  const notFound = pages.find((entry) => entry.path === "/404.html");
+  assert.match(notFound.html, /<meta name="robots" content="noindex">/);
+  assert.doesNotMatch(notFound.html, /rel="canonical"|og:url/);
+  assert.match(notFound.html, new RegExp(`<title>${portfolio.pages.notFound.title} — `));
 });

@@ -2749,3 +2749,13 @@ risk and test plan were stated to the user before any edit.
   - moves focus to the `<h1>`;
   - announces the new title in a polite live region.
 - Checks: tsc, 72 unit, 23 API, 39 site e2e (new `e2e/pages.spec.ts`), 6 dashboard e2e, build. The home DOM was compared with the baseline: the only differences are the ones above plus the already-logged "FounderX".
+
+## 2026-12-03 — T3.3: share pages for every route, hosting fallbacks
+
+- The build now writes HTML entries for `/projects`, `/experience`, `/about` and `/contact`, plus `404.html`. Each has its own share card in `/og/pages/`.
+- Each entry carries its own title, description, canonical URL and OpenGraph tags. The text comes from the route templates in `site.json` and the content's `pages` copy.
+- `404.html` has `noindex` and no canonical URL.
+- nginx: `try_files $uri $uri/index.html =404`, and `error_page 404 /404.html`. Vercel needs no change: the static files take precedence and `404.html` is its default not-found page.
+- CI's container smoke test now checks every page title and that an unknown path returns 404.
+- Verified: unit tests (73) and build. The nginx config was tested against the built `dist/` in the nginx image: all pages 200 with their titles, unknown path 404 with noindex, unknown project slug falls back to the app.
+- The web image itself could not be rebuilt in this sandbox (npm certificate error through the proxy); CI builds it.

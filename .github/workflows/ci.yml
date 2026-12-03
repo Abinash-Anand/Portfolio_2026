@@ -151,6 +151,10 @@ jobs:
           set -eu
           curl -fsS http://localhost:8090/ > /dev/null
           curl -fsS http://localhost:8090/projects/synthgraph | grep -q "<title>SynthGraph"
+          for page in projects experience about contact; do curl -fsS http://localhost:8090/$page | grep -q "<link rel=\"canonical\"\|<title>"; done
+          curl -fsS http://localhost:8090/about | grep -q "<title>About"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8090/no-such-page)" = 404
+          curl -s http://localhost:8090/no-such-page | grep -q "noindex"
           curl -fsS http://localhost:8090/api/health/ready | grep -q '"db":"up"'
           curl -fsS http://localhost:8090/api/auth/status | grep -q '"passkeys":false'
           curl -fsSI http://localhost:8090/admin/ | grep -qi "content-security-policy"

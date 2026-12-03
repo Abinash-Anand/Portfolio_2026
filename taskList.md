@@ -79,7 +79,7 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 | --- | --- | --- | --- | --- |
 | 3.1 | done | Primitives the new pages need (from 0.3) with Zod props and tests | §7 (0.3) | Registered, token-only styles, unit-tested |
 | 3.2 | done | Pages `/projects`, `/about`, `/experience`, `/contact`, not-found; navbar/footer items from `site.json`; focus/announce on route change; scroll restoration | §7; skills: `frontend-design`, `accessibility-review` | e2e covers every route, Back/Forward, refresh, keyboard; home unchanged (DOM comparison) |
-| 3.3 | todo | Share pages for every route; Vercel rewrites and nginx fallbacks | §7; `scripts/share-pages.ts` | Each route has its own title/OG tags in the built HTML; container smoke test passes |
+| 3.3 | done | Share pages for every route; Vercel rewrites and nginx fallbacks | §7; `scripts/share-pages.ts` | Each route has its own title/OG tags in the built HTML; container smoke test passes |
 
 ## Phase 4 — New sections
 
@@ -158,3 +158,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 2026-12-03 T2.5 done: CV upload (assets table, admin/public routes, build download with hash check).
 - 2026-12-03 T3.1 done: page_header, page_links, text_link, not_found primitives (Zod props, token-only styles, unit test).
 - 2026-12-03 T3.2 done: /projects, /experience, /about, /contact and a not-found page; page copy in content `pages` (API migration 0007); project overlay moved to chrome, so it opens over any page; navbar links to pages off home; focus, announcement and Back/Forward scroll restoration on route change. Decisions: no "View all" links on home (keeps home unchanged); a footer "Pages" row on every page, home included, so the pages are reachable on mobile; the draft preview renders home.
+- 2026-12-03 T3.3 done: share pages + cards for /projects, /experience, /about, /contact and a noindex 404.html; nginx serves page files and 404.html with status 404. CI smoke extended. Note: `docker compose build web` fails in this sandbox (npm SELF_SIGNED_CERT_IN_CHAIN through the proxy); verified the nginx config by mounting dist/ and the template into the nginx image instead.
