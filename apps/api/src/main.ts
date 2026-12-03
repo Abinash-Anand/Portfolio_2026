@@ -8,13 +8,15 @@ import { AppModule } from "./app.module.ts";
 import { loadConfig, type Config } from "./config.ts";
 import { ProblemFilter } from "./common/problem.filter.ts";
 import { createDataSource, migrate } from "./database/database.ts";
+import { createEmail, type EmailPort } from "./mail/email.ts";
 
 /** Builds the app (used by main and by tests). Migrations run before the app is created. */
-export async function createApp(config: Config, options: { logger?: false } = {}) {
+/** `throttle: false` exists for tests only; there is no environment switch for it. */
+export async function createApp(config: Config, options: { logger?: false; email?: EmailPort; throttle?: boolean } = {}) {
   const dataSource = createDataSource(config.databaseUrl);
   await dataSource.initialize();
   await migrate(dataSource);
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config, dataSource), { logger: options.logger ?? ["log", "warn", "error"], bodyParser: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config, dataSource, options.email ?? createEmail(config), options.throttle ?? true), { logger: options.logger ?? ["log", "warn", "error"], bodyParser: false });
   app.setGlobalPrefix("api");
   app.set("trust proxy", 1);           // one hop: the Vercel rewrite in production
   app.disable("x-powered-by");

@@ -35,3 +35,10 @@ test("configuration fails fast on missing or unsafe values", () => {
   assert.throws(() => loadConfig({ ...base, EMAIL_TRANSPORT: "console" }), /only allowed for a localhost/);
   assert.throws(() => loadConfig({ ...base, RESEND_API_KEY: "" }), /RESEND_API_KEY is required/);
 });
+
+test("HTTP rate limits apply per client (sign-in code requests: 5 per 15 minutes)", async () => {
+  const browser = new Browser(server.url);
+  const statuses = [];
+  for (let request = 0; request < 6; request++) statuses.push((await browser.request("POST", "/auth/email-code/request", { email: "someone@else.dev" })).status);
+  assert.deepEqual(statuses, [202, 202, 202, 202, 202, 429]);
+});

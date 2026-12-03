@@ -16,3 +16,10 @@ export async function migrate(dataSource: DataSource): Promise<void> {
     await dataSource.query("select pg_advisory_unlock(727274)");
   }
 }
+
+/** Rows from any statement. TypeORM's postgres driver returns `[rows, affectedCount]` for UPDATE/DELETE … RETURNING. */
+export async function rows<Row = Record<string, any>>(db: DataSource | { query(sql: string, params?: unknown[]): Promise<any> }, sql: string, params: unknown[] = []): Promise<Row[]> {
+  const result = await db.query(sql, params);
+  if (Array.isArray(result) && result.length === 2 && Array.isArray(result[0]) && typeof result[1] === "number") return result[0];
+  return Array.isArray(result) ? result : [];
+}
