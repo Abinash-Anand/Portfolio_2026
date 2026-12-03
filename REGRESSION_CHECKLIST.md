@@ -1,5 +1,9 @@
 # Regression Checklist
 
+> **Historical reference (2026-12-03).** This document describes the pre-schema implementation. Since the
+> schema-driven rebuild (`SCHEMA_DRIVEN_ARCHITECTURE.md`) it no longer constrains structure; use it to understand how
+> existing visuals and motion behave. Binding rules are in `AGENTS.md` and `STABILITY_CONTRACT.md`.
+
 Use this manual checklist after meaningful changes, alongside `STABLE_BASELINE.md`, `STABILITY_CONTRACT.md`, and `MOTION_SYSTEM.md`. Compare with the protected implementation rather than assuming every desired behavior already exists. This document records no completed tests.
 
 Record before testing:

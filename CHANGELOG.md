@@ -2490,3 +2490,19 @@ risk and test plan were stated to the user before any edit.
 
 - `docker compose config` renders port 8090 and origin `http://localhost:8090` by default, and both follow
   `PORTFOLIO_PORT`; the running stack serves the site, dashboard, API and an Origin-checked passkey request on 8090.
+
+## 2026-12-03 — Schema-driven rebuild: new contracts (M0)
+
+### Changed
+
+- Owner decision: rebuild the website as a schema-driven application (design tokens, component registry, JSON pages
+  and routes, Zod validation, declarative actions) while keeping the current visual identity; motion stays, expressed
+  as tokens. The owner explicitly authorized retiring the old "protected baseline" contracts.
+- New `SCHEMA_DRIVEN_ARCHITECTURE.md` (layers, node contract, registry, actions, motion tokens, validation, rules).
+- `AGENTS.md`, `STABILITY_CONTRACT.md` and `CHANGE_PROTOCOL.md` rewritten around the new architecture. The quality bars
+  for visuals, interaction, motion, performance, responsiveness and accessibility carry over.
+- `STABLE_BASELINE.md`, `MOTION_SYSTEM.md` and `REGRESSION_CHECKLIST.md` marked as historical reference.
+
+### Regression Testing
+
+- Documentation only; no code changed.

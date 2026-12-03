@@ -1,5 +1,9 @@
 # Stable Baseline
 
+> **Historical reference (2026-12-03).** This document describes the pre-schema implementation. Since the
+> schema-driven rebuild (`SCHEMA_DRIVEN_ARCHITECTURE.md`) it no longer constrains structure; use it to understand how
+> existing visuals and motion behave. Binding rules are in `AGENTS.md` and `STABILITY_CONTRACT.md`.
+
 ## Baseline Status
 
 The current implementation is the **protected stable baseline**, designated by the user after restoring a previous version. This document records the checked-in implementation, not a proposed redesign. Preserve its working behavior unless a change is explicitly requested; extend existing systems instead of casually replacing them.
