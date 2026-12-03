@@ -108,10 +108,14 @@ export const CaseStudySchema = z.strictObject({
 export const NarrativeSchema = z.strictObject({ problem: text, constraints: text, decision: text, result: text, architecture: z.array(text) });
 export const ImplementationSchema = z.strictObject({ lines: z.array(text), summary: text });
 
+const evidenceLevel = z.enum(["verified", "author_reported", "prototype"]);
+const disciplineId = text.refine((value) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value), "must be a discipline id (lowercase words joined by hyphens)");
+const highlight = z.union([text, z.strictObject({ text, evidence: evidenceLevel, discipline: disciplineId.optional() })], { error: "must be text or {text, evidence, discipline?}" });
+
 export const ProjectMetadataSchema = z.strictObject({
   schemaVersion: z.literal(1),
   title: text.optional(), summary: text.optional(), category: text.optional(), kicker: text.optional(), role: text.optional(), year: text.optional(),
-  stack: z.array(text).optional(), highlights: z.array(text).optional(),
+  stack: z.array(text).optional(), highlights: z.array(highlight).optional(), disciplines: z.array(disciplineId).optional(),
   order: z.number().int().min(0).refine(Number.isSafeInteger, "must be a non-negative safe integer").optional(),
   featured: z.boolean().optional(), hidden: z.boolean().optional(),
   links: z.array(z.strictObject({ kind: z.enum(["repository", "demo", "documentation", "evidence", "other"]), label: text, href: https })).optional(),
@@ -141,7 +145,7 @@ const monthOrYear = z.string().regex(monthOrYearPattern, "must be a date as YYYY
 const notBefore = (start: string, end: string | null) => end === null || !monthOrYearPattern.test(start) || !monthOrYearPattern.test(end) || dateKey(end) >= dateKey(start);
 const educationChapter = z.strictObject({ id: text, chapterLabel: text, start: monthOrYear, end: monthOrYear, endIsExpected: z.boolean(), institution: text, degreeShort: text, field: text, metaPrimary: metaRow, metaSecondary: metaRow })
   .refine((chapter) => notBefore(chapter.start, chapter.end), { message: "must not end before it starts", path: ["end"] });
-const experienceEntry = z.strictObject({ id: text, company: text, role: text, start: monthOrYear, end: monthOrYear.nullable(), technologies: z.array(text), description: text, story: story.optional(), highlights: z.array(text).optional() })
+const experienceEntry = z.strictObject({ id: text, disciplines: z.array(disciplineId).optional(), company: text, role: text, start: monthOrYear, end: monthOrYear.nullable(), technologies: z.array(text), description: text, story: story.optional(), highlights: z.array(text).optional() })
   .refine((entry) => notBefore(entry.start, entry.end), { message: "must not end before it starts", path: ["end"] });
 
 export const PortfolioDocumentSchema = z.strictObject({
@@ -161,7 +165,11 @@ export const PortfolioDocumentSchema = z.strictObject({
     }).optional(),
   }),
   experience: z.array(experienceEntry),
-  technologies: z.array(z.strictObject({ label: text, items: z.array(z.strictObject({ name: text, usedIn: text })) })),
+  technologies: z.array(z.strictObject({ label: text, items: z.array(z.strictObject({
+    name: text,
+    usedIn: z.array(z.union([z.strictObject({ project: slug }), z.strictObject({ label: text })], { error: "must be {project: <slug>} or {label: <text>}" })).min(1, "must name at least one project or place"),
+  })) })),
+  disciplines: z.array(z.strictObject({ id: disciplineId, label: text, summary: text })),
   education: exactly(educationChapter, 2),
   about: z.strictObject({ description: text, location: text, exploration: text, interestsLabel: text, interests: z.array(text) }),
   engineeringPrinciples: exactly(principle, 4),
@@ -178,6 +186,7 @@ export const PortfolioDocumentSchema = z.strictObject({
     usedIn: text, experienceTechnologies: text, capability: text, discussProject: text, experienceTimelineAria: text,
     experienceScrollHint: text, experienceExpand: text, principleSelectorAria: text, educationLabel: text,
     present: text, months: z.array(text).length(12, "must contain 12 month names"),
+    evidence: z.strictObject({ verified: text, author_reported: text, prototype: text }),
   }),
 }).superRefine((document, context) => {
   if (Boolean(document.contact.calendly) !== Boolean(document.contact.booking)) context.addIssue({ code: "custom", message: "calendly and booking labels must be supplied together or both omitted", path: ["contact"] });
@@ -192,6 +201,17 @@ export const PortfolioDocumentSchema = z.strictObject({
   uniqueBy(document.technologies, (group) => group.label, context, ["technologies"]);
   uniqueBy(document.navigation.links, (link) => link.section, context, ["navigation", "links"]);
   document.technologies.forEach((group, index) => uniqueBy(group.items, (item) => item.name, context, ["technologies", index, "items"]));
+  uniqueBy(document.disciplines, (discipline) => discipline.id, context, ["disciplines"]);
+  // Discipline references must resolve. (Project references in technology uses may name a project that is hidden or
+  // deleted: hiding a project must never block publishing, so the site simply leaves such a reference out.)
+  const disciplineIds = new Set(document.disciplines.map((discipline) => discipline.id));
+  const checkDiscipline = (id: string | undefined, path: PropertyKey[]) => { if (id !== undefined && !disciplineIds.has(id)) context.addIssue({ code: "custom", message: `unknown discipline ${id}`, path }); };
+  document.projects.forEach((project, index) => {
+    project.metadata.disciplines?.forEach((id, position) => checkDiscipline(id, ["projects", index, "metadata", "disciplines", position]));
+    project.metadata.highlights?.forEach((item, position) => { if (typeof item !== "string") checkDiscipline(item.discipline, ["projects", index, "metadata", "highlights", position, "discipline"]); });
+  });
+  document.experience.forEach((entry, index) => entry.disciplines?.forEach((id, position) => checkDiscipline(id, ["experience", index, "disciplines", position])));
+
 });
 
 /** The build's generated snapshot: `{schemaVersion: 1, source, document}`. */

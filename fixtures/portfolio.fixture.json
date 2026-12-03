@@ -106,7 +106,13 @@
             "pgvector",
             "Git Providers"
           ]
-        }
+        },
+        "disciplines": [
+          "frontend",
+          "backend",
+          "architecture",
+          "system-design"
+        ]
       },
       "repositoryUrl": null,
       "liveUrl": null
@@ -179,7 +185,13 @@
             "status": "not-documented",
             "note": "No verified outcome evidence has been supplied for this baseline content."
           }
-        }
+        },
+        "disciplines": [
+          "backend",
+          "software-design",
+          "architecture",
+          "system-design"
+        ]
       },
       "repositoryUrl": null,
       "liveUrl": null
@@ -405,7 +417,14 @@
               "href": "https://github.com/example/northstar"
             }
           ]
-        }
+        },
+        "disciplines": [
+          "frontend",
+          "backend",
+          "software-design",
+          "architecture",
+          "system-design"
+        ]
       },
       "repositoryUrl": null,
       "liveUrl": null
@@ -449,7 +468,12 @@
             "pgvector",
             "Source Library"
           ]
-        }
+        },
+        "disciplines": [
+          "frontend",
+          "backend",
+          "architecture"
+        ]
       },
       "repositoryUrl": null,
       "liveUrl": null
@@ -556,27 +580,51 @@
       "items": [
         {
           "name": "Angular",
-          "usedIn": "Code Sentinel"
+          "usedIn": [
+            {
+              "project": "code-sentinel"
+            }
+          ]
         },
         {
           "name": "TypeScript",
-          "usedIn": "Code Sentinel"
+          "usedIn": [
+            {
+              "project": "code-sentinel"
+            }
+          ]
         },
         {
           "name": "RxJS",
-          "usedIn": "Facility Importer"
+          "usedIn": [
+            {
+              "project": "facility-importer"
+            }
+          ]
         },
         {
           "name": "Signals",
-          "usedIn": "Code Sentinel"
+          "usedIn": [
+            {
+              "project": "code-sentinel"
+            }
+          ]
         },
         {
           "name": "HTML / CSS",
-          "usedIn": "All projects"
+          "usedIn": [
+            {
+              "label": "All projects"
+            }
+          ]
         },
         {
           "name": "Tailwind",
-          "usedIn": "VC Brain"
+          "usedIn": [
+            {
+              "project": "vc-brain"
+            }
+          ]
         }
       ]
     },
@@ -585,23 +633,43 @@
       "items": [
         {
           "name": "Node.js",
-          "usedIn": "Code Sentinel"
+          "usedIn": [
+            {
+              "project": "code-sentinel"
+            }
+          ]
         },
         {
           "name": "Express",
-          "usedIn": "Internal APIs"
+          "usedIn": [
+            {
+              "label": "Internal APIs"
+            }
+          ]
         },
         {
           "name": "NestJS",
-          "usedIn": "Facility Importer"
+          "usedIn": [
+            {
+              "project": "facility-importer"
+            }
+          ]
         },
         {
           "name": "Go",
-          "usedIn": "Northstar"
+          "usedIn": [
+            {
+              "project": "northstar"
+            }
+          ]
         },
         {
           "name": "Python",
-          "usedIn": "VC Brain"
+          "usedIn": [
+            {
+              "project": "vc-brain"
+            }
+          ]
         }
       ]
     },
@@ -610,23 +678,43 @@
       "items": [
         {
           "name": "PostgreSQL",
-          "usedIn": "Facility Importer"
+          "usedIn": [
+            {
+              "project": "facility-importer"
+            }
+          ]
         },
         {
           "name": "Redis",
-          "usedIn": "Facility Importer"
+          "usedIn": [
+            {
+              "project": "facility-importer"
+            }
+          ]
         },
         {
           "name": "MongoDB",
-          "usedIn": "Internal tools"
+          "usedIn": [
+            {
+              "label": "Internal tools"
+            }
+          ]
         },
         {
           "name": "Kafka",
-          "usedIn": "Northstar"
+          "usedIn": [
+            {
+              "project": "northstar"
+            }
+          ]
         },
         {
           "name": "gRPC",
-          "usedIn": "Northstar"
+          "usedIn": [
+            {
+              "project": "northstar"
+            }
+          ]
         }
       ]
     },
@@ -635,23 +723,43 @@
       "items": [
         {
           "name": "RAG",
-          "usedIn": "VC Brain"
+          "usedIn": [
+            {
+              "project": "vc-brain"
+            }
+          ]
         },
         {
           "name": "pgvector",
-          "usedIn": "Code Sentinel"
+          "usedIn": [
+            {
+              "project": "code-sentinel"
+            }
+          ]
         },
         {
           "name": "AI agents",
-          "usedIn": "Code Sentinel"
+          "usedIn": [
+            {
+              "project": "code-sentinel"
+            }
+          ]
         },
         {
           "name": "Docker",
-          "usedIn": "All projects"
+          "usedIn": [
+            {
+              "label": "All projects"
+            }
+          ]
         },
         {
           "name": "CI / CD",
-          "usedIn": "All projects"
+          "usedIn": [
+            {
+              "label": "All projects"
+            }
+          ]
         }
       ]
     }
@@ -899,6 +1007,48 @@
       "Oct",
       "Nov",
       "Dec"
-    ]
-  }
+    ],
+    "evidence": {
+      "verified": "Verified",
+      "author_reported": "Self-reported",
+      "prototype": "Prototype"
+    }
+  },
+  "disciplines": [
+    {
+      "id": "frontend",
+      "label": "Frontend engineering",
+      "summary": "Interfaces that stay fast, accessible and clear as they grow."
+    },
+    {
+      "id": "backend",
+      "label": "Backend engineering",
+      "summary": "Services and APIs with clear boundaries and predictable behaviour."
+    },
+    {
+      "id": "testing",
+      "label": "Testing",
+      "summary": "Automated checks that make change safe."
+    },
+    {
+      "id": "software-design",
+      "label": "Software design",
+      "summary": "Code shaped by explicit decisions and trade-offs."
+    },
+    {
+      "id": "architecture",
+      "label": "Architecture",
+      "summary": "Systems split into parts that can change on their own."
+    },
+    {
+      "id": "system-design",
+      "label": "System design",
+      "summary": "Data flow, events and scale decided before they become problems."
+    },
+    {
+      "id": "devops",
+      "label": "DevOps",
+      "summary": "Builds, containers and pipelines that ship the work."
+    }
+  ]
 }

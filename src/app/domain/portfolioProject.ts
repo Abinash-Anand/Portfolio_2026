@@ -1,6 +1,6 @@
 import type { CaseStudy } from "./caseStudy.ts";
 import type { TechnicalVisualData, ProjectImplementation } from "./portfolioData.ts";
-import type { RepositoryPortfolioMetadata } from "./repositoryProject.ts";
+import type { EvidenceLevel, RepositoryPortfolioMetadata } from "./repositoryProject.ts";
 
 export type PortfolioProjectMetadata = {
   readonly slug: string;
@@ -12,6 +12,9 @@ export type PortfolioProjectMetadata = {
   readonly role?: string;
   readonly kicker?: string;
   readonly highlights?: readonly string[];
+  /** The highlights with their evidence level and discipline (plain-text highlights have neither). */
+  readonly evidence: readonly { readonly text: string; readonly evidence?: EvidenceLevel; readonly discipline?: string }[];
+  readonly disciplines: readonly string[];
   readonly order?: number;
   readonly featured?: boolean;
   readonly hidden?: boolean;

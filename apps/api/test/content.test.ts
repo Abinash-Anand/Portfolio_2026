@@ -37,7 +37,7 @@ test("every admin route needs a session, and writes need CSRF", async () => {
 test("importing portfolio.json and publishing yields a snapshot that renders exactly like the file", async () => {
   const imported = await owner.request("POST", "/admin/import", realDocument);
   assert.equal(imported.status, 200, JSON.stringify(imported.body));
-  assert.deepEqual(imported.body, { sections: 15, projects: 4 });
+  assert.deepEqual(imported.body, { sections: 16, projects: 4 });
   assert.equal((await owner.request("POST", "/admin/import", realDocument)).status, 409, "no accidental overwrite");
   const published = await owner.request("POST", "/admin/publish");
   assert.equal(published.status, 200, JSON.stringify(published.body));
@@ -148,4 +148,26 @@ test("content model v2: older (schemaVersion 2) exports import, and stored v2 se
   assert.deepEqual(experience.content, realDocument.experience);
   assert.deepEqual(education.content.map((chapter: any) => [chapter.start, chapter.end]), realDocument.education.map((chapter: any) => [chapter.start, chapter.end]));
   assert.deepEqual([stored.content.present, stored.content.months], [labels.present, labels.months]);
+});
+
+test("content model v2 part 2: migration 0004 adds disciplines, project references, evidence labels and project tags", async () => {
+  const { Disciplines1764979200000 } = await import("../src/database/migrations/0004-disciplines.ts");
+  const { DATA_SOURCE } = await import("../src/common/tokens.ts");
+  const db = server.app.get(DATA_SOURCE) as import("typeorm").DataSource;
+  const titles = Object.fromEntries(realDocument.projects.map((project: any) => [project.slug, project.metadata.title]));
+  const textStack = realDocument.technologies.map((group: any) => ({ ...group, items: group.items.map((item: any) => ({ ...item, usedIn: item.usedIn.map((use: any) => use.project ? titles[use.project] : use.label).join(" · ") })) }));
+  const { evidence, ...oldLabels } = realDocument.labels;
+  await db.query(`update site_sections set content = $1 where key = 'technologies'`, [JSON.stringify(textStack)]);
+  await db.query(`update site_sections set content = $1 where key = 'labels'`, [JSON.stringify(oldLabels)]);
+  await db.query(`delete from site_sections where key = 'disciplines'`);
+  await db.query(`update project_versions set metadata = metadata - 'disciplines'`);
+  const runner = db.createQueryRunner();
+  try { await new Disciplines1764979200000().up(runner); } finally { await runner.release(); }
+  const section = async (key: string) => (await db.query(`select content from site_sections where key = $1 and status = 'published'`, [key]))[0]?.content;
+  assert.deepEqual(await section("technologies"), realDocument.technologies);
+  assert.deepEqual((await section("labels")).evidence, evidence);
+  assert.deepEqual(await section("disciplines"), realDocument.disciplines);
+  const tags = await db.query(`select p.slug, v.metadata->'disciplines' as tags from projects p join project_versions v on v.project_id = p.id and v.status = 'published' order by p.slug`);
+  for (const row of tags) assert.deepEqual(row.tags, realDocument.projects.find((project: any) => project.slug === row.slug).metadata.disciplines, row.slug);
+  assert.equal((await owner.request("GET", "/admin/preview")).status, 200, "the migrated content composes and validates");
 });

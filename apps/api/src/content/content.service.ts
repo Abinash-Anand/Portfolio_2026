@@ -11,7 +11,7 @@ import { ContractViolation } from "../common/problem.filter.ts";
 import { rows } from "../database/database.ts";
 
 /** Every top-level part of the site document except the projects list, edited one at a time in the dashboard. */
-export const SECTION_KEYS = ["person", "navigation", "hero", "sections", "projectDetail", "experience", "technologies", "education", "about", "engineeringPrinciples", "services", "contact", "resume", "footer", "labels"] as const;
+export const SECTION_KEYS = ["person", "navigation", "hero", "sections", "projectDetail", "experience", "technologies", "disciplines", "education", "about", "engineeringPrinciples", "services", "contact", "resume", "footer", "labels"] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];
 export type View = "published" | "preview";
 type Db = DataSource | EntityManager;

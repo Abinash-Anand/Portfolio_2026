@@ -30,7 +30,7 @@ function alternateDocument() {
   document.person = {name: "person.alternate", role: "role.alternate", location: "location.alternate", statement: "hero.alternate\nhero.second-line", summary: "summary.alternate", portrait: "/images/portrait.alternate.svg"};
   document.projects = ["project-beta", "project-alpha"].map((slug, index) => ({slug, metadata: {schemaVersion: 1, title: `${slug}.title`, summary: `${slug}.summary`, year: "year.alternate", role: "role.alternate", category: "category.alternate", stack: ["technology.alternate"], order: index, visual: {kind: "nodes", label: `${slug}.visual`}, narrative: {problem: `${slug}.problem`, constraints: `${slug}.constraints`, decision: `${slug}.decision`, result: `${slug}.result`, architecture: [`${slug}.node`]}}, repositoryUrl: null, liveUrl: null}));
   document.experience = [{id: "experience-alternate", company: "company.alternate", role: "role.alternate", start: "2001-02", end: null, technologies: ["technology.alternate"], description: "experience.alternate"}];
-  document.technologies = [{label: "stack.alternate", items: [{name: "technology.alternate", usedIn: "project-beta.title"}]}];
+  document.technologies = [{label: "stack.alternate", items: [{name: "technology.alternate", usedIn: [{label: "project-beta.title"}]}]}];
   document.services = [{id: "service-alternate", title: "service.alternate", description: "capability.alternate"}];
   document.contact = {...document.contact, email: "contact@fixture.invalid", calendly: "https://calendly.com/fixture-owner/15min", headingLines: ["contact.alternate"], socials: [{label: "social.alternate", href: "https://example.invalid/social"}]};
   return document;

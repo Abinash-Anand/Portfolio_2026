@@ -48,7 +48,8 @@ function renderedTiles(html) {
     name: li.match(/stack-tile-name">([^<]*)</)?.[1] ?? "",
   }));
 }
-const withStack = groups => { const document = structuredClone(realDocument); document.technologies = groups; return document; };
+// Generated items may give "used in" as text; the content model stores it as a list of places.
+const withStack = groups => { const document = structuredClone(realDocument); document.technologies = groups.map(group => ({...group, items: group.items.map(item => typeof item.usedIn === "string" ? {...item, usedIn: [{label: item.usedIn}]} : item)})); return document; };
 const names = count => Array.from({length: count}, (_, index) => ({name: ["Go", "Docker", "TypeScript", "Kubernetes", "PostgreSQL", "Automated testing", "WebSockets", "CI / CD", "React", "Observability"][index % 10] + (index >= 10 ? ` ${index}` : ""), usedIn: `project ${index}`}));
 const chunk = (items, size) => Array.from({length: Math.ceil(items.length / size)}, (_, index) => ({label: `category ${index + 1}`, items: items.slice(index * size, index * size + size)}));
 
@@ -122,7 +123,7 @@ test("the stack renders exactly the technologies in the data, with their categor
   assert.deepEqual(tiles.map(({category, name}) => ({category, name})), expected);
   assert.deepEqual(tiles.map(tile => tile.number), tiles.map((_, index) => index + 1));
   assert.deepEqual([...new Set(tiles.map(tile => tile.category))], realDocument.technologies.map(group => group.label));
-  for (const item of realDocument.technologies.flatMap(group => group.items)) assert.ok(html.includes(`<b>${item.usedIn}</b>`), item.usedIn);
+  for (const item of storeFor(realDocument).portfolio.technologies.flatMap(group => group.items)) assert.ok(html.includes(`<b>${item.usedIn}</b>`), item.usedIn);
   assert.ok(!/class="stack-group/.test(html), "the former multi-column stack markup must be gone");
 });
 
@@ -130,7 +131,7 @@ test("data-only changes to the stack change the field with no component change: 
   const base = realDocument.technologies;
   const nameList = document => renderedTiles(render(document)).map(tile => `${tile.category}/${tile.name}`);
   const baseline = nameList(withStack(base));
-  const added = structuredClone(base); added[0].items.push({name: "Added Technology", usedIn: "Added Project"});
+  const added = structuredClone(base); added[0].items.push({name: "Added Technology", usedIn: [{label: "Added Project"}]});
   assert.deepEqual(nameList(withStack(added)), [...baseline.slice(0, base[0].items.length), `${base[0].label}/Added Technology`, ...baseline.slice(base[0].items.length)]);
   assert.ok(render(withStack(added)).includes("Added Project"));
   const removed = structuredClone(base); const [gone] = removed[1].items.splice(1, 1);
@@ -152,7 +153,7 @@ test("data-only changes to the stack change the field with no component change: 
 });
 
 test("neither the component nor the layout contains a skill, category or project name", () => {
-  const prohibited = new Set([...realDocument.technologies, ...fixture.technologies].flatMap(group => [group.label, ...group.items.flatMap(item => [item.name, item.usedIn])]).map(value => value.toLowerCase()));
+  const prohibited = new Set([...realDocument.technologies, ...fixture.technologies].flatMap(group => [group.label, ...group.items.flatMap(item => [item.name, ...item.usedIn.map(use => use.label ?? use.project)])]).map(value => value.toLowerCase()));
   for (const path of ["src/App.tsx", "src/stackLayout.ts"]) {
     const parsed = ts.createSourceFile(path, read(path), ts.ScriptTarget.Latest, true, path.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
     (function inspect(node) {

@@ -31,19 +31,21 @@ export function parsePeriod(period: string, present: string, months: readonly st
 
 type Json = Record<string, any>;
 
-/** Returns a new schemaVersion 3 document; a version 3 document is returned unchanged. */
+/** Returns a complete schemaVersion 3 document; an already complete one comes back unchanged. */
 export function upgradePortfolioDocument(input: unknown, today = new Date()): unknown {
   const document = input as Json;
-  if (!document || typeof document !== "object" || document.schemaVersion !== 2) return input;
+  if (!document || typeof document !== "object") return input;
+  if (document.schemaVersion === 3) return completeContentModel(document);
+  if (document.schemaVersion !== 2) return input;
   const present = "Now";
   const months = defaultMonths;
-  return {
+  return completeContentModel({
     ...document,
     schemaVersion: 3,
     experience: upgradeExperience(document.experience, present, months),
     education: upgradeEducation(document.education, today),
     labels: { ...document.labels, present, months },
-  };
+  });
 }
 
 export function upgradeExperience(entries: unknown, present = "Now", months: readonly string[] = defaultMonths): unknown {
@@ -62,4 +64,68 @@ export function upgradeEducation(chapters: unknown, today = new Date()): unknown
     const { yearStart, yearEnd, ...rest } = chapter;
     return { ...rest, start: yearStart, end: yearEnd, endIsExpected: Number(yearEnd) > today.getFullYear() };
   });
+}
+
+// --- Content model v2, part 2 (task 2.3): disciplines, technology uses, evidence labels --------------------------
+
+/** The initial discipline list; it is content, so the owner edits, removes or adds entries in the dashboard. */
+export const defaultDisciplines = [
+  { id: "frontend", label: "Frontend engineering", summary: "Interfaces that stay fast, accessible and clear as they grow." },
+  { id: "backend", label: "Backend engineering", summary: "Services and APIs with clear boundaries and predictable behaviour." },
+  { id: "testing", label: "Testing", summary: "Automated checks that make change safe." },
+  { id: "software-design", label: "Software design", summary: "Code shaped by explicit decisions and trade-offs." },
+  { id: "architecture", label: "Architecture", summary: "Systems split into parts that can change on their own." },
+  { id: "system-design", label: "System design", summary: "Data flow, events and scale decided before they become problems." },
+  { id: "devops", label: "DevOps", summary: "Builds, containers and pipelines that ship the work." },
+];
+export const defaultEvidenceLabels = { verified: "Verified", author_reported: "Self-reported", prototype: "Prototype" };
+
+const mentions = (values: readonly unknown[], words: readonly string[]) => values.some((value) => typeof value === "string" && words.some((word) => value.toLowerCase().includes(word)));
+
+/** First-pass discipline tags from a project's own content; the owner reviews them in the dashboard. */
+export function suggestDisciplines(metadata: Json): string[] {
+  const stack: string[] = metadata.stack ?? [];
+  const highlights: unknown[] = (metadata.highlights ?? []).map((item: unknown) => (typeof item === "string" ? item : (item as Json)?.text));
+  const study: Json = metadata.caseStudyContent ?? {};
+  const category = [metadata.category, metadata.kicker].filter(Boolean);
+  const tags: string[] = [];
+  if (mentions(stack, ["angular", "react", "next", "vue", "svelte", "html"])) tags.push("frontend");
+  if (mentions(stack, ["node", "nest", "express", "spring", "fastapi", "django", "go", "python", "java"])) tags.push("backend");
+  if (mentions([...stack, ...highlights], ["test", "pytest", "vitest", "jest"])) tags.push("testing");
+  if ((study.technicalDecisions?.length ?? 0) > 0 || mentions(highlights, ["boundar", "design"])) tags.push("software-design");
+  if (study.architecture || (metadata.narrative?.architecture?.length ?? 0) > 0) tags.push("architecture");
+  if (mentions([...category, ...stack], ["event", "distributed", "system", "platform", "kafka", "rabbitmq", "grpc", "websocket", "redis"])) tags.push("system-design");
+  if (mentions([...stack, ...highlights], ["docker", "kubernetes", "ci/cd", "ci / cd"])) tags.push("devops");
+  return tags;
+}
+
+const squash = (value: string) => value.toLowerCase().replace(/\s+/g, "");
+
+/** "SynthGraph · Letstream" → [{project: "synthgraph"}, {label: "Letstream"}], matching project titles loosely. */
+export function upgradeTechnologies(groups: unknown, projects: readonly Json[]): unknown {
+  if (!Array.isArray(groups)) return groups;
+  const bySquashedTitle = new Map(projects.map((project) => [squash(project.metadata?.title ?? project.slug), project.slug]));
+  return groups.map((group: Json) => ({
+    ...group,
+    items: (group.items ?? []).map((item: Json) => {
+      if (typeof item.usedIn !== "string") return item;
+      return { ...item, usedIn: item.usedIn.split(/\s*·\s*/).filter(Boolean).map((part: string) => (bySquashedTitle.has(squash(part)) ? { project: bySquashedTitle.get(squash(part)) } : { label: part })) };
+    }),
+  }));
+}
+
+/** Adds the task 2.3 fields to a schemaVersion 3 document when they are missing; idempotent. */
+export function completeContentModel(input: unknown): unknown {
+  const document = input as Json;
+  if (!document || typeof document !== "object" || document.schemaVersion !== 3) return input;
+  const firstTime = !Array.isArray(document.disciplines);
+  const textUses = (document.technologies ?? []).some((group: Json) => (group.items ?? []).some((item: Json) => typeof item.usedIn === "string"));
+  if (!firstTime && !textUses && document.labels?.evidence) return input;
+  return {
+    ...document,
+    projects: firstTime ? (document.projects ?? []).map((project: Json) => ({ ...project, metadata: project.metadata?.disciplines ? project.metadata : { ...project.metadata, disciplines: suggestDisciplines(project.metadata ?? {}) } })) : document.projects,
+    technologies: upgradeTechnologies(document.technologies, document.projects ?? []),
+    disciplines: firstTime ? defaultDisciplines : document.disciplines,
+    labels: document.labels?.evidence ? document.labels : { ...document.labels, evidence: defaultEvidenceLabels },
+  };
 }

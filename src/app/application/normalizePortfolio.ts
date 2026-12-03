@@ -7,7 +7,10 @@ export function normalizeProjectMetadata(source: PortfolioProjectSource): Portfo
   return {
     slug: source.slug, title: metadata.title ?? source.slug, description: metadata.summary,
     year: metadata.year, category: metadata.category ?? metadata.kicker, role: metadata.role, stack: metadata.stack ?? [],
-    kicker: metadata.kicker, highlights: metadata.highlights, order: metadata.order, featured: metadata.featured ?? false, hidden: metadata.hidden ?? false,
+    kicker: metadata.kicker,
+    highlights: metadata.highlights?.map(item => typeof item === "string" ? item : item.text),
+    evidence: (metadata.highlights ?? []).map(item => typeof item === "string" ? {text: item} : item),
+    disciplines: metadata.disciplines ?? [], order: metadata.order, featured: metadata.featured ?? false, hidden: metadata.hidden ?? false,
     links: metadata.links, caseStudyReference: metadata.caseStudy, technicalVisualReferences: metadata.technicalVisuals,
     repositoryUrl: source.repositoryUrl ?? undefined, liveUrl: source.liveUrl ?? metadata.links?.find(link => link.kind === "demo")?.href,
   };
@@ -36,6 +39,20 @@ export function normalizePortfolio(document: PortfolioDocument): Portfolio {
     .sort((first, second) => dateKey(second.start) - dateKey(first.start))
     .map(entry => ({...entry, period: formatPeriod(entry.start, entry.end, document.labels), tech: entry.technologies.join(" · ")}));
   const education = document.education.map(chapter => ({...chapter, yearStart: yearOf(chapter.start), yearEnd: yearOf(chapter.end)})) as unknown as Portfolio["education"];
-  const {projects: _projects, experience: _experience, education: _education, ...content} = document;
-  return freeze({...content, projects, experience, education, currentPosition: experience.find(entry => entry.end === null) ?? null});
+  // "Used in": a project reference shows that project's title, so it can never drift from the project itself. A
+  // reference to a hidden or deleted project is left out (the site never names a project it does not show).
+  const titles = new Map(projects.map(project => [project.metadata.slug, project.metadata.title]));
+  const technologies = document.technologies.map(group => ({
+    label: group.label,
+    items: group.items.map(item => {
+      const uses = item.usedIn.filter(use => !("project" in use) || titles.has(use.project));
+      return {
+        name: item.name,
+        usedIn: uses.map(use => "project" in use ? titles.get(use.project)! : use.label).join(" · "),
+        projects: uses.flatMap(use => "project" in use ? [use.project] : []),
+      };
+    }),
+  }));
+  const {projects: _projects, experience: _experience, education: _education, technologies: _technologies, ...content} = document;
+  return freeze({...content, projects, experience, education, technologies, currentPosition: experience.find(entry => entry.end === null) ?? null});
 }

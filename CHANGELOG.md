@@ -2686,3 +2686,18 @@ risk and test plan were stated to the user before any edit.
 - Verification: every authored period round-trips text → dates → identical text; production build DOM identical to the
   baseline on home, overlays and project routes; 65 unit, 20 API (new: v2 import, migration 0003), 22 site e2e and 6
   dashboard e2e tests pass.
+
+## 2026-12-03 — T2.3: disciplines, project tags, linked skills, evidence levels
+
+- Content: a `disciplines` list (initially frontend, backend, testing, software design, architecture, system design,
+  DevOps — editable content); projects and experience entries carry discipline tags; highlights may be
+  `{text, evidence, discipline?}` (`verified | author_reported | prototype`); labels gain `evidence` words.
+- "Used in" is a list of `{project: <slug>}` or `{label: <text>}`; the site shows the project's current title, and
+  leaves out references to hidden or deleted projects (hiding a project never blocks publishing). Visible change:
+  "Founder X" now reads "FounderX", the project's actual title, on the stack wall.
+- Upgrade (`completeContentModel`, idempotent): first-pass project tags from each project's own stack, highlights and
+  case study (for the owner to review), title-matched project references. Run on `portfolio.json` and the fixture;
+  API migration 0004 applies it to stored content and adds the `disciplines` section; the dashboard lists it.
+- Verification: 69 unit tests (new: reference rules, hidden/deleted projects, title rendering, evidence highlights,
+  tagging), 21 API tests (new: migration 0004), 22 site e2e, 6 dashboard e2e; production DOM identical to the
+  baseline except the "FounderX" spelling.

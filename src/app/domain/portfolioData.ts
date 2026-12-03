@@ -19,6 +19,7 @@ export type MonthOrYear = string;
 /** Experience as stored: dated, technologies as a list. The site's text is derived (see normalizePortfolio). */
 export type ExperienceSource = {
   readonly id: string;
+  readonly disciplines?: readonly string[];
   readonly company: string;
   readonly role: string;
   readonly start: MonthOrYear;
@@ -52,6 +53,13 @@ export type EducationChapterSource = {
 };
 /** Education as rendered: the source plus its start and end years. */
 export type EducationChapter = EducationChapterSource & { readonly yearStart: string; readonly yearEnd: string };
+/** A discipline the evidence matrix and project tags refer to; the list is content, so new ones need no code. */
+export type Discipline = { readonly id: string; readonly label: string; readonly summary: string };
+/** Where a technology was used: a project (rendered with its title) or free text (an employer, a course). */
+export type TechnologyUse = { readonly project: string } | { readonly label: string };
+export type TechnologyGroupSource = { readonly label: string; readonly items: readonly { readonly name: string; readonly usedIn: readonly TechnologyUse[] }[] };
+/** As rendered: "Used in" is one line of titles and labels. */
+export type TechnologyGroup = { readonly label: string; readonly items: readonly { readonly name: string; readonly usedIn: string; readonly projects: readonly string[] }[] };
 export type EngineeringPrincipleEvidence = { readonly label: string; readonly descriptor: string };
 export type EngineeringPrinciple = {
   readonly id: string;
@@ -88,7 +96,8 @@ export type PortfolioDocument = {
     };
   };
   readonly experience: readonly ExperienceSource[];
-  readonly technologies: readonly { readonly label: string; readonly items: readonly { readonly name: string; readonly usedIn: string }[] }[];
+  readonly technologies: readonly TechnologyGroupSource[];
+  readonly disciplines: readonly Discipline[];
   readonly education: readonly [EducationChapterSource, EducationChapterSource];
   readonly about: { readonly description: string; readonly location: string; readonly exploration: string; readonly interestsLabel: string; readonly interests: readonly string[] };
   readonly engineeringPrinciples: readonly [EngineeringPrinciple, EngineeringPrinciple, EngineeringPrinciple, EngineeringPrinciple];
@@ -113,9 +122,12 @@ export type PortfolioDocument = {
     readonly present: string;
     /** Twelve short month names used in periods ("Jan" … "Dec"). */
     readonly months: readonly string[];
+    /** Words for evidence levels ("Verified", "Self-reported", "Prototype"). */
+    readonly evidence: { readonly verified: string; readonly author_reported: string; readonly prototype: string };
   };
 };
-export type Portfolio = Omit<PortfolioDocument, "projects" | "experience" | "education"> & {
+export type Portfolio = Omit<PortfolioDocument, "projects" | "experience" | "education" | "technologies"> & {
+  readonly technologies: readonly TechnologyGroup[];
   readonly projects: readonly PortfolioProject[];
   readonly experience: readonly Experience[];
   readonly education: readonly [EducationChapter, EducationChapter];

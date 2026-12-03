@@ -362,7 +362,16 @@
             }
           ]
         },
-        "order": 1
+        "order": 1,
+        "disciplines": [
+          "frontend",
+          "backend",
+          "testing",
+          "software-design",
+          "architecture",
+          "system-design",
+          "devops"
+        ]
       },
       "repositoryUrl": "https://github.com/Abinash-Anand/SynthGraph",
       "liveUrl": null
@@ -419,7 +428,14 @@
           ],
           "summary": "Backend services publish and consume RabbitMQ events while the React client only renders notifications pushed over WebSockets. Docker Compose runs the backend, frontend, PostgreSQL and RabbitMQ together."
         },
-        "order": 2
+        "order": 2,
+        "disciplines": [
+          "frontend",
+          "backend",
+          "architecture",
+          "system-design",
+          "devops"
+        ]
       },
       "repositoryUrl": "https://github.com/Abinash-Anand/ParkRabbit",
       "liveUrl": null
@@ -482,7 +498,13 @@
           ],
           "summary": "Every ride moves through distinct lifecycle phases exposed as REST APIs and verified with Postman, and admins review the outcomes in a ride-history module."
         },
-        "order": 3
+        "order": 3,
+        "disciplines": [
+          "frontend",
+          "backend",
+          "architecture",
+          "system-design"
+        ]
       },
       "repositoryUrl": "https://github.com/Abinash-Anand/Eber-app",
       "liveUrl": null
@@ -492,7 +514,8 @@
       "metadata": {
         "schemaVersion": 1,
         "title": "FounderX",
-        "order": 4
+        "order": 4,
+        "disciplines": []
       },
       "repositoryUrl": "https://github.com/Abinash-Anand/FounderX",
       "liveUrl": null
@@ -637,31 +660,77 @@
       "items": [
         {
           "name": "TypeScript",
-          "usedIn": "SynthGraph · Founder X · Eber"
+          "usedIn": [
+            {
+              "project": "synthgraph"
+            },
+            {
+              "project": "founderx"
+            },
+            {
+              "project": "eber-app"
+            }
+          ]
         },
         {
           "name": "React",
-          "usedIn": "ParkRabbit · Founder X"
+          "usedIn": [
+            {
+              "project": "parkrabbit"
+            },
+            {
+              "project": "founderx"
+            }
+          ]
         },
         {
           "name": "Angular",
-          "usedIn": "Eber · Letstream"
+          "usedIn": [
+            {
+              "project": "eber-app"
+            },
+            {
+              "label": "Letstream"
+            }
+          ]
         },
         {
           "name": "Next.js",
-          "usedIn": "SynthGraph"
+          "usedIn": [
+            {
+              "project": "synthgraph"
+            }
+          ]
         },
         {
           "name": "JavaScript",
-          "usedIn": "Eber · ParkRabbit"
+          "usedIn": [
+            {
+              "project": "eber-app"
+            },
+            {
+              "project": "parkrabbit"
+            }
+          ]
         },
         {
           "name": "RxJS",
-          "usedIn": "Eber · Letstream"
+          "usedIn": [
+            {
+              "project": "eber-app"
+            },
+            {
+              "label": "Letstream"
+            }
+          ]
         },
         {
           "name": "PrimeNG",
-          "usedIn": "Letstream"
+          "usedIn": [
+            {
+              "label": "Letstream"
+            }
+          ]
         }
       ]
     },
@@ -670,43 +739,89 @@
       "items": [
         {
           "name": "Node.js",
-          "usedIn": "Eber · SynthGraph"
+          "usedIn": [
+            {
+              "project": "eber-app"
+            },
+            {
+              "project": "synthgraph"
+            }
+          ]
         },
         {
           "name": "NestJS",
-          "usedIn": "SynthGraph"
+          "usedIn": [
+            {
+              "project": "synthgraph"
+            }
+          ]
         },
         {
           "name": "Express",
-          "usedIn": "Eber"
+          "usedIn": [
+            {
+              "project": "eber-app"
+            }
+          ]
         },
         {
           "name": "Python",
-          "usedIn": "SynthGraph · HFT Stuttgart"
+          "usedIn": [
+            {
+              "project": "synthgraph"
+            },
+            {
+              "label": "HFT Stuttgart"
+            }
+          ]
         },
         {
           "name": "FastAPI",
-          "usedIn": "Founder X"
+          "usedIn": [
+            {
+              "project": "founderx"
+            }
+          ]
         },
         {
           "name": "Spring Boot",
-          "usedIn": "ParkRabbit"
+          "usedIn": [
+            {
+              "project": "parkrabbit"
+            }
+          ]
         },
         {
           "name": "Stripe",
-          "usedIn": "Eber"
+          "usedIn": [
+            {
+              "project": "eber-app"
+            }
+          ]
         },
         {
           "name": "LangGraph",
-          "usedIn": "Founder X"
+          "usedIn": [
+            {
+              "project": "founderx"
+            }
+          ]
         },
         {
           "name": "SOAP/WSDL",
-          "usedIn": "HFT Stuttgart"
+          "usedIn": [
+            {
+              "label": "HFT Stuttgart"
+            }
+          ]
         },
         {
           "name": "Twilio",
-          "usedIn": "Eber"
+          "usedIn": [
+            {
+              "project": "eber-app"
+            }
+          ]
         }
       ]
     },
@@ -715,35 +830,79 @@
       "items": [
         {
           "name": "PostgreSQL",
-          "usedIn": "SynthGraph · ParkRabbit"
+          "usedIn": [
+            {
+              "project": "synthgraph"
+            },
+            {
+              "project": "parkrabbit"
+            }
+          ]
         },
         {
           "name": "MongoDB",
-          "usedIn": "Eber · Founder X"
+          "usedIn": [
+            {
+              "project": "eber-app"
+            },
+            {
+              "project": "founderx"
+            }
+          ]
         },
         {
           "name": "TypeORM",
-          "usedIn": "SynthGraph"
+          "usedIn": [
+            {
+              "project": "synthgraph"
+            }
+          ]
         },
         {
           "name": "RabbitMQ",
-          "usedIn": "ParkRabbit"
+          "usedIn": [
+            {
+              "project": "parkrabbit"
+            }
+          ]
         },
         {
           "name": "WebSockets",
-          "usedIn": "ParkRabbit · Eber"
+          "usedIn": [
+            {
+              "project": "parkrabbit"
+            },
+            {
+              "project": "eber-app"
+            }
+          ]
         },
         {
           "name": "GraphQL",
-          "usedIn": "Letstream"
+          "usedIn": [
+            {
+              "label": "Letstream"
+            }
+          ]
         },
         {
           "name": "Redis",
-          "usedIn": "Eber"
+          "usedIn": [
+            {
+              "project": "eber-app"
+            }
+          ]
         },
         {
           "name": "Google Maps API",
-          "usedIn": "Letstream · Eber"
+          "usedIn": [
+            {
+              "label": "Letstream"
+            },
+            {
+              "project": "eber-app"
+            }
+          ]
         }
       ]
     },
@@ -752,35 +911,103 @@
       "items": [
         {
           "name": "REST APIs",
-          "usedIn": "Eber · SynthGraph · ParkRabbit · Founder X"
+          "usedIn": [
+            {
+              "project": "eber-app"
+            },
+            {
+              "project": "synthgraph"
+            },
+            {
+              "project": "parkrabbit"
+            },
+            {
+              "project": "founderx"
+            }
+          ]
         },
         {
           "name": "Docker",
-          "usedIn": "SynthGraph · ParkRabbit"
+          "usedIn": [
+            {
+              "project": "synthgraph"
+            },
+            {
+              "project": "parkrabbit"
+            }
+          ]
         },
         {
           "name": "Automated testing",
-          "usedIn": "SynthGraph · Founder X · HFT Stuttgart"
+          "usedIn": [
+            {
+              "project": "synthgraph"
+            },
+            {
+              "project": "founderx"
+            },
+            {
+              "label": "HFT Stuttgart"
+            }
+          ]
         },
         {
           "name": "CI / CD",
-          "usedIn": "SynthGraph · Founder X · Eber"
+          "usedIn": [
+            {
+              "project": "synthgraph"
+            },
+            {
+              "project": "founderx"
+            },
+            {
+              "project": "eber-app"
+            }
+          ]
         },
         {
           "name": "Kubernetes",
-          "usedIn": "Eber"
+          "usedIn": [
+            {
+              "project": "eber-app"
+            }
+          ]
         },
         {
           "name": "Vitest",
-          "usedIn": "SynthGraph · Founder X"
+          "usedIn": [
+            {
+              "project": "synthgraph"
+            },
+            {
+              "project": "founderx"
+            }
+          ]
         },
         {
           "name": "Pytest",
-          "usedIn": "SynthGraph · Founder X · HFT Stuttgart"
+          "usedIn": [
+            {
+              "project": "synthgraph"
+            },
+            {
+              "project": "founderx"
+            },
+            {
+              "label": "HFT Stuttgart"
+            }
+          ]
         },
         {
           "name": "Authentication systems",
-          "usedIn": "Eber · HFT Stuttgart"
+          "usedIn": [
+            {
+              "project": "eber-app"
+            },
+            {
+              "label": "HFT Stuttgart"
+            }
+          ]
         }
       ]
     }
@@ -1058,6 +1285,48 @@
       "Oct",
       "Nov",
       "Dec"
-    ]
-  }
+    ],
+    "evidence": {
+      "verified": "Verified",
+      "author_reported": "Self-reported",
+      "prototype": "Prototype"
+    }
+  },
+  "disciplines": [
+    {
+      "id": "frontend",
+      "label": "Frontend engineering",
+      "summary": "Interfaces that stay fast, accessible and clear as they grow."
+    },
+    {
+      "id": "backend",
+      "label": "Backend engineering",
+      "summary": "Services and APIs with clear boundaries and predictable behaviour."
+    },
+    {
+      "id": "testing",
+      "label": "Testing",
+      "summary": "Automated checks that make change safe."
+    },
+    {
+      "id": "software-design",
+      "label": "Software design",
+      "summary": "Code shaped by explicit decisions and trade-offs."
+    },
+    {
+      "id": "architecture",
+      "label": "Architecture",
+      "summary": "Systems split into parts that can change on their own."
+    },
+    {
+      "id": "system-design",
+      "label": "System design",
+      "summary": "Data flow, events and scale decided before they become problems."
+    },
+    {
+      "id": "devops",
+      "label": "DevOps",
+      "summary": "Builds, containers and pipelines that ship the work."
+    }
+  ]
 }

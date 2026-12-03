@@ -55,7 +55,10 @@ test("the v2 → v3 upgrade reproduces the rendered text, and is a no-op on v3",
   const v2 = { ...v3, schemaVersion: 2,
     experience: v3.experience.map(({ start, end, technologies, ...rest }) => ({ ...rest, period: formatPeriod(start, end, labels), tech: technologies.join(" · ") })),
     education: v3.education.map(({ start, end, endIsExpected, ...rest }) => ({ ...rest, yearStart: start, yearEnd: end })),
-    labels: (({ present, months, ...rest }) => rest)(v3.labels) };
+    labels: (({ present, months, evidence, ...rest }) => rest)(v3.labels),
+    projects: v3.projects.map(({ metadata: { disciplines, ...metadata }, ...project }) => ({ ...project, metadata })),
+    technologies: normalizePortfolio(v3).technologies.map((group) => ({ label: group.label, items: group.items.map(({ name, usedIn }) => ({ name, usedIn })) })) };
+  delete v2.disciplines;
   const upgraded = upgradePortfolioDocument(v2, new Date("2026-12-03"));
   assert.deepEqual(upgraded, v3);
   assert.equal(upgradePortfolioDocument(v3), v3);

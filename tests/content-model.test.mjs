@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import test from "node:test";
+import { validatePortfolioDocument } from "../src/app/application/portfolioContract.ts";
+import { normalizePortfolio } from "../src/app/application/normalizePortfolio.ts";
+import { suggestDisciplines, upgradeTechnologies, completeContentModel } from "../src/app/application/upgradeContent.ts";
+
+// Content model v2, part 2 (lowLevelArchitecture.md §20): disciplines, project tags, technology uses, evidence.
+
+const root = resolve(import.meta.dirname, "..");
+const read = (path) => JSON.parse(readFileSync(resolve(root, path), "utf8"));
+const document = read("portfolio.json");
+const broken = (change) => { const copy = structuredClone(document); change(copy); return () => validatePortfolioDocument(copy); };
+
+test("discipline references resolve; project references may point at hidden or deleted projects without breaking anything", () => {
+  assert.throws(broken((d) => { d.projects[0].metadata.disciplines = ["astrology"]; }), /projects\[0\]\.metadata\.disciplines\[0\]: unknown discipline astrology/);
+  assert.throws(broken((d) => { d.experience[0].disciplines = ["nope"]; }), /experience\[0\]\.disciplines\[0\]: unknown discipline nope/);
+  assert.throws(broken((d) => { d.projects[0].metadata.highlights = [{ text: "x", evidence: "verified", discipline: "nope" }]; }), /highlights\[0\]\.discipline: unknown discipline nope/);
+  const ghost = structuredClone(document);
+  ghost.technologies[0].items[0].usedIn = [{ project: "ghost" }, { label: "Somewhere" }];
+  ghost.projects.find((project) => project.slug === "founderx").metadata.hidden = true;
+  const view = normalizePortfolio(validatePortfolioDocument(ghost));
+  assert.equal(view.technologies[0].items[0].usedIn, "Somewhere", "a deleted project is left out");
+  assert.ok(!view.technologies.some((group) => group.items.some((item) => item.usedIn.includes("FounderX"))), "a hidden project is never named");
+  assert.throws(broken((d) => { d.technologies[0].items[0].usedIn = []; }), /must name at least one project or place/);
+  assert.throws(broken((d) => { d.disciplines.push({ ...d.disciplines[0] }); }), /disciplines: must contain unique identities/);
+  assert.throws(broken((d) => { d.projects[0].metadata.highlights = [{ text: "x", evidence: "certified" }]; }), /highlights\[0\]/);
+  assert.throws(broken((d) => { delete d.labels.evidence; }), /labels\.evidence/);
+});
+
+test("technology uses render project titles (never stale text) and free-text places as written", () => {
+  const view = normalizePortfolio(validatePortfolioDocument(document));
+  const titles = Object.fromEntries(document.projects.map((project) => [project.slug, project.metadata.title]));
+  for (const [groupIndex, group] of document.technologies.entries()) {
+    for (const [itemIndex, item] of group.items.entries()) {
+      const rendered = view.technologies[groupIndex].items[itemIndex];
+      assert.equal(rendered.usedIn, item.usedIn.map((use) => use.project ? titles[use.project] : use.label).join(" · "));
+      assert.deepEqual(rendered.projects, item.usedIn.filter((use) => use.project).map((use) => use.project));
+    }
+  }
+  const renamed = structuredClone(document);
+  renamed.projects.find((project) => project.slug === "synthgraph").metadata.title = "Renamed Graph";
+  assert.ok(normalizePortfolio(validatePortfolioDocument(renamed)).technologies.some((group) => group.items.some((item) => item.usedIn.includes("Renamed Graph"))), "a renamed project is renamed everywhere");
+});
+
+test("highlights may carry evidence and a discipline; the page still shows plain text", () => {
+  const copy = structuredClone(document);
+  const project = copy.projects.find((item) => item.metadata.highlights?.length);
+  project.metadata.highlights[0] = { text: project.metadata.highlights[0], evidence: "verified", discipline: "testing" };
+  const view = normalizePortfolio(validatePortfolioDocument(copy)).projects.find((item) => item.metadata.slug === project.slug);
+  assert.equal(view.metadata.highlights[0], project.metadata.highlights[0].text);
+  assert.deepEqual(view.metadata.evidence[0], { text: project.metadata.highlights[0].text, evidence: "verified", discipline: "testing" });
+  assert.deepEqual(view.metadata.evidence[1], { text: project.metadata.highlights[1] });
+});
+
+test("the upgrade tags projects from their own content and keeps non-project places as text", () => {
+  assert.deepEqual(suggestDisciplines({ stack: ["Angular", "Docker"], highlights: ["300 automated tests"] }), ["frontend", "testing", "devops"]);
+  assert.deepEqual(suggestDisciplines({}), []);
+  const projects = [{ slug: "founderx", metadata: { title: "FounderX" } }];
+  assert.deepEqual(upgradeTechnologies([{ label: "x", items: [{ name: "React", usedIn: "Founder X · Letstream" }] }], projects), [{ label: "x", items: [{ name: "React", usedIn: [{ project: "founderx" }, { label: "Letstream" }] }] }]);
+  assert.equal(completeContentModel(document), document, "a complete document is returned unchanged");
+});
