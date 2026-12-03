@@ -1,5 +1,9 @@
 # Motion System
 
+> **Historical reference (2026-12-03).** This document describes the pre-schema implementation. Since the
+> schema-driven rebuild (`SCHEMA_DRIVEN_ARCHITECTURE.md`) it no longer constrains structure; use it to understand how
+> existing visuals and motion behave. Binding rules are in `AGENTS.md` and `STABILITY_CONTRACT.md`.
+
 This is a source-based record of the existing motion implementation in `src/App.tsx`, `src/useParallaxEngine.ts`, and `src/index.css`. It does not authorize changes, introduce a new engine, or claim browser validation. Read it with `STABLE_BASELINE.md`, `ARCHITECTURE.md`, and the stability/change contracts.
 
 ## Motion Philosophy

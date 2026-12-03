@@ -17,9 +17,14 @@ import type { Portfolio } from "../src/app/domain/portfolioData.ts";
 import { validateGeneratedPortfolio } from "../src/app/application/portfolioContract.ts";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { indexTitle, projectTitle } from "../src/projectRoute.ts";
+import { parseTheme } from "../src/schema/theme.ts";
+import themeConfig from "../config/theme.json" with { type: "json" };
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const cardSize = { width: 1200, height: 630 } as const;
+// Card colours are the case-study overlay's tokens (config/theme.json), so a theme change reaches the share images.
+const colors = parseTheme(themeConfig).color;
+const tone = { surface: colors.dark, text: colors.light, label: colors["gray-163"], body: colors["gray-183"], rule: colors["gray-69"] };
 
 export type ShareMeta = { readonly title: string; readonly description: string; readonly path: string; readonly image: string };
 export type ShareCard = { readonly eyebrow: string; readonly kind: string; readonly title: string; readonly description?: string; readonly footer: readonly [string, string] };
@@ -73,13 +78,13 @@ const clamp = (text: string, max: number) => text.length <= max ? text : `${text
 export function cardTree(card: ShareCard): Node {
   const titleSize = card.title.length > 40 ? 64 : card.title.length > 22 ? 80 : 104;
   // An absolutely positioned frame inside a fixed-size root: satori sizes percentage boxes with padding as content-box.
-  return el({ width: cardSize.width, height: cardSize.height, display: "flex", background: "#1d1d1b", color: "#f4f4ef", fontFamily: "Inter" }, el({ position: "absolute", top: 60, left: 72, right: 72, bottom: 56, display: "flex", flexDirection: "column" }, [
-    el({ display: "flex", justifyContent: "space-between", fontSize: 20, letterSpacing: 2.4, textTransform: "uppercase", color: "#a3a39d", paddingBottom: 26, borderBottom: "1px solid #454541" }, [el({}, card.eyebrow), el({}, card.kind)]),
+  return el({ width: cardSize.width, height: cardSize.height, display: "flex", background: tone.surface, color: tone.text, fontFamily: "Inter" }, el({ position: "absolute", top: 60, left: 72, right: 72, bottom: 56, display: "flex", flexDirection: "column" }, [
+    el({ display: "flex", justifyContent: "space-between", fontSize: 20, letterSpacing: 2.4, textTransform: "uppercase", color: tone.label, paddingBottom: 26, borderBottom: `1px solid ${tone.rule}` }, [el({}, card.eyebrow), el({}, card.kind)]),
     el({ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }, [
       el({ fontSize: titleSize, fontWeight: 500, letterSpacing: -titleSize * 0.045, lineHeight: 1.02 }, clamp(card.title, 70)),
-      ...(card.description ? [el({ marginTop: 30, fontSize: 30, lineHeight: 1.4, color: "#b7b7b1", maxWidth: 940 }, clamp(card.description, 150))] : []),
+      ...(card.description ? [el({ marginTop: 30, fontSize: 30, lineHeight: 1.4, color: tone.body, maxWidth: 940 }, clamp(card.description, 150))] : []),
     ]),
-    el({ display: "flex", justifyContent: "space-between", fontSize: 22, color: "#a3a39d", paddingTop: 26, borderTop: "1px solid #454541" }, [el({}, card.footer[0]), el({}, card.footer[1])]),
+    el({ display: "flex", justifyContent: "space-between", fontSize: 22, color: tone.label, paddingTop: 26, borderTop: `1px solid ${tone.rule}` }, [el({}, card.footer[0]), el({}, card.footer[1])]),
   ]));
 }
 

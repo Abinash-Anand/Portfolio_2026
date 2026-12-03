@@ -2,6 +2,25 @@
 
 This document describes the current portfolio source, not a proposed replacement architecture. Existing behavior is defined by `STABLE_BASELINE.md`; change permissions and verification requirements are defined by `AGENTS.md`, `STABILITY_CONTRACT.md`, and `CHANGE_PROTOCOL.md`. Source inspection does not constitute browser validation.
 
+## Design tokens (current since 2026-12-03, schema-driven rebuild M1)
+
+The website is being rebuilt on a schema-driven architecture (`SCHEMA_DRIVEN_ARCHITECTURE.md`). Step one is in place:
+
+- `config/theme.json` holds every design value: colours (semantic `paper`, `ink`, `muted`, `line`, `dark`, `light`,
+  surfaces and veils, plus the `gray-NNN` ramp used on dark surfaces, named by their red channel), the font stack and
+  weights, the type scale (`text`: fixed sizes by pixel value, fluid `clamp()` sizes by role), letter-spacing
+  (`tracking`, in thousandths of an em, `neg-` for negative), line-heights (`leading`, ×100), spacing (`space`, by
+  pixel value, plus `gutter`), radii, global layers (`z`) and motion (`ease`, `duration`).
+- `src/schema/theme.ts` validates it with Zod; every value must match a narrow grammar, so a theme cannot carry CSS.
+- `src/engine/theme.ts` turns it into custom properties (`--color-*`, `--font-*`, `--font-weight-*`, `--text-*`,
+  `--tracking-*`, `--leading-*`, `--space-*`, `--radius-*`, `--z-*`, `--ease-*`, `--duration-*`).
+- Delivery: the `design-tokens` Vite plugin injects `<style id="theme-tokens">` at the top of every built page
+  (first paint already has the tokens; share pages inherit it), and `applyTheme()` re-applies the validated theme at
+  runtime in `src/main.tsx` and the dashboard preview. Editing `theme.json` in development reloads the page.
+- `src/index.css` references only tokens; its `:root` keeps runtime state (`--progress`) only. Share cards
+  (`scripts/share-pages.ts`) take their colours from the theme as well. `tests/design-tokens.test.mjs` enforces it.
+- Not yet tokenized: the dashboard's own stylesheet (`admin/admin.css`), which is an internal tool.
+
 ## Content source (current since 2026-12-03)
 
 **GitHub is no longer a data source.** All production content — site copy and every project, including case studies —

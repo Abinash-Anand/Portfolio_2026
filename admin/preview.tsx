@@ -3,9 +3,13 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "../src/App";
 import "../src/index.css";
+import { parseTheme } from "../src/schema/theme.ts";
+import { applyTheme } from "../src/engine/theme.ts";
+import themeConfig from "../config/theme.json";
 import { PortfolioStore } from "../src/app/application/PortfolioStore";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository";
 
+applyTheme(parseTheme(themeConfig));
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 const notice = (text: string) => root.render(<p style={{ padding: 40, fontFamily: "Inter, Arial, sans-serif" }}>{text} <a href="/admin/">Back to the dashboard</a></p>);
 
