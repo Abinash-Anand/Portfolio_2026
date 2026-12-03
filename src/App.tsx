@@ -344,13 +344,15 @@ function ProjectDetail({ project, detail, labels }: { project: Project; detail: 
   const constraintItems = caseStudy?.constraints && caseStudy.constraints.length > 0 ? caseStudy.constraints : null;
   const graphVisuals = caseStudy?.visuals?.filter((visual): visual is GraphVisual => ["architecture-diagram", "request-flow", "data-flow", "component-map", "deployment-topology"].includes(visual.kind)) ?? [];
   const otherVisuals = caseStudy?.visuals?.filter((visual) => !graphVisuals.includes(visual as GraphVisual)) ?? [];
+  const kicker = project.metadata.kicker ?? project.metadata.category;
+  const constraintsCopy = constraintItems ? constraintItems.map((constraint, index) => <CaseStudyParagraphs key={index} section={constraint} />) : project.narrative.constraints && <p>{project.narrative.constraints}</p>;
   return (
     <article className="project-detail" ref={detailRef} data-active-step={activeStep}>
       <header className="detail-intro" data-scroll-scene>
-        <p className="detail-kicker scroll-layer" data-scroll-layer data-y="16,0,-12" data-opacity="0.35,1,0.45">{project.metadata.kicker ?? project.metadata.category}</p>
+        {kicker && <p className="detail-kicker scroll-layer" data-scroll-layer data-y="16,0,-12" data-opacity="0.35,1,0.45">{kicker}</p>}
         <h2 className="detail-title scroll-layer type-parallax" data-scroll-layer data-y="60,0,-70" data-scale="0.97,1,0.95" data-opacity="0.18,1,0.28" data-phase="-0.01">{project.metadata.title}</h2>
-        <p className="detail-summary scroll-layer" data-scroll-layer data-y="40,0,-55" data-opacity="0.12,1,0.22" data-phase="-0.02">{project.metadata.description}</p>
-        <div className="detail-meta-row scroll-layer" data-scroll-layer data-y="20,0,-30" data-opacity="0.2,1,0.3" data-phase="-0.03"><span>{project.metadata.year}</span><span>{project.metadata.role}</span></div>
+        {project.metadata.description && <p className="detail-summary scroll-layer" data-scroll-layer data-y="40,0,-55" data-opacity="0.12,1,0.22" data-phase="-0.02">{project.metadata.description}</p>}
+        {(project.metadata.year || project.metadata.role) && <div className="detail-meta-row scroll-layer" data-scroll-layer data-y="20,0,-30" data-opacity="0.2,1,0.3" data-phase="-0.03">{project.metadata.year && <span>{project.metadata.year}</span>}{project.metadata.role && <span>{project.metadata.role}</span>}</div>}
       </header>
       <div className="detail-art" data-scroll-scene><div className="detail-art-layer scroll-layer" data-scroll-layer data-y="90,0,-90" data-scale="1.08,1,1.06" data-opacity="0.25,1,0.35"><TechnicalVisual visual={project.visual} large /></div></div>
       <div className="detail-body">
@@ -362,12 +364,12 @@ function ProjectDetail({ project, detail, labels }: { project: Project; detail: 
           <section data-story-step="0" data-scroll-scene>
             <p className="chapter-label scroll-layer" data-scroll-layer data-y="18,0,-14" data-opacity="0.3,1,0.4">{detail.sectionLabels[0]}</p>
             {cs && <p className="chapter-question scroll-layer" data-scroll-layer data-y="16,0,-13" data-opacity="0.3,1,0.4" data-phase="-0.01">{cs.questions[0]}</p>}
-            <h3 className="chapter-statement scroll-layer type-parallax" data-scroll-layer data-y="38,0,-30" data-opacity="0.15,1,0.3" data-phase="-0.02">{overviewLede}</h3>
+            {overviewLede && <h3 className="chapter-statement scroll-layer type-parallax" data-scroll-layer data-y="38,0,-30" data-opacity="0.15,1,0.3" data-phase="-0.02">{overviewLede}</h3>}
             {overviewRest.length > 0 && <div className="chapter-explanation scroll-layer" data-scroll-layer data-y="32,0,-25" data-opacity="0.18,1,0.3" data-phase="-0.03">{overviewRest.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>}
-            {cs && (
+            {cs && (project.metadata.category || project.metadata.role) && (
               <div className="cs-evidence-row scroll-layer" data-scroll-layer data-y="36,0,-28" data-opacity="0.2,1,0.3" data-phase="-0.04">
-                <div><p className="cs-evidence-value">{project.metadata.category}</p><p className="cs-evidence-label">{cs.category}</p></div>
-                <div><p className="cs-evidence-value">{project.metadata.role}</p><p className="cs-evidence-label">{cs.role}</p></div>
+                {project.metadata.category && <div><p className="cs-evidence-value">{project.metadata.category}</p><p className="cs-evidence-label">{cs.category}</p></div>}
+                {project.metadata.role && <div><p className="cs-evidence-value">{project.metadata.role}</p><p className="cs-evidence-label">{cs.role}</p></div>}
               </div>
             )}
             {caseStudy?.role && cs && <div className="scroll-layer" data-scroll-layer data-y="30,0,-24" data-opacity="0.2,1,0.3" data-phase="-0.05"><CaseStudyField eyebrow={cs.role} section={caseStudy.role} /></div>}
@@ -376,22 +378,26 @@ function ProjectDetail({ project, detail, labels }: { project: Project; detail: 
           <section data-story-step="1" data-scroll-scene>
             <p className="chapter-label scroll-layer" data-scroll-layer data-y="18,0,-14" data-opacity="0.3,1,0.4">{detail.sectionLabels[1]}</p>
             {cs && <p className="chapter-question scroll-layer" data-scroll-layer data-y="16,0,-13" data-opacity="0.3,1,0.4" data-phase="-0.01">{cs.questions[1]}</p>}
-            <h3 className="chapter-statement scroll-layer type-parallax" data-scroll-layer data-y="38,0,-30" data-opacity="0.15,1,0.3" data-phase="-0.02">{project.narrative.problem}</h3>
+            {project.narrative.problem && <h3 className="chapter-statement scroll-layer type-parallax" data-scroll-layer data-y="38,0,-30" data-opacity="0.15,1,0.3" data-phase="-0.02">{project.narrative.problem}</h3>}
             {caseStudy?.problem && <div className="chapter-explanation scroll-layer" data-scroll-layer data-y="32,0,-25" data-opacity="0.18,1,0.3" data-phase="-0.03"><CaseStudyParagraphs section={caseStudy.problem} /></div>}
-            <div className="cs-split-row scroll-layer" data-scroll-layer data-y="36,0,-28" data-opacity="0.2,1,0.3" data-phase="-0.04">
-              {caseStudy?.context && cs && <div className="cs-split-col"><p className="cs-eyebrow">{cs.context}</p><CaseStudyParagraphs section={caseStudy.context} /></div>}
-              <div className="cs-split-col">
-                <p className="cs-eyebrow">{detail.decisionLabels[1]}</p>
-                {constraintItems ? constraintItems.map((constraint, index) => <CaseStudyParagraphs key={index} section={constraint} />) : <p>{project.narrative.constraints}</p>}
+            {((caseStudy?.context && cs) || constraintsCopy) && (
+              <div className="cs-split-row scroll-layer" data-scroll-layer data-y="36,0,-28" data-opacity="0.2,1,0.3" data-phase="-0.04">
+                {caseStudy?.context && cs && <div className="cs-split-col"><p className="cs-eyebrow">{cs.context}</p><CaseStudyParagraphs section={caseStudy.context} /></div>}
+                {constraintsCopy && (
+                  <div className="cs-split-col">
+                    <p className="cs-eyebrow">{detail.decisionLabels[1]}</p>
+                    {constraintsCopy}
+                  </div>
+                )}
               </div>
-            </div>
+            )}
           </section>
 
           <section data-story-step="2" data-scroll-scene>
             <p className="chapter-label scroll-layer" data-scroll-layer data-y="18,0,-14" data-opacity="0.3,1,0.4">{detail.sectionLabels[1]}</p>
             {cs && <p className="chapter-question scroll-layer" data-scroll-layer data-y="16,0,-13" data-opacity="0.3,1,0.4" data-phase="-0.01">{cs.questions[2]}</p>}
-            <p className="chapter-explanation-inline scroll-layer" data-scroll-layer data-y="30,0,-24" data-opacity="0.18,1,0.3" data-phase="-0.02">{project.narrative.decision}</p>
-            <ArchitectureDiagram nodes={project.narrative.architecture} labels={detail.architecture} />
+            {project.narrative.decision && <p className="chapter-explanation-inline scroll-layer" data-scroll-layer data-y="30,0,-24" data-opacity="0.18,1,0.3" data-phase="-0.02">{project.narrative.decision}</p>}
+            {graphVisuals.length === 0 && project.narrative.architecture.length > 0 && <ArchitectureDiagram nodes={project.narrative.architecture} labels={detail.architecture} />}
             {graphVisuals.map((visual) => <div className="scroll-layer" data-scroll-layer data-y="40,0,-30" data-opacity="0.18,1,0.3" key={visual.id}><CaseStudyDiagram visual={visual} labels={detail.architecture} /></div>)}
             {otherVisuals.map((visual) => <div className="scroll-layer" data-scroll-layer data-y="40,0,-30" data-opacity="0.18,1,0.3" key={visual.id}><CaseStudyVisualBlock visual={visual} architectureLabels={detail.architecture} /></div>)}
             {caseStudy?.architecture && <div className="cs-architecture-detail scroll-layer" data-scroll-layer data-y="34,0,-27" data-opacity="0.2,1,0.3" data-phase="-0.03"><CaseStudyParagraphs section={caseStudy.architecture} /></div>}
@@ -414,7 +420,7 @@ function ProjectDetail({ project, detail, labels }: { project: Project; detail: 
           <section className="result-chapter" data-story-step="4" data-scroll-scene>
             <p className="chapter-label scroll-layer" data-scroll-layer data-y="18,0,-14" data-opacity="0.3,1,0.4">{detail.sectionLabels[3]}</p>
             {cs && <p className="chapter-question scroll-layer" data-scroll-layer data-y="16,0,-13" data-opacity="0.3,1,0.4" data-phase="-0.01">{cs.questions[4]}</p>}
-            <p className="result-statement scroll-layer" data-scroll-layer data-y="90,0,-45" data-scale="0.97,1,0.98" data-opacity="0.08,1,0.35" data-phase="-0.02">{project.narrative.result}</p>
+            {project.narrative.result && <p className="result-statement scroll-layer" data-scroll-layer data-y="90,0,-45" data-scale="0.97,1,0.98" data-opacity="0.08,1,0.35" data-phase="-0.02">{project.narrative.result}</p>}
             {project.metadata.highlights && project.metadata.highlights.length > 0 && <div className="scroll-layer" data-scroll-layer data-y="34,0,-27" data-opacity="0.2,1,0.3" data-phase="-0.03"><EvidenceGrid items={project.metadata.highlights} /></div>}
             {caseStudy?.results && cs && <div className="scroll-layer" data-scroll-layer data-y="30,0,-24" data-opacity="0.2,1,0.3" data-phase="-0.04"><CaseStudyResults results={caseStudy.results} labels={cs} /></div>}
             {caseStudy?.learnings && caseStudy.learnings.length > 0 && cs && (
@@ -436,8 +442,8 @@ function ProjectRow({ project, index, onOpen, labels }: { project: Project; inde
   return (
     <button className="project-row reveal" onClick={onOpen} data-cursor={labels.projectCursor}>
       <span className="project-index scroll-layer" data-scroll-layer data-y="8,0,-10" data-opacity="0.35,1,0.45" data-damping="0.14">0{index + 1}</span>
-      <span className="project-copy scroll-layer" data-scroll-layer data-y="16,0,-14" data-opacity="0.3,1,0.4" data-damping="0.2" data-phase="-0.015"><span className="project-title">{project.metadata.title}</span><span className="project-description">{project.metadata.description}</span><span className="project-cta">{`${labels.projectCta} `}<b>↗</b></span></span>
-      <span className="project-meta scroll-layer" data-scroll-layer data-y="10,0,-12" data-opacity="0.3,1,0.35" data-damping="0.17" data-phase="-0.03"><span>{project.metadata.category}</span><span>{project.metadata.year}</span></span>
+      <span className="project-copy scroll-layer" data-scroll-layer data-y="16,0,-14" data-opacity="0.3,1,0.4" data-damping="0.2" data-phase="-0.015"><span className="project-title">{project.metadata.title}</span>{project.metadata.description && <span className="project-description">{project.metadata.description}</span>}<span className="project-cta">{`${labels.projectCta} `}<b>↗</b></span></span>
+      <span className="project-meta scroll-layer" data-scroll-layer data-y="10,0,-12" data-opacity="0.3,1,0.35" data-damping="0.17" data-phase="-0.03">{project.metadata.category && <span>{project.metadata.category}</span>}{project.metadata.year && <span>{project.metadata.year}</span>}</span>
       <span className="project-visual">
         <span className="project-visual-backdrop scroll-layer" data-scroll-layer data-y={`${-visualTravel * 0.35},0,${visualTravel * 0.35}`} data-scale="1.08,1.04,1.08" data-damping="0.14" aria-hidden="true" />
         <span className="project-art-layer scroll-layer" data-scroll-layer data-y={`${visualTravel},0,${-visualTravel}`} data-x="22,0,-18" data-scale="1.1,1.04,1.1" data-rotate="-1,0,1" data-damping="0.16"><TechnicalVisual visual={project.visual} /></span>

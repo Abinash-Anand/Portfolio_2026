@@ -5,8 +5,8 @@ import type { RepositoryProject } from "../domain/repositoryProject.ts";
 export function normalizeProjectMetadata(source: PortfolioProjectSource): PortfolioProjectMetadata {
   const metadata = source.metadata;
   return {
-    slug: source.slug, title: metadata.title ?? source.slug, description: metadata.summary ?? "summary",
-    year: metadata.year ?? "year", category: metadata.category ?? metadata.kicker ?? "category", role: metadata.role ?? "role", stack: metadata.stack ?? [],
+    slug: source.slug, title: metadata.title ?? source.slug, description: metadata.summary,
+    year: metadata.year, category: metadata.category ?? metadata.kicker, role: metadata.role, stack: metadata.stack ?? [],
     kicker: metadata.kicker, highlights: metadata.highlights, order: metadata.order, featured: metadata.featured ?? false, hidden: metadata.hidden ?? false,
     links: metadata.links, caseStudyReference: metadata.caseStudy, technicalVisualReferences: metadata.technicalVisuals,
     repositoryUrl: source.repositoryUrl ?? undefined, liveUrl: source.liveUrl ?? metadata.links?.find(link => link.kind === "demo")?.href,
@@ -23,7 +23,7 @@ export function normalizePortfolio(document: PortfolioDocument, imported: readon
   const sources = imported === undefined ? document.projects.map(source => ({source, evidence: undefined, readme: undefined})) : imported.map(project => {
     const source: PortfolioProjectSource = {
       slug: project.slug,
-      metadata: {schemaVersion: 1, ...project.editorial, title: project.editorial?.title ?? project.evidence.name, summary: project.editorial?.summary ?? (project.evidence.description?.trim() ? project.evidence.description : "summary")},
+      metadata: {schemaVersion: 1, ...project.editorial, title: project.editorial?.title ?? project.evidence.name, summary: project.editorial?.summary ?? (project.evidence.description?.trim() ? project.evidence.description : undefined)},
       repositoryUrl: project.evidence.url, liveUrl: null,
     };
     return {source, evidence: project.evidence, readme: project.readme};
@@ -31,7 +31,7 @@ export function normalizePortfolio(document: PortfolioDocument, imported: readon
   const projects: PortfolioProject[] = sources.filter(({source}) => !source.metadata.hidden).map(({source, evidence, readme}) => {
     return {
       metadata: normalizeProjectMetadata(source),
-      narrative: source.metadata.narrative ?? {problem: "problem", constraints: "constraints", decision: "decision", result: "result", architecture: []},
+      narrative: source.metadata.narrative ?? {architecture: []},
       visual: source.metadata.visual ?? document.hero.visual,
       implementation: source.metadata.implementation ?? document.projectDetail.implementation,
       caseStudy: source.metadata.caseStudyContent, evidence, readme,

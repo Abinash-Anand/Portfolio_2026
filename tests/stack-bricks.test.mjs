@@ -31,7 +31,7 @@ const require = createRequire(import.meta.url);
 const compiled = ts.transpileModule(appSource.replaceAll("import.meta.env.BASE_URL", '"/"'), {compilerOptions: {module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022}}).outputText;
 const appModule = {exports: {}};
 const storeFor = document => new PortfolioStore(createPortfolioRepository(document));
-runInNewContext(compiled, {
+runInNewContext(`${compiled}\nmodule.exports.__test = { ProjectDetail };`, {
   require: name => {
     if (name === "./useParallaxEngine") return {useScrollSceneEngine: () => {}};
     if (name === "./stackLayout") return stackLayout;
@@ -383,4 +383,29 @@ test("service-row's className is never recomputed by selection, so React cannot 
   assert.ok(!/className=\{`service-row reveal\$\{/.test(appSource), "service-row's className must not be a template literal with a conditional segment");
   assert.match(appSource, /className="service-row reveal"/, "service-row's className must be a static, unconditional string");
   assert.ok(!/\.service-row\.is-selected/.test(css), "no leftover class-based selector for service-row selection, which would be clobbered the same way");
+});
+
+const renderDetail = (document, slug) => {
+  const portfolio = storeFor(document).portfolio;
+  const project = portfolio.projects.find(item => item.metadata.slug === slug);
+  return renderToStaticMarkup(React.createElement(appModule.exports.__test.ProjectDetail, {project, detail: portfolio.projectDetail, labels: portfolio.labels}));
+};
+
+test("a case-study graph diagram replaces the narrative architecture strip instead of duplicating it", () => {
+  const withGraph = renderDetail(fixture, "northstar");
+  assert.match(withGraph, /class="cs-diagram"/, "the graph-shaped case-study visual still renders");
+  assert.ok(!withGraph.includes('class="architecture-flow"'), "the narrative strip must not render beside a graph visual of the same system");
+  const stripOnly = renderDetail(fixture, "code-sentinel");
+  assert.match(stripOnly, /class="architecture-flow"/, "a project without a graph visual keeps its narrative strip");
+});
+
+test("unauthored project metadata renders as absent, never as a literal field-name placeholder", () => {
+  const document = structuredClone(fixture);
+  const bare = document.projects[0];
+  bare.metadata = {schemaVersion: 1, title: "bare-title"};
+  const html = render(document) + renderDetail(document, bare.slug);
+  for (const word of ["summary", "year", "category", "role", "problem", "constraints", "decision", "result"]) {
+    assert.ok(!html.includes(`>${word}<`), `literal placeholder "${word}" rendered`);
+  }
+  assert.ok(!renderDetail(document, bare.slug).includes('class="architecture-flow"'), "no empty architecture strip without authored nodes");
 });

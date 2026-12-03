@@ -45,9 +45,9 @@
   "sections": {
     "projects": {
       "index": "01",
-      "eyebrow": "Selected projects",
-      "title": "Systems I’ve built and shipped.",
-      "note": "Projects that show how I approach products, systems, and engineering decisions."
+      "eyebrow": "Products",
+      "title": "Products I’ve built and shipped.",
+      "note": "What each product solves, how it is built, and the decisions behind it."
     },
     "experience": {
       "index": "02",

@@ -5,11 +5,11 @@ import type { RepositoryPortfolioMetadata, RepositoryProject } from "./repositor
 export type PortfolioProjectMetadata = {
   readonly slug: string;
   readonly title: string;
-  readonly year: string;
-  readonly category: string;
+  readonly year?: string;
+  readonly category?: string;
   readonly stack: readonly string[];
-  readonly description: string;
-  readonly role: string;
+  readonly description?: string;
+  readonly role?: string;
   readonly kicker?: string;
   readonly highlights?: readonly string[];
   readonly order?: number;
@@ -30,9 +30,14 @@ export type ExistingProjectNarrative = {
   readonly architecture: readonly string[];
 };
 
+/** Normalized narrative: an unauthored field stays absent and renders nothing, never a placeholder word. */
+export type ProjectNarrativeView = Partial<Omit<ExistingProjectNarrative, "architecture">> & {
+  readonly architecture: readonly string[];
+};
+
 export type PortfolioProject = {
   readonly metadata: PortfolioProjectMetadata;
-  readonly narrative: ExistingProjectNarrative;
+  readonly narrative: ProjectNarrativeView;
   readonly caseStudy?: CaseStudy;
   readonly visual: TechnicalVisualData;
   readonly implementation: ProjectImplementation;

@@ -204,8 +204,8 @@ test("missing repository metadata cannot inherit a same-slug fixture registry", 
   const imported = {schemaVersion: 1, projects: [{slug, editorial: null, readme: null, evidence: {repository: `${source.owner}/${slug}`, name: slug, description: null, url: `https://github.com/${source.owner}/${slug}`, defaultBranch: "main", revision, topics: [], language: null, archived: false}}]};
   const project = new PortfolioStore(createPortfolioRepository(document, imported)).portfolio.projects[0];
   assert.equal(project.metadata.title, slug);
-  assert.equal(project.metadata.description, "summary");
-  assert.equal(project.narrative.problem, "problem");
+  for (const absent of [project.metadata.description, project.metadata.year, project.metadata.category, project.metadata.role, project.narrative.problem, project.narrative.constraints, project.narrative.decision, project.narrative.result]) assert.equal(absent, undefined);
+  assert.deepEqual(project.narrative.architecture, []);
   assert.equal(project.caseStudy, undefined);
   assert.equal(project.readme, null);
 });

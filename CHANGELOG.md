@@ -2140,3 +2140,59 @@ risk and test plan were stated to the user before any edit.
   of frames over 16.7ms in this sandboxed/headless environment, meaning that metric mostly reflects this
   container's own vsync/compositor jitter, not the app. The callback-duration and settle-time measurements above
   are the ones actually attributable to the app's own code.
+
+## 2026-12-03 — Phase 1a: absent fields render nothing, one architecture diagram, product framing
+
+### Added
+
+- Two tests in `tests/stack-bricks.test.mjs` that render `ProjectDetail` directly: a project with a graph-shaped
+  case-study visual renders the `CaseStudyDiagram` and no `architecture-flow` strip, while a project without one
+  keeps the strip; and a bare project renders none of the eight placeholder words and no strip. Both failed on the
+  previous code and pass now.
+- `ProjectNarrativeView` (normalized narrative: every field optional except `architecture`) in
+  `src/app/domain/portfolioProject.ts`.
+
+### Changed
+
+- Content/data structure (protected): `PortfolioProject.metadata.description/year/category/role` are optional and
+  `normalizePortfolio` no longer fills missing fields with the literal field names. The authored source contract
+  (`ExistingProjectNarrative`) is unchanged.
+- Root `portfolio.json` Projects section copy: eyebrow "Products", title "Products I’ve built and shipped.", note
+  "What each product solves, how it is built, and the decisions behind it." Anchor `#work` and index "01" unchanged.
+- `ARCHITECTURE.md` and `REGRESSION_CHECKLIST.md` updated for the absent-field behaviour, the single-diagram rule and
+  the phased full-stack direction.
+
+### Fixed
+
+- Placeholder words: a pinned repository without editorial metadata (FounderX today) showed "summary", "year",
+  "category", "role", "problem", "constraints", "decision" and "result" as visible copy. `ProjectRow` and
+  `ProjectDetail` now omit each element whose value is absent.
+- Duplicate architecture: a project with graph-shaped `caseStudyContent` visuals (SynthGraph; Northstar in the
+  fixture) showed the same system twice, as the narrative strip and the interactive graph. The strip now renders only
+  when no graph visual exists.
+
+### Preserved
+
+- Five `data-story-step` chapters, the sticky chapter rail and its `IntersectionObserver`, `ArchitectureDiagram` and
+  `CaseStudyDiagram` interaction, overlay portal/body lock/Escape/focus restore, row hover and sticky behaviour,
+  every motion value and the scene engine, reduced motion, and responsive layout. No CSS changed.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed. `pnpm test`: 42/42 passed. `pnpm exec vite build`: succeeded.
+- Playwright-driven Chromium against the fixture dev server (simulated input): Northstar opens with the graph and no
+  strip; Code Sentinel opens with the strip; body lock applies and Escape closes and unlocks both; no console errors;
+  no horizontal overflow at 390 px; reduced-motion load clean. Scroll raster cost unchanged (≈495 ms vs ≈502 ms over
+  the same 60-step wheel run).
+- **Not performed:** physical trackpad/mouse/touch, cross-browser checks, and a production-mode run against the real
+  pinned repositories (FounderX's sparse rendering was verified through the bare-project test, not the live data).
+
+### Notes
+
+- Paper texture was prototyped and **not shipped**. Measurements over the same 60-step wheel run:
+  grain as a `background-image` on paper surfaces raised scroll raster from ≈495 ms to ≈980 ms (bitmap) or ≈1730 ms
+  (SVG turbulence) and paints from ≈120 to ≈570; a fixed `body::before` overlay is free on scroll but darkens the
+  paper (244 → ≈238) and drops `--muted` text to ≈4.30:1, below WCAG AA; a `soft-light` overlay is free but
+  invisible on paper and hazes the dark sections (29 → 37–41). Deferred to an explicit decision.
+- FounderX remains sparse until its `portfolio.json` is restored in its own repository (that repository was not
+  modified).
