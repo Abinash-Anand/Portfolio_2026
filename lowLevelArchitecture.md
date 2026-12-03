@@ -13,10 +13,10 @@ any change in `ARCHITECTURE.md` and `CHANGELOG.md`.
 > dashboard uses hash routes (`/admin/#/...`) so no server rewrites are needed. See `ARCHITECTURE.md` → "Dashboard
 > and API" and `apps/api/README.md`.
 
-> **Planned auth change (owner, 2026-12-03, round 2):** the 6-digit email code (§6.3) is replaced by a magic link,
-> the first passkey is enrolled after a magic-link sign-in instead of with `ADMIN_SETUP_TOKEN` (§6.1), and email goes
+> **Auth change (owner, 2026-12-03, round 2; built in task 1.1):** the 6-digit email code is replaced by a magic link
+> (§6.3), the first passkey is enrolled after a magic-link sign-in instead of with `ADMIN_SETUP_TOKEN` (§6.1); email goes
 > through Brevo instead of Resend. Hosting: Render free + Neon free, kept awake by UptimeRobot; no custom domain yet.
-> §6.1, §6.3, §5.4, §14 and §19 describe the target; the built v1 still uses codes.
+> Magic links are built; email still goes through Resend until the Brevo adapter (task 1.2).
 
 Contents: 1 Workspace · 2 Contracts package · 3 Database · 4 Snapshot assembly · 5 API service · 6 Authentication ·
 7 Publishing · 8 Events pipeline · 9 Evidence · 10 Sandbox · 11 Build pipeline · 12 Admin Studio · 13 Public site changes ·
@@ -623,13 +623,18 @@ User verification (biometric/PIN) is required, so a passkey is two factors in on
 ### 6.3 Magic link (backup and enrolment)
 
 - `request {email}`: if the email equals `ADMIN_EMAIL` (constant-time compare), create a 32-byte random token, store
-  `HMAC-SHA256(token, MAGIC_LINK_PEPPER)`, expire in 15 minutes, invalidate older unconsumed links, and send
+  `HMAC-SHA256(token, MAGIC_LINK_PEPPER)`, expire in 15 minutes, and send
   `<PUBLIC_SITE_ORIGIN>/admin/#/link?token=<token>` through `EmailPort` (Brevo adapter; console adapter on localhost).
-  Throttle: 3 requests / 15 min, 10 / day. Response is identical whether or not the email matched (no enumeration).
+  Throttle: 5 requests / 15 min, 20 / day per owner, plus 5 / 15 min per client IP. A request never cancels earlier
+  links, so someone typing the owner's address cannot kill a link already sent. Response is identical whether or not
+  the email matched (no enumeration).
 - The link opens a page with a single **Continue** button. Only that click sends `POST /auth/magic-link/verify
   {token}`, so mail security scanners that prefetch URLs cannot consume or use it.
-- `verify`: hash, find the unconsumed, unexpired row, mark it consumed in the same transaction, create a session with
-  method `magic_link`. Single use; any failure returns one generic error.
+- `verify`: hash, atomically mark the unconsumed, unexpired row consumed (its owner must still be `ADMIN_EMAIL`), cancel
+  every other unused link of that owner, create a session with method `magic_link`. Single use; any failure returns
+  one generic error.
+- Residual risk: someone who knows the owner's address can use up the daily quota (20). The passkey path is never
+  affected; the quota only delays email sign-in until the next day.
 - After a magic-link sign-in the dashboard offers to add a passkey on this device.
 - Every successful sign-in (either method) sends a short notification email (time, method, device name if known; no IP).
 
@@ -656,7 +661,7 @@ domain because every auth request goes through the Vercel `/api` proxy.
   the API host has no session cookie (it only exists on the site domain), cannot complete WebAuthn for the site's RP ID,
   and has no build token, so it can reach only `/health`, `/sandbox/runs` and the throttled sign-in endpoints.
 - Throttling (`@nestjs/throttler`, in-memory, keyed by `X-Forwarded-For` first hop with `trust proxy` = 1):
-  `/auth/*` 10/min, email codes as in §6.3, admin writes 120/min, `/sandbox/runs` 30/min,
+  `/auth/*` 10/min, magic links as in §6.3, admin writes 120/min, `/sandbox/runs` 30/min,
   `/admin/events/draft-from-notes` 10/hour.
 
 ---
@@ -899,7 +904,6 @@ Since the schema-driven rebuild, public-site changes are registered components p
 | `DATABASE_URL` | API | yes | Postgres connection (pooled URL on Neon) |
 | `PUBLIC_SITE_ORIGIN` | API | no | e.g. `https://<site>`; Origin check, redirects |
 | `ADMIN_EMAIL` | API | no | The only email that can sign in |
-| `ADMIN_SETUP_TOKEN` | API | yes | First passkey enrolment only; remove afterwards |
 | `WEBAUTHN_RP_ID` | API | no | Site's registrable domain, e.g. `example.dev` |
 | `MAGIC_LINK_PEPPER` | API | yes | HMAC key for stored magic-link tokens (replaces `EMAIL_CODE_PEPPER`) |
 | `BREVO_API_KEY`, `EMAIL_FROM` | API | key secret | Magic-link and notification delivery through Brevo (`EMAIL_FROM` is a sender address verified in Brevo) |
@@ -934,7 +938,7 @@ API config is parsed at boot into a typed object; a missing or malformed value s
 | Contracts | `node --test` (existing style) | Every validator, new fields, events, snapshot hash determinism |
 | Engines | `node --test` | Parity vectors from source projects, bounds, determinism |
 | API unit | Jest | Services with in-memory repositories: snapshot assembly, merge/provenance, state machine, link classifier |
-| API integration | Jest + supertest + Compose Postgres (`postgres:16`) | Migrations up/down, CRUD, optimistic concurrency, publish transaction atomicity, passkey register/login against recorded WebAuthn vectors, email codes with a stub `EmailPort` (expiry, attempts, single use, no enumeration), setup-token closure, CSRF/Origin guards, throttling |
+| API integration | Jest + supertest + Compose Postgres (`postgres:16`) | Migrations up/down, CRUD, optimistic concurrency, publish transaction atomicity, passkey register/login against recorded WebAuthn vectors, magic links with a stub `EmailPort` (expiry, single use, replacement by a newer link, no enumeration, hashed storage), enrolment only with a session, CSRF/Origin guards, throttling |
 | Security | Jest | SSRF cases (private IPs, DNS rebinding via resolved-IP pinning, redirects), cookie flags, session expiry/revocation, allowlist rejection |
 | Build | `node --test` | `shadow` diff detects a changed field; `api` mode rejects hash mismatch |
 | E2E | Playwright | Dashboard sign-in with Chromium's virtual WebAuthn authenticator (CDP `WebAuthn.addVirtualAuthenticator`), create a project → preview → publish (deploy hook stubbed), Field Log rendering, existing public suite |
@@ -970,7 +974,7 @@ pnpm dev:api                  # http://localhost:3000/api; Vite proxies /api in 
 
 ### 18.2 First sign-in
 
-See §6.1: set `ADMIN_EMAIL` and `ADMIN_SETUP_TOKEN`, open `/admin/setup`, enrol a passkey, remove the setup token,
+See §6.1: set `ADMIN_EMAIL`, open `/admin/`, sign in with an email link, add this device's passkey,
 then enrol a second passkey on another device from the dashboard so one lost device never locks you out.
 
 ### 18.3 Phase 6a import and shadow
@@ -1009,7 +1013,7 @@ then enrol a second passkey on another device from the dashboard so one lost dev
 | Snapshot size | 1 MB (build fails above) |
 | Sessions per admin | 5 active (oldest revoked) |
 | Passkeys | 10 |
-| Magic links | 3 per 15 min, 10 per day, single use, 15-minute expiry |
+| Magic links | 5 per 15 min and 20 per day per owner, 5 per 15 min per IP, single use, 15-minute expiry |
 
 ---
 

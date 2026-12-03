@@ -2610,3 +2610,30 @@ risk and test plan were stated to the user before any edit.
   sign-in and magic-link screens, a screen per content type (profile, experience, education, skills, disciplines,
   wording, projects, events, files, design, pages, publish, account), API additions, test plan. §5.4's admin route
   table now matches the built API. Docs only.
+
+## 2026-12-03 — T1.1: magic-link sign-in replaces email codes and the setup token
+
+### Changed
+
+- API: `POST /auth/magic-link/request` and `/auth/magic-link/verify` replace the 6-digit email code. Links are 32
+  random bytes stored only as an HMAC, single use, valid 15 minutes, and point at the dashboard's Continue page (only a
+  click there uses them, so mail scanners that open links sign nobody in). A request never cancels links already sent;
+  using one cancels the rest; a link whose owner is no longer `ADMIN_EMAIL` is dead. Limits: 5 per 15 minutes and 20 per
+  day per owner, 5 per 15 minutes per IP.
+- The first passkey is added after a magic-link sign-in; `ADMIN_SETUP_TOKEN` is gone. `/auth/status` now answers
+  `{ passkeys, signedIn }`.
+- Migration 0002: `magic_links` table, `email_codes` dropped, sessions created by email codes revoked.
+- Config: `MAGIC_LINK_PEPPER` (the old `EMAIL_CODE_PEPPER` name is still accepted); `EMAIL_OUTBOX_FILE` lets the
+  localhost console email adapter write messages to a file for browser tests.
+- Dashboard: one **Sign in** button (disabled with an explanation until a passkey exists), "Use email instead", a
+  Continue page for links (also when the link opens in a tab already showing the dashboard), and "Add this device"
+  right after a link sign-in. A link opened in a signed-in tab is dropped from the address bar.
+- Docs: `apps/api/README.md`, `ARCHITECTURE.md`, both design documents, `.env.example`, CI.
+
+### Regression Testing
+
+- API: 16 tests (rewritten auth tests: no-session enrolment refused, enumeration, hashed storage, Continue-page link,
+  single use, requests cannot cancel a sent link, using one cancels others, expiry, changed admin email, limits).
+- Dashboard e2e (6, virtual authenticator, real API): link sign-in → Continue → add passkey → import → edit → publish
+  → preview → sign out → one-button sign-in; a used link is refused in a signed-out browser.
+- `tsc` (site, dashboard, API), 59 unit tests, build, 22 site e2e tests.

@@ -59,9 +59,9 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
-| 1.1 | todo | API: replace the email code with **magic links** (request, Continue-to-verify, single use, 15 min, throttles); first passkey enrolled after a magic-link session; remove the setup-token path; migration | `lowLevelArchitecture.md` §6.1, §6.3, §5.4; skill: `security-review` | API tests cover expiry, reuse, prefetch safety, throttles, no enumeration; old code endpoints gone |
+| 1.1 | done | API: replace the email code with **magic links** (request, Continue-to-verify, single use, 15 min, throttles); first passkey enrolled after a magic-link session; remove the setup-token path; migration | `lowLevelArchitecture.md` §6.1, §6.3, §5.4; skill: `security-review` | API tests cover expiry, reuse, prefetch safety, throttles, no enumeration; old code endpoints gone |
 | 1.2 | todo | API: **Brevo** email adapter (console adapter stays for localhost); config `BREVO_API_KEY`, `EMAIL_FROM`; docs and `.env.example` | `lowLevelArchitecture.md` §14; `apps/api/README.md` | Adapter unit-tested with a stubbed HTTP call; README explains Brevo sender verification |
-| 1.3 | todo | Dashboard: `/admin` = one **Sign in** button; "Email me a sign-in link"; link page with **Continue**; "Add this device" after a magic-link sign-in; Account lists/revokes passkeys | §12 (from 0.5); skills: `frontend-design`, `accessibility-review`, `ux-copy` | Dashboard e2e passes with the virtual authenticator and the console email adapter |
+| 1.3 | todo | Dashboard sign-in polish: the screens exist since 1.1 (one button, email link, Continue, Add this device); review them with the accessibility and UX-copy skills, fix findings, and check them at mobile width | §12 (from 0.5); skills: `frontend-design`, `accessibility-review`, `ux-copy` | Dashboard e2e passes with the virtual authenticator and the console email adapter |
 
 ## Phase 2 — Content model v2 (rebuild M5)
 
@@ -131,6 +131,8 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
   SCHEMA_DRIVEN_ARCHITECTURE.md §8.5 (editable).
 - 0.5: dashboard saves explicitly (no autosave); the page editor reorders and shows/hides sections but does not
   add new component types (still a code change); theme editor warns below 4.5:1 contrast.
+- 1.1: the sign-in screens were built with the API (the dashboard e2e needs them); 1.3 became a polish/review task.
+  A link request never cancels a sent link (anti-lockout); limits raised to 5/15 min and 20/day per owner.
 
 ## Log
 
@@ -141,3 +143,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 0.3 done — pages, overlay routes, navigation and route-change behaviour in SCHEMA_DRIVEN_ARCHITECTURE.md §7.
 - 0.4 done — new sections designed in SCHEMA_DRIVEN_ARCHITECTURE.md §8 (matrix, field log, evidence label, placement, copy).
 - 0.5 done — dashboard v2 in lowLevelArchitecture.md §12 (form engine, sign-in screens, all screens, API additions); §5.4 matches the built API.
+- 1.1 done — magic links replace email codes and the setup token (API, migration, dashboard screens, tests, docs); review findings fixed.

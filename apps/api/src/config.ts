@@ -11,10 +11,10 @@ export type Config = {
   /** True when the site origin is https: cookies get `Secure` and the `__Host-` prefix. */
   readonly secureCookies: boolean;
   readonly adminEmail: string;
-  readonly adminSetupToken: string | null;
   readonly webauthnRpId: string;
-  readonly emailCodePepper: string;
-  readonly email: { readonly transport: EmailTransport; readonly from: string; readonly resendApiKey: string | null };
+  /** HMAC key for stored magic-link tokens. */
+  readonly magicLinkPepper: string;
+  readonly email: { readonly transport: EmailTransport; readonly from: string; readonly resendApiKey: string | null; readonly outboxFile: string | null };
   readonly buildReadToken: string;
   readonly deployHookUrl: string | null;
 };
@@ -50,13 +50,14 @@ export function loadConfig(env: Env = process.env): Config {
     publicSiteOrigin,
     secureCookies,
     adminEmail,
-    adminSetupToken: env.ADMIN_SETUP_TOKEN?.trim() ? secret(env, "ADMIN_SETUP_TOKEN") : null,
     webauthnRpId: env.WEBAUTHN_RP_ID?.trim() || new URL(publicSiteOrigin).hostname,
-    emailCodePepper: secret(env, "EMAIL_CODE_PEPPER"),
+    // EMAIL_CODE_PEPPER is the pre-magic-link name, still accepted so existing .env files keep working.
+    magicLinkPepper: secret(env, env.MAGIC_LINK_PEPPER?.trim() ? "MAGIC_LINK_PEPPER" : env.EMAIL_CODE_PEPPER?.trim() ? "EMAIL_CODE_PEPPER" : "MAGIC_LINK_PEPPER"),
     email: {
       transport,
       from: env.EMAIL_FROM?.trim() || "Portfolio <onboarding@resend.dev>",
       resendApiKey: transport === "resend" ? required(env, "RESEND_API_KEY") : null,
+      outboxFile: transport === "console" ? env.EMAIL_OUTBOX_FILE?.trim() || null : null,
     },
     buildReadToken: secret(env, "BUILD_READ_TOKEN"),
     deployHookUrl: deployHook,

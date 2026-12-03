@@ -11,8 +11,7 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
     DATABASE_URL: TEST_DATABASE_URL,
     PUBLIC_SITE_ORIGIN: ORIGIN,
     ADMIN_EMAIL: "owner@test-owner.dev",
-    ADMIN_SETUP_TOKEN: "s".repeat(40),
-    EMAIL_CODE_PEPPER: "p".repeat(40),
+    MAGIC_LINK_PEPPER: "p".repeat(40),
     BUILD_READ_TOKEN: "b".repeat(40),
     ...overrides,
   });
@@ -42,12 +41,12 @@ export async function startTestApp(overrides: Record<string, string> = {}, optio
   return { app, url: `http://127.0.0.1:${address.port}/api`, config, close, sent };
 }
 
-/** A browser signed in as the owner via the email-code flow. */
+/** A browser signed in as the owner via the magic-link flow. */
 export async function signedIn(server: TestApp & { sent: SentEmail[] }): Promise<Browser> {
   const browser = new Browser(server.url);
-  await browser.request("POST", "/auth/email-code/request", { email: server.config.adminEmail });
-  const code = /(\d{6})/.exec([...server.sent].reverse().find((message) => /sign-in code/.test(message.subject))?.text ?? "")?.[1];
-  const verified = await browser.request("POST", "/auth/email-code/verify", { email: server.config.adminEmail, code });
+  await browser.request("POST", "/auth/magic-link/request", { email: server.config.adminEmail });
+  const token = /#\/link\?token=([a-f0-9]{64})/.exec([...server.sent].reverse().find((message) => /sign-in link/.test(message.subject))?.text ?? "")?.[1];
+  const verified = await browser.request("POST", "/auth/magic-link/verify", { token });
   if (verified.status !== 200) throw new Error(`sign-in failed: ${JSON.stringify(verified.body)}`);
   return browser;
 }

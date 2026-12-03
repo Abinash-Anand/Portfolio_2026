@@ -135,8 +135,7 @@ jobs:
         run: |
           {
             echo "ADMIN_EMAIL=owner@ci-owner.dev"
-            echo "ADMIN_SETUP_TOKEN=$(openssl rand -hex 32)"
-            echo "EMAIL_CODE_PEPPER=$(openssl rand -hex 32)"
+            echo "MAGIC_LINK_PEPPER=$(openssl rand -hex 32)"
             echo "EMAIL_TRANSPORT=console"
             echo "BUILD_READ_TOKEN=$(openssl rand -hex 32)"
           } > apps/api/.env
@@ -153,7 +152,7 @@ jobs:
           curl -fsS http://localhost:8090/ > /dev/null
           curl -fsS http://localhost:8090/projects/synthgraph | grep -q "<title>SynthGraph"
           curl -fsS http://localhost:8090/api/health/ready | grep -q '"db":"up"'
-          curl -fsS http://localhost:8090/api/auth/status | grep -q '"setupRequired":true'
+          curl -fsS http://localhost:8090/api/auth/status | grep -q '"passkeys":false'
           curl -fsSI http://localhost:8090/admin/ | grep -qi "content-security-policy"
 
       - name: Container logs

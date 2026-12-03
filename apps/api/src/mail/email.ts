@@ -1,16 +1,25 @@
+import { appendFileSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { Logger } from "@nestjs/common";
 import type { Config } from "../config.ts";
 
-/** Outbound email (sign-in codes and sign-in notifications only). Implementations must never log secrets. */
+/** Outbound email (sign-in links and sign-in notifications only). Implementations must never log secrets. */
 export interface EmailPort {
   send(message: { to: string; subject: string; text: string }): Promise<void>;
 }
 
-/** localhost only (enforced by config): prints the message to the API log so codes work without a provider. */
+/**
+ * localhost only (enforced by config): prints the message to the API log so sign-in links work without a provider.
+ * With `outboxFile` (EMAIL_OUTBOX_FILE), each message is also appended there as one JSON line, for browser tests.
+ */
 export class ConsoleEmail implements EmailPort {
   private readonly logger = new Logger("Email");
+  constructor(private readonly outboxFile: string | null = null) {
+    if (outboxFile) mkdirSync(dirname(outboxFile), { recursive: true });
+  }
   async send(message: { to: string; subject: string; text: string }): Promise<void> {
     this.logger.log(`[dev email to ${message.to}] ${message.subject}\n${message.text}`);
+    if (this.outboxFile) appendFileSync(this.outboxFile, `${JSON.stringify(message)}\n`);
   }
 }
 
@@ -29,5 +38,5 @@ export class ResendEmail implements EmailPort {
 }
 
 export function createEmail(config: Config): EmailPort {
-  return config.email.transport === "resend" ? new ResendEmail(config.email.resendApiKey!, config.email.from) : new ConsoleEmail();
+  return config.email.transport === "resend" ? new ResendEmail(config.email.resendApiKey!, config.email.from) : new ConsoleEmail(config.email.outboxFile);
 }

@@ -310,7 +310,7 @@ Browser ── HTTPS ──►│ /            static public site (CDN)         
 | Headers | `helmet` defaults on the API; CSP on the admin (no inline scripts, `connect-src 'self'`). |
 
 Threat model summary (details in the low-level document): account takeover of the admin (mitigated by phishing-resistant
-passkeys, a single allowlisted email, rate-limited email codes, short sessions and new-sign-in notifications by email), CSRF against admin writes, SSRF through the link fetcher, prompt injection inside pasted
+passkeys, a single allowlisted email, rate-limited single-use magic links, short sessions and new-sign-in notifications by email), CSRF against admin writes, SSRF through the link fetcher, prompt injection inside pasted
 notes (mitigated: model output is data, schema-validated, reviewed before publish, no tools), snapshot tampering
 (build re-validates and checks the hash), and denial of wallet through the sandbox or enrichment (rate limits,
 enrichment admin-only).
@@ -469,8 +469,8 @@ is checked against `STABILITY_CONTRACT.md`. The table below is kept for history.
   design, architecture, system design) through evidence from real projects.
 - **Future scope:** the sandbox ("try it live") and Claude enrichment of notes.
 
-**Not yet implemented** (the built v1 differs): sign-in backup is still a 6-digit email code sent through Resend, and
-the first passkey still needs `ADMIN_SETUP_TOKEN`; Brevo, magic links and the one-button page are the next auth change.
+**Implementation status:** magic links, the one-button sign-in page and first-passkey-after-link are built (task 1.1);
+email still goes through Resend until the Brevo adapter (task 1.2).
 
 ## 18. Risks
 
@@ -482,7 +482,7 @@ the first passkey still needs `ADMIN_SETUP_TOKEN`; Brevo, magic links and the on
 | Snapshot from DB drifts from the repository content | Medium | Visible content changes | Shadow builds with strict diff before cutover |
 | Contracts extraction breaks imports | Medium | Build/test failures | Phase 5a is a pure move with compatibility re-exports; no behaviour change |
 | Admin account compromise | Low | Defacement | Passkeys, single allowlisted email, sign-in notifications, short sessions, revisions + one-click rollback publish |
-| Losing every passkey | Low | Locked out | Email-code backup; setup token can enrol a new passkey; database access as last resort |
+| Losing every passkey | Low | Locked out | Magic-link sign-in, then add a new passkey; database access as last resort |
 | Scope growth (multi-user, CMS features) | Medium | Delay | Non-goals above; single-owner model |
 | LLM extraction invents facts | Medium | Wrong claims | Drafts only, provenance per field, owner review, evidence levels |
 

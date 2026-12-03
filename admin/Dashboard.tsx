@@ -5,15 +5,20 @@ import { ProjectsPage } from "./Projects";
 import { ProjectEditor } from "./ProjectEditor";
 import { SectionEditor, SitePage } from "./Site";
 import { PublishPage } from "./Publish";
-import { AccountPage } from "./Account";
+import { AccountPage, AddDevice } from "./Account";
 import { Notice, PageHeader, message, useHashRoute } from "./ui";
 
 export function Dashboard() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  // After an email-link sign-in, offer to add this device's passkey once (the first passkey is always added this way).
+  const [offerDevice, setOfferDevice] = useState(false);
   useEffect(() => { api<{ signedIn: boolean }>("GET", "/auth/status").then((status) => setSignedIn(status.signedIn), () => setSignedIn(false)); }, []);
   if (signedIn === null) return <p className="muted center">Loading…</p>;
-  if (!signedIn) return <SignIn onSignedIn={() => setSignedIn(true)} />;
-  return <Shell onSignedOut={() => setSignedIn(false)} />;
+  if (!signedIn) return <SignIn onSignedIn={(method) => { setOfferDevice(method === "magic_link"); setSignedIn(true); }} />;
+  if (offerDevice) return <AddDevice onDone={() => setOfferDevice(false)} />;
+  // Already signed in: a sign-in link opened here is not needed; drop its token from the address bar and history.
+  if (location.hash.startsWith("#/link")) history.replaceState(null, "", `${location.pathname}#/`);
+  return <Shell onSignedOut={() => { setOfferDevice(false); setSignedIn(false); }} />;
 }
 
 function Shell({ onSignedOut }: { onSignedOut: () => void }) {

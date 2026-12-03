@@ -41,7 +41,7 @@ export class AdminGuard implements CanActivate {
     return true;
   }
 
-  /** Shared with routes where a session is optional (passkey enrolment). Returns null only when `required` is false. */
+  /** Used by the guard and by routes that check the session themselves (status, passkey enrolment). Returns null only when `required` is false. */
   async authenticate(request: AdminRequest, required: boolean): Promise<AdminSession | null> {
     const session = await this.auth.resolveSession(request.cookies?.[cookieNames(this.config).session]);
     if (!session) {

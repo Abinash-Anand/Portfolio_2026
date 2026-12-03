@@ -856,7 +856,7 @@ If documents and inspected code disagree, report the discrepancy and distinguish
   validates drafts-over-published as one document, promotes every draft in one transaction, freezes a hashed snapshot
   in `publish_jobs` and calls the Vercel deploy hook.
 - **Sign-in.** Passkeys (WebAuthn via `@simplewebauthn/server`, user verification required, single-use challenges,
-  counter check), a setup token that enrols only the first passkey, one-time email codes for `ADMIN_EMAIL` only
+  counter check), single-use email magic links for `ADMIN_EMAIL` only (15 minutes; consumed by a Continue click, never by opening the link), the first passkey added after a magic-link sign-in
   (Resend in production, printed to the log on localhost), hashed sessions (12 h idle, 7 d absolute, max 5), Origin
   checks on every sign-in request, double-submit CSRF on admin writes, per-route rate limits.
 - **Build integration.** `scripts/build-content.ts` gains `PORTFOLIO_SOURCE=api` (read `/api/public/snapshot` with the

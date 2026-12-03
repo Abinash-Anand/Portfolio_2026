@@ -1,7 +1,9 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
+import { outbox } from "../playwright.dashboard.config";
 
-// One owner session through the whole lifecycle, in order: first passkey, import, edit, validate, create, publish,
+// One owner session through the whole lifecycle, in order: email-link sign-in, first passkey, import, edit, validate, create, publish,
 // preview, sign out and back in. The virtual authenticator persists across the steps like a real device would.
 test.describe.configure({ mode: "serial" });
 
@@ -10,7 +12,16 @@ let context: BrowserContext;
 let page: Page;
 const snapshot = async () => (await (await fetch(`${API}/public/snapshot`, { headers: { authorization: `Bearer ${"b".repeat(40)}` } })).json());
 
+/** The newest sign-in link the API's console email adapter wrote to the outbox file. */
+function latestSignInLink(): string {
+  const messages = existsSync(outbox) ? readFileSync(outbox, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
+  const link = /#\/link\?token=[a-f0-9]{64}/.exec([...messages].reverse().find((message) => /sign-in link/.test(message.subject))?.text ?? "")?.[0];
+  if (!link) throw new Error("no sign-in link in the outbox");
+  return link;
+}
+
 test.beforeAll(async ({ browser }) => {
+  rmSync(outbox, { force: true });
   context = await browser.newContext();
   page = await context.newPage();
   const cdp = await context.newCDPSession(page);
@@ -19,16 +30,37 @@ test.beforeAll(async ({ browser }) => {
 });
 test.afterAll(async () => { await context.close(); });
 
-test("first visit: the setup token enrols a passkey and signs the owner in", async () => {
+test("first visit: an email link signs the owner in, then this device's passkey is added", async () => {
   await page.goto("/admin/");
-  await expect(page.getByRole("heading", { name: "Set up your passkey" })).toBeVisible();
-  await page.getByLabel("Setup token").fill("wrong-token");
-  await page.getByRole("button", { name: "Create passkey" }).click();
-  await expect(page.getByRole("alert")).toContainText(/setup token/i);
-  await page.getByLabel("Setup token").fill("s".repeat(40));
+  await expect(page.getByText("No passkey yet.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Use email instead" }).click();
+  await page.getByLabel("Email").fill("someone@else.dev");
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByText("If that address can sign in, a link is on its way.")).toBeVisible();
+  expect(existsSync(outbox) && /sign-in link/.test(readFileSync(outbox, "utf8"))).toBe(false);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Use email instead" }).click();
+  await page.getByLabel("Email").fill("owner@e2e-owner.dev");
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByText("If that address can sign in, a link is on its way.")).toBeVisible();
+
+  const link = latestSignInLink();
+  await page.goto(`/admin/${link}`);
+  await expect(page.getByRole("heading", { name: "Continue to your dashboard" })).toBeVisible();
+  expect(await (await page.request.get("/api/auth/status")).json()).toMatchObject({ signedIn: false });   // opening the link alone does nothing
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Add this device" })).toBeVisible();
   await page.getByLabel("Name this device").fill("E2E laptop");
-  await page.getByRole("button", { name: "Create passkey" }).click();
+  await page.getByRole("button", { name: "Add passkey" }).click();
   await expect(page.getByRole("heading", { name: "Import your current site" })).toBeVisible();
+
+  const stranger = await context.browser()!.newContext();   // signed out, like another device
+  const reuse = await stranger.newPage();
+  await reuse.goto(`/admin/${link}`);
+  await reuse.getByRole("button", { name: "Continue" }).click();
+  await expect(reuse.getByRole("alert")).toContainText("expired or was already used");
+  await stranger.close();
 });
 
 test("importing portfolio.json makes every project editable and publishes it once", async () => {
@@ -91,8 +123,8 @@ test("signing out ends the session; the passkey signs back in", async () => {
   await page.goto("/admin/#/account");
   await expect(page.getByText("E2E laptop")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Sign in with passkey" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
   expect((await (await page.request.get("/api/admin/overview")).status())).toBe(401);
-  await page.getByRole("button", { name: "Sign in with passkey" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.locator(".sidebar")).toBeVisible();
 });

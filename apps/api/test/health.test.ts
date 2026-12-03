@@ -23,7 +23,7 @@ test("errors are problem+json without internals, and security headers are set", 
 });
 
 test("configuration fails fast on missing or unsafe values", () => {
-  const base = { DATABASE_URL: "postgres://x", PUBLIC_SITE_ORIGIN: "https://site.dev", ADMIN_EMAIL: "Owner@Site.dev", EMAIL_CODE_PEPPER: "p".repeat(40), BUILD_READ_TOKEN: "b".repeat(40), RESEND_API_KEY: "re_x" };
+  const base = { DATABASE_URL: "postgres://x", PUBLIC_SITE_ORIGIN: "https://site.dev", ADMIN_EMAIL: "Owner@Site.dev", MAGIC_LINK_PEPPER: "p".repeat(40), BUILD_READ_TOKEN: "b".repeat(40), RESEND_API_KEY: "re_x" };
   const config = loadConfig(base);
   assert.equal(config.adminEmail, "owner@site.dev");
   assert.equal(config.secureCookies, true);
@@ -36,9 +36,9 @@ test("configuration fails fast on missing or unsafe values", () => {
   assert.throws(() => loadConfig({ ...base, RESEND_API_KEY: "" }), /RESEND_API_KEY is required/);
 });
 
-test("HTTP rate limits apply per client (sign-in code requests: 5 per 15 minutes)", async () => {
+test("HTTP rate limits apply per client (sign-in link requests: 5 per 15 minutes)", async () => {
   const browser = new Browser(server.url);
   const statuses = [];
-  for (let request = 0; request < 6; request++) statuses.push((await browser.request("POST", "/auth/email-code/request", { email: "someone@else.dev" })).status);
+  for (let request = 0; request < 6; request++) statuses.push((await browser.request("POST", "/auth/magic-link/request", { email: "someone@else.dev" })).status);
   assert.deepEqual(statuses, [202, 202, 202, 202, 202, 429]);
 });

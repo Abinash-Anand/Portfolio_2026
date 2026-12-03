@@ -12,10 +12,10 @@ import type { Config } from "../config.ts";
 import { CONFIG, DATA_SOURCE, EMAIL } from "../common/tokens.ts";
 import { ContractViolation } from "../common/problem.filter.ts";
 import type { EmailPort } from "../mail/email.ts";
-import { hmac, randomToken, safeEqual, sha256, sixDigitCode } from "./crypto.ts";
+import { hmac, randomToken, safeEqual, sha256 } from "./crypto.ts";
 import { rows } from "../database/database.ts";
 
-export type SessionMethod = "passkey" | "email_code";
+export type SessionMethod = "passkey" | "magic_link";
 export type AdminSession = { readonly sessionId: string; readonly userId: string; readonly csrfSecret: string; readonly method: SessionMethod; readonly expiresAt: Date };
 export type IssuedSession = { readonly token: string; readonly csrf: string; readonly expiresAt: Date };
 
@@ -23,10 +23,9 @@ const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const SESSION_IDLE_MS = 12 * 60 * 60 * 1000;
 const MAX_SESSIONS = 5;
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
-const CODE_TTL_MS = 10 * 60 * 1000;
-const CODE_ATTEMPTS = 5;
+const LINK_TTL_MS = 15 * 60 * 1000;
 const MAX_PASSKEYS = 10;
-const invalidCode = () => new ContractViolation("invalid or expired code", HttpStatus.UNAUTHORIZED);
+const invalidLink = () => new ContractViolation("This sign-in link has expired or was already used. Request a new one.", HttpStatus.UNAUTHORIZED);
 
 /** Challenge embedded in a WebAuthn response's clientDataJSON (base64url JSON). */
 function challengeOf(response: { response?: { clientDataJSON?: unknown } }): string {
@@ -63,18 +62,9 @@ export class AuthService {
     return row.n;
   }
 
+  /** `passkeys: false` tells the dashboard to offer the email link first (no passkey enrolled yet). */
   async status() {
-    const passkeys = await this.passkeyCount();
-    return { setupRequired: passkeys === 0, setupAvailable: passkeys === 0 && this.config.adminSetupToken !== null };
-  }
-
-  /** The setup token may enrol a passkey only while none exists; afterwards enrolment requires a signed-in session. */
-  async assertMayRegister(setupToken: string | undefined, session: AdminSession | null): Promise<void> {
-    if (session) return;
-    const configured = this.config.adminSetupToken;
-    if ((await this.passkeyCount()) > 0 || !configured || !setupToken || !safeEqual(setupToken, configured)) {
-      throw new ContractViolation("sign in first, or use the setup token while no passkey exists", HttpStatus.FORBIDDEN);
-    }
+    return { passkeys: (await this.passkeyCount()) > 0 };
   }
 
   // --- Challenges ----------------------------------------------------------------------------------------------
@@ -170,52 +160,55 @@ export class AuthService {
     if (deleted.length === 0) throw new ContractViolation("unknown passkey", HttpStatus.NOT_FOUND);
   }
 
-  // --- Email codes ------------------------------------------------------------------------------------------------
+  // --- Magic links ------------------------------------------------------------------------------------------------
 
-  /** Same response whether or not the email matches, so the endpoint never reveals the owner's address. */
-  async requestEmailCode(email: string): Promise<void> {
+  /**
+   * Same response whether or not the email matches, so the endpoint never reveals the owner's address. The link
+   * points at the dashboard's Continue page; only that page's POST (a deliberate click) consumes it, so mail scanners
+   * that open links cannot sign anyone in.
+   */
+  async requestMagicLink(email: string): Promise<void> {
     if (!safeEqual(email.trim().toLowerCase(), this.config.adminEmail)) return;
     const userId = await this.ownerId();
     const [recent] = await this.db.query(
-      `select count(*) filter (where created_at > now() - interval '15 minutes')::int as quarter, count(*) filter (where created_at > now() - interval '1 day')::int as day from email_codes where admin_user_id = $1`,
+      `select count(*) filter (where created_at > now() - interval '15 minutes')::int as quarter, count(*) filter (where created_at > now() - interval '1 day')::int as day from magic_links where admin_user_id = $1`,
       [userId],
     );
-    if (recent.quarter >= 3 || recent.day >= 10) { this.logger.warn("email code request throttled"); return; }
-    const code = sixDigitCode();
-    await this.db.query(`update email_codes set consumed_at = now() where admin_user_id = $1 and consumed_at is null`, [userId]);
-    await this.db.query(`insert into email_codes (admin_user_id, code_hash, expires_at) values ($1, $2, $3)`, [userId, hmac(this.config.emailCodePepper, code), new Date(Date.now() + CODE_TTL_MS)]);
+    // Requests never cancel earlier links (someone typing the owner's address must not be able to kill the link the
+    // owner was just sent); using any link cancels the others instead (see verifyMagicLink).
+    if (recent.quarter >= 5 || recent.day >= 20) { this.logger.warn("magic link request throttled"); return; }
+    const token = randomToken();
+    await this.db.query(`insert into magic_links (admin_user_id, token_hash, expires_at) values ($1, $2, $3)`, [userId, hmac(this.config.magicLinkPepper, token), new Date(Date.now() + LINK_TTL_MS)]);
+    const link = `${this.config.publicSiteOrigin}/admin/#/link?token=${token}`;
     try {
-      await this.email.send({ to: this.config.adminEmail, subject: `Your dashboard sign-in code: ${code}`, text: `Your sign-in code is ${code}. It expires in 10 minutes and works once.\n\nIf you did not ask for it, ignore this email; nobody can sign in without it.` });
+      await this.email.send({
+        to: this.config.adminEmail,
+        subject: "Your dashboard sign-in link",
+        text: `Open this link and press Continue to sign in to your portfolio dashboard:\n\n${link}\n\nIt works once and expires in 15 minutes. If you did not ask for it, ignore this email; nobody can sign in without it.`,
+      });
     } catch (error) {
-      this.logger.error(`sign-in code email failed: ${error instanceof Error ? error.message : "unknown error"}`);
+      this.logger.error(`sign-in link email failed: ${error instanceof Error ? error.message : "unknown error"}`);
     }
   }
 
-  async verifyEmailCode(email: string, code: string): Promise<IssuedSession> {
-    if (!safeEqual(email.trim().toLowerCase(), this.config.adminEmail) || !/^\d{6}$/.test(code)) throw invalidCode();
-    const userId = await this.ownerId();
-    const [row] = await this.db.query(
-      `select id, code_hash, attempts from email_codes where admin_user_id = $1 and consumed_at is null and expires_at > now() order by created_at desc limit 1`,
-      [userId],
+  async verifyMagicLink(token: string): Promise<IssuedSession> {
+    if (!/^[a-f0-9]{64}$/.test(token)) throw invalidLink();
+    // The link's owner must still be the configured ADMIN_EMAIL (a link sent before the address changed is dead).
+    const consumed = await rows(
+      this.db,
+      `update magic_links m set consumed_at = now() from admin_users u
+        where m.token_hash = $1 and m.consumed_at is null and m.expires_at > now() and u.id = m.admin_user_id and u.email = $2
+        returning m.admin_user_id`,
+      [hmac(this.config.magicLinkPepper, token), this.config.adminEmail],
     );
-    if (!row || row.attempts >= CODE_ATTEMPTS) throw invalidCode();
-    if (!safeEqual(row.code_hash, hmac(this.config.emailCodePepper, code))) {
-      await this.db.query(`update email_codes set attempts = attempts + 1 where id = $1`, [row.id]);
-      throw invalidCode();
-    }
-    const consumed = await rows(this.db, `update email_codes set consumed_at = now() where id = $1 and consumed_at is null returning id`, [row.id]);
-    if (consumed.length === 0) throw invalidCode();
-    const session = await this.createSession(userId, "email_code");
-    this.notify("Email code");
+    if (consumed.length === 0) throw invalidLink();
+    await this.db.query(`update magic_links set consumed_at = now() where admin_user_id = $1 and consumed_at is null`, [consumed[0].admin_user_id]);
+    const session = await this.createSession(consumed[0].admin_user_id, "magic_link");
+    this.notify("Email link");
     return session;
   }
 
   // --- Sessions ----------------------------------------------------------------------------------------------------
-
-  /** Signs the owner in right after enrolling the first passkey with the setup token. */
-  async sessionAfterSetup(): Promise<IssuedSession> {
-    return this.createSession(await this.ownerId(), "passkey");
-  }
 
   async createSession(userId: string, method: SessionMethod): Promise<IssuedSession> {
     const token = randomToken();

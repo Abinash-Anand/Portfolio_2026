@@ -40,4 +40,4 @@ export type ProjectSummary = { slug: string; title: string; visible: boolean; so
 export type Overview = { initialized: boolean; pendingChanges: number; sections: { key: string; published: boolean; hasDraft: boolean }[]; projects: ProjectSummary[]; latestPublish: PublishJob | null };
 export type ProjectDetail = { slug: string; visible: boolean; sortOrder: number; repositoryUrl: string | null; liveUrl: string | null; published: Record<string, unknown> | null; draft: Record<string, unknown> | null; version: number };
 export type Section = { key: string; published: unknown; draft: unknown; version: number };
-export type Me = { email: string; method: "passkey" | "email_code"; expiresAt: string; passkeys: { id: string; deviceName: string; synced: boolean; createdAt: string; lastUsedAt: string | null }[] };
+export type Me = { email: string; method: "passkey" | "magic_link"; expiresAt: string; passkeys: { id: string; deviceName: string; synced: boolean; createdAt: string; lastUsedAt: string | null }[] };

@@ -23,7 +23,7 @@ function text(body: unknown, field: string): string {
 export class AuthController {
   constructor(@Inject(CONFIG) private readonly config: Config, private readonly auth: AuthService, private readonly guard: AdminGuard) {}
 
-  /** Answers "is setup needed, am I signed in?" without an error status, so the dashboard's first load is quiet. */
+  /** Answers "is a passkey enrolled, am I signed in?" without an error status, so the dashboard's first load is quiet. */
   @Get("status")
   async status(@Req() request: AdminRequest) {
     return { ...(await this.auth.status()), signedIn: (await this.guard.authenticate(request, false)) !== null };
@@ -33,19 +33,16 @@ export class AuthController {
   @HttpCode(200)
   async registrationOptions(@Req() request: AdminRequest) {
     assertSameOrigin(request, this.config);
-    await this.auth.assertMayRegister(request.get("x-setup-token"), await this.guard.authenticate(request, false));
+    await this.guard.authenticate(request, true);   // enrolment needs a session: the first passkey follows a magic-link sign-in
     return this.auth.registrationOptions();
   }
 
   @Post("passkeys/register/verify")
   @HttpCode(200)
-  async registrationVerify(@Req() request: AdminRequest, @Res({ passthrough: true }) response: Response, @Body() body: unknown) {
+  async registrationVerify(@Req() request: AdminRequest, @Body() body: unknown) {
     assertSameOrigin(request, this.config);
-    const session = await this.guard.authenticate(request, false);
-    await this.auth.assertMayRegister(request.get("x-setup-token"), session);
-    const result = await this.auth.verifyRegistration(record(body, "response"), text(body, "deviceName"));
-    if (!session) setSessionCookies(response, this.config, await this.auth.sessionAfterSetup());
-    return result;
+    await this.guard.authenticate(request, true);
+    return this.auth.verifyRegistration(record(body, "response"), text(body, "deviceName"));
   }
 
   @Post("passkeys/login/options")
@@ -63,21 +60,21 @@ export class AuthController {
     return { signedIn: true };
   }
 
-  @Post("email-code/request")
+  @Post("magic-link/request")
   @HttpCode(202)
   @Throttle({ default: { limit: 5, ttl: 15 * 60_000 } })
-  async requestCode(@Req() request: AdminRequest, @Body() body: unknown) {
+  async requestLink(@Req() request: AdminRequest, @Body() body: unknown) {
     assertSameOrigin(request, this.config);
-    await this.auth.requestEmailCode(text(body, "email"));
-    return { sent: "if that address may sign in, a code is on its way" };
+    await this.auth.requestMagicLink(text(body, "email"));
+    return { sent: "If that address can sign in, a link is on its way. It works once, for 15 minutes." };
   }
 
-  @Post("email-code/verify")
+  @Post("magic-link/verify")
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: 15 * 60_000 } })
-  async verifyCode(@Req() request: AdminRequest, @Res({ passthrough: true }) response: Response, @Body() body: unknown) {
+  async verifyLink(@Req() request: AdminRequest, @Res({ passthrough: true }) response: Response, @Body() body: unknown) {
     assertSameOrigin(request, this.config);
-    setSessionCookies(response, this.config, await this.auth.verifyEmailCode(text(body, "email"), text(body, "code")));
+    setSessionCookies(response, this.config, await this.auth.verifyMagicLink(text(body, "token")));
     return { signedIn: true };
   }
 
