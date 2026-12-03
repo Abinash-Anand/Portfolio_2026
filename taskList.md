@@ -61,7 +61,7 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 | --- | --- | --- | --- | --- |
 | 1.1 | done | API: replace the email code with **magic links** (request, Continue-to-verify, single use, 15 min, throttles); first passkey enrolled after a magic-link session; remove the setup-token path; migration | `lowLevelArchitecture.md` §6.1, §6.3, §5.4; skill: `security-review` | API tests cover expiry, reuse, prefetch safety, throttles, no enumeration; old code endpoints gone |
 | 1.2 | done | API: **Brevo** email adapter (console adapter stays for localhost); config `BREVO_API_KEY`, `EMAIL_FROM`; docs and `.env.example` | `lowLevelArchitecture.md` §14; `apps/api/README.md` | Adapter unit-tested with a stubbed HTTP call; README explains Brevo sender verification |
-| 1.3 | todo | Dashboard sign-in polish: the screens exist since 1.1 (one button, email link, Continue, Add this device); review them with the accessibility and UX-copy skills, fix findings, and check them at mobile width | §12 (from 0.5); skills: `frontend-design`, `accessibility-review`, `ux-copy` | Dashboard e2e passes with the virtual authenticator and the console email adapter |
+| 1.3 | done | Dashboard sign-in polish: the screens exist since 1.1 (one button, email link, Continue, Add this device); review them with the accessibility and UX-copy skills, fix findings, and check them at mobile width | §12 (from 0.5); skills: `frontend-design`, `accessibility-review`, `ux-copy` | Dashboard e2e passes with the virtual authenticator and the console email adapter |
 
 ## Phase 2 — Content model v2 (rebuild M5)
 
@@ -145,3 +145,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 0.5 done — dashboard v2 in lowLevelArchitecture.md §12 (form engine, sign-in screens, all screens, API additions); §5.4 matches the built API.
 - 1.1 done — magic links replace email codes and the setup token (API, migration, dashboard screens, tests, docs); review findings fixed.
 - 1.2 done — Brevo adapter (default for https), sender validation, README setup steps; 19 API tests pass.
+- 1.3 done — sign-in a11y/UX pass: email link primary on first visit, focus management, titles, field contrast, 44 px targets.

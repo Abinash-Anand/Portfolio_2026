@@ -2652,3 +2652,13 @@ risk and test plan were stated to the user before any edit.
 
 - API: 19 tests (new: exact Brevo request shape, failure without leaking body or key, sender parsing; config tests for
   the new transport, defaults and required values).
+
+## 2026-12-03 — T1.3: sign-in screens reviewed for accessibility and wording
+
+- First visit (no passkey yet): the primary button is "Sign in with an email link" instead of a disabled Sign in.
+- Focus moves to each new view's first control (email field, Continue, Sign in) or to the "link is on its way"
+  status message, never to the page body; each view sets the browser tab title.
+- Dashboard inputs: border contrast 1.4:1 → 3.4:1 (`--field-border`), solid focus outline; sign-in buttons and text
+  links have 44 px targets; the email field uses `autocomplete="email"`.
+- Checked in Chromium at 390 px and 1280 px (simulated input, no physical device). Dashboard e2e (6) passes with new
+  focus assertions.

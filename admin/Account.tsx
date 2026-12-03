@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { startRegistration } from "@simplewebauthn/browser";
 import { api, type Me } from "./api";
 import { Field, Notice, PageHeader, formatTime, message, useLoad } from "./ui";
@@ -8,6 +8,7 @@ export function AddDevice({ onDone }: { onDone: () => void }) {
   const [device, setDevice] = useState(() => guessDevice());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => { document.title = "Add this device — Portfolio dashboard"; }, []);
   async function add(event: FormEvent) {
     event.preventDefault();
     setBusy(true); setError(null);
