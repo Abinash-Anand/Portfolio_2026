@@ -2537,3 +2537,32 @@ risk and test plan were stated to the user before any edit.
   screenshots at eight scroll positions: identical where motion is settled; the remaining differences sit in the hero
   and mid-scroll scenes, and appear between two captures of the unchanged baseline too (load-time parallax state).
 - `tsc`, 49 unit tests, build, 22 e2e tests pass.
+
+## 2026-12-03 — Schema-driven rebuild M2: registry, renderer, actions, router
+
+### Added
+
+- `config/site.json` (routes, chrome, analytics) and `config/pages/home.json`: the home page as a node tree.
+- `src/schema/node.ts`, `site.ts`, `analytics.ts`: Zod schemas for nodes, actions, routes, pages, analytics events.
+- `src/engine/`: `SchemaRenderer` (recursive, per-node fallback and error boundary), `SiteRenderer` (shell),
+  `actions` (dispatcher), `router` (history router over `site.routes`), `bindings`, `motion` (motion tokens), `assets`.
+- `src/registry/componentRegistry.ts` with 18 components in `src/blocks/`, `src/chrome/`, `src/primitives/`.
+- `site-schema` Vite plugin: an invalid site or page fails the build with the exact path.
+- `tests/schema-engine.test.mjs` (10 tests) and `tests/helpers/app.mjs` (loads the real module graph for tests).
+
+### Changed
+
+- `src/App.tsx` is a thin entry; all composition, routes, overlays and analytics wiring are JSON.
+- Hard-coded design values moved to JSON props: project visual travel `[44, 52, 48, 58]`, the initially selected
+  principle, the `top` anchor.
+- Service rows' `reveal` class follows the motion token (still never selection).
+- Existing tests now inspect all presentation files; the motion-bound checks read `m.layer({...})` declarations.
+
+### Regression Testing
+
+- Normalized DOM (attributes sorted, runtime style variables stripped) of the production build compared with the
+  previous build: identical for the home page, experience overlay open/closed, service overlay, in-app project open,
+  and a directly loaded project URL. Titles, URLs, unknown-slug fallback and focus return after closing a direct URL
+  are identical; only the internal history-state key changed.
+- No console errors or warnings on the built site (home, project URL, overlay open/close).
+- `tsc`, 59 unit tests, build, 22 e2e tests, 6 dashboard e2e tests and 16 API tests pass.

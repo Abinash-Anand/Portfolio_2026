@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "routes": [
+    {
+      "path": "/",
+      "page": "home",
+      "title": "{content.person.name} · {content.person.role}"
+    },
+    {
+      "path": "/projects/:slug",
+      "page": "home",
+      "title": "{$params.project.metadata.title} — {content.person.name}",
+      "params": { "slug": { "in": "content.projects", "key": "metadata.slug", "as": "project" } },
+      "fallback": "/",
+      "space": "/projects"
+    }
+  ],
+  "chrome": {
+    "before": [
+      { "id": "scroll-progress", "type": "scroll_progress" },
+      { "id": "cursor", "type": "cursor" },
+      {
+        "id": "navbar",
+        "type": "navbar",
+        "props": { "top": "top" },
+        "bind": { "name": "content.person.name", "navigation": "content.navigation" },
+        "actions": [{ "trigger": "onContactClick", "type": "track", "event": { "name": "contact_click", "kind": "navigation" } }]
+      }
+    ],
+    "after": [
+      {
+        "id": "footer",
+        "type": "footer",
+        "props": { "top": "top" },
+        "bind": { "person": "content.person", "footer": "content.footer", "resume": "content.resume" },
+        "actions": [{ "trigger": "onResumeClick", "type": "track", "event": { "name": "cv_download" } }]
+      }
+    ]
+  },
+  "analytics": { "scrollDepth": true }
+}

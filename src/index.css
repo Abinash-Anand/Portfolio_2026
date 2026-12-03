@@ -516,6 +516,10 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
 .simple-detail { padding:12vw 20vw; }.simple-detail>span,.simple-detail small{display:block;text-transform:uppercase;letter-spacing:var(--tracking-120);font-size:var(--text-9);color:var(--color-gray-153);margin-bottom:3vw}.simple-detail h3{font-size:var(--text-18);font-weight:var(--font-weight-regular);color:var(--color-gray-170)}.simple-detail>p{font-size:var(--text-simple-detail-lead);max-width:760px;letter-spacing:var(--tracking-neg-35)}.simple-detail>div{margin-top:5vw;border-top:1px solid var(--color-gray-73);padding-top:var(--space-20)}.simple-detail a{display:inline-block;margin-top:5vw;border-bottom:1px solid;padding:var(--space-10) 0}
 .simple-detail .simple-detail-story{margin-top:2.6vw;max-width:620px}.simple-detail .simple-detail-story p{margin:0 0 var(--space-16);font-size:var(--text-17);line-height:var(--leading-160);letter-spacing:var(--tracking-neg-10);color:var(--color-gray-183)}.simple-detail .simple-detail-story p:last-child{margin-bottom:0}
 
+/* Development-only diagnostic for a schema node that cannot render (src/engine/SchemaRenderer.tsx). */
+.schema-diagnostic { display:flex;flex-direction:column;gap:var(--space-4);margin:var(--space-16) var(--space-gutter);padding:var(--space-16);border:1px dashed currentColor;font-size:var(--text-12);letter-spacing:var(--tracking-20);color:var(--color-ink);background:var(--color-surface-hover); }
+.schema-diagnostic strong { font-weight:var(--font-weight-semibold);text-transform:uppercase;letter-spacing:var(--tracking-80); }
+
 @media (max-width: 1024px) {
   .detail-body { grid-template-columns:150px 1fr;gap:var(--space-32); }
 }

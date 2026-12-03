@@ -8,6 +8,7 @@ import test from "node:test";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { loadApp } from "./helpers/app.mjs";
 import { validatePortfolioDocument, validateGeneratedPortfolio } from "../src/app/application/portfolioContract.ts";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
@@ -36,24 +37,8 @@ function productionDocument() {
   return document;
 }
 
-const require = createRequire(import.meta.url);
-const compiled = ts.transpileModule(read("src/App.tsx").replaceAll("import.meta.env.BASE_URL", '"/"'), {compilerOptions: {module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022}}).outputText;
-const appModule = {exports: {}};
-runInNewContext(compiled, {
-  require: (name) => {
-    if (name === "./useParallaxEngine") return {useScrollSceneEngine: () => {}};
-    if (name === "./stackLayout") return stackLayout;
-    if (name === "./educationMotion") return educationMotion;
-    if (name === "./projectRoute") return projectRoute;
-    if (name === "./app/application/portfolioProjects") return {portfolioStore: storeFor(fixture)};
-    if (name === "./app/application/AnalyticsPort") return {noAnalytics};
-    if (name === "react-dom") return {createPortal: () => null};
-    if (!["react", "react/jsx-runtime"].includes(name)) throw new Error(`Unexpected presentation dependency: ${name}`);
-    return require(name);
-  },
-  module: appModule, exports: appModule.exports, document: {body: {}}, console,
-});
-const render = (store) => renderToStaticMarkup(React.createElement(appModule.exports.default, {store}));
+const { App } = loadApp(storeFor(fixture));
+const render = (store) => renderToStaticMarkup(React.createElement(App, {store}));
 
 test("the checked-in portfolio.json is real, production-valid, placeholder-free and free of phone numbers", async () => {
   const document = validatePortfolioDocument(realDocument);
@@ -122,7 +107,7 @@ test("no GitHub data source, token or network request remains anywhere in the bu
     assert.ok(!/\b[A-Z][A-Z0-9_]*_TOKEN\b/.test(text) && !/api\.github\.com|githubusercontent/i.test(text), `${path}: references a token variable or a GitHub API host`);
     assert.ok(!/process\.env/.test(text), `${path}: reads process.env in client code`);
   }
-  for (const layer of ["src/App.tsx", "src/app/application", "src/app/domain"]) {
+  for (const layer of ["src/App.tsx", "src/app/application", "src/app/domain", "src/engine", "src/blocks", "src/chrome", "src/primitives", "src/registry", "src/schema"]) {
     const paths = layer.endsWith(".tsx") ? [resolve(root, layer)] : readdirSync(resolve(root, layer)).map((name) => resolve(root, layer, name));
     for (const path of paths) assert.ok(!/\bfetch\s*\(|XMLHttpRequest|EventSource|new WebSocket|sendBeacon/.test(readFileSync(path, "utf8")), `${path}: performs a network request`);
   }

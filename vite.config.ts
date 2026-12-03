@@ -4,9 +4,10 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { parseTheme } from './src/schema/theme.ts'
 import { THEME_STYLE_ID, themeToCss } from './src/engine/theme.ts'
+import { parseSiteBundle } from './src/schema/site.ts'
 
 
 // Vite config — https://vitejs.dev/config/
@@ -32,6 +33,7 @@ export default defineConfig(({ mode }) => {
 react(),
       tailwindcss(),
       designTokens(path.resolve(__dirname, 'config/theme.json')),
+      siteSchema(path.resolve(__dirname, 'config')),
       figmaSiteConfiguration(siteConfiguration),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
@@ -81,6 +83,16 @@ function designTokens(themePath: string): Plugin {
       handler: () => [{ tag: 'style', attrs: { id: THEME_STYLE_ID }, children: css(), injectTo: 'head-prepend' }],
     },
   }
+}
+
+/** Fails the build (and shows the dev overlay) when config/site.json or a page in config/pages/ is invalid. */
+function siteSchema(configDir: string): Plugin {
+  const validate = () => {
+    const pagesDir = path.join(configDir, 'pages')
+    const pages = Object.fromEntries(readdirSync(pagesDir).filter((name) => name.endsWith('.json')).map((name) => [name.slice(0, -5), JSON.parse(readFileSync(path.join(pagesDir, name), 'utf8'))]))
+    parseSiteBundle({ site: JSON.parse(readFileSync(path.join(configDir, 'site.json'), 'utf8')), pages })
+  }
+  return { name: 'site-schema', buildStart: validate }
 }
 
 type FigmaSiteConfiguration = {
