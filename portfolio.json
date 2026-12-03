@@ -74,11 +74,10 @@
   "projects": [],
   "projectDetail": {
     "storySteps": [
-      "Overview",
-      "Problem",
-      "Architecture",
-      "Implementation",
-      "Result"
+      "Thesis & context",
+      "System architecture",
+      "Decisions & trade-offs",
+      "Verification & outcomes"
     ],
     "decisionLabels": [
       "Problem",
@@ -87,10 +86,10 @@
       "Result"
     ],
     "sectionLabels": [
-      "01 / Context",
+      "01 / Thesis & context",
       "02 / System architecture",
-      "03 / Implementation",
-      "04 / Result"
+      "03 / Decisions & trade-offs",
+      "04 / Verification & outcomes"
     ],
     "implementation": {
       "lines": [
@@ -118,11 +117,10 @@
       "links": "Related links",
       "undocumentedResult": "No verified outcome has been documented yet.",
       "questions": [
-        "What is this?",
-        "Why did I build it?",
+        "What is this, and why did it need to exist?",
         "How does it work?",
-        "What did I own?",
-        "What changed?"
+        "What did I decide, and what did it cost?",
+        "How do I know it works, and what changed?"
       ]
     }
   },

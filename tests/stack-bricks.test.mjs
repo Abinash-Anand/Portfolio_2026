@@ -437,3 +437,31 @@ test("project rows are real links to their case-study route", () => {
   assert.match(appSource, /event\.button !== 0 \|\| event\.metaKey \|\| event\.ctrlKey \|\| event\.shiftKey \|\| event\.altKey/, "modified clicks must keep native link behaviour");
   assert.deepEqual(JSON.parse(read("vercel.json")).rewrites, [{source: "/projects/:path*", destination: "/index.html"}]);
 });
+
+// Four-chapter case study: Thesis & context → System architecture → Decisions & trade-offs → Verification & outcomes.
+test("project detail renders exactly four chapters with content in the chapter that owns it", () => {
+  const html = renderDetail(fixture, "northstar");
+  const chapters = [...html.matchAll(/<section[^>]*data-story-step="(\d)"[^>]*>([\s\S]*?)<\/section>/g)].map(([, step, body]) => ({step: Number(step), body}));
+  assert.deepEqual(chapters.map(({step}) => step), [0, 1, 2, 3]);
+  const rail = html.match(/<nav class="case-progress"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  assert.equal((rail.match(/<span/g) ?? []).length, 4);
+  const labels = fixture.projectDetail.sectionLabels;
+  chapters.forEach(({body}, index) => assert.ok(body.includes(labels[index].replaceAll("&", "&amp;")), `chapter ${index} is labelled ${labels[index]}`));
+  const owner = (marker) => chapters.filter(({body}) => body.includes(marker)).map(({step}) => step);
+  assert.deepEqual(owner('class="cs-evidence-row'), [0], "role/category evidence belongs to Thesis & context");
+  assert.deepEqual(owner("chapter-thesis-problem"), [0], "the problem belongs to Thesis & context");
+  assert.deepEqual(owner('class="cs-diagram"'), [1], "the system diagram belongs to System architecture");
+  assert.deepEqual(owner('class="cs-decisions'), [2], "decision records belong to Decisions & trade-offs");
+  assert.deepEqual(owner('class="cs-code-block'), [2]);
+  assert.deepEqual(owner('class="result-statement'), [3], "the result belongs to Verification & outcomes");
+});
+
+test("the portfolio contract requires four chapter steps and questions", () => {
+  for (const document of [fixture, realDocument]) {
+    assert.equal(document.projectDetail.storySteps.length, 4);
+    assert.equal(document.projectDetail.caseStudyLabels.questions.length, 4);
+  }
+  const five = structuredClone(fixture);
+  five.projectDetail.storySteps = [...five.projectDetail.storySteps, "Result"];
+  assert.throws(() => storeFor(five), /storySteps/);
+});

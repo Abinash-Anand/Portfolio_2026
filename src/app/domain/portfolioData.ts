@@ -64,7 +64,7 @@ export type PortfolioDocument = {
   readonly sections: { readonly projects: SectionHeading; readonly experience: SectionHeading; readonly stack: SectionHeading; readonly about: SectionHeading; readonly services: SectionHeading };
   readonly projects: readonly PortfolioProjectSource[];
   readonly projectDetail: {
-    readonly storySteps: readonly [string, string, string, string, string];
+    readonly storySteps: readonly [string, string, string, string];
     readonly decisionLabels: readonly [string, string, string, string];
     readonly sectionLabels: readonly [string, string, string, string];
     readonly implementation: ProjectImplementation;
@@ -74,7 +74,7 @@ export type PortfolioDocument = {
       readonly decisions: string; readonly rationale: string; readonly alternatives: string; readonly chosen: string;
       readonly implementationDetail: string; readonly technicalSurface: string; readonly learnings: string;
       readonly metrics: string; readonly links: string; readonly undocumentedResult: string;
-      readonly questions: readonly [string, string, string, string, string];
+      readonly questions: readonly [string, string, string, string];
     };
   };
   readonly experience: readonly Experience[];

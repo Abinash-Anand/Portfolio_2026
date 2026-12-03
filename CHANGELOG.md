@@ -2252,3 +2252,47 @@ risk and test plan were stated to the user before any edit.
   sometimes never starts navigating a background tab under parallel load. The suite asserts the contract that
   decides it (the click is not default-prevented and the link's `href` is the project URL), and the direct-link test
   covers rendering at that URL.
+
+## 2026-12-03 — Phase 2b: four-chapter case study
+
+### Added
+
+- Offline tests: a detail renders exactly four `data-story-step` chapters with a four-item rail, each chapter carries
+  its own `sectionLabels[i]`, and content lands in the chapter that owns it (evidence and problem → 1, diagram → 2,
+  decision records and implementation → 3, result → 4); the contract rejects five steps.
+- E2E: the rail advances through all four chapters as the overlay scrolls, and back, without moving the page.
+
+### Changed
+
+- Case-study contract and presentation (protected, user-authorized in the approved Phase 2 plan):
+  `projectDetail.storySteps` and `caseStudyLabels.questions` are fixed at four (were five). Chapters are now
+  Thesis & context (former Overview + Problem), System architecture, Decisions & trade-offs (decision statement and
+  decision records first, then implementation and technical surface), Verification & outcomes (former Result).
+- `narrative.decision` moved from inline framing in Architecture to the statement of Decisions & trade-offs.
+- Root `portfolio.json` and the fixture use the new rail labels, section labels and questions.
+- `ARCHITECTURE.md`, `REGRESSION_CHECKLIST.md`, `MOTION_SYSTEM.md` describe four chapters.
+
+### Fixed
+
+- The Problem chapter was labelled with the Architecture section label ("02 / System architecture") because the five
+  chapters shared four section labels; each chapter now has its own label.
+
+### Preserved
+
+- Every field that rendered before still renders, once; the rail, its `IntersectionObserver` and sticky/horizontal
+  layouts; `ArchitectureDiagram` and `CaseStudyDiagram` interaction; all scroll-layer values; overlay lifecycle and
+  project routes. No CSS changed.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed. `pnpm test`: 46/46 passed. `pnpm test:e2e`: 22 passed, 2 skipped by design
+  (repeated 2×).
+- Screenshots of Northstar at 1440 px and 390 px: all four chapters, the merged problem/context/constraints block,
+  the horizontal mobile rail; no horizontal overflow in the page or the overlay.
+- **Not performed:** physical-input checks; production data (SynthGraph etc.) was not rendered locally.
+
+### Notes
+
+- Production builds validate the root `portfolio.json` from the default branch against the code being built, so this
+  contract change must reach `main` as one commit with its data; a preview build of this branch against an older
+  `main` fails closed (the last good deployment stays live).

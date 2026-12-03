@@ -150,3 +150,19 @@ test("no horizontal overflow on the index or an open project", async ({ page }) 
   await expect(overlay(page)).toBeVisible();
   expect(await overflow()).toBe(false);
 });
+
+test("the chapter rail advances through all four chapters as the overlay scrolls, and back", async ({ page }) => {
+  await page.goto("/projects/northstar");
+  await expect(overlay(page)).toBeVisible();
+  const rail = overlay(page).locator(".case-progress span");
+  await expect(rail).toHaveCount(4);
+  const visit = async (step: number) => {
+    await overlay(page).locator(`[data-story-step="${step}"]`).evaluate((section) => {
+      const scroller = section.closest(".overlay-scroll")!;
+      scroller.scrollTo({ top: scroller.scrollTop + section.getBoundingClientRect().top - innerHeight * 0.3, behavior: "instant" });
+    });
+    await expect(rail.nth(step)).toHaveClass(/active/);
+  };
+  for (const step of [0, 1, 2, 3, 1, 0]) await visit(step);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
