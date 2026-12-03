@@ -4,6 +4,9 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
+import { readFileSync } from 'node:fs'
+import { parseTheme } from './src/schema/theme.ts'
+import { THEME_STYLE_ID, themeToCss } from './src/engine/theme.ts'
 
 
 // Vite config — https://vitejs.dev/config/
@@ -28,6 +31,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
 react(),
       tailwindcss(),
+      designTokens(path.resolve(__dirname, 'config/theme.json')),
       figmaSiteConfiguration(siteConfiguration),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
@@ -56,6 +60,28 @@ react(),
     },
   }
 })
+
+/**
+ * Injects the design tokens from config/theme.json as a <style> at the top of <head>, so the very first paint already
+ * has every CSS variable (no flash before JavaScript runs). The theme is validated here; an invalid theme fails the
+ * build and shows the error overlay in development. Edits to theme.json reload the page.
+ */
+function designTokens(themePath: string): Plugin {
+  const css = () => themeToCss(parseTheme(JSON.parse(readFileSync(themePath, 'utf8'))))
+  return {
+    name: 'design-tokens',
+    configureServer(server) {
+      server.watcher.add(themePath)
+      server.watcher.on('change', (file) => {
+        if (path.resolve(file) === themePath) server.ws.send({ type: 'full-reload', path: '*' })
+      })
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      handler: () => [{ tag: 'style', attrs: { id: THEME_STYLE_ID }, children: css(), injectTo: 'head-prepend' }],
+    },
+  }
+}
 
 type FigmaSiteConfiguration = {
   title?: string

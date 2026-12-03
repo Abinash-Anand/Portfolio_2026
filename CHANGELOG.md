@@ -2506,3 +2506,34 @@ risk and test plan were stated to the user before any edit.
 ### Regression Testing
 
 - Documentation only; no code changed.
+
+## 2026-12-03 — Schema-driven rebuild M1: design tokens
+
+### Added
+
+- `config/theme.json`: every colour, font, type size, letter-spacing, line-height, spacing step, radius, global layer
+  and motion timing of the site, generated from the values the stylesheet used.
+- `src/schema/theme.ts` (Zod validation, rejects anything that is not a plain token value) and `src/engine/theme.ts`
+  (theme → CSS custom properties; `applyTheme`). New dependency: `zod` 4.6.7.
+- `design-tokens` Vite plugin: injects the tokens into every page's `<head>` at build/dev time, so the first paint has
+  them; the app re-applies the validated theme at runtime.
+- `tests/design-tokens.test.mjs`: the stylesheet may use only tokens; every token it references exists; themes cannot
+  inject CSS.
+
+### Changed
+
+- `src/index.css`: 307 raw values replaced by `var(--…)` tokens; `:root` holds runtime state only. Two pairs of
+  hairline colours that differed by 1/255 in one channel (`#555550`/`#555551`, `#454541`/`#454542`) were unified.
+- The navigation's transition lists `-webkit-backdrop-filter` explicitly (the minifier no longer adds the prefix for
+  values that contain variables).
+- Share cards read their colours from the theme.
+- `STABILITY_CONTRACT.md` spells out the token rule and its allowed exceptions.
+
+### Regression Testing
+
+- Before/after comparison of production builds in Chromium, desktop 1440×900 and mobile 390×844, with and without
+  reduced motion. Computed styles of every element (and pseudo-element) on the home page and a case study:
+  identical except the two unified hairline colours. Full-page reduced-motion screenshots: pixel-identical. Viewport
+  screenshots at eight scroll positions: identical where motion is settled; the remaining differences sit in the hero
+  and mid-scroll scenes, and appear between two captures of the unchanged baseline too (load-time parallax state).
+- `tsc`, 49 unit tests, build, 22 e2e tests pass.

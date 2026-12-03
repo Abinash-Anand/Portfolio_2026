@@ -311,7 +311,9 @@ test("reveals are enter-triggered once; reduced motion and the capability hold s
   for (const selector of [".stack-tile.reveal", ".reveal .contact-actions"]) assert.ok(css.includes(selector), selector);
   assert.ok(css.includes(".experience-panel.is-entered"), "experience panel uses its own enter transition, not .reveal");
   assert.match(css, /\.service-row\[data-selected\]::before/);
-  assert.match(css, /cubic-bezier\(0\.16, 1, 0\.3, 1\)/);
+  // The restrained expo-out curve is a motion token (config/theme.json) that the stylesheet references.
+  assert.match(css, /var\(--ease-default\)/);
+  assert.equal(JSON.parse(readFileSync(resolve(root, "config/theme.json"), "utf8")).motion.ease.default, "cubic-bezier(0.16, 1, 0.3, 1)");
   const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /\.reveal \*,\.reveal\{opacity:1!important/);
   assert.match(reduced, /\.stack-tile-name,\.stack-tile-ref\{transform:none!important\}/);

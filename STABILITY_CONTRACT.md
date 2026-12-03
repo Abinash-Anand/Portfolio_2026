@@ -19,10 +19,14 @@ owner can authorize specific changes; that does not authorize unrelated regressi
   node and logs once.
 - **Validated before use.** Every bundle part (`theme`, `site`, `pages`, `content`) MUST be parsed with the shared
   Zod schemas at build, at publish (API) and before render. Build/publish failures are fatal with the exact path.
-- **Tokens only.** Colours, font families/sizes, spacing, radii, shadows, z-layers and motion durations/easings MUST
-  come from `config/theme.json` via CSS custom properties. Stylesheets MUST NOT contain raw values outside the token
-  layer (exceptions: `0`, `1px` hairlines, percentages/viewport units used for layout geometry, and `currentColor`).
-  JSON MUST carry semantic tokens only — never CSS, class names or style objects.
+- **Tokens only.** Colours, font families, weights and sizes, letter-spacing, line-height, spacing (margin, padding,
+  gap), radii, global layers (z-index) and motion durations/easings MUST come from `config/theme.json` via CSS custom
+  properties (`--color-*`, `--font-*`, `--text-*`, `--tracking-*`, `--leading-*`, `--space-*`, `--radius-*`, `--z-*`,
+  `--ease-*`, `--duration-*`). Stylesheets MUST NOT contain raw values for these. Allowed raw values: `0`, `1px`/`2px`
+  hairlines, `currentColor`/`transparent`, local stacking (`z-index` −1…9), element geometry (a single element's
+  width, height, offset, transform distance, perspective, blur, grid track sizes) and the reduced-motion `.01ms`
+  override. `tests/design-tokens.test.mjs` enforces this. JSON MUST carry semantic tokens only — never CSS, class names
+  or style objects; the theme schema rejects anything that is not a plain token value.
 - **Declarative actions.** User interactions that cause effects (navigate, open/close an overlay, external link,
   mailto, scroll, submit) MUST be expressed as node `actions` handled by the dispatcher. Components expose triggers,
   not business logic.
