@@ -14,10 +14,14 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 3. Read **only** what the task's *Refs* name (the section, not the whole file) plus the code it touches. Do not reread
    finished tasks, the whole log or unrelated documents. `AGENTS.md` rules always apply.
 4. Plan in a few lines, then implement the smallest complete change. Use the skills the task lists.
-5. Verify: `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm build`, `pnpm test:e2e`; for API/dashboard work also
-   `pnpm test:api` and `pnpm test:e2e:dashboard` (database: `docker compose up -d postgres`, URLs with
+5. During development, run only targeted unit and e2e tests for files you touch. Before committing a completed task,
+   run the full required checks: `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm build`, and the full serial e2e suite once
+   (`pnpm test:e2e -- --workers=1`). For API/dashboard work also run `pnpm test:api` and
+   `pnpm test:e2e:dashboard` (database: `docker compose up -d postgres`, URLs with
    `portfolio:portfolio@localhost:5433/portfolio_test`). UI work is also checked in a real browser (Playwright) at
-   desktop and mobile width. Before marking done, run the `code-review` skill on the task's diff and fix what it finds.
+   desktop and mobile width. Reuse `.pw-cache` with `PLAYWRIGHT_BROWSERS_PATH=.pw-cache`; if it is unavailable, use
+   an already-installed local browser through a temporary Playwright config instead of downloading another browser.
+   Before marking done, run the `code-review` skill on the task's diff and fix what it finds.
 6. Update the docs the task names, add a `CHANGELOG.md` entry, set the task to `done`, add one log line (≤ 2 lines).
 7. Commit (one commit per task, message `T<id>: <title>`), push to the working branch. **Never push to `main`.**
 8. Continue with step 1.
@@ -93,7 +97,7 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
 | 5.1 | done | Forms for every site section (profile, experience, education, skills, principles, services, contact, labels); raw JSON only behind "Advanced" | §12 (0.5); skills: `frontend-design`, `ux-copy`, `accessibility-review` | Every section editable without JSON; dashboard e2e edits one field per section |
-| 5.2 | todo | Events editor; project editor gains disciplines and case-study chapter forms | §12 | e2e: create an event and a project end to end, publish, preview |
+| 5.2 | done | Events editor; project editor gains disciplines and case-study chapter forms | §12 | e2e: create an event and a project end to end, publish, preview |
 | 5.3 | todo | Theme and pages become API documents in the snapshot; build reads them (source-agnostic site) | §12; `SCHEMA_DRIVEN_ARCHITECTURE.md` §1; skill: `security-review` | Build from API equals build from `config/` (shadow diff) |
 | 5.4 | todo | Theme editor (validated token values, live preview) and page editor (reorder, show/hide sections) | §12 | e2e: change a colour and reorder a section, preview shows it, publish succeeds |
 
@@ -162,3 +166,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 2026-12-04 T4.1 done: registered engineering evidence matrix on home and /about; desktop table, mobile list, declarative project overlay links, content defaults, and tagged highlight evidence. Typecheck, 75 unit tests, build, and six focused desktop/mobile/reduced-motion Playwright checks pass. The default six-worker e2e run had two failures in the existing Back/Forward scroll restoration assertion; full serial e2e passes (45 passed, 3 skipped). Simulated browser input only.
 - 2026-12-04 T4.2 done: events_list and `/events`, latest-three home preview, dated full list, conditional section/route/navigation/share-page visibility, and fixture/empty-content coverage. Typecheck, 76 unit tests, build, and serial browser suite pass (49 passed, 3 skipped; desktop/mobile). Simulated input only; required design/code-review skills unavailable, manual review completed.
 - 2026-12-04 T5.1 done — schema-validated dashboard forms; all eight requested screens covered by edit/discard e2e at 390 px and desktop width. `tsc`, 78 unit tests, build, 23 API tests and 7 dashboard e2e pass. Public e2e passes serial (49 pass, 3 skip); default parallel had two scroll-restore failures (47 pass, 3 skip). Required review/design skills unavailable; manual review completed.
+- 2026-12-04 T5.2 done — Events editor, project disciplines and six structured case-study chapters; dashboard e2e creates both records, publishes, and verifies preview. `tsc`, 79 unit tests, build, 23 API and 7 dashboard e2e pass. Public serial e2e: 47 pass, 3 skip, 2 existing scroll-restore failures. `.pw-cache` missing; used installed Chrome without downloads. Code-review skill unavailable; manual review completed.

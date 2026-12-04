@@ -37,7 +37,9 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
 
 export type PublishJob = { id: string; state: "published" | "triggered" | "built" | "failed"; hash: string; error: string | null; createdAt: string; buildFetchedAt: string | null };
 export type ProjectSummary = { slug: string; title: string; visible: boolean; sortOrder: number; repositoryUrl: string | null; liveUrl: string | null; published: boolean; hasDraft: boolean; version: number };
-export type Overview = { initialized: boolean; pendingChanges: number; sections: { key: string; published: boolean; hasDraft: boolean }[]; projects: ProjectSummary[]; latestPublish: PublishJob | null };
+export type EventSummary = { slug: string; title: string; kind: string; start: string; published: boolean; hasDraft: boolean; version: number; updatedAt: string };
+export type Overview = { initialized: boolean; pendingChanges: number; sections: { key: string; published: boolean; hasDraft: boolean }[]; projects: ProjectSummary[]; events: EventSummary[]; latestPublish: PublishJob | null };
 export type ProjectDetail = { slug: string; visible: boolean; sortOrder: number; repositoryUrl: string | null; liveUrl: string | null; published: Record<string, unknown> | null; draft: Record<string, unknown> | null; version: number };
 export type Section = { key: string; published: unknown; draft: unknown; version: number };
+export type EventDetail = { slug: string; published: Record<string, unknown> | null; draft: Record<string, unknown> | null; version: number };
 export type Me = { email: string; method: "passkey" | "magic_link"; expiresAt: string; passkeys: { id: string; deviceName: string; synced: boolean; createdAt: string; lastUsedAt: string | null }[] };

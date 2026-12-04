@@ -117,33 +117,61 @@ test("editing a project saves a private draft; invalid JSON blocks saving with t
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("a new project appears on the site only after it is shown and published", async () => {
+test("a project and event appear on the site only after drafts are published", async () => {
   await page.goto("/admin/#/projects");
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "New project" }).click();
   await page.getByLabel("Title").fill("Field Notes");
   await expect(page.getByLabel("Slug")).toHaveValue("field-notes");
   await page.getByRole("button", { name: "Create draft" }).click();
   await expect(page).toHaveURL(/#\/projects\/field-notes$/);
   await page.getByLabel("Summary").fill("A new product created in the dashboard.");
+  await page.getByRole("button", { name: "Start structured chapters" }).click();
+  await page.getByRole("button", { name: "Add overview" }).click();
+  await page.getByLabel("Heading (optional)").fill("E2E overview");
+  await page.getByLabel("Paragraphs").fill("A structured project chapter saved from the dashboard.");
+  await page.getByRole("group", { name: "Disciplines" }).getByLabel("Frontend").check();
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
   await page.getByLabel("Shown on site").check();
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Settings saved.")).toBeVisible();
 
+  await page.goto("/admin/#/events");
+  await page.getByRole("button", { name: "Add event" }).click();
+  await page.getByLabel("Title", { exact: true }).fill("E2E Field Log");
+  await expect(page.getByLabel("Slug")).toHaveValue("e2e-field-log");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/#\/events\/e2e-field-log$/);
+  await page.getByLabel("Organizer").fill("Dashboard test");
+  await page.getByLabel("Related project").selectOption("field-notes");
+  await page.getByLabel("Disciplines").selectOption(["frontend"]);
+  await page.getByLabel("Outcome").fill("Published from the dashboard.");
+  await page.getByRole("button", { name: "Add link" }).click();
+  await page.getByLabel("Event link 1 label").fill("Event evidence");
+  await page.getByLabel("Event link 1 URL").fill("https://example.dev/event-evidence");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByRole("status")).toContainText("Draft saved.");
+
+  await page.setViewportSize({ width: 1360, height: 900 });
   await page.goto("/admin/#/publish");
   await expect(page.getByText("Field Notes")).toBeVisible();
+  await expect(page.getByText("E2E Field Log")).toBeVisible();
   await page.getByRole("button", { name: "Publish site" }).click();
   await expect(page.getByText(/Published\. The site rebuilds/)).toBeVisible();
   const published = await snapshot();
   expect(published.document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx", "field-notes"]);
   expect(published.document.projects[1].metadata.summary).toBe("Edited in the dashboard e2e test.");
+  expect(published.document.projects[4].metadata.disciplines).toContain("frontend");
+  expect(published.document.projects[4].metadata.caseStudyContent.overview).toEqual({ title: "E2E overview", paragraphs: ["A structured project chapter saved from the dashboard."] });
+  expect(published.document.events).toContainEqual(expect.objectContaining({ slug: "e2e-field-log", project: "field-notes", disciplines: ["frontend"] }));
 });
 
 test("preview renders the real site from drafts", async () => {
   const preview = await context.newPage();
   await preview.goto("/admin/preview.html");
   await expect(preview.locator("a.project-row .project-title")).toHaveText(["SynthGraph", "ParkRabbit", "Eber", "FounderX", "Field Notes"], { ignoreCase: true });
+  await expect(preview.getByText("E2E Field Log")).toBeVisible();
   await preview.close();
 });
 

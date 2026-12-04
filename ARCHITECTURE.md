@@ -29,7 +29,9 @@ footer and page copy are structured too; the hero visual union and résumé asse
 Advanced JSON editor. Local section validation uses the corresponding shape from `PortfolioDocumentSchema`; saves
 continue through the existing `If-Match` API and whole-document validation. A section-key guard prevents stale form
 data flashing during route changes. Dashboard browser coverage edits and discards one field on each of the eight
-primary forms.
+primary forms. The Events screen uses the existing draft API and validates the whole event against `EventSchema`;
+project metadata now has discipline checkboxes and structured core case-study chapter controls, with the other
+decision/result/diagram structures retained in Advanced JSON.
 
 ## Design tokens (current since 2026-12-03, schema-driven rebuild M1)
 

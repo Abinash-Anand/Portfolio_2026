@@ -66,6 +66,11 @@ textarea.code--tall { min-height: 60vh; }
 .form-control { margin-bottom: 16px; }
 .form-control > .field { margin-bottom: 8px; }
 .form-inline-item { display: grid; grid-template-columns: minmax(100px, .7fr) minmax(150px, 1fr) auto; gap: 8px; margin: 8px 0; }
+.discipline-option { display: flex; padding: 8px 0; white-space: normal; }
+.discipline-option small { display: block; color: var(--muted); font-size: 12px; }
+.case-study-add { display: flex; gap: 8px; flex-wrap: wrap; }
+.case-study-start { margin-bottom: 16px; }
+.event-link-row { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(180px, 2fr) 28px; gap: 8px; margin-bottom: 8px; }
 .advanced-json { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 18px; }
 .advanced-json summary { cursor: pointer; font-size: 13px; }
 .panel-actions { display: flex; gap: 10px; justify-content: space-between; margin-top: 8px; }
@@ -122,5 +127,7 @@ textarea.code--tall { min-height: 60vh; }
   .form-list-actions { position: static; margin-bottom: 12px; }
   .form-inline-item { grid-template-columns: 1fr auto; }
   .form-inline-item input, .form-inline-item select { grid-column: 1 / -1; }
+  .event-link-row { grid-template-columns: 1fr 28px; }
+  .event-link-row input { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

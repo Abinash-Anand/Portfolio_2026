@@ -889,6 +889,14 @@ Advanced JSON is collapsed behind a disclosure. Dashboard e2e edits and discards
 forms. Navigation, headings, wording, disciplines, case-study labels, footer and page copy also have structured
 fields; the discriminated hero visual and résumé asset reference remain in Advanced JSON.
 
+**Implemented, 2026-12-04 (T5.2):** `admin/Events.tsx` provides the event list, draft creation and schema-validated
+event editor using the existing `/admin/events` routes. It edits event details, outcome evidence, project/discipline
+references and links; pending events appear in the publish summary. The project editor now selects discipline IDs
+from the shared section and edits Overview, Context, Problem, Role, Architecture and Implementation chapters as
+fields. Decisions, results, metrics, diagrams and other case-study structures remain in the validated Advanced
+JSON controls. Dashboard e2e creates a project and event, edits a chapter and discipline references, publishes both,
+and checks the preview.
+
 ---
 
 ## 13. Public site changes

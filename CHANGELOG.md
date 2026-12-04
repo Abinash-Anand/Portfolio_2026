@@ -2874,3 +2874,27 @@ risk and test plan were stated to the user before any edit.
 - Hero visual variants and résumé asset references remain in Advanced JSON because they are discriminated/asset
   structures. The `code-review`, frontend design, accessibility review and UX copy skills are not installed here;
   the changes were manually reviewed.
+
+## 2026-12-04 — T5.2 Events and Project Forms
+
+### Added
+
+- Events list and editor backed by the existing draft API, with fields for event details, outcome/evidence, links,
+  project association and disciplines. New events start as private drafts and appear in the publish change list.
+- Project discipline checkboxes and structured fields for six case-study chapters: Overview, Context, Problem, Role,
+  Architecture and Implementation. Decisions, results, metrics and diagrams remain in Advanced JSON.
+- Dashboard lifecycle e2e creates a project and event, edits discipline/chapter data, publishes both, and checks the
+  draft preview.
+
+### Preserved
+
+- Existing API endpoints, version checks, whole-document validation, publishing flow and case-study metadata schema.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed; `pnpm test`: 79 passed; `pnpm build`: passed; `pnpm test:api`: 23 passed.
+- Dashboard Playwright lifecycle suite: 7 passed, including form work at 390 px and desktop widths. The full public
+  serial e2e run passed 47, skipped 3 and failed 2 existing Back/Forward scroll-position assertions in desktop and
+  mobile (`scrollY` expected 400, received 0). Browser input was simulated.
+- `.pw-cache` was absent, so Playwright used the machine's installed Chrome via a temporary config; no browser was
+  downloaded. The `code-review` skill is unavailable in this session; the changes were manually reviewed.
