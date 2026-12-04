@@ -115,6 +115,7 @@ const highlight = z.union([text, z.strictObject({ text, evidence: evidenceLevel,
 export const ProjectMetadataSchema = z.strictObject({
   schemaVersion: z.literal(1),
   title: text.optional(), summary: text.optional(), category: text.optional(), kicker: text.optional(), role: text.optional(), year: text.optional(),
+  outcome: text.optional(), result: z.strictObject({ value: text, label: text }).optional(),
   stack: z.array(text).optional(), highlights: z.array(highlight).optional(), disciplines: z.array(disciplineId).optional(),
   order: z.number().int().min(0).refine(Number.isSafeInteger, "must be a non-negative safe integer").optional(),
   featured: z.boolean().optional(), hidden: z.boolean().optional(),
@@ -132,6 +133,12 @@ export const ProjectMetadataSchema = z.strictObject({
   if (metadata.caseStudy && metadata.caseStudyContent) context.addIssue({ code: "custom", message: "cannot coexist with a caseStudy file reference", path: ["caseStudyContent"] });
   uniqueBy(metadata.technicalVisuals ?? [], (item) => item.id, context, ["technicalVisuals"], "must have unique identifiers");
 });
+
+export const ResultSourceSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("project"), id: slug }),
+  z.strictObject({ kind: z.literal("experience"), id: text }),
+]);
+export const ResultSchema = z.strictObject({ value: text, label: text, source: ResultSourceSchema });
 
 // --- Files ------------------------------------------------------------------------------------------------------
 
@@ -190,6 +197,7 @@ export const PortfolioDocumentSchema = z.strictObject({
   hero: z.strictObject({ visual: TechnicalVisualSchema, scrollCue: z.strictObject({ label: text, section: sectionId }) }),
   sections: z.strictObject({ projects: heading, experience: heading, stack: heading, about: heading, services: heading, engineering: heading, events: heading }),
   projects: z.array(z.strictObject({ slug, metadata: ProjectMetadataSchema, repositoryUrl: https.nullable(), liveUrl: https.nullable() })),
+  results: z.array(ResultSchema).optional(),
   projectDetail: z.strictObject({
     storySteps: labels(4), decisionLabels: labels(4), sectionLabels: labels(4), implementation: ImplementationSchema,
     architecture: z.strictObject({ activeLabel: text, descriptionSuffix: text }),
@@ -237,6 +245,12 @@ export const PortfolioDocumentSchema = z.strictObject({
   });
   uniqueBy(document.projects, (project) => project.slug, context, ["projects"]);
   uniqueBy(document.experience, (item) => item.id, context, ["experience"]);
+  const projectSlugs = new Set(document.projects.map((project) => project.slug));
+  const experienceIds = new Set(document.experience.map((entry) => entry.id));
+  (document.results ?? []).forEach((result, index) => {
+    if (result.source.kind === "project" && !projectSlugs.has(result.source.id)) context.addIssue({ code: "custom", message: `unknown project ${result.source.id}`, path: ["results", index, "source", "id"] });
+    if (result.source.kind === "experience" && !experienceIds.has(result.source.id)) context.addIssue({ code: "custom", message: `unknown experience ${result.source.id}`, path: ["results", index, "source", "id"] });
+  });
   uniqueBy(document.education, (item) => item.id, context, ["education"]);
   uniqueBy(document.services, (item) => item.id, context, ["services"]);
   uniqueBy(document.technologies, (group) => group.label, context, ["technologies"]);

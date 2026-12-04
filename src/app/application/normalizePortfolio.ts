@@ -7,6 +7,7 @@ export function normalizeProjectMetadata(source: PortfolioProjectSource): Portfo
   return {
     slug: source.slug, title: metadata.title ?? source.slug, description: metadata.summary,
     year: metadata.year, category: metadata.category ?? metadata.kicker, role: metadata.role, stack: metadata.stack ?? [],
+    outcome: metadata.outcome, result: metadata.result,
     kicker: metadata.kicker,
     highlights: metadata.highlights?.map(item => typeof item === "string" ? item : item.text),
     evidence: (metadata.highlights ?? []).map(item => typeof item === "string" ? {text: item} : item),
@@ -38,7 +39,7 @@ export function normalizePortfolio(document: PortfolioDocument): Portfolio {
   const experience = [...document.experience]
     .sort((first, second) => dateKey(second.start) - dateKey(first.start))
     .map(entry => ({...entry, period: formatPeriod(entry.start, entry.end, document.labels), tech: entry.technologies.join(" · ")}));
-  const education = document.education.map(chapter => ({...chapter, yearStart: yearOf(chapter.start), yearEnd: yearOf(chapter.end)})) as unknown as Portfolio["education"];
+  const education = document.education.map(chapter => ({...chapter, yearStart: yearOf(chapter.start), yearEnd: `${yearOf(chapter.end)}${chapter.endIsExpected ? " (expected)" : ""}`})) as unknown as Portfolio["education"];
   // "Used in": a project reference shows that project's title, so it can never drift from the project itself. A
   // reference to a hidden or deleted project is left out (the site never names a project it does not show).
   const titles = new Map(projects.map(project => [project.metadata.slug, project.metadata.title]));
@@ -60,5 +61,5 @@ export function normalizePortfolio(document: PortfolioDocument): Portfolio {
   // An uploaded CV is served from /files/<filename> (copied there by the build after its checksum is verified).
   const resume = document.resume && ("asset" in document.resume ? {label: document.resume.label, href: `/files/${document.resume.asset.filename}`} : document.resume);
   const {projects: _projects, experience: _experience, education: _education, technologies: _technologies, events: _events, resume: _resume, ...content} = document;
-  return freeze({...content, projects, experience, education, technologies, events, resume, currentPosition: experience.find(entry => entry.end === null) ?? null});
+  return freeze({...content, results: document.results ?? [], projects, experience, education, technologies, events, resume, currentPosition: experience.find(entry => entry.end === null) ?? null});
 }

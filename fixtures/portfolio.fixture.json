@@ -38,7 +38,7 @@
       "label": "CONTEXT / 04"
     },
     "scrollCue": {
-      "label": "Scroll to explore",
+      "label": "See projects",
       "section": "work"
     }
   },
@@ -68,7 +68,7 @@
       "index": "03",
       "eyebrow": "Engineering stack",
       "title": "Tools chosen by the shape of the problem.",
-      "note": "Hover or focus to reveal where each technology has been applied."
+      "note": "Tools applied across the projects."
     },
     "about": {
       "index": "04",
@@ -88,6 +88,8 @@
         "schemaVersion": 1,
         "title": "Code Sentinel",
         "summary": "A review environment that turns repository context into precise, traceable engineering feedback.",
+        "outcome": "Turns repository context into precise, traceable engineering feedback.",
+        "result": { "value": "Under a minute", "label": "static analysis on every pull request" },
         "year": "2026",
         "category": "AI engineering platform",
         "role": "Product engineering · System architecture",
@@ -1021,7 +1023,7 @@
     "capability": "Selected capability",
     "discussProject": "Discuss a project",
     "experienceTimelineAria": "Career timeline, by year",
-    "experienceScrollHint": "Scroll to change year",
+    "experienceScrollHint": "Career timeline",
     "experienceExpand": "Read full story",
     "principleSelectorAria": "Engineering decision lenses",
     "educationLabel": "Education",

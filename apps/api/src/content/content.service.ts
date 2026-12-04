@@ -12,7 +12,7 @@ import { ContractViolation } from "../common/problem.filter.ts";
 import { rows } from "../database/database.ts";
 
 /** Every top-level part of the site document except the projects list, edited one at a time in the dashboard. */
-export const SECTION_KEYS = ["person", "navigation", "hero", "sections", "projectDetail", "experience", "technologies", "disciplines", "education", "about", "engineeringPrinciples", "services", "contact", "resume", "footer", "pages", "labels"] as const;
+export const SECTION_KEYS = ["person", "navigation", "hero", "sections", "projectDetail", "experience", "technologies", "disciplines", "education", "about", "engineeringPrinciples", "services", "contact", "resume", "footer", "pages", "labels", "results"] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];
 export type View = "published" | "preview";
 type Db = DataSource | EntityManager;
@@ -50,7 +50,9 @@ export class ContentService {
     const missing: string[] = [];
     for (const key of SECTION_KEYS) {
       const row = pick(key);
-      if (row) document[key] = row.content; else missing.push(key);
+      if (row) document[key] = row.content;
+      else if (key === "results") document.results = [];
+      else missing.push(key);
     }
     const projectRows = await rows<{ slug: string; repository_url: string | null; live_url: string | null; status: string; metadata: Record<string, unknown> }>(db,
       `select p.slug, p.repository_url, p.live_url, v.status, v.metadata
@@ -102,15 +104,20 @@ export class ContentService {
   // --- Overview -------------------------------------------------------------------------------------------------------
 
   async overview() {
-    const sections = await rows<{ key: string; status: string; version: number; updated_at: string }>(this.db, `select key, status, version, updated_at from site_sections`);
+    const sections = await rows<{ key: string; status: string; version: number; updated_at: string; content: unknown }>(this.db, `select key, status, version, updated_at, content from site_sections`);
     const projects = await this.listProjects();
     const events = await this.listEvents();
     const [job] = await rows(this.db, `select id, state, snapshot_hash, error, created_at, build_fetched_at from publish_jobs order by created_at desc limit 1`);
     const sectionList = SECTION_KEYS.map((key) => ({ key, published: sections.some((row) => row.key === key && row.status === "published"), hasDraft: sections.some((row) => row.key === key && row.status === "draft") }));
     return {
-      initialized: sectionList.every((section) => section.published || section.hasDraft),
+      initialized: sectionList.filter((section) => section.key !== "results").every((section) => section.published || section.hasDraft),
       pendingChanges: sectionList.filter((section) => section.hasDraft).length + projects.filter((project) => project.hasDraft).length + events.filter((event) => event.hasDraft).length + (await this.pendingStructuralChanges()),
       events,
+      experiences: (() => {
+        const content = sections.find((section) => section.key === "experience" && section.status === "draft")?.content
+          ?? sections.find((section) => section.key === "experience" && section.status === "published")?.content;
+        return Array.isArray(content) ? content.flatMap((entry) => entry && typeof entry.id === "string" ? [{ id: entry.id, label: [entry.company, entry.role].filter((part) => typeof part === "string" && part).join(" · ") || entry.id }] : []) : [];
+      })(),
       sections: sectionList,
       projects,
       latestPublish: job ? publishSummary(job) : null,
@@ -171,7 +178,7 @@ export class ContentService {
          left join project_versions pub on pub.project_id = p.id and pub.status = 'published'
         order by p.sort_order, p.slug`);
     return found.map((row) => ({
-      slug: row.slug, title: (row.draft ?? row.published)?.title ?? row.slug, visible: row.visible, sortOrder: row.sort_order,
+      slug: row.slug, title: (row.draft ?? row.published)?.title ?? row.slug, visible: row.visible, hasSummary: Boolean((row.draft ?? row.published)?.summary?.trim()), sortOrder: row.sort_order,
       repositoryUrl: row.repository_url, liveUrl: row.live_url, published: row.published !== null, hasDraft: row.draft !== null,
       version: row.draft_version ?? row.published_version ?? 0, updatedAt: row.updated_at,
     }));

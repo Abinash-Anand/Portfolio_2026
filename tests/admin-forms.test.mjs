@@ -66,6 +66,16 @@ test("event and case-study forms only name fields their schemas define", async (
   assert.ok(eventKeys.length > 0 && studyKeys.length > 0);
 });
 
+test("project metadata fields match the shared schema and repository content", async () => {
+  const { projectFields } = await import("../admin/forms/content.ts");
+  const { ProjectMetadataSchema } = await import("../src/schema/content.ts");
+  const keys = Object.keys(ProjectMetadataSchema.shape ?? ProjectMetadataSchema.def?.in?.shape ?? {});
+  for (const field of projectFields) assert.ok(keys.includes(field.key), field.key);
+  for (const project of document.projects) {
+    for (const field of projectFields) check(field, project.metadata[field.key], ["projects", project.slug, field.key]);
+  }
+});
+
 test("contrast warnings use the WCAG ratio, and every pair names real colour tokens", async () => {
   const { contrastRatio, contrastPairs } = await import("../admin/forms/contrast.ts");
   assert.equal(contrastRatio("#000000", "#ffffff").toFixed(2), "21.00");

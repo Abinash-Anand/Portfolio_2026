@@ -69,12 +69,18 @@ test("importing portfolio.json makes every project editable and publishes it onc
   await page.setInputFiles("input[type=file]", resolve("portfolio.json"));
   await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
   await expect(page.locator(".row-title")).toHaveCount(4);
+  await expect(page.locator(".row").filter({ hasText: "FounderX" })).toContainText("Incomplete: not shown on the site");
   expect((await snapshot()).document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx"]);
 });
 
 test("editing a project saves a private draft; invalid JSON blocks saving with the reason", async () => {
   await page.locator(".row-title", { hasText: "ParkRabbit" }).click();
   await page.getByLabel("Summary").fill("Edited in the dashboard e2e test.");
+  await page.getByLabel("Outcome").fill("Pushes parking updates in real time.");
+  const result = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Headline result$/ }) });
+  await result.getByLabel("Include").check();
+  await result.getByLabel("Value").fill("500+");
+  await result.getByLabel("Label").fill("concurrent state updates");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
   await expect(page.locator(".sidebar nav b")).toHaveText("1");
@@ -112,6 +118,8 @@ test("a new project appears on the site only after it is shown and published", a
   const published = await snapshot();
   expect(published.document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx", "field-notes"]);
   expect(published.document.projects[1].metadata.summary).toBe("Edited in the dashboard e2e test.");
+  expect(published.document.projects[1].metadata.outcome).toBe("Pushes parking updates in real time.");
+  expect(published.document.projects[1].metadata.result).toEqual({ value: "500+", label: "concurrent state updates" });
 });
 
 test("an event and a project's disciplines and case study are forms; both publish and preview", async () => {
@@ -164,7 +172,7 @@ test("an event and a project's disciplines and case study are forms; both publis
 test("preview renders the real site from drafts", async () => {
   const preview = await context.newPage();
   await preview.goto("/admin/preview.html");
-  await expect(preview.locator("a.project-row .project-title")).toHaveText(["SynthGraph", "ParkRabbit", "Eber", "FounderX", "Field Notes"], { ignoreCase: true });
+  await expect(preview.locator("a.project-row .project-title")).toHaveText(["SynthGraph", "ParkRabbit", "Eber", "Field Notes"], { ignoreCase: true });
   await preview.close();
 });
 
@@ -176,12 +184,16 @@ test("every site section is a form: one field edited and saved per section, erro
     ["disciplines", "One-line summary", "Clear interfaces that stay fast."], ["engineeringPrinciples", "Tab label", "Feature work"], ["services", "Title", "Product engineering"],
     ["about", "Interests heading", "Interests"], ["sections", "Note", "Selected work."], ["pages", "Intro", "Everything I have shipped."],
     ["navigation", "Name for screen readers", "Main navigation"], ["hero", "Text", "Scroll"], ["labels", "Project cta", "Open case study"],
-    ["projectDetail", "Active label", "Selected"],
+    ["projectDetail", "Active label", "Selected"], ["results", "Value", "25%"],
   ];
   for (const [key, label, value] of edits) {
     await page.goto(`/admin/#/site/${key}`);
     const field = page.locator("form.form").getByLabel(label, { exact: true }).first();
     await field.fill(value, { timeout: 5_000 }).catch((error) => { throw new Error(`${key}: ${error.message.split("\n")[0]}`); });
+    if (key === "results") {
+      await page.getByLabel("Source type").first().selectOption("experience");
+      await page.getByLabel("Role").first().selectOption("letstream");
+    }
     await expect(page.getByText("Unsaved changes")).toBeVisible();
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByText("Draft saved."), key).toBeVisible();

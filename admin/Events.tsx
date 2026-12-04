@@ -76,6 +76,7 @@ export function EventEditor({ slug, overview, onSignedOut, onChanged }: { slug: 
   const ctx: FormContext = {
     errors,
     projects: overview.projects.map((project) => ({ slug: project.slug, title: project.title })),
+    experiences: overview.experiences,
     disciplines: ((disciplines?.draft ?? disciplines?.published) as { id: string; label: string }[] | null) ?? [],
   };
 

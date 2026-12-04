@@ -37,7 +37,7 @@ test("every admin route needs a session, and writes need CSRF", async () => {
 test("importing portfolio.json and publishing yields a snapshot that renders exactly like the file", async () => {
   const imported = await owner.request("POST", "/admin/import", realDocument);
   assert.equal(imported.status, 200, JSON.stringify(imported.body));
-  assert.deepEqual(imported.body, { sections: 17, projects: 4, events: 0 });
+  assert.deepEqual(imported.body, { sections: 18, projects: 4, events: 0 });
   assert.equal((await owner.request("POST", "/admin/import", realDocument)).status, 409, "no accidental overwrite");
   const published = await owner.request("POST", "/admin/publish");
   assert.equal(published.status, 200, JSON.stringify(published.body));
@@ -51,6 +51,8 @@ test("importing portfolio.json and publishing yields a snapshot that renders exa
   assert.deepEqual(normalized(document), normalized(realDocument), "same site as portfolio.json");
   assert.equal((await build({ "if-none-match": `"${snapshot.body.source.hash}"` })).status, 304);
   assert.deepEqual(normalized((await owner.request("GET", "/admin/export")).body), normalized(realDocument), "export round-trips");
+  const overview = await owner.request("GET", "/admin/overview");
+  assert.deepEqual(overview.body.experiences.map((entry: { id: string }) => entry.id), ["hft-stuttgart", "letstream", "elluminati-ventures"]);
 });
 
 test("drafts are private until publish; invalid content is refused with the field path", async () => {
@@ -76,6 +78,12 @@ test("drafts are private until publish; invalid content is refused with the fiel
 
   const badSection = await owner.request("PUT", "/admin/sections/contact", { content: { ...realDocument.contact, email: "not-an-email" } });
   assert.equal(badSection.status, 400);
+  const invalidResults = await owner.request("PUT", "/admin/sections/results", { content: [{ value: "1", label: "test", source: { kind: "project", id: "missing-project" } }] });
+  assert.equal(invalidResults.status, 400);
+  assert.match(invalidResults.body.detail, /results\[0\].source.id.*unknown project/);
+  const draftResults = [...realDocument.results, { value: "Fixture", label: "test result", source: { kind: "experience", id: "letstream" } }];
+  assert.equal((await owner.request("PUT", "/admin/sections/results", { content: draftResults })).status, 200);
+  assert.equal((await owner.request("GET", "/admin/preview")).body.document.results.length, draftResults.length);
   const footer = { ...realDocument.footer, statement: "Built with care." };
   assert.equal((await owner.request("PUT", "/admin/sections/footer", { content: footer })).status, 200);
 
@@ -94,6 +102,8 @@ test("reordering, hiding and deleting projects reach the site on the next publis
   assert.equal((await owner.request("PUT", "/admin/projects-order", { slugs: order.slice(1) })).status, 400, "must list every project");
   assert.equal((await owner.request("PUT", "/admin/projects-order", { slugs: order })).status, 200);
   assert.equal((await owner.request("PATCH", "/admin/projects/founderx", { visible: false })).status, 200);
+  const results = (await owner.request("GET", "/admin/sections/results")).body.published as { source: { id: string } }[];
+  assert.equal((await owner.request("PUT", "/admin/sections/results", { content: results.filter((item) => item.source.id !== "parkrabbit") })).status, 200, "remove references before deleting their source");
   assert.equal((await owner.request("DELETE", "/admin/projects/parkrabbit")).status, 200);
   assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
   const slugs = createPortfolioRepository((await build()).body.document).getPortfolio().projects.map((project) => project.metadata.slug);

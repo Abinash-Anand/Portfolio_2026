@@ -8,6 +8,8 @@ export type TechnicalVisualData =
   | { readonly kind: "retrieval"; readonly labels: readonly [string, string, string, string] };
 export type SectionHeading = { readonly index?: string; readonly eyebrow: string; readonly title: string; readonly note?: string };
 export type ProjectImplementation = { readonly lines: readonly string[]; readonly summary: string };
+export type ResultSource = { readonly kind: "project"; readonly id: string } | { readonly kind: "experience"; readonly id: string };
+export type PortfolioResult = { readonly value: string; readonly label: string; readonly source: ResultSource };
 export type PortfolioProjectSource = {
   readonly slug: string;
   readonly metadata: RepositoryPortfolioMetadata;
@@ -108,6 +110,7 @@ export type PortfolioDocument = {
   readonly hero: { readonly visual: TechnicalVisualData; readonly scrollCue: { readonly label: string; readonly section: SectionId } };
   readonly sections: { readonly projects: SectionHeading; readonly experience: SectionHeading; readonly stack: SectionHeading; readonly about: SectionHeading; readonly services: SectionHeading; readonly engineering: SectionHeading; readonly events: SectionHeading };
   readonly projects: readonly PortfolioProjectSource[];
+  readonly results?: readonly PortfolioResult[];
   readonly projectDetail: {
     readonly storySteps: readonly [string, string, string, string];
     readonly decisionLabels: readonly [string, string, string, string];
@@ -159,7 +162,8 @@ export type PortfolioDocument = {
     readonly eventKinds: { readonly hackathon: string; readonly talk: string; readonly competition: string; readonly workshop: string; readonly other: string };
   };
 };
-export type Portfolio = Omit<PortfolioDocument, "projects" | "experience" | "education" | "technologies" | "resume"> & {
+export type Portfolio = Omit<PortfolioDocument, "projects" | "experience" | "education" | "technologies" | "resume" | "results"> & {
+  readonly results: readonly PortfolioResult[];
   readonly resume: { readonly label: string; readonly href: string } | null;
   readonly technologies: readonly TechnologyGroup[];
   readonly projects: readonly PortfolioProject[];

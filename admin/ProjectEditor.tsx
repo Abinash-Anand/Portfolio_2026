@@ -3,22 +3,23 @@ import { validatePortfolioMetadata } from "../src/app/application/repositoryCont
 import { ProjectMetadataSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type ProjectDetail, type Section } from "./api";
 import { FormField, FormFields, type FormContext } from "./forms/FormFields";
-import { caseStudyFields } from "./forms/content";
+import { caseStudyFields, projectFields } from "./forms/content";
 import { Field, Notice, PageHeader, go, message, useLoad } from "./ui";
 import { statusLabel } from "./Projects";
 
 type Link = { kind: "repository" | "demo" | "documentation" | "evidence" | "other"; label: string; href: string };
-const BASIC = ["title", "summary", "category", "kicker", "role", "year", "stack", "highlights", "links", "disciplines", "caseStudyContent"] as const;
+const BASIC = ["title", "summary", "category", "kicker", "role", "year", "outcome", "result", "stack", "highlights", "links", "disciplines", "caseStudyContent"] as const;
 const LINK_KINDS: Link["kind"][] = ["repository", "demo", "documentation", "evidence", "other"];
 
 type Highlight = string | { text: string; evidence: string; discipline?: string };
-type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; stack: string; highlights: Highlight[]; disciplines: string[]; caseStudy: Record<string, unknown> | undefined; links: Link[]; advanced: string };
+type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; outcome: string; result: { value: string; label: string } | undefined; stack: string; highlights: Highlight[]; disciplines: string[]; caseStudy: Record<string, unknown> | undefined; links: Link[]; advanced: string };
 
 function toForm(metadata: Record<string, unknown>): Form {
   const advanced = Object.fromEntries(Object.entries(metadata).filter(([key]) => !(BASIC as readonly string[]).includes(key) && key !== "schemaVersion" && key !== "order"));
   const text = (key: string) => (typeof metadata[key] === "string" ? (metadata[key] as string) : "");
   return {
-    title: text("title"), summary: text("summary"), category: text("category"), kicker: text("kicker"), role: text("role"), year: text("year"),
+    title: text("title"), summary: text("summary"), category: text("category"), kicker: text("kicker"), role: text("role"), year: text("year"), outcome: text("outcome"),
+    result: metadata.result as Form["result"],
     stack: ((metadata.stack as string[] | undefined) ?? []).join(", "), highlights: [...((metadata.highlights as Highlight[] | undefined) ?? [])],
     disciplines: [...((metadata.disciplines as string[] | undefined) ?? [])], caseStudy: metadata.caseStudyContent as Record<string, unknown> | undefined,
     links: ((metadata.links as Link[] | undefined) ?? []).map((link) => ({ ...link })), advanced: JSON.stringify(advanced, null, 2),
@@ -35,7 +36,8 @@ function toMetadata(form: Form): { metadata?: Record<string, unknown>; error?: s
     return { error: `Case study & advanced is not valid JSON: ${error instanceof Error ? error.message : ""}` };
   }
   const metadata: Record<string, unknown> = { schemaVersion: 1, ...advanced, title: form.title.trim() };
-  for (const key of ["summary", "category", "kicker", "role", "year"] as const) if (form[key].trim()) metadata[key] = form[key].trim();
+  for (const key of ["summary", "category", "kicker", "role", "year", "outcome"] as const) if (form[key].trim()) metadata[key] = form[key].trim();
+  if (form.result?.value.trim() && form.result.label.trim()) metadata.result = { value: form.result.value.trim(), label: form.result.label.trim() };
   const stack = form.stack.split(",").map((item) => item.trim()).filter(Boolean);
   if (stack.length) metadata.stack = stack;
   const highlights = form.highlights.filter((item) => (typeof item === "string" ? item.trim() : item.text.trim()));
@@ -94,7 +96,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
   if (!data || !form) return <p className="muted">Loading…</p>;
 
   const update = (patch: Partial<Form>) => { setForm({ ...form, ...patch }); setDirty(true); };
-  const ctx: FormContext = { errors: fieldErrors, projects: overview.projects.map((project) => ({ slug: project.slug, title: project.title })), disciplines };
+  const ctx: FormContext = { errors: fieldErrors, projects: overview.projects.map((project) => ({ slug: project.slug, title: project.title })), experiences: overview.experiences, disciplines };
   async function save() {
     if (!built.metadata || validation || saving) return;
     setSaving(true); setNotice(null);
@@ -143,6 +145,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
         <Field label="Stack" hint="Comma-separated."><input value={form.stack} onChange={(event) => update({ stack: event.target.value })} /></Field>
         <FormField spec={{ kind: "refs", key: "disciplines", label: "Disciplines", source: "disciplines", hint: "The rows of “How I engineer” this project shows up in." }} value={form.disciplines} path={["disciplines"]} ctx={ctx} onChange={(next) => update({ disciplines: next ?? [] })} />
         <FormField spec={{ kind: "highlights", key: "highlights", label: "Highlights", hint: "A leading number (e.g. “230+ automated tests”) is shown large. Give a highlight an evidence level and discipline to fill its mark in “How I engineer”." }} value={form.highlights} path={["highlights"]} ctx={ctx} onChange={(next) => update({ highlights: next })} />
+        <FormFields specs={projectFields} value={form} path={[]} ctx={ctx} onChange={(next) => update({ outcome: next.outcome ?? "", result: next.result })} />
       </fieldset>
 
       <fieldset className="panel">

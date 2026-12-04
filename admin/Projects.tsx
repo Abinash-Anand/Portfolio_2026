@@ -52,6 +52,7 @@ export function ProjectsPage({ overview, reload }: { overview: Overview; reload:
             </span>
             <a className="row-title" href={`#/projects/${encodeURIComponent(project.slug)}`}>{project.title}<small>/projects/{project.slug}</small></a>
             <span className={`status status--${project.published ? (project.hasDraft ? "draft" : "live") : "new"}`}>{statusLabel(project)}</span>
+            {!project.hasSummary && <span className="status status--new">Incomplete: not shown on the site</span>}
             <label className="toggle"><input type="checkbox" checked={project.visible} onChange={() => toggle(project)} /> Shown on site</label>
           </li>
         ))}

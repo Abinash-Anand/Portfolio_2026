@@ -54,6 +54,28 @@ test("highlights may carry evidence and a discipline; the page still shows plain
   assert.deepEqual(view.metadata.evidence[1], { text: project.metadata.highlights[1] });
 });
 
+test("projects may carry an outcome and a structured headline result", () => {
+  const project = structuredClone(document.projects.find((item) => item.slug === "synthgraph"));
+  const view = normalizePortfolio(validatePortfolioDocument({ ...document, projects: [project], results: document.results.filter((item) => item.source.kind === "project" && item.source.id === project.slug) })).projects[0];
+  assert.equal(view.metadata.outcome, project.metadata.outcome);
+  assert.deepEqual(view.metadata.result, project.metadata.result);
+  for (const result of [{ value: "", label: "automated tests" }, { value: "230+", label: "" }, { value: "230+", extra: "tests" }]) {
+    const invalid = structuredClone(document);
+    invalid.projects.find((item) => item.slug === "synthgraph").metadata.result = result;
+    assert.throws(() => validatePortfolioDocument(invalid), /projects\[0\]\.metadata\.result/);
+  }
+});
+
+test("the top-level results list resolves project and role sources, and defaults for older documents", () => {
+  const parsed = validatePortfolioDocument(document);
+  assert.equal(parsed.results.length, 10);
+  assert.ok(parsed.results.some((item) => item.source.kind === "project" && item.source.id === "synthgraph"));
+  assert.ok(parsed.results.some((item) => item.source.kind === "experience" && item.source.id === "letstream"));
+  assert.deepEqual(completeContentModel({ ...document, results: undefined }).results, [], "older documents upgrade with an empty results list");
+  assert.throws(broken((copy) => { copy.results[0].source.id = "missing-project"; }), /results\[0\]\.source\.id: unknown project missing-project/);
+  assert.throws(broken((copy) => { copy.results[0].source = { kind: "experience", id: "missing-role" }; }), /results\[0\]\.source\.id: unknown experience missing-role/);
+});
+
 test("the upgrade tags projects from their own content and keeps non-project places as text", () => {
   assert.deepEqual(suggestDisciplines({ stack: ["Angular", "Docker"], highlights: ["300 automated tests"] }), ["frontend", "testing", "devops"]);
   assert.deepEqual(suggestDisciplines({}), []);

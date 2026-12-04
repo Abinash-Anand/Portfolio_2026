@@ -2967,8 +2967,33 @@ risk and test plan were stated to the user before any edit.
   on every page at 1440 and 390 px, page length with and without reduced motion, long tasks while scrolling.
 - Baseline run (headless Chromium): 0 long tasks, JS 125.3 KB of 130 KB, colour-contrast failures on `/`, `/projects`
   and `/about` (task A.0). No site code changed.
+
 # 2026-12-04
 
 - R0: Normalized repository-relative test paths across platforms and launched the UX-check preview through Node, fixing Windows tooling compatibility without changing the site. Verified with tsc, 88 unit tests, build, 55 public e2e; UX reported the HANDOFF baseline contrast violations only.
 - A.0: Kept principle, education and project-row secondary text at full contrast during scroll states; UX check reports zero axe violations at desktop and phone widths on all public routes.
 - A.1: Scoped the projects section's negative top overlap to the home page so the `/projects` heading clears the navbar.
+- A.2: Updated portfolio and fixture copy from the audit, removed unnecessary interaction instructions and section numbers, and rendered education date ranges in full. Verified with tsc, 88 unit tests, build, UX (0 violations) and targeted desktop/mobile e2e.
+- A.3: Kept section headings and experience text fully opaque through scroll-linked scenes, and set experience/case-study metric labels to at least 14px using ink-readable tokens.
+- A.4: Hid projects without a non-empty summary from public rows and marked incomplete projects in the dashboard.
+- B.1: Added optional project outcomes and structured headline results to the shared schema, repository content, normalized project view and dashboard editor. API continues to store and validate the metadata in its existing JSONB column, so no SQL migration was needed. Verified with tsc, 91 unit tests, build, shadow parity, UX (0 violations), API (24), dashboard e2e (9); public serial e2e is run immediately before commit.
+
+## 2026-12-05 — B.3: Project outcome rows
+
+- Reworked the shared home and `/projects` list into non-sticky outcome rows. Category/year, outcome, role, stack,
+  headline result and case-study link are visible without hover; incomplete projects remain filtered.
+- Added Eber's qualitative “Live” result from the existing verified WebSocket tracking highlight. No number was
+  inferred or added.
+- Verified with TypeScript, 91 unit tests, build, full serial public e2e (61 passed, 3 skipped), and UX check: 0 axe
+  violations, 125.3 KB gzip, 0 long tasks. The three-project section measures 1.47 screens on `/projects` and 1.48
+  on home at 1440×900. Screenshots, keyboard activation, Escape return and reduced motion were checked in headless
+  Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — B.4: Source-linked results
+
+- Added a root `results` list with typed project or experience references, validation that each source exists, and
+  defaults for older v3 site documents and API data. Added a dashboard editor with project/role source selectors.
+- Seeded results only from the existing verified numeric highlights. No new claims or database migration were added.
+- Verified with TypeScript, 92 unit tests, focused API tests (11), dashboard e2e (9), full serial public e2e
+  (61 passed, 3 skipped), build and UX check (0 axe violations at both widths, 125.6 KB gzip, 0 long tasks).
+  Browser testing used headless Chromium; no physical-device testing was performed.

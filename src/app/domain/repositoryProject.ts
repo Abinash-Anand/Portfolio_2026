@@ -20,6 +20,8 @@ export type RepositoryPortfolioMetadata = {
   readonly kicker?: string
   readonly role?: string
   readonly year?: string
+  readonly outcome?: string
+  readonly result?: { readonly value: string; readonly label: string }
   readonly stack?: readonly string[]
   readonly highlights?: readonly Highlight[]
   /** Discipline ids (content.disciplines) this project demonstrates. */

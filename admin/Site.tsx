@@ -9,7 +9,7 @@ import { sectionForms } from "./forms/sections";
 const LABELS: Record<string, string> = {
   person: "Person & hero", navigation: "Navigation", hero: "Hero details", sections: "Section headings", projectDetail: "Case-study labels",
   experience: "Experience", technologies: "Engineering stack", disciplines: "Disciplines", education: "Education", about: "About", engineeringPrinciples: "Engineering principles",
-  services: "Services", contact: "Contact & booking", resume: "Résumé", footer: "Footer", labels: "Interface labels",
+  services: "Services", contact: "Contact & booking", resume: "Résumé", footer: "Footer", labels: "Interface labels", results: "Results",
 };
 
 export function SitePage({ overview }: { overview: Overview }) {
@@ -39,13 +39,13 @@ export function SectionEditor({ sectionKey, overview, onSignedOut, onChanged }: 
   const form = sectionForms.find((entry) => entry.key === sectionKey);
   const { data, error, reload } = useLoad(() => Promise.all([
     api<Section>("GET", `/admin/sections/${sectionKey}`),
-    api<Section>("GET", "/admin/sections/disciplines").catch(() => null),
+    sectionKey === "experience" ? api<Section>("GET", "/admin/sections/disciplines").catch(() => null) : Promise.resolve(null),
   ]), [sectionKey], onSignedOut);
   const [value, setValue] = useState<unknown>(undefined);
   const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [advanced, setAdvanced] = useState("");
-  useEffect(() => { if (data) { setValue(data[0].draft ?? data[0].published); setDirty(false); } }, [data]);
+  useEffect(() => { if (data) { setValue(data[0].draft ?? data[0].published ?? (sectionKey === "results" ? [] : null)); setDirty(false); } }, [data, sectionKey]);
   useUnsavedGuard(dirty);
   const schema = (PortfolioDocumentSchema.shape as Record<string, z.ZodType>)[sectionKey];
   const errors = useMemo(() => {
@@ -58,6 +58,7 @@ export function SectionEditor({ sectionKey, overview, onSignedOut, onChanged }: 
   const ctx: FormContext = {
     errors,
     projects: overview.projects.map((project) => ({ slug: project.slug, title: project.title })),
+    experiences: overview.experiences,
     disciplines: (((disciplines?.draft ?? disciplines?.published) as { id: string; label: string }[] | null) ?? []),
   };
   const edit = (next: unknown) => { setValue(next); setDirty(true); setNotice(null); };

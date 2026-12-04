@@ -53,6 +53,41 @@ test("the projects page heading clears the navbar while the home overlap remains
   expect(homeMargin).toBeLessThan(0);
 });
 
+test("project outcome rows show complete sourced details without hover at desktop and phone widths", async ({ page }) => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/projects");
+    const project = page.locator("a.project-row", { hasText: "Code Sentinel" });
+    await expect(project).toContainText("Turns repository context into precise, traceable engineering feedback.");
+    await expect(project).toContainText("Product engineering · System architecture");
+    await expect(project).toContainText("PostgreSQL");
+    await expect(project).toContainText("Under a minute");
+    await expect(project).toContainText("static analysis on every pull request");
+    await expect(project.locator(".project-cta")).toBeVisible();
+    await page.keyboard.press("Tab");
+    const row = page.locator("a.project-row").first();
+    await row.focus();
+    await expect(row).toBeFocused();
+    await expect(row).toHaveCSS("outline-style", "solid");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(project.locator(".project-result")).toBeVisible();
+    await expect(project.locator(".project-copy")).toHaveCSS("transform", "none");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".overlay.open")).toBeVisible();
+    await expect(page).toHaveURL(/\/projects\/code-sentinel$/);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".overlay.open")).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+});
+
+test("About shows complete education ranges and the home copy avoids interaction instructions", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page.locator(".education-year")).toHaveText(["2016–2019", "2019–2021"]);
+  await page.goto("/");
+  await expect(page.getByText(/scroll to explore|hover or focus|scroll to change year/i)).toHaveCount(0);
+});
+
 test("page links navigate in place, move focus to the heading, announce the page and keep Back/Forward scroll", async ({ page }) => {
   await page.goto("/projects");
   const before = await page.evaluate(() => performance.getEntriesByType("navigation").length);
