@@ -51,7 +51,7 @@ code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
 .field-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .field-hint { font-size: 12px; color: var(--muted); }
-input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select { font: inherit; color: var(--ink); background: #fbfbf8; border: 1px solid var(--field-border); padding: 9px 11px; width: 100%; border-radius: 0; }
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]), textarea, select { font: inherit; color: var(--ink); background: #fbfbf8; border: 1px solid var(--field-border); padding: 9px 11px; width: 100%; border-radius: 0; }
 input:focus, textarea:focus, select:focus { outline: 1px solid var(--ink); outline-offset: 2px; border-color: var(--ink); }
 textarea { resize: vertical; }
 textarea.code { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #fbfbf8; }
@@ -137,3 +137,12 @@ textarea.json-field { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monosp
 .highlight-row { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .highlight-row select { width: auto; }
 .field.fieldset--inline { flex-direction: row; flex-wrap: wrap; column-gap: 0; }
+.token-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 24px; }
+.token .field-row { flex-wrap: nowrap; gap: 8px; }
+.token .field-label { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.swatch { width: 40px; height: 38px; padding: 0; border: 1px solid var(--field-border); background: none; flex: none; }
+.page-sections { list-style: none; margin: 0 0 24px; padding: 0; border-top: 1px solid var(--line); }
+.page-sections li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.page-sections .section-name { flex: 1 1 200px; }
+.page-sections .section-name small { display: block; color: var(--muted); font-size: 12px; }
+.page-sections li[data-hidden] .section-name { color: var(--muted); text-decoration: line-through; }

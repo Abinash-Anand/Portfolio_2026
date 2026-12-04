@@ -68,6 +68,8 @@ export type SchemaNode = {
   children?: SchemaNode[];
   /** Renders the node only while this data path holds a value (not empty: no [], "", {}, null or false). */
   visibleWhen?: string;
+  /** Set by the dashboard's page editor: the node is kept in the page but not rendered. */
+  hidden?: boolean;
 };
 
 export const NodeSchema: z.ZodType<SchemaNode> = z.lazy(() =>
@@ -83,6 +85,7 @@ export const NodeSchema: z.ZodType<SchemaNode> = z.lazy(() =>
       actions: z.array(ActionSchema).optional(),
       children: z.array(NodeSchema).optional(),
       visibleWhen: dataPath.optional(),
+      hidden: z.boolean().optional(),
     })
     .strict(),
 );

@@ -2844,3 +2844,16 @@ risk and test plan were stated to the user before any edit.
   - Link primitives reject `//host` paths.
 - API image fixes: it copied only `src/app` although the API imports `src/schema` (and now `config/`), and `zod` was not an API dependency.
 - Checks: tsc (site and API), 85 unit, 24 API, 51 site e2e, 8 dashboard e2e, build. The built pages carry the design tokens.
+
+## 2026-12-04 — T5.4: Design and Pages editors
+
+- Dashboard **Design** screen.
+  - Tokens are grouped as colours (with a colour picker), type sizes, spacing, motion durations and motion easing.
+  - Each value is checked against `ThemeSchema` as you type, so nothing but a colour, length or duration can be saved.
+  - Contrast warnings appear when a text/background pair the site uses drops below 4.5 : 1.
+  - "Reset to published" discards the draft.
+- Dashboard **Pages** screen: for each page, its sections in order, with a Shown toggle and move up/down. Adding new kinds of section stays a code change.
+- New generic node field `hidden`: the node stays in the page but is not rendered.
+- Preview opens in a new tab. The admin pages keep `frame-ancestors 'none'`, so it is not embedded.
+- Finding, logged for the accessibility audit (T6.1): secondary text in the About section (`muted` on `surface-sunken`) is 4.08 : 1, below the 4.5 : 1 minimum.
+- Checks: tsc, 87 unit, 51 site e2e, 9 dashboard e2e (new: an invalid colour is refused beside its field; change a colour, reorder and hide a section; the preview shows them; publish carries them), build.

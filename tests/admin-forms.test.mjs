@@ -65,3 +65,13 @@ test("event and case-study forms only name fields their schemas define", async (
   for (const field of caseStudyFields) assert.ok(studyKeys.includes(field.key), `case-study field ${field.key}`);
   assert.ok(eventKeys.length > 0 && studyKeys.length > 0);
 });
+
+test("contrast warnings use the WCAG ratio, and every pair names real colour tokens", async () => {
+  const { contrastRatio, contrastPairs } = await import("../admin/forms/contrast.ts");
+  assert.equal(contrastRatio("#000000", "#ffffff").toFixed(2), "21.00");
+  assert.equal(contrastRatio("#fff", "#fff"), 1);
+  assert.ok(Math.abs(contrastRatio("#777777", "#ffffff") - 4.48) < 0.01);
+  assert.equal(contrastRatio("not a colour", "#fff"), null);
+  const theme = JSON.parse(readFileSync(resolve(root, "config/theme.json"), "utf8"));
+  for (const pair of contrastPairs) assert.ok(theme.color[pair.text] && theme.color[pair.background], `${pair.text} on ${pair.background}`);
+});

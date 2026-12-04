@@ -6,6 +6,8 @@ import { ProjectEditor } from "./ProjectEditor";
 import { SectionEditor, SitePage } from "./Site";
 import { PublishPage } from "./Publish";
 import { EventEditor, EventsPage } from "./Events";
+import { DesignPage } from "./Design";
+import { PageEditor, PagesList } from "./PagesEditor";
 import { AccountPage, AddDevice } from "./Account";
 import { Notice, PageHeader, message, useHashRoute } from "./ui";
 
@@ -31,7 +33,7 @@ function Shell({ onSignedOut }: { onSignedOut: () => void }) {
 
   const [page, param] = route;
   const current = page ?? "projects";
-  const nav = [["projects", "Projects"], ["events", "Events"], ["site", "Site content"], ["publish", "Publish"], ["account", "Account"]] as const;
+  const nav = [["projects", "Projects"], ["events", "Events"], ["site", "Site content"], ["design", "Design"], ["pages", "Pages"], ["publish", "Publish"], ["account", "Account"]] as const;
 
   let content;
   if (error) content = <Notice tone="error">{error}</Notice>;
@@ -40,6 +42,9 @@ function Shell({ onSignedOut }: { onSignedOut: () => void }) {
   else if (current === "projects" && param) content = <ProjectEditor key={param} slug={param} overview={overview} onSignedOut={onSignedOut} onChanged={refresh} />;
   else if (current === "events" && param) content = <EventEditor key={param} slug={param} overview={overview} onSignedOut={onSignedOut} onChanged={refresh} />;
   else if (current === "events") content = <EventsPage onSignedOut={onSignedOut} />;
+  else if (current === "design") content = <DesignPage onSignedOut={onSignedOut} onChanged={refresh} />;
+  else if (current === "pages" && param) content = <PageEditor key={param} id={param} onSignedOut={onSignedOut} onChanged={refresh} />;
+  else if (current === "pages") content = <PagesList onSignedOut={onSignedOut} />;
   else if (current === "site" && param) content = <SectionEditor key={param} sectionKey={param} overview={overview} onSignedOut={onSignedOut} onChanged={refresh} />;
   else if (current === "site") content = <SitePage overview={overview} />;
   else if (current === "publish") content = <PublishPage overview={overview} onSignedOut={onSignedOut} onChanged={refresh} />;

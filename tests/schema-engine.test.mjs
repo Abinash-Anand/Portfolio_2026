@@ -272,3 +272,12 @@ test("actions only navigate within the site and only open https or mailto links 
   for (const href of ["javascript:alert(1)", "http://x.example", "data:text/html,x", "//x.example"]) assert.equal(isExternalHref(href), false, href);
   assert.equal(componentRegistry.text_link.props.safeParse({ label: "x", to: "//evil.example" }).success, false);
 });
+
+test("hidden: a node the page editor hides is kept in the page but not rendered", () => {
+  const bundle = config();
+  bundle.pages.home.children.find((node) => node.id === "services").hidden = true;
+  const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(bundle) }));
+  assert.doesNotMatch(html, /id="services"/);
+  assert.match(html, /id="contact"|class="contact/);
+  assert.equal(NodeSchema.safeParse({ id: "n", type: "hero", hidden: "yes" }).success, false);
+});

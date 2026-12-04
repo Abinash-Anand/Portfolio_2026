@@ -206,6 +206,42 @@ test("every site section is a form: one field edited and saved per section, erro
   expect((await snapshot()).document.person.location).not.toBe("Stuttgart, Germany");
 });
 
+test("design and pages: change a colour, reorder and hide a section, preview shows it, publish succeeds", async () => {
+  await page.goto("/admin/#/design");
+  const ink = page.getByLabel("ink", { exact: true });
+  await ink.fill("red; background:url(x)");
+  await expect(ink).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
+  await ink.fill("#222222");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  await page.goto("/admin/#/pages");
+  await page.locator(".row-title", { hasText: "Home" }).click();
+  await page.getByRole("button", { name: "Move Engineering up" }).click();
+  await page.locator(".page-sections li", { hasText: "Services" }).getByLabel("Shown").uncheck();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  const preview = await context.newPage();
+  await preview.goto("/admin/preview.html");
+  await expect(preview.locator("main > section").first()).toBeAttached();
+  expect(await preview.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-ink").trim())).toBe("#222222");
+  const order = await preview.locator("main > section[id]").evaluateAll((sections) => sections.map((section) => section.id));
+  expect(order.indexOf("engineering")).toBeLessThan(order.indexOf("stack"));
+  expect(order).not.toContain("services");
+  await preview.close();
+
+  await page.goto("/admin/#/publish");
+  await page.getByRole("button", { name: "Publish site" }).click();
+  await expect(page.getByText(/Published\. The site rebuilds/)).toBeVisible();
+  const { presentation } = await snapshot();
+  expect(presentation.theme.color.ink).toBe("#222222");
+  const home = presentation.pages.home.children.map((node: { id: string; hidden?: boolean }) => node.id);
+  expect(home.indexOf("engineering")).toBeLessThan(home.indexOf("stack"));
+  expect(presentation.pages.home.children.find((node: { id: string }) => node.id === "services").hidden).toBe(true);
+});
+
 test("signing out ends the session; the passkey signs back in", async () => {
   await page.goto("/admin/#/account");
   await expect(page.getByText("E2E laptop")).toBeVisible();
