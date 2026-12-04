@@ -110,7 +110,7 @@ Never invent content (numbers, roles, events, principles) to fill a layout; leav
 
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
-| B.1 | todo | **Content: outcome and headline result per project.** Optional `outcome` (one sentence) and `result` (`{ value, label }`, e.g. "230+", "automated tests gated by CI/CD") on projects; dashboard fields; initial values from today's highlights | `src/schema/content.ts` `ProjectMetadataSchema`; `admin/forms/content.ts`; API migration | Schema, repo content, API and dashboard carry both fields; shadow build passes |
+| B.1 | done | **Content: outcome and headline result per project.** Optional `outcome` (one sentence) and `result` (`{ value, label }`, e.g. "230+", "automated tests gated by CI/CD") on projects; dashboard fields; initial values from today's highlights | `src/schema/content.ts` `ProjectMetadataSchema`; `admin/forms/content.ts`; API migration | Schema, repo content, API and dashboard carry both fields; shadow build passes |
 | B.2 | todo | **Index hero (concept B)** as a hero variant: statement, one-line facts, availability, *See projects* and *Download CV* (shown only when a CV is uploaded), small portrait, the featured projects with outcome and result | `SPEC.md` §1.1; `portfolio-concepts.html` → First screen → B; `src/blocks/Hero.tsx`; `config/pages/home.json` | First screen at 1440×900 and 390×844 shows name, role, availability, an action and at least the first project with its result |
 | B.3 | todo | **Outcome rows (concept A)** for home and `/projects`; remove the sticky stacking of project rows | `SPEC.md` §1.2; `portfolio-concepts.html` → Projects → A; `src/blocks/ProjectList.tsx`; `src/index.css` | Outcome, role, stack, result visible without hover; projects section ≤ 1.5 screens on desktop for 3 projects |
 | B.4 | todo | **Content: results list.** A `results` list in the site document: `{ value, label, source }` where source names a project or role; dashboard form | content schema; `admin/` | Results validated (source must exist); editable in the dashboard |
@@ -175,6 +175,8 @@ part is a registered block with a Zod props schema, fed from content; motion use
 - A.2: used verified project highlights for the proposed result copy; omitted the Eber employer attribution because the repo does not support it; omitted CV download wording while `resume` is null (O.2); education year ranges are formatted from existing date fields and `endIsExpected`.
 - A.4: keep summaries optional in the shared content schema so drafts remain editable; the public list requires a non-empty summary, and the dashboard explains incomplete visibility.
 
+- B.1: reuse the existing JSONB project metadata and shared Zod validation, so no SQL migration is needed; headline results use only existing measured highlights, and Eber has no numeric headline result until evidence is supplied.
+
 ## Log
 
 - 2026-12-04: list created from the audit and the owner's choices (B / A / B + C) plus the hover-preview, layered case
@@ -188,3 +190,5 @@ part is a registered block with a Zod props schema, fed from content; motion use
 - 2026-12-04: A.2: applied sourced recruiter-focused copy, removed interaction instructions and numbering, formatted education ranges; tsc, 88 unit tests, build and UX pass (0 violations); targeted desktop/mobile e2e passes, full serial suite follows before commit.
 - 2026-12-04: A.3: section headers and experience content no longer fade; experience/case-study result labels use ≥14px ink-readable tokens; tsc, 88 unit, build and UX pass, 0 violations, 0 long tasks, JS 125.3 KB.
 - 2026-12-04: A.4: incomplete projects are filtered from public rows; dashboard marks them; tsc, 88 unit, build, 24 API and 9 dashboard e2e pass; public UX/e2e final checks run before commit.
+
+- 2026-12-04: B.1 added validated project outcomes and headline results to repository content, API-backed metadata and dashboard editing; the shadow build matched the repository snapshot.

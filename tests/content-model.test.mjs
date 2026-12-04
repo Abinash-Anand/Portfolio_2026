@@ -54,6 +54,18 @@ test("highlights may carry evidence and a discipline; the page still shows plain
   assert.deepEqual(view.metadata.evidence[1], { text: project.metadata.highlights[1] });
 });
 
+test("projects may carry an outcome and a structured headline result", () => {
+  const project = structuredClone(document.projects.find((item) => item.slug === "synthgraph"));
+  const view = normalizePortfolio(validatePortfolioDocument({ ...document, projects: [project] })).projects[0];
+  assert.equal(view.metadata.outcome, project.metadata.outcome);
+  assert.deepEqual(view.metadata.result, project.metadata.result);
+  for (const result of [{ value: "", label: "automated tests" }, { value: "230+", label: "" }, { value: "230+", extra: "tests" }]) {
+    const invalid = structuredClone(document);
+    invalid.projects.find((item) => item.slug === "synthgraph").metadata.result = result;
+    assert.throws(() => validatePortfolioDocument(invalid), /projects\[0\]\.metadata\.result/);
+  }
+});
+
 test("the upgrade tags projects from their own content and keeps non-project places as text", () => {
   assert.deepEqual(suggestDisciplines({ stack: ["Angular", "Docker"], highlights: ["300 automated tests"] }), ["frontend", "testing", "devops"]);
   assert.deepEqual(suggestDisciplines({}), []);

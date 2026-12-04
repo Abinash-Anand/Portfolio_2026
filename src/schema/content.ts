@@ -115,6 +115,7 @@ const highlight = z.union([text, z.strictObject({ text, evidence: evidenceLevel,
 export const ProjectMetadataSchema = z.strictObject({
   schemaVersion: z.literal(1),
   title: text.optional(), summary: text.optional(), category: text.optional(), kicker: text.optional(), role: text.optional(), year: text.optional(),
+  outcome: text.optional(), result: z.strictObject({ value: text, label: text }).optional(),
   stack: z.array(text).optional(), highlights: z.array(highlight).optional(), disciplines: z.array(disciplineId).optional(),
   order: z.number().int().min(0).refine(Number.isSafeInteger, "must be a non-negative safe integer").optional(),
   featured: z.boolean().optional(), hidden: z.boolean().optional(),

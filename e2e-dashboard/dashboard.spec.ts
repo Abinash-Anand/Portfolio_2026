@@ -76,6 +76,11 @@ test("importing portfolio.json makes every project editable and publishes it onc
 test("editing a project saves a private draft; invalid JSON blocks saving with the reason", async () => {
   await page.locator(".row-title", { hasText: "ParkRabbit" }).click();
   await page.getByLabel("Summary").fill("Edited in the dashboard e2e test.");
+  await page.getByLabel("Outcome").fill("Pushes parking updates in real time.");
+  const result = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Headline result$/ }) });
+  await result.getByLabel("Include").check();
+  await result.getByLabel("Value").fill("500+");
+  await result.getByLabel("Label").fill("concurrent state updates");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
   await expect(page.locator(".sidebar nav b")).toHaveText("1");
@@ -113,6 +118,8 @@ test("a new project appears on the site only after it is shown and published", a
   const published = await snapshot();
   expect(published.document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx", "field-notes"]);
   expect(published.document.projects[1].metadata.summary).toBe("Edited in the dashboard e2e test.");
+  expect(published.document.projects[1].metadata.outcome).toBe("Pushes parking updates in real time.");
+  expect(published.document.projects[1].metadata.result).toEqual({ value: "500+", label: "concurrent state updates" });
 });
 
 test("an event and a project's disciplines and case study are forms; both publish and preview", async () => {

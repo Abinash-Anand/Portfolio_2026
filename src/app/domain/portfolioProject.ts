@@ -11,6 +11,8 @@ export type PortfolioProjectMetadata = {
   readonly description?: string;
   readonly role?: string;
   readonly kicker?: string;
+  readonly outcome?: string;
+  readonly result?: { readonly value: string; readonly label: string };
   readonly highlights?: readonly string[];
   /** The highlights with their evidence level and discipline (plain-text highlights have neither). */
   readonly evidence: readonly { readonly text: string; readonly evidence?: EvidenceLevel; readonly discipline?: string }[];

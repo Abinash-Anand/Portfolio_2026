@@ -7,6 +7,7 @@ export function normalizeProjectMetadata(source: PortfolioProjectSource): Portfo
   return {
     slug: source.slug, title: metadata.title ?? source.slug, description: metadata.summary,
     year: metadata.year, category: metadata.category ?? metadata.kicker, role: metadata.role, stack: metadata.stack ?? [],
+    outcome: metadata.outcome, result: metadata.result,
     kicker: metadata.kicker,
     highlights: metadata.highlights?.map(item => typeof item === "string" ? item : item.text),
     evidence: (metadata.highlights ?? []).map(item => typeof item === "string" ? {text: item} : item),

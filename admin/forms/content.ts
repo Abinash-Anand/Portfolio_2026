@@ -23,6 +23,15 @@ export const eventFields: readonly Spec[] = [
   { kind: "refs", key: "disciplines", label: "Disciplines", source: "disciplines", optional: true },
 ];
 
+/** Project list and case-study opening copy, edited with the same shared metadata schema as the API. */
+export const projectFields: readonly Spec[] = [
+  { kind: "textarea", key: "outcome", label: "Outcome", hint: "One sentence describing what this project achieves.", optional: true },
+  { kind: "group", key: "result", label: "Headline result", hint: "A measured result from this project's existing evidence.", optional: () => ({ value: "", label: "" }), fields: [
+    { kind: "text", key: "value", label: "Value" },
+    { kind: "text", key: "label", label: "Label" },
+  ] },
+];
+
 const prose = (key: string, label: string): Spec => ({
   kind: "group", key, label, optional: () => ({ paragraphs: [""] }), fields: [
     { kind: "text", key: "title", label: "Title", optional: true },
