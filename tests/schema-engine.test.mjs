@@ -37,6 +37,7 @@ function* nodes(list) {
 }
 
 test("the repository's site bundle is valid and every node is renderable by the registry", () => {
+  assert.deepEqual([...registeredTypes].sort(), Object.keys(componentRegistry).sort(), "API's shared type list matches the component registry");
   const bundle = parseSiteBundle(config(), registeredTypes);
   const all = [...bundle.site.chrome.before, ...bundle.site.chrome.after, ...Object.values(bundle.pages).flatMap((page) => page.children)];
   for (const node of nodes(all)) assert.equal(staticProblems(node, componentRegistry[node.type]), null, `${node.id} (${node.type})`);
@@ -52,6 +53,8 @@ test("schemas reject CSS, unknown actions, bad paths, duplicate ids and dangling
   assert.equal(NodeSchema.safeParse(node({ bind: { title: "window.location" } })).success, false, "a binding outside the data roots");
   assert.equal(NodeSchema.safeParse(node({ visibleWhen: "content.events" })).success, true, "visibility is a data path");
   assert.equal(NodeSchema.safeParse(node({ visibleWhen: "window.location" })).success, false, "visibility cannot read outside data roots");
+  assert.equal(NodeSchema.safeParse(node({ hidden: true })).success, true, "a page editor can hide a node");
+  assert.equal(NodeSchema.safeParse(node({ hidden: false })).success, false, "hidden is represented only when enabled");
   assert.equal(NodeSchema.safeParse(node({ type: "Hero" })).success, false, "a component type that is not a registry key");
   const duplicate = config();
   duplicate.pages.home.children.push({ id: "hero", type: "hero" });
@@ -193,6 +196,19 @@ test("page composition is data: reordering and removing nodes in JSON changes th
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(bundle) }));
   assert.ok(html.indexOf('id="contact"') < html.indexOf('id="work"'), "contact moved before work");
   assert.doesNotMatch(html, /stack-field/, "the stack section is gone");
+});
+
+test("a hidden page node and its children are omitted by the renderer", () => {
+  const bundle = config();
+  bundle.pages.home.children.splice(1, 0, {
+    id: "hidden-section",
+    type: "section",
+    props: { anchor: "hidden" },
+    hidden: true,
+    children: [{ id: "hidden-heading", type: "section_header", props: { index: "99", eyebrow: "Hidden", title: "Never rendered" } }],
+  });
+  const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(bundle) }));
+  assert.doesNotMatch(html, /id="hidden"|Never rendered/);
 });
 
 test("the engineering matrix renders accessible project links and separates tagged work from written evidence", () => {

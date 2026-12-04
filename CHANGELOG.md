@@ -2839,3 +2839,134 @@ risk and test plan were stated to the user before any edit.
 
 - The `code-review`, frontend design, accessibility review, UX copy, and design critique skills are not installed in
   this session; the diff was manually reviewed against the task's architecture and accessibility requirements.
+
+## 2026-12-04 — T5.1 Dashboard Section Forms
+
+### Added
+
+- Schema-validated dashboard forms for Profile, Experience, Education, Skills, Principles, Services, Contact and
+  Labels, plus structured controls for navigation, headings, disciplines, case-study wording, footer and page copy.
+- Repeatable groups with add/remove/reorder controls, project references for skills, nullable current-role dates,
+  field-level validation, Advanced JSON disclosure, unsaved-navigation confirmation and e2e coverage for one edit
+  and discard on each of the eight requested screens.
+
+### Changed
+
+- Section edits use the matching shared Zod section schema locally and keep the existing versioned API save, whole-
+  document validation, explicit save and draft/publish lifecycle. A route-key guard prevents stale section data from
+  rendering during navigation.
+
+### Preserved
+
+- API contracts, schema-driven content ownership, editorial dashboard styles, keyboard labels and focus outlines.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed; `pnpm test`: 78 passed; `pnpm build`: passed.
+- `pnpm test:api`: 23 passed. `pnpm test:e2e:dashboard`: 7 passed, including edits and draft discard across the
+  eight structured screens at 390 px and 1360 px viewport widths. Browser input was simulated.
+- `pnpm test:e2e`: the default six-worker run passed 47, skipped 3 and failed 2 existing Back/Forward scroll-position
+  assertions (`scrollY` expected 400, received 0 in both desktop and mobile). Serial rerun passed 49, skipped 3.
+  Simulated browser input only.
+
+### Notes
+
+- Hero visual variants and résumé asset references remain in Advanced JSON because they are discriminated/asset
+  structures. The `code-review`, frontend design, accessibility review and UX copy skills are not installed here;
+  the changes were manually reviewed.
+
+## 2026-12-04 — T5.2 Events and Project Forms
+
+### Added
+
+- Events list and editor backed by the existing draft API, with fields for event details, outcome/evidence, links,
+  project association and disciplines. New events start as private drafts and appear in the publish change list.
+- Project discipline checkboxes and structured fields for six case-study chapters: Overview, Context, Problem, Role,
+  Architecture and Implementation. Decisions, results, metrics and diagrams remain in Advanced JSON.
+- Dashboard lifecycle e2e creates a project and event, edits discipline/chapter data, publishes both, and checks the
+  draft preview.
+
+### Preserved
+
+- Existing API endpoints, version checks, whole-document validation, publishing flow and case-study metadata schema.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed; `pnpm test`: 79 passed; `pnpm build`: passed; `pnpm test:api`: 23 passed.
+- Dashboard Playwright lifecycle suite: 7 passed, including form work at 390 px and desktop widths. The full public
+  serial e2e run passed 47, skipped 3 and failed 2 existing Back/Forward scroll-position assertions in desktop and
+  mobile (`scrollY` expected 400, received 0). Browser input was simulated.
+- `.pw-cache` was absent, so Playwright used the machine's installed Chrome via a temporary config; no browser was
+  downloaded. The `code-review` skill is unavailable in this session; the changes were manually reviewed.
+
+## 2026-12-04 — T5.3 API-backed Site Bundle
+
+### Added
+
+- Authenticated, versioned API documents for theme, site and each page, with shared Zod and registered-node validation.
+- Schema-version 2 publish snapshots containing the complete site bundle; the integrity hash covers content and bundle.
+- Source-agnostic build, runtime, preview and share-page handling, plus repository config defaults in the API container.
+
+### Changed
+
+- Production builds read the selected snapshot bundle while development reads `config/`; shadow mode compares both
+  content and bundle against repository files. Existing bundle documents survive portfolio content replacement.
+
+### Fixed
+
+- None.
+
+### Preserved
+
+- The existing theme, site composition, visual identity, declarative component registry and content document contract.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`, `pnpm test` (79 passed), `pnpm build`, `pnpm test:api` (24 passed), and
+  `pnpm test:e2e:dashboard` (7 passed): passed.
+- Targeted desktop/mobile browser checks passed (10 route checks on development data; 8 production snapshot route
+  checks). Input was simulated; no physical-device testing was performed.
+- Full public serial Playwright suite collected 52 tests and recorded 3 failures: desktop and mobile Back/Forward
+  scroll restoration (expected 400 px, received 0), and mobile hash navigation timing out on a hidden `.nav nav a`
+  target. No full-suite rerun was performed.
+
+### Notes
+
+- `.pw-cache` was unavailable; Playwright used the installed Chrome through a temporary config, with no browser download.
+  The `security-review` and `code-review` skills are unavailable in this session; the diff was manually reviewed.
+
+## 2026-12-04 — T5.4 Theme and Page Editors
+
+### Added
+
+- Dashboard Design screen edits validated colour, type, spacing, surface and motion tokens, warns when ink or muted
+  text contrast on paper falls below 4.5:1, and applies valid changes to a live same-origin site preview.
+- Pages screen lists configured pages and edits top-level section order and visibility with labelled move/show controls.
+  At least one section stays visible; hidden sections remain in the document and can be restored.
+- Dashboard e2e covers a colour change, contrast warning, section reorder, hide/show, draft preview and publish.
+
+### Changed
+
+- The shared node contract accepts optional `hidden: true`; the schema renderer skips that node and its subtree.
+
+### Fixed
+
+- None.
+
+### Preserved
+
+- Data-driven `visibleWhen`, existing page route contracts, explicit versioned draft saves, the shared preview/publish
+  flow, keyboard labels and theme schema validation.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed; `pnpm test`: 80 passed; `pnpm build`: passed; `pnpm test:api`: 24 passed.
+- Dashboard lifecycle Playwright suite: 7 passed, including editor and draft-preview work at mobile and desktop widths.
+- Full public serial Playwright suite: 48 passed, 1 skipped and 3 failed. The failures were Back/Forward scroll
+  restoration on desktop and mobile (expected 400 px, received 0) and a mobile hash-navigation click timing out on a
+  hidden navbar link. Browser input was simulated; no physical-device testing was performed.
+
+### Notes
+
+- `.pw-cache` was absent; the installed Chrome was used through a temporary config, with no browser download. The
+  `frontend-design`, `accessibility-review` and `code-review` skills were unavailable; the diff was manually reviewed.

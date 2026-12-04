@@ -28,6 +28,20 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[], onSignedOut:
   return { ...state, reload: run };
 }
 
+/** Keep unsaved document edits from disappearing through dashboard navigation or a reload. */
+export function useUnsavedGuard(dirty: boolean) {
+  useEffect(() => {
+    const onLeave = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault(); };
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#/"]');
+      if (dirty && link && !confirm("You have unsaved changes. Leave this page and discard them?")) { event.preventDefault(); event.stopPropagation(); }
+    };
+    addEventListener("beforeunload", onLeave);
+    document.addEventListener("click", onClick, true);
+    return () => { removeEventListener("beforeunload", onLeave); document.removeEventListener("click", onClick, true); };
+  }, [dirty]);
+}
+
 export function message(error: unknown): string {
   if (error instanceof ApiError || error instanceof Error) return error.message;
   return "Something went wrong";

@@ -1,5 +1,25 @@
 # Architecture
 
+## API-backed site bundle (current since 2026-12-04, task T5.3)
+
+The API stores theme, site and pages/<id> as versioned documents in the existing site_sections table, using reserved
+@bundle: keys. Missing API rows inherit the checked-in config/ bundle. Authenticated document routes use If-Match,
+shared Zod schemas and registered node types; the whole bundle is validated again for preview and publish. Publishing
+places {theme, site, pages} beside the content document in snapshot schema version 2, and the integrity hash covers
+both. PORTFOLIO_SOURCE=shadow compares rendered content and the full bundle against portfolio.json and config/.
+
+Production Vite builds inject tokens from the selected snapshot, and siteBundle.ts loads that snapshot at runtime.
+The draft preview applies the API's preview bundle, while share-page routes and cards use the same snapshot's site and
+theme. Development Vite continues to read config/ directly. The API container includes the config files as the
+initial bundle defaults.
+
+## Theme and page editors (current since 2026-12-04, task T5.4)
+
+The dashboard Design screen edits every validated theme token and applies valid changes to a same-origin site iframe
+as the owner types; it reports text/background pairs below 4.5:1 and saves through the versioned theme document API.
+The Pages screen edits top-level node order and reversible visibility through `hidden: true`, leaving the node tree
+and route contracts validated before preview and publish.
+
 This document describes the current portfolio source, not a proposed replacement architecture. Existing behavior is defined by `STABLE_BASELINE.md`; change permissions and verification requirements are defined by `AGENTS.md`, `STABILITY_CONTRACT.md`, and `CHANGE_PROTOCOL.md`. Source inspection does not constitute browser validation.
 
 ## Schema-driven rendering (current since 2026-12-03, rebuild M2)
@@ -19,6 +39,19 @@ direct project URLs and fallbacks).
 - Analytics: every event is a `track` action in JSON, validated against `AnalyticsEventSchema`; scroll depth is a
   shell concern switched by `site.analytics.scrollDepth`.
 - Tests load the real module graph with `tests/helpers/app.mjs`.
+
+## Dashboard content forms (current since 2026-12-04, task T5.1)
+
+`admin/Site.tsx` edits API-backed section drafts through declarative specs in `admin/forms/sectionSpecs.ts` and the
+recursive field renderer in `admin/forms/SectionForm.tsx`. The profile, experience, education, skills, principles,
+services, contact and labels screens have dedicated controls. Navigation, headings, disciplines, case-study labels,
+footer and page copy are structured too; the hero visual union and résumé asset reference remain in the collapsed
+Advanced JSON editor. Local section validation uses the corresponding shape from `PortfolioDocumentSchema`; saves
+continue through the existing `If-Match` API and whole-document validation. A section-key guard prevents stale form
+data flashing during route changes. Dashboard browser coverage edits and discards one field on each of the eight
+primary forms. The Events screen uses the existing draft API and validates the whole event against `EventSchema`;
+project metadata now has discipline checkboxes and structured core case-study chapter controls, with the other
+decision/result/diagram structures retained in Advanced JSON.
 
 ## Design tokens (current since 2026-12-03, schema-driven rebuild M1)
 

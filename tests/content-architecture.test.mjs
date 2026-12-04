@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadApp, presentationFiles } from "./helpers/app.mjs";
 import { validatePortfolioDocument, validateGeneratedPortfolio } from "../src/app/application/portfolioContract.ts";
 import { validatePortfolioMetadata } from "../src/app/application/repositoryContract.ts";
+import { repositoryBundle } from "../scripts/build-content.ts";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { noAnalytics, analyticsPayload } from "../src/app/application/AnalyticsPort.ts";
@@ -102,10 +103,14 @@ test("structured evidence validates references, decisions and sourced metrics", 
 });
 
 test("fixtures cannot masquerade as generated production data", () => {
-  assert.throws(() => validateGeneratedPortfolio({schemaVersion: 1, source: {mode: "repository"}, document: fixture}), /fixture content and source mode must agree/);
-  assert.throws(() => validateGeneratedPortfolio({schemaVersion: 1, source: {mode: "github"}, document: fixture}), /source/);
-  assert.throws(() => validateGeneratedPortfolio({schemaVersion: 1, source: {mode: "fixture"}, document: fixture, projects: []}), /unsupported field/);
-  assert.equal(validateGeneratedPortfolio({schemaVersion: 1, source: {mode: "fixture"}, document: fixture}).document.fixture, true);
+  const bundle = repositoryBundle();
+  assert.throws(() => validateGeneratedPortfolio({schemaVersion: 2, source: {mode: "repository"}, document: fixture, bundle}), /fixture content and source mode must agree/);
+  assert.throws(() => validateGeneratedPortfolio({schemaVersion: 2, source: {mode: "github"}, document: fixture, bundle}), /source/);
+  assert.throws(() => validateGeneratedPortfolio({schemaVersion: 2, source: {mode: "fixture"}, document: fixture, bundle, projects: []}), /unsupported field/);
+  assert.equal(validateGeneratedPortfolio({schemaVersion: 2, source: {mode: "fixture"}, document: fixture, bundle}).document.fixture, true);
+  const invalidType = structuredClone(bundle);
+  invalidType.pages.home.children[0].type = "not_registered";
+  assert.throws(() => validateGeneratedPortfolio({schemaVersion: 2, source: {mode: "fixture"}, document: fixture, bundle: invalidType}), /unregistered type/);
 });
 
 test("contact and analytics remain generic and omit personal payloads", () => {

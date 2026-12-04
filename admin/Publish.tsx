@@ -8,7 +8,7 @@ export function PublishPage({ overview, onSignedOut, onChanged }: { overview: Ov
   const jobs = useLoad(() => api<PublishJob[]>("GET", "/admin/publish"), [], onSignedOut);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const drafts = [...overview.sections.filter((section) => section.hasDraft).map((section) => section.key), ...overview.projects.filter((project) => project.hasDraft || !project.published).map((project) => project.title)];
+  const drafts = [...overview.sections.filter((section) => section.hasDraft).map((section) => section.key), ...overview.documents.filter((document) => document.hasDraft).map((document) => `Site document: ${document.key}`), ...overview.projects.filter((project) => project.hasDraft || !project.published).map((project) => project.title), ...overview.events.filter((event) => event.hasDraft).map((event) => event.title)];
 
   async function run(path: string, success: string) {
     setBusy(true); setNotice(null);

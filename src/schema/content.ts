@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { ThemeSchema } from "./theme.ts";
+import { PageSchema, SiteSchema } from "./site.ts";
 import { dateKey, monthOrYearPattern } from "../app/application/periods.ts";
 
 // The content contract (portfolio.json, the generated snapshot, project metadata and case studies) as Zod schemas,
@@ -259,14 +261,19 @@ export const PortfolioDocumentSchema = z.strictObject({
 
 });
 
-/** The build's generated snapshot: `{schemaVersion: 1, source, document}`. */
+/** The build's generated snapshot: `{schemaVersion: 2, source, document, bundle}`. */
 export const GeneratedPortfolioSchema = z.strictObject({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(2),
   source: z.union([
     z.strictObject({ mode: z.enum(["repository", "fixture"]) }),
     z.strictObject({ mode: z.literal("api"), hash: z.string().regex(/^[a-f0-9]{64}$/), publishedAt: z.string(), jobId: z.string() }),
   ], { error: 'must be {mode: "repository" | "fixture"} or an api publish {mode, hash, publishedAt, jobId}' }),
   document: z.unknown(),
+  bundle: z.strictObject({
+    theme: ThemeSchema,
+    site: SiteSchema,
+    pages: z.record(z.string(), PageSchema),
+  }),
 }, { error: "unsupported field" });
 
 // --- Errors -------------------------------------------------------------------------------------------------------

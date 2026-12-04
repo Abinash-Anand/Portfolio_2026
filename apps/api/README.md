@@ -41,6 +41,8 @@ pnpm dev                                   # site + dashboard on http://localhos
 Open http://localhost:8443/admin/, choose "Use email instead" and enter `ADMIN_EMAIL`. With `EMAIL_TRANSPORT=console`
 the sign-in link is printed in the API log: open it, press **Continue**, then **Add passkey** for this device. Next
 time `/admin/` is one **Sign in** button. Then choose `portfolio.json` from the repository root to import your site.
+Theme, site and page documents initially use the checked-in config/ bundle; saved API documents take effect on the
+next publish. The API container includes config/ for these initial defaults.
 
 Windows (PowerShell): set the variables with `Get-Content apps/api/.env | ForEach-Object { if ($_ -match '^([A-Z_]+)=(.*)$') { Set-Item "env:$($matches[1])" $matches[2] } }` before `pnpm --filter @portfolio/api dev`.
 

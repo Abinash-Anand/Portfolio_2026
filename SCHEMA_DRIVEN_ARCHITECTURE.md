@@ -12,9 +12,9 @@ validation with **Zod**.
 
 | Layer | Source | Runtime |
 | --- | --- | --- |
-| Design tokens | `config/theme.json` | Validated, then injected as CSS custom properties on `:root` (`--color-*`, `--font-*`, `--text-*`, `--space-*`, `--radius-*`, `--line-*`, `--motion-*`) before first render. Stylesheets only reference variables. |
-| Site schema | `config/site.json` | Routes (path, page, title template, parameter sources, fallback), chrome nodes rendered around every page (`before`: progress, cursor, navbar; `after`: footer), analytics switches. |
-| Page schemas | `config/pages/<page>.json` | One component tree per page (nodes, below). |
+| Design tokens | `config/theme.json`, API document `theme` | Validated, then injected as CSS custom properties on `:root` (`--color-*`, `--font-*`, `--text-*`, `--space-*`, `--radius-*`, `--line-*`, `--motion-*`) before first render. Stylesheets only reference variables. |
+| Site schema | `config/site.json`, API document `site` | Routes (path, page, title template, parameter sources, fallback), chrome nodes rendered around every page (`before`: progress, cursor, navbar; `after`: footer), analytics switches. |
+| Page schemas | `config/pages/<page>.json`, API documents `pages/<page>` | One component tree per page (nodes, below). |
 | Content collections | `portfolio.json` (→ `content.json` in M5) | Projects, experience, technologies, education, principles, services, person, contact, labels — the entities nodes bind to as `content.*`. Edited in the dashboard. |
 | Component registry | `src/registry/componentRegistry.ts` | Finite map `type → { component, props (Zod), triggers, variants, children }`. |
 | Renderer | `src/engine/SchemaRenderer.tsx` | Recursive; resolves `type`, binds data, validates props, checks triggers/variants, renders `children` in the node's scope. One error boundary per node. |
@@ -24,8 +24,12 @@ validation with **Zod**.
 | Bindings | `src/engine/bindings.ts` | Data paths and `{path}` templates; pure, shared with the build scripts. |
 | Motion | `src/engine/motion.ts` | `style.motion` token → scene/layer/reveal wiring for the shared scroll engine. |
 
-The whole set (`theme`, `site`, `pages`, `content`) is one **site bundle**. The build writes it to
-`src/app/generated/` from the repository files or, unchanged, from the dashboard API — components never know which.
+The whole set (`theme`, `site`, `pages`, `content`) is one **site bundle**. Development reads the repository files;
+production builds validate and write the same bundle to `src/app/generated/portfolio.json` from either repository
+files or the dashboard API. The API stores `theme`, `site` and each page as versioned draft/published documents.
+Publish validates the full bundle and hashes it together with content; `PORTFOLIO_SOURCE=shadow` compares both against
+`config/`. Token injection, runtime rendering, preview and share pages consume the generated bundle — components
+never know which source supplied it.
 
 ## 2. Node contract
 
@@ -36,6 +40,7 @@ The whole set (`theme`, `site`, `pages`, `content`) is one **site bundle**. The 
   "layout": { "span": 6, "gap": "md", "align": "center", "columns": 2 },
   "style": { "variant": "elevated", "tone": "dark", "padding": "lg", "motion": "scene" },
   "visibleWhen": "content.events",
+  "hidden": true,
   "props": { "title": "…", "items": [] },
   "bind": { "projects": "content.projects", "...": "content.sections.projects", "$item": "$params.project" },
   "actions": [{ "trigger": "onItemOpen", "type": "navigate", "to": "/projects/{$item.metadata.slug}", "overlay": true }],
@@ -51,6 +56,8 @@ The whole set (`theme`, `site`, `pages`, `content`) is one **site bundle**. The 
   single-sourced; pages reference them.
 - `visibleWhen` (optional) is a data path; the node renders only when it resolves to a non-empty value (used to hide
   sections and navigation items with no content, §8.2).
+- `hidden: true` (optional) keeps a node in the page document while omitting it from rendering; the dashboard page
+  editor uses it for reversible section visibility. It does not replace data-driven `visibleWhen`.
 - `actions` are data. Components report triggers declared in the registry (`onItemOpen`, `onOpenStory`, `onClose`,
   `onEmailClick`…) with the item concerned; the dispatcher performs the effect. In action values, a bare path keeps its
   type (`"$index"` → 0) and `{path}` templates interpolate. A trigger whose actions include `navigate` also gives the
