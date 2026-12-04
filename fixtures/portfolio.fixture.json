@@ -60,13 +60,19 @@
       "title": "Tools chosen by the shape of the problem.",
       "note": "Hover or focus to reveal where each technology has been applied."
     },
-    "about": {
+    "engineering": {
       "index": "04",
+      "eyebrow": "How I engineer",
+      "title": "Every layer, with evidence.",
+      "note": "Each mark opens the project where the work happened."
+    },
+    "about": {
+      "index": "05",
       "eyebrow": "About / Engineering",
       "title": "What lens do you bring to engineering decisions?"
     },
     "services": {
-      "index": "05",
+      "index": "06",
       "eyebrow": "Capabilities",
       "title": "From product intent to working system."
     }
@@ -112,6 +118,9 @@
           "backend",
           "architecture",
           "system-design"
+        ],
+        "highlights": [
+          { "text": "Independent services preserve clear data boundaries.", "evidence": "author_reported", "discipline": "backend" }
         ]
       },
       "repositoryUrl": null,
@@ -1012,7 +1021,9 @@
       "verified": "Verified",
       "author_reported": "Self-reported",
       "prototype": "Prototype"
-    }
+    },
+    "legendEvidence": "Written evidence",
+    "legendTagged": "Worked on, evidence to come"
   },
   "disciplines": [
     {

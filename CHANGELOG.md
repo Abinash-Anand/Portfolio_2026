@@ -2759,3 +2759,45 @@ risk and test plan were stated to the user before any edit.
 - CI's container smoke test now checks every page title and that an unknown path returns 404.
 - Verified: unit tests (73) and build. The nginx config was tested against the built `dist/` in the nginx image: all pages 200 with their titles, unknown path 404 with noindex, unknown project slug falls back to the app.
 - The web image itself could not be rebuilt in this sandbox (npm certificate error through the proxy); CI builds it.
+
+## 2026-12-04 — T4.1: engineering evidence matrix
+
+### Added
+
+- Registered `engineering_matrix`, bound to the content bundle, and placed it after Stack on home and between
+  Principles and Education on `/about`. Marked cells use the shared project navigation action to open case-study
+  overlays.
+- Added the desktop discipline-by-project table with keyboard-focusable row labels, accessible linked cells, a live
+  evidence detail line, and a written/tagged legend. At 800 px and below, the table is hidden and the content is
+  presented as a discipline list instead.
+- Added editable section copy and legend labels, schema/upgrader defaults for older content, and discipline-tagged
+  self-reported highlights in the real portfolio. Existing project highlight text remains unchanged when rendered.
+
+### Changed
+
+- The `SectionId` content contract now includes the `engineering` anchor.
+
+### Fixed
+
+- Normalized repository-relative test-helper paths to `/`, so loader mocks and source-path checks work on Windows as
+  well as POSIX hosts.
+
+### Preserved
+
+- Existing case-study highlight copy, visual tokens, project overlay routing, and the shared motion engine.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed.
+- `pnpm test`: 75 passed.
+- `pnpm build`: passed; share-page canonical and image tags were omitted because no site origin was configured.
+- Focused Playwright matrix checks: 6 passed across desktop and mobile, including reduced motion and opening a project
+  from both home and `/about`. Input was simulated; no physical-device check was performed.
+- Full `pnpm test:e2e`: 41 passed, 3 skipped, 2 failed in the pre-existing Back/Forward scroll restoration assertion
+  (expected 400 px, received 0) under the default six-worker run. The same assertion passed when isolated.
+- Full serial Playwright suite (`pnpm exec playwright test --trace off --workers=1`): 45 passed, 3 skipped.
+
+### Notes
+
+- The workspace did not have all dependencies or a browser binary initially. Dependencies were installed from the
+  frozen pnpm lockfile and Chromium was provisioned in the temporary directory to run the checks.

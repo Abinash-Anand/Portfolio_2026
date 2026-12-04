@@ -94,3 +94,60 @@ test("desktop navbar: off the home page items open their pages; the wordmark goe
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("header.nav nav a").first()).toHaveAttribute("href", /#work$/);
 });
+
+test("the engineering matrix adapts by viewport and opens its project evidence", async ({ page }) => {
+  const errors = collectErrors(page);
+  const mobile = (page.viewportSize()?.width ?? 0) <= 800;
+  await page.goto("/");
+  const matrix = page.locator("#engineering .engineering-matrix");
+  await expect(matrix).toBeVisible();
+  const table = matrix.locator(".engineering-matrix-desktop");
+  const list = matrix.locator(".engineering-matrix-mobile");
+  if (mobile) {
+    await expect(table).toBeHidden();
+    await expect(list).toBeVisible();
+    await expect(list.locator(".engineering-matrix-discipline-group")).toHaveCount(7);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
+  } else {
+    await expect(table).toBeVisible();
+    await expect(table.getByRole("table").getByRole("columnheader", { name: "Code Sentinel" })).toBeVisible();
+  }
+  const evidence = matrix.getByRole("link", { name: /Code Sentinel · Backend engineering/ }).first();
+  await evidence.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  await evidence.focus();
+  await expect(matrix.locator(".engineering-matrix-detail")).toContainText("Backend engineering · Code Sentinel");
+  await evidence.click();
+  await expect(page).toHaveURL(/\/projects\/code-sentinel$/);
+  await expect(page.locator(".overlay.open .detail-title")).toHaveText("Code Sentinel");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".overlay.open")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  expect(errors).toEqual([]);
+});
+
+test("the engineering matrix remains visible with reduced motion", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await page.goto("/");
+  const matrix = page.locator("#engineering .engineering-matrix");
+  await expect(matrix).toBeVisible();
+  await expect(matrix.locator(".engineering-matrix-desktop table")).toBeVisible();
+  const evidence = matrix.getByRole("link", { name: /Code Sentinel · Backend engineering/ }).first();
+  await evidence.click();
+  await expect(page.locator(".overlay.open .detail-title")).toHaveText("Code Sentinel");
+  await context.close();
+});
+
+test("the engineering matrix is on About and its links return to that page", async ({ page }) => {
+  await page.goto("/about");
+  const matrix = page.locator("#about .engineering-matrix");
+  await expect(matrix).toBeVisible();
+  const evidence = matrix.getByRole("link", { name: /Code Sentinel · Backend engineering/ }).first();
+  await evidence.click();
+  await expect(page).toHaveURL(/\/projects\/code-sentinel$/);
+  await expect(heading(page)).toHaveText("About");
+  await expect(page.locator(".overlay.open .detail-title")).toHaveText("Code Sentinel");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(matrix).toBeVisible();
+});

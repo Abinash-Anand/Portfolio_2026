@@ -63,7 +63,7 @@ The whole set (`theme`, `site`, `pages`, `content`) is one **site bundle**. The 
 Primitives: `section` (variants `projects`, `experience`, `stack`, `about`, `services`), `detail_overlay`.
 Blocks (the existing editorial designs, now props-driven): `hero`, `section_header`, `project_list`, `case_study`,
 `experience_timeline`, `experience_story`, `stack_wall`, `principles`, `education`, `services_list`,
-`service_detail`, `contact`.
+`service_detail`, `contact`, `engineering_matrix`.
 Chrome (placed by `site.json`): `navbar`, `footer`, `scroll_progress`, `cursor`.
 Generic layout primitives (`grid`, `heading`, `text`, `cta_button`, `spacer`…) are added with the first page that
 needs them (M3), not speculatively.
@@ -165,7 +165,7 @@ All styles use tokens; none adds colours or type sizes beyond `config/theme.json
   unknown paths get Vercel's 404 with `404.html`.
 - nginx: `try_files $uri $uri/index.html =404;` and `error_page 404 /404.html;` for the site locations.
 
-## 8. New sections (designed 2026-12-03, task 0.4; built in tasks 4.1–4.2)
+## 8. New sections (designed 2026-12-03, task 0.4; `engineering_matrix` built in task 4.1)
 
 Both sections use the existing identity only: Inter, the current type scale and tokens, hairline rules, light paper
 ground, no new colours, cards, shadows or radii. Choices made against generic defaults: no numbered markers where the
@@ -217,6 +217,13 @@ disciplines; each marked cell link has an `aria-label` with project, discipline,
 **Data:** `content.disciplines`, `content.projects` (their `disciplines` tags and `highlights`). Content model v2
 (`lowLevelArchitecture.md` §20) gains one optional field: a highlight object may name its `discipline`, so evidence
 lands in the right cell.
+
+**Implementation:** `src/blocks/EngineeringMatrix.tsx` is registered as `engineering_matrix` and placed after the stack
+on home and between principles and education on `/about`. Its Zod props bind the content collection, evidence labels,
+and editable section heading. Project highlights keep their plain-text rendering while discipline-tagged evidence
+populates filled cells; project tags without a matching highlight populate outlined cells. The table is hidden from
+the accessibility tree on mobile while the corresponding discipline list is shown. Existing content receives the
+section copy and legend labels through schema defaults and the content upgrader.
 
 ### 8.2 Events / Field Log (`events_list` block)
 

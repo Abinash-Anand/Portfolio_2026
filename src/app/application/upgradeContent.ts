@@ -79,6 +79,8 @@ export const defaultDisciplines = [
   { id: "devops", label: "DevOps", summary: "Builds, containers and pipelines that ship the work." },
 ];
 export const defaultEvidenceLabels = { verified: "Verified", author_reported: "Self-reported", prototype: "Prototype" };
+export const defaultEngineeringSection = { index: "04", eyebrow: "How I engineer", title: "Every layer, with evidence.", note: "Each mark opens the project where the work happened." };
+export const defaultEngineeringMatrixLabels = { legendEvidence: "Written evidence", legendTagged: "Worked on, evidence to come" };
 
 const mentions = (values: readonly unknown[], words: readonly string[]) => values.some((value) => typeof value === "string" && words.some((word) => value.toLowerCase().includes(word)));
 
@@ -130,13 +132,19 @@ export function completeContentModel(input: unknown): unknown {
   if (!document || typeof document !== "object" || document.schemaVersion !== 3) return input;
   const firstTime = !Array.isArray(document.disciplines);
   const textUses = (document.technologies ?? []).some((group: Json) => (group.items ?? []).some((item: Json) => typeof item.usedIn === "string"));
-  if (!firstTime && !textUses && document.labels?.evidence && Array.isArray(document.events) && document.pages) return input;
+  if (!firstTime && !textUses && document.labels?.evidence && document.labels?.legendEvidence && document.labels?.legendTagged && document.sections?.engineering && Array.isArray(document.events) && document.pages) return input;
   return {
     ...document,
     projects: firstTime ? (document.projects ?? []).map((project: Json) => ({ ...project, metadata: project.metadata?.disciplines ? project.metadata : { ...project.metadata, disciplines: suggestDisciplines(project.metadata ?? {}) } })) : document.projects,
     technologies: upgradeTechnologies(document.technologies, document.projects ?? []),
+    sections: { ...document.sections, engineering: document.sections?.engineering ?? defaultEngineeringSection },
     disciplines: firstTime ? defaultDisciplines : document.disciplines,
-    labels: document.labels?.evidence ? document.labels : { ...document.labels, evidence: defaultEvidenceLabels },
+    labels: {
+      ...document.labels,
+      evidence: document.labels?.evidence ?? defaultEvidenceLabels,
+      legendEvidence: document.labels?.legendEvidence ?? defaultEngineeringMatrixLabels.legendEvidence,
+      legendTagged: document.labels?.legendTagged ?? defaultEngineeringMatrixLabels.legendTagged,
+    },
     events: Array.isArray(document.events) ? document.events : [],
     pages: document.pages ?? defaultPages,
   };

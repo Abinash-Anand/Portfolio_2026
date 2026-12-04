@@ -185,6 +185,19 @@ test("page composition is data: reordering and removing nodes in JSON changes th
   assert.doesNotMatch(html, /stack-field/, "the stack section is gone");
 });
 
+test("the engineering matrix renders accessible project links and separates tagged work from written evidence", () => {
+  const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(config()) }));
+  assert.match(html, /<table>[\s\S]*?<caption class="visually-hidden">Every layer, with evidence\.<\/caption>/);
+  assert.match(html, /scope="col"[^>]*>Code Sentinel/);
+  assert.match(html, /aria-label="Code Sentinel · Backend engineering · Independent services preserve clear data boundaries\. · Self-reported · View case study"/);
+  assert.match(html, /href="\/projects\/code-sentinel"[^>]*data-status="written"/);
+  assert.match(html, /data-status="tagged"/);
+  assert.match(html, /class="engineering-matrix-mobile"/);
+  assert.ok(html.indexOf('id="stack"') < html.indexOf('id="engineering"') && html.indexOf('id="engineering"') < html.indexOf('id="about"'));
+  const about = config().pages.about.children[0].children.map((node) => node.type);
+  assert.deepEqual(about, ["page_header", "principles", "engineering_matrix", "education"]);
+});
+
 test("motion is a token: style.motion none removes scroll scenes and reveals from a subtree", () => {
   const bundle = config();
   for (const node of bundle.pages.home.children) node.style = { ...node.style, motion: "none" };

@@ -303,6 +303,44 @@ a { text-decoration: none; }
   .stack-tile { grid-column:span var(--span-md,3); }
 }
 
+/* Engineering evidence: a responsive discipline × project table that becomes one list on small screens. */
+.engineering-matrix { border-top:1px solid var(--color-ink); }
+.engineering-matrix-desktop { overflow-x:auto; }
+.engineering-matrix table { width:100%;border-collapse:collapse;text-align:left; }
+.engineering-matrix th,.engineering-matrix td { border-bottom:1px solid var(--color-line);padding:var(--space-12) var(--space-10);vertical-align:middle; }
+.engineering-matrix thead th { font-size:var(--text-10);font-weight:var(--font-weight-medium);letter-spacing:var(--tracking-80); }
+.engineering-matrix thead th:first-child { width:24%; }
+.engineering-matrix-discipline { color:inherit;background:transparent;border:0;text-align:left;padding:var(--space-12) 0;font:inherit;font-size:var(--text-stack-name);cursor:pointer;border-bottom:1px solid transparent; }
+.engineering-matrix-discipline:focus-visible { outline:1px solid var(--color-ink);outline-offset:var(--space-4); }
+.engineering-matrix th[data-emphasis="self"] .engineering-matrix-discipline,.engineering-matrix th[data-emphasis="related"] .engineering-matrix-discipline,.engineering-matrix thead th[data-emphasis="related"] { border-bottom-color:currentColor; }
+.engineering-matrix [data-emphasis="muted"] { color:var(--color-muted); }
+.engineering-matrix-cell { color:inherit;text-decoration:none;min-width:var(--space-44);min-height:var(--space-44);display:inline-flex;align-items:center;justify-content:center; }
+.engineering-matrix-cell>span[aria-hidden="true"] { display:block;width:var(--space-12);height:var(--space-12);border:1px solid currentColor; }
+.engineering-matrix-cell[data-status="written"]>span[aria-hidden="true"] { background:currentColor; }
+.engineering-matrix-cell:hover>span[aria-hidden="true"],.engineering-matrix-cell:focus-visible>span[aria-hidden="true"] { outline:1px solid currentColor;outline-offset:var(--space-4); }
+.engineering-matrix-cell:focus-visible { outline:none; }
+.engineering-matrix-empty { display:block;width:var(--space-44);height:var(--space-44); }
+.engineering-matrix-detail { min-height:var(--space-24);margin:0;padding:var(--space-20) 0;border-bottom:1px solid var(--color-line);font-size:var(--text-12);line-height:var(--leading-150); }
+.engineering-matrix-legend { display:flex;flex-wrap:wrap;gap:var(--space-12) var(--space-24);list-style:none;margin:0;padding:var(--space-20) 0 0;font-size:var(--text-9);letter-spacing:var(--tracking-80);color:var(--color-muted); }
+.engineering-matrix-legend li { display:flex;align-items:center;gap:var(--space-8); }
+.engineering-matrix-mark { width:var(--space-10);height:var(--space-10);border:1px solid currentColor; }
+.engineering-matrix-mark[data-status="written"] { background:currentColor; }
+.engineering-matrix-mobile { display:none; }
+.engineering-matrix-mobile-link { width:100%;justify-content:space-between;gap:var(--space-20);padding:var(--space-16) 0;border-bottom:1px solid var(--color-line); }
+.engineering-matrix-mobile-link span:first-child { font-size:var(--text-13); }
+.engineering-matrix-mobile-link span:last-child { color:var(--color-muted);font-size:var(--text-11);text-align:right; }
+.engineering-matrix-discipline-group { border-bottom:1px solid var(--color-line);padding:var(--space-24) 0; }
+.engineering-matrix-discipline-group h3 { margin:0;font-size:var(--text-18);font-weight:var(--font-weight-medium); }
+.engineering-matrix-discipline-group p { margin:var(--space-8) 0 var(--space-16);font-size:var(--text-13);line-height:var(--leading-150);color:var(--color-muted); }
+.engineering-matrix-discipline-group ul { list-style:none;margin:0;padding:0; }
+.engineering-matrix-discipline-group li+li { border-top:1px solid var(--color-line); }
+.engineering-matrix-discipline-group .engineering-matrix-mobile-link { border-bottom:0; }
+@media (max-width: 800px) {
+  .engineering-matrix-desktop { display:none; }
+  .engineering-matrix-mobile { display:block; }
+  .engineering-matrix-detail { margin-top:var(--space-12); }
+}
+
 /* About / Engineering: a decision-lens selector (left, an accessible manual-activation tablist) paired with the
    active principle's statement + evidence (right). Not scroll-driven like Experience -- this section's interaction
    language is direct selection (click/keyboard/touch), with only the existing one-time `.reveal` entrance applied
