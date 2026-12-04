@@ -14,7 +14,8 @@
     "test:e2e:dashboard": "playwright test --config playwright.dashboard.config.ts --trace off",
     "test:api": "pnpm --filter @portfolio/api test",
     "preview": "vite preview",
-    "format": "oxfmt"
+    "format": "oxfmt",
+    "ux:check": "node scripts/ux-check.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
@@ -24,6 +25,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@fontsource/inter": "5.2.8",
     "@playwright/test": "1.63.0",
     "@resvg/resvg-js": "2.6.2",
