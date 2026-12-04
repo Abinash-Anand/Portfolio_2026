@@ -54,6 +54,16 @@ the next task that does not depend on it. Defaults that are not the owner's call
   precise (Apple-like) within the existing identity. Designed first (Phase C), then built.
 - **Case studies by layer:** a case study can be read by layer (frontend, backend, data, deployment …) by clicking or
   by scrolling. Designed first (Phase C), then built.
+- **Projects and events: combined direction** (2026-12-04, prototype `docs/redesign/combined-concepts.html`):
+  - Hover: the floating preview card that follows the pointer (from B); keyboard focus places it beside the row;
+    phones get a bottom sheet on tap.
+  - Open: the title travels from the row into the page header.
+  - Inside: a sticky contents index on the left (from A), layers nested under Architecture; a chip bar on phones.
+  - Architecture: the exploded 3D stack (from C) beside the layer chapters: layers fly in, separate on scroll,
+    scrolling lights the layer being read, clicking a layer brings its chapter up on the right.
+  - Events use the same pattern: preview, index (Overview, Moments, Outcome, Related project) and a stack of photos
+    and clips as moments.
+  - The 10 standard parts from `docs/redesign/project-concepts.html` apply; empty parts are left out.
 - **Images and videos** on events and projects (Phase D).
   - **Video storage: Cloudflare R2**, served from the owner's own domain (e.g. `media.<domain>`), not `r2.dev`.
     Chosen for free egress: every play of a video is egress. (2026-12-04)
@@ -98,10 +108,24 @@ stops for the owner's choice. Build tasks are added after the choice.
 
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
-| C.1 | todo | **Hover previews** for project rows and events: on hover or keyboard focus a preview of the image or muted, looping video appears (directions e.g. cursor-following card, row expands in place, side panel); touch behaviour (tap to preview, second tap opens); reduced-motion and data-saver behaviour | concept file format; skill: `frontend-design` | Prototype sent; owner picks a direction |
-| C.2 | todo | **Case study by layer:** frontend, backend, data, testing, deployment … readable by click or scroll (directions e.g. tabs, sticky layer index with scroll, clickable architecture diagram that opens the layer) | SynthGraph case study content; skill: `dataviz` | Prototype sent; owner picks a direction |
-| C.3 | owner | **Project section: standard parts and presentation.** Prototype `docs/redesign/project-concepts.html` sent 2026-12-04: the 10 standard parts plus three directions (A long read with layer index, B explorer with floating preview and tabs, C exploded 3D stack). Owner picks a direction | — | Owner's choice recorded |
-| C.4 | todo | Add the build tasks for the chosen C.1/C.2/C.3 directions to this file | owner's choices | Tasks added with refs and done-when |
+| C.1 | done | **Hover previews** for project rows and events: on hover or keyboard focus a preview of the image or muted, looping video appears (directions e.g. cursor-following card, row expands in place, side panel); touch behaviour (tap to preview, second tap opens); reduced-motion and data-saver behaviour | concept file format; skill: `frontend-design` | Prototype sent; owner picks a direction |
+| C.2 | done | **Case study by layer:** frontend, backend, data, testing, deployment … readable by click or scroll (directions e.g. tabs, sticky layer index with scroll, clickable architecture diagram that opens the layer) | SynthGraph case study content; skill: `dataviz` | Prototype sent; owner picks a direction |
+| C.3 | done | **Project section: standard parts and presentation.** Prototype `docs/redesign/project-concepts.html` sent 2026-12-04: the 10 standard parts plus three directions (A long read with layer index, B explorer with floating preview and tabs, C exploded 3D stack). Owner chose a combination (see Owner decisions) | — | Owner's choice recorded |
+| C.4 | done | Add the build tasks for the chosen directions (Phase E) | owner's choices | Tasks added with refs and done-when |
+
+## Phase E — Build the combined project and event pages
+
+The prototype `docs/redesign/combined-concepts.html` is the reference for look, motion and phone behaviour. Every
+part is a registered block with a Zod props schema, fed from content; motion uses the shared engine and motion tokens.
+
+| ID | Status | Task | Refs | Done when |
+| --- | --- | --- | --- | --- |
+| E.1 | todo | **Content model for the standard parts:** per project `tiers` (name, components, connection label), `layers` (name, title, what, stack, points, code), `principles` (statement, where applied, evidence), `learnings`; per event `challenge`, `moments` (when, title, text, media ref); migration from today's `caseStudyContent`; dashboard forms | content schema; `admin/forms/content.ts`; API migration | Schema, repository content, API, dashboard and shadow build carry the new fields; SynthGraph filled from today's case study |
+| E.2 | todo | **Floating preview** for project and event rows: follows the pointer with easing, beside the row on keyboard focus, bottom sheet on touch; nothing essential only on hover | prototype; `ProjectList.tsx`, `EventsList.tsx` | Works by mouse, keyboard and touch; reduced motion shows it without movement |
+| E.3 | todo | **Title transition on open** (row title → page header) with a plain fade fallback | prototype; case-study overlay | No layout jump; focus moves to the page; Escape and Close return focus to the row |
+| E.4 | todo | **Case-study layout:** cover, results, sticky contents index (chip bar on phones) following the scroll, standard parts in order, empty parts left out | prototype; `CaseStudy.tsx` | All 10 parts render from content; index works by keyboard; every part linkable |
+| E.5 | todo | **Exploded stack block:** planes fly in once, separate on scroll, light up with the chapter in view, clicking a plane brings its chapter; flat list with reduced motion; no long tasks while scrolling | prototype; `useParallaxEngine.ts`; skill: `dataviz` | Same block used for project layers and event moments |
+| E.6 | todo | **Event page:** same layout with Overview, Moments (photo/clip stack), Outcome, Related project | prototype; `EventsList.tsx`; D.3–D.5 for real media | Opens from the Field log; related project opens its case study |
 
 ## Phase D — Images and videos
 
@@ -134,5 +158,6 @@ stops for the owner's choice. Build tasks are added after the choice.
 
 - 2026-12-04: list created from the audit and the owner's choices (B / A / B + C) plus the hover-preview, layered case
   study and media requests.
+- 2026-12-04: owner chose the combined direction for projects and events; prototype `combined-concepts.html` sent; Phase E planned.
 - 2026-12-04: project section prototype (standard parts + 3 directions, animated) sent; covers most of C.1 (hover) and C.2 (layers) for projects.
 - 2026-12-04: owner chose Cloudflare R2 on their own domain for video, compression in the dashboard (Phase D updated).
