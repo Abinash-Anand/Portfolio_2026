@@ -378,8 +378,7 @@ a { text-decoration: none; }
 .education-sticky { position:sticky;top:0;min-height:80svh;display:flex;align-items:center; }
 .education-grid { display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0 var(--space-56);width:100%; }
 .education-chapter-index { margin:0;font-size:var(--text-10);text-transform:uppercase;letter-spacing:var(--tracking-140);color:var(--color-muted); }
-.education-year { display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-8);margin-top:var(--space-22);font-size:var(--text-education-year);line-height:var(--leading-92);letter-spacing:var(--tracking-neg-45);font-weight:var(--font-weight-medium); }
-.education-year-rule { width:40px;height:1px;background:var(--color-line); }
+.education-year { display:flex;align-items:flex-start;margin-top:var(--space-22);font-size:var(--text-20);line-height:var(--leading-110);letter-spacing:var(--tracking-neg-20);font-weight:var(--font-weight-medium); }
 .education-institution { margin:var(--space-26) 0 0;font-size:var(--text-education-institution);line-height:var(--leading-110);letter-spacing:var(--tracking-neg-20);font-weight:var(--font-weight-medium); }
 .education-subline { margin:var(--space-8) 0 0;font-size:var(--text-13);color:var(--color-muted); }
 .education-meta { list-style:none;margin:var(--space-28) 0 0;padding-top:var(--space-20);border-top:1px solid var(--color-line);display:flex;flex-direction:column; }

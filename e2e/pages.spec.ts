@@ -53,6 +53,13 @@ test("the projects page heading clears the navbar while the home overlap remains
   expect(homeMargin).toBeLessThan(0);
 });
 
+test("About shows complete education ranges and the home copy avoids interaction instructions", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page.locator(".education-year")).toHaveText(["2016–2019", "2019–2021"]);
+  await page.goto("/");
+  await expect(page.getByText(/scroll to explore|hover or focus|scroll to change year/i)).toHaveCount(0);
+});
+
 test("page links navigate in place, move focus to the heading, announce the page and keep Back/Forward scroll", async ({ page }) => {
   await page.goto("/projects");
   const before = await page.evaluate(() => performance.getEntriesByType("navigation").length);

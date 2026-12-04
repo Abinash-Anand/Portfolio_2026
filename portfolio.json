@@ -5,8 +5,8 @@
     "name": "Abinash Anand",
     "role": "Full-Stack Software Engineer",
     "location": "Stuttgart / Germany",
-    "statement": "Owning and shipping\nscalable, reliable web\nproducts end to end.",
-    "summary": "M.Sc. Software Technology student and full-stack software engineer building web products across frontend, backend, data, testing, and deployment.",
+    "statement": "Full-stack engineer. I build web products end to end: interface, API, data and deployment.",
+    "summary": "3 engineering roles since 2023 · Angular, React, NestJS, PostgreSQL · M.Sc. Software Technology, HFT Stuttgart (2027). Open to full-stack roles in Germany.",
     "portrait": "/images/portrait.jpg"
   },
   "navigation": {
@@ -38,7 +38,7 @@
       "label": "ENGINEERING / 04"
     },
     "scrollCue": {
-      "label": "Scroll to explore",
+      "label": "See projects",
       "section": "work"
     }
   },
@@ -54,31 +54,25 @@
       "note": "Hackathons, talks and competitions."
     },
     "projects": {
-      "index": "01",
-      "eyebrow": "Products",
-      "title": "Products I’ve built and shipped.",
+      "eyebrow": "Selected work",
+      "title": "The problem, the decisions, the result.",
       "note": "What each product solves, how it is built, and the decisions behind it."
     },
     "experience": {
-      "index": "02",
       "eyebrow": "Experience",
-      "title": "What I’ve owned and shipped."
+      "title": "Where I’ve worked."
     },
     "stack": {
-      "index": "03",
       "eyebrow": "Engineering stack",
-      "title": "Tools I use to solve the problem.",
-      "note": "Hover or focus to see where each technology has been used."
+      "title": "Tools I use to solve the problem."
     },
     "about": {
-      "index": "04",
-      "eyebrow": "About / Engineering",
+      "eyebrow": "About",
       "title": "How I think about building software."
     },
     "services": {
-      "index": "05",
       "eyebrow": "Capabilities",
-      "title": "What I can own end to end."
+      "title": "Where I add the most."
     }
   },
   "projects": [
@@ -87,7 +81,7 @@
       "metadata": {
         "schemaVersion": 1,
         "title": "SynthGraph",
-        "summary": "A data lineage system that links synthetic-data generators, datasets, training runs and evaluations into one traceable graph.",
+        "summary": "Traces a misbehaving model back to the data that trained it. NestJS, PostgreSQL, Python SDK · 230+ automated tests in CI.",
         "year": "2026",
         "category": "Data lineage platform",
         "role": "Builder & core maintainer",
@@ -391,7 +385,7 @@
       "metadata": {
         "schemaVersion": 1,
         "title": "ParkRabbit",
-        "summary": "An event-driven parking management system in which backend services communicate through RabbitMQ and push notifications to users over WebSockets.",
+        "summary": "Event-driven parking system: 500+ concurrent updates, 35% less client load after replacing polling with pushed events. RabbitMQ, WebSockets.",
         "year": "2025",
         "category": "Event-driven system",
         "role": "System design · Full-stack engineering",
@@ -455,7 +449,7 @@
       "metadata": {
         "schemaVersion": 1,
         "title": "Eber",
-        "summary": "A full-stack ride-booking platform with live trip tracking, Stripe payments and an admin dashboard.",
+        "summary": "Ride-booking platform built end to end: live tracking, Stripe payments, admin dashboard. Angular, Node.js, Socket.IO.",
         "year": "2024",
         "category": "Ride-booking platform",
         "role": "Full-stack engineering",
@@ -1255,7 +1249,7 @@
   },
   "resume": null,
   "footer": {
-    "statement": "Built with restraint. Shipped with intent.",
+    "statement": "Stuttgart, Germany · Open to full-stack roles",
     "backToTop": "Back to top ↑"
   },
   "labels": {
@@ -1285,9 +1279,9 @@
     "usedIn": "Used in",
     "experienceTechnologies": "Core technologies",
     "capability": "Selected capability",
-    "discussProject": "Discuss a project",
+    "discussProject": "Talk about a role",
     "experienceTimelineAria": "Career timeline, by year",
-    "experienceScrollHint": "Scroll to change year",
+    "experienceScrollHint": "Career timeline",
     "experienceExpand": "Read full story",
     "principleSelectorAria": "Engineering decision lenses",
     "educationLabel": "Education",

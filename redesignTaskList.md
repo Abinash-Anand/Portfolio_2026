@@ -102,7 +102,7 @@ Never invent content (numbers, roles, events, principles) to fill a layout; leav
 | --- | --- | --- | --- | --- |
 | A.0 | done | **Fix the existing contrast failures** found by the `pnpm ux:check` baseline (see `HANDOFF.md`): inactive principle tabs on `/about` and home (2.26–3.64 : 1), plus every other node it lists. Text that is faded mid-animation counts | `pnpm ux:check` output; `config/theme.json`; component CSS | `pnpm ux:check` reports 0 axe violations on every page at both widths |
 | A.1 | done | **H5 bug:** the `/projects` page heading sits under the navbar. The `.projects` overlap (`margin-top:-18svh`) is meant for home only | `src/index.css` `.projects`; `config/pages/projects.json` | Heading fully visible at 1440 and 390 on `/projects`; home unchanged; e2e asserts the heading is below the navbar |
-| A.2 | todo | **Copy pass** from the audit's copy table: headings, intros, buttons, contact, footer; one word per idea (no repeated "shipped"); no instructions like "Scroll to explore"/"Hover…" (L1); consistent section numbering or none (L2); education years "2020–2024" (M7) | `AUDIT_FINDINGS.md` copy table; `portfolio.json`; `config/site.json` | Every row of the copy table is applied or recorded as declined; dashboard published copy updated through the same fields |
+| A.2 | done | **Copy pass** from the audit's copy table: headings, intros, buttons, contact, footer; one word per idea (no repeated "shipped"); no instructions like "Scroll to explore"/"Hover…" (L1); consistent section numbering or none (L2); education years "2020–2024" (M7) | `AUDIT_FINDINGS.md` copy table; `portfolio.json`; `config/site.json` | Every row of the copy table is applied or recorded as declined; dashboard published copy updated through the same fields |
 | A.3 | todo | **Readability (M2, M3):** scroll-linked fades end at full opacity once a heading is in view; metrics and highlights use a readable size and the ink colour (tokens, not raw values) | `useParallaxEngine.ts`; `config/theme.json`; `MOTION_SYSTEM.md` | No visible text below full opacity when its section is in view; metric text ≥ 14 px and ≥ 4.5 : 1 |
 | A.4 | todo | **Incomplete projects (H3):** a project without a summary is not listed on the site; the dashboard marks it "Incomplete: not shown on the site" | `ProjectList.tsx`; `admin/Projects.tsx`; content schema | FounderX does not appear until it has a summary; the dashboard says why |
 
@@ -172,6 +172,7 @@ part is a registered block with a Zod props schema, fed from content; motion use
 (Defaults chosen without the owner, for review.)
 
 - A.4: an incomplete project (no summary) is hidden from the site rather than shown half-empty.
+- A.2: used verified project highlights for the proposed result copy; omitted the Eber employer attribution because the repo does not support it; omitted CV download wording while `resume` is null (O.2); education year ranges are formatted from existing date fields and `endIsExpected`.
 
 ## Log
 
@@ -183,3 +184,4 @@ part is a registered block with a Zod props schema, fed from content; motion use
 - 2026-12-04: R0: tsc, 88 unit tests, build and 55 public e2e pass; UX is 125.3 KB gzip, 0 long tasks, and contrast counts match HANDOFF §4 (9/6, 3/4, 21/18; other pages 0).
 - 2026-12-04: A.0: muted text and scroll-linked text layers remain fully opaque; tsc, 88 unit tests and build pass; UX is 0 axe nodes at both widths on all routes, 125.3 KB gzip, 0 long tasks, baseline page lengths unchanged.
 - 2026-12-04: A.1: scoped the negative project overlap to home; tsc, 88 unit tests, build, targeted desktop/mobile and full serial e2e pass; UX 0 violations, 125.3 KB gzip; `/projects` desktop 3.6 screens (+0.1), home unchanged.
+- 2026-12-04: A.2: applied sourced recruiter-focused copy, removed interaction instructions and numbering, formatted education ranges; tsc, 88 unit tests, build and UX pass (0 violations); targeted desktop/mobile e2e passes, full serial suite follows before commit.

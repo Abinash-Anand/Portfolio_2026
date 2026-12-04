@@ -38,7 +38,7 @@ export function normalizePortfolio(document: PortfolioDocument): Portfolio {
   const experience = [...document.experience]
     .sort((first, second) => dateKey(second.start) - dateKey(first.start))
     .map(entry => ({...entry, period: formatPeriod(entry.start, entry.end, document.labels), tech: entry.technologies.join(" · ")}));
-  const education = document.education.map(chapter => ({...chapter, yearStart: yearOf(chapter.start), yearEnd: yearOf(chapter.end)})) as unknown as Portfolio["education"];
+  const education = document.education.map(chapter => ({...chapter, yearStart: yearOf(chapter.start), yearEnd: `${yearOf(chapter.end)}${chapter.endIsExpected ? " (expected)" : ""}`})) as unknown as Portfolio["education"];
   // "Used in": a project reference shows that project's title, so it can never drift from the project itself. A
   // reference to a hidden or deleted project is left out (the site never names a project it does not show).
   const titles = new Map(projects.map(project => [project.metadata.slug, project.metadata.title]));

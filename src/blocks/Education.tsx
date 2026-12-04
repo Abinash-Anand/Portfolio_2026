@@ -27,9 +27,7 @@ function Education({ label, chapters }: BlockProps<z.infer<typeof props>>) {
                 <div key={chapter.id} className="education-chapter scroll-layer" {...m.layer({ y: motion.y, opacity: motion.opacity, damping: "0.14" })}>
                   <p className="education-chapter-index">0{index + 1} / {chapter.chapterLabel}</p>
                   <div className="education-year">
-                    <span>{chapter.yearStart}</span>
-                    <span className="education-year-rule" aria-hidden="true" />
-                    <span>{chapter.yearEnd.slice(-2)}</span>
+                    <span>{chapter.yearStart}–{chapter.yearEnd}</span>
                   </div>
                   <h3 className="education-institution">{chapter.institution}</h3>
                   <p className="education-subline">{chapter.degreeShort} · {chapter.field}</p>
