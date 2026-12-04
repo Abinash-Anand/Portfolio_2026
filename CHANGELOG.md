@@ -2950,3 +2950,9 @@ risk and test plan were stated to the user before any edit.
   - dashboard button labels;
   - the export route.
 - `apps/api/README.md`: the deploy section points to the guide. It also now recommends Neon's direct connection string instead of the pooled one, and gives a working native build command (pnpm installed explicitly).
+
+## 2026-12-04 — Go live: route /api to the Render API
+
+- `vercel.json` sends `/api/*` to `https://portfolio-2026-5sez.onrender.com/api/*`, ahead of the case-study fallback. The dashboard on `abinashanand.vercel.app` and the API then share one origin, so cookies stay first-party (`GO_LIVE.md` step 5).
+- The `vercel.json` test now accepts only `/api` rules that point to an https `onrender.com` service, before the case-study fallback.
+- Checks: 88 unit tests, build.
