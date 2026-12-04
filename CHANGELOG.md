@@ -2930,3 +2930,23 @@ risk and test plan were stated to the user before any edit.
 - `apps/api/README.md` gains a table of what each dashboard screen edits, with its API route, and the corrected test commands.
 - The test database defaults (`apps/api/test/helpers.ts`, `playwright.dashboard.config.ts`) now include the compose password, so `pnpm test:api` and `pnpm test:e2e:dashboard` run without extra variables.
 - Checks: 88 unit, 24 API, 9 dashboard e2e, tsc.
+
+## 2026-12-04 — T7.1: go-live guide
+
+- New `GO_LIVE.md`: a step-by-step setup in the order the values are needed.
+  1. Vercel site
+  2. Neon database (direct connection string)
+  3. Brevo sender
+  4. Render API (Docker runtime; native alternative)
+  5. Connect the site to the API: the `/api` rewrite in `vercel.json`, the deploy hook, build variables
+  6. UptimeRobot keep-alive
+  7. First sign-in and import
+  8. Switch the build source `repository` → `shadow` → `api`
+- The guide ends with a go-live checklist and a troubleshooting table.
+- Checked against the code:
+  - variable names and rules in `apps/api/src/config.ts` (secrets ≥ 32 characters, https origin, Brevo requirements);
+  - the Docker start and health check;
+  - the `/api/health` and `/api/health/ready` routes;
+  - dashboard button labels;
+  - the export route.
+- `apps/api/README.md`: the deploy section points to the guide. It also now recommends Neon's direct connection string instead of the pooled one, and gives a working native build command (pnpm installed explicitly).

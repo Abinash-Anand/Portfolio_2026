@@ -111,7 +111,7 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
-| 7.1 | todo | Write the step-by-step go-live guide: Neon, Render, Vercel environment, Brevo sender, UptimeRobot, first sign-in | `apps/api/README.md` | Guide complete and checked against the code |
+| 7.1 | done | Write the step-by-step go-live guide: Neon, Render, Vercel environment, Brevo sender, UptimeRobot, first sign-in | `apps/api/README.md` | Guide complete and checked against the code |
 | 7.2 | owner | Create the accounts and follow the guide | 7.1 | Site live from the dashboard |
 
 ---
@@ -172,3 +172,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 2026-12-04 Loop paused before 6.4: origin/main gained a separate T4.1/T4.2 (PR #10, codex/task-4-1-engineering-matrix) that conflicts with this branch in 18 files (pages, content model, EngineeringMatrix, EventsList, router, schemas, CHANGELOG). Which implementation to keep is the owner's call; 6.4 docs depend on it. Safety-net check-in cancelled.
 - 2026-12-04 Owner decisions: (1) keep this branch's T4.1–T6.3; main (parallel T4.1–T6.1, PRs #10/#11) merged with this branch's version kept, E2E_PORT carried over. (2) 6.2b option C: public JS budget raised to ≤ 130 KB gzip (highLevelArchitecture.md §11); zod/mini and skipping the browser content check recorded as later options. Loop resumed.
 - 2026-12-04 T6.4 done: SCHEMA_DRIVEN_ARCHITECTURE.md §1–5 describe the built system, §7/§8 carry as-built differences, new §9 (presentation documents, dashboard); ARCHITECTURE.md gains a current-state summary; apps/api/README.md lists what the dashboard edits and its routes; test DB defaults now include the compose password.
+- 2026-12-04 T7.1 done: GO_LIVE.md (Vercel → Neon → Brevo → Render → connect → UptimeRobot → first sign-in → repository/shadow/api), checked against config.ts, the Dockerfile, health routes and dashboard labels; README deploy section points to it.
