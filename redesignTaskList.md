@@ -55,6 +55,15 @@ the next task that does not depend on it. Defaults that are not the owner's call
 - **Case studies by layer:** a case study can be read by layer (frontend, backend, data, deployment …) by clicking or
   by scrolling. Designed first (Phase C), then built.
 - **Images and videos** on events and projects (Phase D).
+  - **Video storage: Cloudflare R2**, served from the owner's own domain (e.g. `media.<domain>`), not `r2.dev`.
+    Chosen for free egress: every play of a video is egress. (2026-12-04)
+  - **Images** stay in PostgreSQL like the CV (small, copied into the site at build time), unless D.1 finds a reason
+    to put them in R2 too.
+  - **Compression happens in the dashboard, in the owner's browser, before upload**: trim, scale (720p previews,
+    1080p demos), strip audio from previews, extract a poster frame. The API never handles large video files; the
+    browser uploads the small result straight to R2 (signed upload URL). Upload from a laptop; record at 1080p 30 fps.
+  - Videos are for viewing, not downloading: no download button or context menu. (Browsers can always save what they
+    play; this only stops casual saving.)
 - The editorial, monochrome, spacious identity stays.
 
 ---
@@ -98,10 +107,11 @@ stops for the owner's choice. Build tasks are added after the choice.
 
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
-| D.1 | todo | **Design the media model:** `media` on projects and events (`image` or `video`, alt text required, poster and captions for video, dimensions); storage options with costs (images in PostgreSQL like the CV vs object storage; video needs object storage such as Cloudflare R2 or Vercel Blob); performance rules (lazy load, responsive sizes, poster first, no autoplay with reduced motion or data saver) | `lowLevelArchitecture.md` §20; `highLevelArchitecture.md` §11 | Design written; storage choice handed to the owner |
-| D.2 | owner | **Choose media storage** and create the account if needed | D.1 | Owner's choice recorded |
+| D.1 | todo | **Design the media model:** `media` on projects and events (`image` or `video`, alt text required, poster and captions for video, dimensions); R2 bucket layout, signed upload URLs issued by the API, public delivery from the custom domain with caching; in-browser compression pipeline for the dashboard (encoder choice, size targets, trim UI, memory limits); performance rules (lazy load, responsive sizes, poster first, no autoplay with reduced motion or data saver) | `lowLevelArchitecture.md` §20; `highLevelArchitecture.md` §11; owner decisions above | Design written, including what the owner must set up in Cloudflare |
+| D.2 | owner | **Cloudflare setup:** domain added to Cloudflare, R2 enabled, bucket created, custom domain connected to the bucket, API token for uploads (stored only in Render) | D.1; O.6 | Bucket reachable at the custom domain |
 | D.3 | todo | **Images:** upload in the dashboard, validation (type, size, alt text), resized web formats at build, rendered in events and projects | D.1, D.2 | Upload → publish → image on the site; e2e covers it |
-| D.4 | todo | **Videos:** upload or link, poster, captions, played only in previews and case studies, never autoplay with reduced motion | D.1, D.2 | Video plays muted in preview; reduced motion shows the poster |
+| D.4 | todo | **Video compression in the dashboard:** pick a file, trim, compress in the browser, show the result size, then upload to R2 | D.1, D.2 | A 4K phone clip becomes a preview of about 1–2 MB; the API never receives the original |
+| D.5 | todo | **Videos on the site:** poster, captions, played in hover previews and case studies, never autoplay with reduced motion or data saver; no download button | D.4; C.1 | Video plays muted in preview; reduced motion shows the poster |
 
 ## Owner content (any time; the site improves as these arrive)
 
@@ -112,6 +122,7 @@ stops for the owner's choice. Build tasks are added after the choice.
 | O.3 | owner | Tag highlights with a discipline and evidence level (feeds the matrix and results) |
 | O.4 | owner | Check the results, outcomes and stack depths the loop pre-filled (B.1, B.4, B.6) |
 | O.5 | owner | Vercel: `PORTFOLIO_SOURCE=api` and `PORTFOLIO_BUILD_TOKEN`; delete `PORTFOLIO_GH_TOKEN`; redeploy |
+| O.6 | owner | **Custom domain:** buy it, put its DNS on Cloudflare (needed for the R2 custom domain), point the site at Vercel. Moving the site address also means: update `PUBLIC_SITE_ORIGIN` on Render, and passkeys belong to a host name, so sign in by email once on the new address and add passkeys again |
 
 ## Decisions taken by the loop
 
@@ -123,3 +134,4 @@ stops for the owner's choice. Build tasks are added after the choice.
 
 - 2026-12-04: list created from the audit and the owner's choices (B / A / B + C) plus the hover-preview, layered case
   study and media requests.
+- 2026-12-04: owner chose Cloudflare R2 on their own domain for video, compression in the dashboard (Phase D updated).
