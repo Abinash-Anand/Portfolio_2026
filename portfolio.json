@@ -455,6 +455,7 @@
         "title": "Eber",
         "summary": "Ride-booking platform built end to end: live tracking, Stripe payments, admin dashboard. Angular, Node.js, Socket.IO.",
         "outcome": "Adds live ride tracking and an admin dashboard with ride history, filtering and CSV export.",
+        "result": { "value": "Live", "label": "ride tracking over WebSockets" },
         "year": "2024",
         "category": "Ride-booking platform",
         "role": "Full-stack engineering",

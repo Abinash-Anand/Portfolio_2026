@@ -88,6 +88,8 @@
         "schemaVersion": 1,
         "title": "Code Sentinel",
         "summary": "A review environment that turns repository context into precise, traceable engineering feedback.",
+        "outcome": "Turns repository context into precise, traceable engineering feedback.",
+        "result": { "value": "Under a minute", "label": "static analysis on every pull request" },
         "year": "2026",
         "category": "AI engineering platform",
         "role": "Product engineering · System architecture",

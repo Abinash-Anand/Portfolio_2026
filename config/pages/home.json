@@ -33,14 +33,6 @@
         {
           "id": "project-list",
           "type": "project_list",
-          "props": {
-            "visualTravel": [
-              44,
-              52,
-              48,
-              58
-            ]
-          },
           "bind": {
             "projects": "content.projects",
             "labels": "content.labels"
