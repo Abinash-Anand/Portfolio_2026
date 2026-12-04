@@ -43,6 +43,16 @@
     }
   },
   "sections": {
+    "engineering": {
+      "eyebrow": "How I engineer",
+      "title": "Every layer, with evidence.",
+      "note": "Each mark opens the project where the work happened."
+    },
+    "events": {
+      "eyebrow": "Field log",
+      "title": "Built in public, against the clock.",
+      "note": "Hackathons, talks and competitions."
+    },
     "projects": {
       "index": "01",
       "eyebrow": "Selected projects",
@@ -112,6 +122,18 @@
           "backend",
           "architecture",
           "system-design"
+        ],
+        "highlights": [
+          {
+            "text": "Static analysis runs on every pull request in under a minute.",
+            "evidence": "verified",
+            "discipline": "backend"
+          },
+          {
+            "text": "Review UI built as a keyboard-first single page.",
+            "evidence": "prototype",
+            "discipline": "frontend"
+          }
         ]
       },
       "repositoryUrl": null,
@@ -971,6 +993,9 @@
     "backToTop": "Back to top ↑"
   },
   "labels": {
+    "legendEvidence": "Written evidence",
+    "legendTagged": "Worked on, evidence to come",
+    "allEvents": "View all events",
     "overlay": {
       "close": "Close",
       "closeAria": "Close detail"

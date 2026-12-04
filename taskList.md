@@ -85,7 +85,7 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
-| 4.1 | todo | "How I engineer" block, placed on home and `/about` | §8 (0.4); skills: `frontend-design`, `accessibility-review`, `design-critique` | Desktop/mobile/reduced-motion browser check; evidence links open the right case studies |
+| 4.1 | done | "How I engineer" block, placed on home and `/about` | §8 (0.4); skills: `frontend-design`, `accessibility-review`, `design-critique` | Desktop/mobile/reduced-motion browser check; evidence links open the right case studies |
 | 4.2 | todo | Events / Field Log block and `/events` page (hidden while there are no events) | §8; same skills | Renders with fixture events, absent without them; e2e |
 
 ## Phase 5 — Dashboard v2 (rebuild M4)
@@ -159,3 +159,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 2026-12-03 T3.1 done: page_header, page_links, text_link, not_found primitives (Zod props, token-only styles, unit test).
 - 2026-12-03 T3.2 done: /projects, /experience, /about, /contact and a not-found page; page copy in content `pages` (API migration 0007); project overlay moved to chrome, so it opens over any page; navbar links to pages off home; focus, announcement and Back/Forward scroll restoration on route change. Decisions: no "View all" links on home (keeps home unchanged); a footer "Pages" row on every page, home included, so the pages are reachable on mobile; the draft preview renders home.
 - 2026-12-03 T3.3 done: share pages + cards for /projects, /experience, /about, /contact and a noindex 404.html; nginx serves page files and 404.html with status 404. CI smoke extended. Note: `docker compose build web` fails in this sandbox (npm SELF_SIGNED_CERT_IN_CHAIN through the proxy); verified the nginx config by mounting dist/ and the template into the nginx image instead.
+- 2026-12-04 T4.1 done: `engineering_matrix` block ("How I engineer") on home (after Stack) and /about (after principles). Content: `sections.engineering`, `sections.events`, `labels.legendEvidence/legendTagged/allEvents` (API migration 0008); section heading `index` is now optional, and the new headings are unnumbered, so existing numbering is unchanged. With the real content every mark is "outlined" (highlights have no discipline yet); the fixture has two discipline-tagged highlights. Fixed a mobile click race (the detail line above the list grew on focus and moved the click target): the detail line is desktop-only.

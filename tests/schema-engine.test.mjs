@@ -230,3 +230,21 @@ test("page primitives: page_header, page_links, text_link and not_found validate
   assert.equal(componentRegistry.text_link.props.safeParse({ label: "x", to: "https://elsewhere.example" }).success, false, "internal paths only");
   for (const type of ["page_links", "text_link", "not_found"]) assert.deepEqual([...componentRegistry[type].triggers], ["onNavigate"]);
 });
+
+test("engineering matrix: filled marks need discipline-tagged evidence, outlined marks only a tag", () => {
+  const { engineeringMatrix } = load("src/blocks/EngineeringMatrix.tsx");
+  const portfolio = storeFor(fixture).portfolio;
+  const matrix = plain(engineeringMatrix(portfolio.disciplines, portfolio.projects));
+  assert.equal(matrix.length, portfolio.disciplines.length);
+  portfolio.disciplines.forEach((discipline, row) => portfolio.projects.forEach((project, column) => {
+    const mark = matrix[row][column];
+    const proof = project.metadata.evidence.find((item) => item.discipline === discipline.id && item.evidence);
+    if (proof) assert.deepEqual(mark, { level: "evidence", text: proof.text, evidence: proof.evidence });
+    else if (project.metadata.disciplines.includes(discipline.id)) assert.deepEqual(mark, { level: "tagged" });
+    else assert.equal(mark, null);
+  }));
+  assert.ok(matrix.flat().some((mark) => mark?.level === "evidence"), "the fixture exercises filled marks");
+  const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture) }));
+  assert.match(html, /<table class="engineering-table"><caption class="visually-hidden">/);
+  assert.match(html, /<th scope="row">/);
+});

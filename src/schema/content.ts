@@ -161,7 +161,7 @@ export const EventSchema = z.strictObject({
 
 // --- Site document ------------------------------------------------------------------------------------------------
 
-const heading = z.strictObject({ index: text, eyebrow: text, title: text, note: text.optional() });
+const heading = z.strictObject({ index: text.optional(), eyebrow: text, title: text, note: text.optional() });
 const story = z.strictObject({ paragraphs: z.array(text) });
 const principle = z.strictObject({ id: text, label: text, statement: text, explanation: text, evidence: exactly(z.strictObject({ label: text, descriptor: text }), 4) });
 const metaRow = z.strictObject({ label: text, value: text });
@@ -188,7 +188,7 @@ export const PortfolioDocumentSchema = z.strictObject({
   person: z.strictObject({ name: text, role: text, location: text, statement: text, summary: text, portrait: imageUrl }),
   navigation: z.strictObject({ label: text, initialSection: sectionId, links: z.array(z.strictObject({ section: sectionId, label: text })), contact: z.strictObject({ section: sectionId, label: text, cursor: text }) }),
   hero: z.strictObject({ visual: TechnicalVisualSchema, scrollCue: z.strictObject({ label: text, section: sectionId }) }),
-  sections: z.strictObject({ projects: heading, experience: heading, stack: heading, about: heading, services: heading }),
+  sections: z.strictObject({ projects: heading, experience: heading, stack: heading, about: heading, services: heading, engineering: heading, events: heading }),
   projects: z.array(z.strictObject({ slug, metadata: ProjectMetadataSchema, repositoryUrl: https.nullable(), liveUrl: https.nullable() })),
   projectDetail: z.strictObject({
     storySteps: labels(4), decisionLabels: labels(4), sectionLabels: labels(4), implementation: ImplementationSchema,
@@ -226,6 +226,7 @@ export const PortfolioDocumentSchema = z.strictObject({
     experienceScrollHint: text, experienceExpand: text, principleSelectorAria: text, educationLabel: text,
     present: text, months: z.array(text).length(12, "must contain 12 month names"),
     evidence: z.strictObject({ verified: text, author_reported: text, prototype: text }),
+    legendEvidence: text, legendTagged: text, allEvents: text,
   }),
 }).superRefine((document, context) => {
   if (Boolean(document.contact.calendly) !== Boolean(document.contact.booking)) context.addIssue({ code: "custom", message: "calendly and booking labels must be supplied together or both omitted", path: ["contact"] });

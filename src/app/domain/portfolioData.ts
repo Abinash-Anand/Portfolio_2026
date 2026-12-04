@@ -6,7 +6,7 @@ export type TechnicalVisualData =
   | { readonly kind: "nodes" | "radar"; readonly label: string }
   | { readonly kind: "pipeline"; readonly labels: readonly [string, string, string] }
   | { readonly kind: "retrieval"; readonly labels: readonly [string, string, string, string] };
-export type SectionHeading = { readonly index: string; readonly eyebrow: string; readonly title: string; readonly note?: string };
+export type SectionHeading = { readonly index?: string; readonly eyebrow: string; readonly title: string; readonly note?: string };
 export type ProjectImplementation = { readonly lines: readonly string[]; readonly summary: string };
 export type PortfolioProjectSource = {
   readonly slug: string;
@@ -106,7 +106,7 @@ export type PortfolioDocument = {
     readonly contact: { readonly section: SectionId; readonly label: string; readonly cursor: string };
   };
   readonly hero: { readonly visual: TechnicalVisualData; readonly scrollCue: { readonly label: string; readonly section: SectionId } };
-  readonly sections: { readonly projects: SectionHeading; readonly experience: SectionHeading; readonly stack: SectionHeading; readonly about: SectionHeading; readonly services: SectionHeading };
+  readonly sections: { readonly projects: SectionHeading; readonly experience: SectionHeading; readonly stack: SectionHeading; readonly about: SectionHeading; readonly services: SectionHeading; readonly engineering: SectionHeading; readonly events: SectionHeading };
   readonly projects: readonly PortfolioProjectSource[];
   readonly projectDetail: {
     readonly storySteps: readonly [string, string, string, string];
@@ -155,6 +155,7 @@ export type PortfolioDocument = {
     readonly months: readonly string[];
     /** Words for evidence levels ("Verified", "Self-reported", "Prototype"). */
     readonly evidence: { readonly verified: string; readonly author_reported: string; readonly prototype: string };
+    readonly legendEvidence: string; readonly legendTagged: string; readonly allEvents: string;
   };
 };
 export type Portfolio = Omit<PortfolioDocument, "projects" | "experience" | "education" | "technologies" | "resume"> & {

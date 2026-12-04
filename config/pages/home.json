@@ -155,6 +155,51 @@
       ]
     },
     {
+      "id": "engineering",
+      "type": "section",
+      "style": {
+        "variant": "engineering"
+      },
+      "props": {
+        "anchor": "engineering"
+      },
+      "children": [
+        {
+          "id": "engineering-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.engineering"
+          }
+        },
+        {
+          "id": "engineering-matrix",
+          "type": "engineering_matrix",
+          "bind": {
+            "disciplines": "content.disciplines",
+            "projects": "content.projects",
+            "labels": "content.labels",
+            "caption": "content.sections.engineering.title"
+          },
+          "actions": [
+            {
+              "trigger": "onItemOpen",
+              "type": "navigate",
+              "to": "/projects/{$item.metadata.slug}",
+              "overlay": true
+            },
+            {
+              "trigger": "onItemOpen",
+              "type": "track",
+              "event": {
+                "name": "project_open",
+                "projectIndex": "$index"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "about",
       "type": "section",
       "style": {

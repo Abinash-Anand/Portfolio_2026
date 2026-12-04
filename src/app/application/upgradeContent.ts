@@ -125,18 +125,28 @@ export const defaultPages = {
   notFound: { eyebrow: "404", title: "Page not found", message: "There is nothing at this address.", homeLabel: "Go to the home page", description: "Page not found." },
 };
 
+/** Headings and labels for "How I engineer" and the Field log (tasks 4.1–4.2). Unnumbered: they are not a sequence. */
+export const defaultSectionHeadings = {
+  engineering: { eyebrow: "How I engineer", title: "Every layer, with evidence.", note: "Each mark opens the project where the work happened." },
+  events: { eyebrow: "Field log", title: "Built in public, against the clock.", note: "Hackathons, talks and competitions." },
+};
+export const defaultSectionLabels = { legendEvidence: "Written evidence", legendTagged: "Worked on, evidence to come", allEvents: "View all events" };
+const withNewSections = (sections: Json) => ({ ...defaultSectionHeadings, ...sections });
+const withNewLabels = (labels: Json) => ({ ...defaultSectionLabels, ...labels });
+
 export function completeContentModel(input: unknown): unknown {
   const document = input as Json;
   if (!document || typeof document !== "object" || document.schemaVersion !== 3) return input;
   const firstTime = !Array.isArray(document.disciplines);
   const textUses = (document.technologies ?? []).some((group: Json) => (group.items ?? []).some((item: Json) => typeof item.usedIn === "string"));
-  if (!firstTime && !textUses && document.labels?.evidence && Array.isArray(document.events) && document.pages) return input;
+  if (!firstTime && !textUses && document.labels?.evidence && Array.isArray(document.events) && document.pages && document.sections?.engineering && document.sections?.events && document.labels?.allEvents) return input;
   return {
     ...document,
     projects: firstTime ? (document.projects ?? []).map((project: Json) => ({ ...project, metadata: project.metadata?.disciplines ? project.metadata : { ...project.metadata, disciplines: suggestDisciplines(project.metadata ?? {}) } })) : document.projects,
     technologies: upgradeTechnologies(document.technologies, document.projects ?? []),
     disciplines: firstTime ? defaultDisciplines : document.disciplines,
-    labels: document.labels?.evidence ? document.labels : { ...document.labels, evidence: defaultEvidenceLabels },
+    labels: withNewLabels(document.labels?.evidence ? document.labels : { ...document.labels, evidence: defaultEvidenceLabels }),
+    sections: withNewSections(document.sections),
     events: Array.isArray(document.events) ? document.events : [],
     pages: document.pages ?? defaultPages,
   };

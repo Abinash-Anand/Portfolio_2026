@@ -2759,3 +2759,18 @@ risk and test plan were stated to the user before any edit.
 - CI's container smoke test now checks every page title and that an unknown path returns 404.
 - Verified: unit tests (73) and build. The nginx config was tested against the built `dist/` in the nginx image: all pages 200 with their titles, unknown path 404 with noindex, unknown project slug falls back to the app.
 - The web image itself could not be rebuilt in this sandbox (npm certificate error through the proxy); CI builds it.
+
+## 2026-12-04 — T4.1: "How I engineer" (engineering matrix)
+
+- New `engineering_matrix` block on the home page (after the stack) and on `/about` (after the principles).
+- Desktop: a real table, disciplines × visible projects.
+  - Filled mark = a highlight tagged with that discipline; outlined mark = the project is tagged but has no written evidence yet.
+  - Each mark is a 44 px link that opens the case study as an overlay.
+  - Hover or focus fills one polite live detail line, which includes the evidence level.
+- Mobile: the same marks as a list of linked lines.
+- New content (API migration 0008):
+  - `sections.engineering` and `sections.events` headings.
+  - `labels.legendEvidence`, `labels.legendTagged` and `labels.allEvents`.
+  - Section heading `index` is now optional; the new headings are unnumbered.
+- With today's real content every mark is outlined, because no highlight names a discipline yet. Adding `discipline` to a highlight in the dashboard fills its mark.
+- Checks: tsc, 74 unit, 23 API, 45 site e2e (new `e2e/engineering.spec.ts`, 30/30 on repeat), 6 dashboard e2e, build. Screenshots checked at 1440 and 390 px.
