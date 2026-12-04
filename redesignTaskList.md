@@ -100,7 +100,7 @@ stops for the owner's choice. Build tasks are added after the choice.
 | --- | --- | --- | --- | --- |
 | C.1 | todo | **Hover previews** for project rows and events: on hover or keyboard focus a preview of the image or muted, looping video appears (directions e.g. cursor-following card, row expands in place, side panel); touch behaviour (tap to preview, second tap opens); reduced-motion and data-saver behaviour | concept file format; skill: `frontend-design` | Prototype sent; owner picks a direction |
 | C.2 | todo | **Case study by layer:** frontend, backend, data, testing, deployment … readable by click or scroll (directions e.g. tabs, sticky layer index with scroll, clickable architecture diagram that opens the layer) | SynthGraph case study content; skill: `dataviz` | Prototype sent; owner picks a direction |
-| C.3 | owner | **Project section wireframes:** owner will brief what they want to see | — | Brief received; becomes a design task like C.1 |
+| C.3 | owner | **Project section: standard parts and presentation.** Prototype `docs/redesign/project-concepts.html` sent 2026-12-04: the 10 standard parts plus three directions (A long read with layer index, B explorer with floating preview and tabs, C exploded 3D stack). Owner picks a direction | — | Owner's choice recorded |
 | C.4 | todo | Add the build tasks for the chosen C.1/C.2/C.3 directions to this file | owner's choices | Tasks added with refs and done-when |
 
 ## Phase D — Images and videos
@@ -134,4 +134,5 @@ stops for the owner's choice. Build tasks are added after the choice.
 
 - 2026-12-04: list created from the audit and the owner's choices (B / A / B + C) plus the hover-preview, layered case
   study and media requests.
+- 2026-12-04: project section prototype (standard parts + 3 directions, animated) sent; covers most of C.1 (hover) and C.2 (layers) for projects.
 - 2026-12-04: owner chose Cloudflare R2 on their own domain for video, compression in the dashboard (Phase D updated).
