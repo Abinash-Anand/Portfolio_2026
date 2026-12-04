@@ -104,3 +104,8 @@ test("a route hidden while its data is empty gets no share page", () => {
   assert.ok(!pages.some((page) => page.path === "/events/index.html"));
   assert.ok(sharePages(createPortfolioRepository(fixture).getPortfolio(), indexHtml, null).some((page) => page.path === "/events/index.html"));
 });
+
+test("share text containing $ replacement patterns is inserted literally", () => {
+  const html = withShareMeta(indexHtml, { title: "Price $' and $` and $&", description: "d", path: "/", image: "/og/index.png" }, null);
+  assert.match(html, /<title>Price \$' and \$` and \$&amp;<\/title>/);
+});

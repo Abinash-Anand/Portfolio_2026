@@ -243,6 +243,7 @@ test("presentation documents: config defaults until edited, validated on save, p
   assert.equal(refused.status, 400);
   assert.match(refused.body.detail, /unregistered type mystery_widget/);
   assert.equal((await owner.request("GET", "/admin/documents/page:nope")).status, 404, "new pages are a code change");
+  assert.equal((await owner.request("GET", "/admin/documents/page:constructor")).status, 404, "inherited object keys are not pages");
   assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: changed }, { "if-match": "0" })).status, 200);
   assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: changed }, { "if-match": "0" })).status, 409, "stale version");
   assert.equal((await owner.request("GET", "/admin/preview")).body.presentation.theme.color.ink, "#121212", "preview shows drafts");

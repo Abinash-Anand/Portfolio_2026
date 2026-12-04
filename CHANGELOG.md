@@ -2892,3 +2892,20 @@ risk and test plan were stated to the user before any edit.
 - **Images:** the portrait is 51 KB and the share cards are generated at build. Nothing to change.
 - **Scroll:** the production build was profiled with four scroll patterns: no long tasks and no console errors. Headless frame times are software-rendered, so they are not meaningful, and a physical device was not tested.
 - **Design:** screenshots of every new page and dashboard screen were reviewed at desktop and phone width during tasks 3.2–5.4 and 6.1, and the fixes were made in those tasks.
+
+## 2026-12-04 — T6.3: security review
+
+- The branch was reviewed against `main` with the security-review skill: no high- or medium-severity findings.
+- **Checked:**
+  - Auth: the new document routes sit behind `AdminGuard` (session, exact Origin, CSRF double-submit), and no CORS is enabled.
+  - Data handling: queries use bound parameters, and the document key is checked both in code and by a database constraint.
+  - Drafts never reach the build snapshot.
+  - Theme token grammar: no `url()`, `</style>` or declaration breakout.
+  - Share-page escaping, and route paths are file-name safe (no traversal).
+  - Renderer actions and links: site paths and https/mailto only.
+  - The build validates and hash-checks the presentation.
+  - CV asset endpoint and download filename.
+- **Hardening applied** to the two minor notes:
+  - `page:constructor` (an inherited object key) no longer counts as an existing page (`Object.hasOwn`).
+  - Share-page tags are inserted with a replacer function, so `$'`, `` $` `` or `$&` in owner-written text stay literal.
+- Checks: tsc (site and API), 88 unit, 24 API, build.

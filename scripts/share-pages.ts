@@ -73,7 +73,7 @@ export function withShareMeta(html: string, meta: ShareMeta, origin: string | nu
     `<meta name="twitter:description" content="${escapeAttribute(meta.description)}">`,
     image && `<meta name="twitter:image" content="${escapeAttribute(image)}">`,
   ].filter(Boolean);
-  return stripped.replace(/\s*<\/head>/i, `\n    ${tags.join("\n    ")}\n  </head>`);
+  return stripped.replace(/\s*<\/head>/i, () => `\n    ${tags.join("\n    ")}\n  </head>`);
 }
 
 type Node = { type: string; props: { style?: Record<string, unknown>; children?: string | Node | readonly (Node | string)[] } };

@@ -97,6 +97,6 @@ export class DocumentsService {
 
   private assertKey(key: string) {
     if (!documentKey.test(key)) throw new ContractViolation("unknown document; use theme, site or page:<id>", HttpStatus.NOT_FOUND);
-    if (key.startsWith("page:") && !(key.slice(5) in configPresentation.pages)) throw new ContractViolation(`there is no page ${key.slice(5)}; new pages are added in code`, HttpStatus.NOT_FOUND);
+    if (key.startsWith("page:") && !Object.hasOwn(configPresentation.pages, key.slice(5))) throw new ContractViolation(`there is no page ${key.slice(5)}; new pages are added in code`, HttpStatus.NOT_FOUND);
   }
 }
