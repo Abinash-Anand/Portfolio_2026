@@ -1,0 +1,125 @@
+# Redesign task list
+
+The ordered list of work for the recruiter-focused redesign (started 2026-12-04). `taskList.md` is the finished
+schema-driven rebuild and stays as its record. This file says *what*, *in which order* and *when it is done*; the audit
+and the concepts say *why*.
+
+Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` (needs the owner's content, accounts or
+decision).
+
+Inputs: the UX audit (`docs/redesign/portfolio-ux-audit.html`, findings H1–H5, M1–M7, L1–L3) and the concepts
+(`docs/redesign/portfolio-concepts.html`), both sent to the owner on 2026-12-04. Findings are referenced by their IDs below.
+
+## Loop protocol (read this first, every iteration)
+
+1. Pick the first task whose status is `doing`, else the first `todo` whose dependencies are `done`. If none is left
+   (only `done`/`owner`/`blocked`), go to step 9.
+2. Set it to `doing` (commit nothing yet).
+3. Read **only** what the task's *Refs* name plus the code it touches. `AGENTS.md` rules always apply: schema-driven,
+   tokens only, declarative actions, validate everything, keep the editorial monochrome look.
+4. Plan in a few lines (affected layers and risks), then implement the smallest complete change.
+5. Verify: `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm build`, `pnpm test:e2e`; for API/dashboard work also
+   `pnpm test:api` and `pnpm test:e2e:dashboard`. Then the **three redesign checks**, each recorded in the log line:
+   - **Accessibility:** axe on the changed pages (0 violations), keyboard path through the change, focus visible,
+     contrast of any new text ≥ 4.5 : 1.
+   - **Reduced motion:** the change with `prefers-reduced-motion: reduce` shows all content, no movement.
+   - **Performance:** public JS ≤ 130 KB gzip (`highLevelArchitecture.md` §11); home page length and long tasks
+     measured with the audit script, no regression unless the task is meant to change them.
+   UI work is checked in a real browser (Playwright) at 1440 and 390 wide. Run the `code-review` skill on the diff.
+6. Update the docs the task names, add a `CHANGELOG.md` entry, set the task to `done`, add one log line (≤ 2 lines).
+7. Commit (one commit per task, message `R<id>: <title>`), push to the working branch. **Never push to `main`.**
+8. Continue with step 1.
+9. Finish: run the full suite once more, write the final log line, and tell the owner what changed and what needs
+   their action.
+
+**Content changes go to both sources.** `config/content.json`/`portfolio.json` is the repository source; once
+`PORTFOLIO_SOURCE=api`, the dashboard's published documents are. A new content field needs: the Zod schema, the
+repository file, the API document/migration, a dashboard form field, and the shadow-build parity check.
+
+**When stuck:** an owner decision or content marks the task `owner`/`blocked` with the reason in the log; continue with
+the next task that does not depend on it. Defaults that are not the owner's call go under *Decisions taken by the loop*.
+
+**Skills:** UI → `frontend-design:frontend-design`, `design:accessibility-review`, `design:ux-copy`,
+`design:design-critique`; charts, numbers, diagrams → `dataviz`; seeing the app → `run`; every task → `code-review`.
+
+## Owner decisions (fixed)
+
+- **First screen:** concept B, *Index hero* (name, role, statement, availability, actions; the three projects with
+  their outcome and headline number; small portrait).
+- **Projects:** concept A, *Outcome rows* (outcome, role, stack and headline number always visible; no sticky
+  stacking; nothing hidden behind hover).
+- **Evidence:** concept B, *Numbers first* near the top of home, and concept C, *Stack by depth*, in place of the stack
+  wall. The "How I engineer" matrix moves to `/about` and shows only evidence that exists.
+- **Micro-interactions wanted:** hover/focus previews of a project or event with its image or video, calm and
+  precise (Apple-like) within the existing identity. Designed first (Phase C), then built.
+- **Case studies by layer:** a case study can be read by layer (frontend, backend, data, deployment …) by clicking or
+  by scrolling. Designed first (Phase C), then built.
+- **Images and videos** on events and projects (Phase D).
+- The editorial, monochrome, spacious identity stays.
+
+---
+
+## Phase A — Fixes and copy (no new design)
+
+| ID | Status | Task | Refs | Done when |
+| --- | --- | --- | --- | --- |
+| A.1 | todo | **H5 bug:** the `/projects` page heading sits under the navbar. The `.projects` overlap (`margin-top:-18svh`) is meant for home only | `src/index.css` `.projects`; `config/pages/projects.json` | Heading fully visible at 1440 and 390 on `/projects`; home unchanged; e2e asserts the heading is below the navbar |
+| A.2 | todo | **Copy pass** from the audit's copy table: headings, intros, buttons, contact, footer; one word per idea (no repeated "shipped"); no instructions like "Scroll to explore"/"Hover…" (L1); consistent section numbering or none (L2); education years "2020–2024" (M7) | audit copy table; `config/content.json`; skill: `ux-copy` | Every row of the copy table is applied or recorded as declined; dashboard published copy updated through the same fields |
+| A.3 | todo | **Readability (M2, M3):** scroll-linked fades end at full opacity once a heading is in view; metrics and highlights use a readable size and the ink colour (tokens, not raw values) | `useParallaxEngine.ts`; `config/theme.json`; `MOTION_SYSTEM.md` | No visible text below full opacity when its section is in view; metric text ≥ 14 px and ≥ 4.5 : 1 |
+| A.4 | todo | **Incomplete projects (H3):** a project without a summary is not listed on the site; the dashboard marks it "Incomplete: not shown on the site" | `ProjectList.tsx`; `admin/Projects.tsx`; content schema | FounderX does not appear until it has a summary; the dashboard says why |
+
+## Phase B — Build the chosen concepts
+
+| ID | Status | Task | Refs | Done when |
+| --- | --- | --- | --- | --- |
+| B.1 | todo | **Content: outcome and headline result per project.** Optional `outcome` (one sentence) and `result` (`{ value, label }`, e.g. "230+", "automated tests gated by CI/CD") on projects; dashboard fields; initial values from today's highlights | `src/schema/content.ts` `ProjectMetadataSchema`; `admin/forms/content.ts`; API migration | Schema, repo content, API and dashboard carry both fields; shadow build passes |
+| B.2 | todo | **Index hero (concept B)** as a hero variant: statement, one-line facts, availability, *See projects* and *Download CV* (shown only when a CV is uploaded), small portrait, the featured projects with outcome and result | `src/blocks/Hero.tsx`; `config/pages/home.json`; concept B | First screen at 1440×900 and 390×844 shows name, role, availability, an action and at least the first project with its result |
+| B.3 | todo | **Outcome rows (concept A)** for home and `/projects`; remove the sticky stacking of project rows | `src/blocks/ProjectList.tsx`; `index.css`; concept A | Outcome, role, stack, result visible without hover; projects section ≤ 1.5 screens on desktop for 3 projects |
+| B.4 | todo | **Content: results list.** A `results` list in the site document: `{ value, label, source }` where source names a project or role; dashboard form | content schema; `admin/` | Results validated (source must exist); editable in the dashboard |
+| B.5 | todo | **Numbers first (concept B)** block on home after the hero: each result large, with label and source linking to the case study or role | new block + registry; `config/pages/home.json`; skill: `dataviz` | Block registered with a Zod props schema; numbers readable on mobile (2 columns); links work by keyboard |
+| B.6 | todo | **Stack by depth (concept C)** replaces the stack wall: each tool gets a `depth` (daily, shipped with, familiar); where it was used shown inline | `StackWall.tsx`; content schema; dashboard | No hover needed to see usage; 3 tiers; dashboard sets depth |
+| B.7 | todo | **Evidence matrix on `/about`:** fed by highlights tagged with discipline and evidence; disciplines without evidence collapse into one line instead of repeated "evidence to come" (H4) | `EngineeringMatrix.tsx`; `config/pages/about.json`, `home.json` | Mobile shows no repeated placeholder; home no longer shows the matrix |
+| B.8 | todo | **Motion budget (M1):** shorten scroll scenes (experience, education, contact) so home is ≤ 12 screens on desktop; parallax kept where it helps reading, removed where it only adds length | `useParallaxEngine.ts`; `MOTION_SYSTEM.md`; audit motion script | Page length measured before/after; no long task > 50 ms while scrolling in the profile; reduced motion unchanged |
+| B.9 | todo | **Case study opening (M5):** replace the grey placeholder visual and the 44 px text wall with a short summary, role, result and stack, then the story | `src/blocks/CaseStudy.tsx` | First screen of a case study shows what it is, my role and the result. (Superseded by Phase C's layout if the owner picks one that covers it) |
+
+## Phase C — Design first: micro-interactions and case studies by layer
+
+Each task produces clickable prototypes with real content (desktop + phone), 2–3 directions and a recommendation, then
+stops for the owner's choice. Build tasks are added after the choice.
+
+| ID | Status | Task | Refs | Done when |
+| --- | --- | --- | --- | --- |
+| C.1 | todo | **Hover previews** for project rows and events: on hover or keyboard focus a preview of the image or muted, looping video appears (directions e.g. cursor-following card, row expands in place, side panel); touch behaviour (tap to preview, second tap opens); reduced-motion and data-saver behaviour | concept file format; skill: `frontend-design` | Prototype sent; owner picks a direction |
+| C.2 | todo | **Case study by layer:** frontend, backend, data, testing, deployment … readable by click or scroll (directions e.g. tabs, sticky layer index with scroll, clickable architecture diagram that opens the layer) | SynthGraph case study content; skill: `dataviz` | Prototype sent; owner picks a direction |
+| C.3 | owner | **Project section wireframes:** owner will brief what they want to see | — | Brief received; becomes a design task like C.1 |
+| C.4 | todo | Add the build tasks for the chosen C.1/C.2/C.3 directions to this file | owner's choices | Tasks added with refs and done-when |
+
+## Phase D — Images and videos
+
+| ID | Status | Task | Refs | Done when |
+| --- | --- | --- | --- | --- |
+| D.1 | todo | **Design the media model:** `media` on projects and events (`image` or `video`, alt text required, poster and captions for video, dimensions); storage options with costs (images in PostgreSQL like the CV vs object storage; video needs object storage such as Cloudflare R2 or Vercel Blob); performance rules (lazy load, responsive sizes, poster first, no autoplay with reduced motion or data saver) | `lowLevelArchitecture.md` §20; `highLevelArchitecture.md` §11 | Design written; storage choice handed to the owner |
+| D.2 | owner | **Choose media storage** and create the account if needed | D.1 | Owner's choice recorded |
+| D.3 | todo | **Images:** upload in the dashboard, validation (type, size, alt text), resized web formats at build, rendered in events and projects | D.1, D.2 | Upload → publish → image on the site; e2e covers it |
+| D.4 | todo | **Videos:** upload or link, poster, captions, played only in previews and case studies, never autoplay with reduced motion | D.1, D.2 | Video plays muted in preview; reduced motion shows the poster |
+
+## Owner content (any time; the site improves as these arrive)
+
+| ID | Status | Task |
+| --- | --- | --- |
+| O.1 | owner | Fill in FounderX (summary, category, role, highlights) or mark it hidden |
+| O.2 | owner | Upload the CV in the dashboard |
+| O.3 | owner | Tag highlights with a discipline and evidence level (feeds the matrix and results) |
+| O.4 | owner | Check the results, outcomes and stack depths the loop pre-filled (B.1, B.4, B.6) |
+| O.5 | owner | Vercel: `PORTFOLIO_SOURCE=api` and `PORTFOLIO_BUILD_TOKEN`; delete `PORTFOLIO_GH_TOKEN`; redeploy |
+
+## Decisions taken by the loop
+
+(Defaults chosen without the owner, for review.)
+
+- A.4: an incomplete project (no summary) is hidden from the site rather than shown half-empty.
+
+## Log
+
+- 2026-12-04: list created from the audit and the owner's choices (B / A / B + C) plus the hover-preview, layered case
+  study and media requests.
