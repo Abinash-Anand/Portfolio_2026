@@ -12,6 +12,8 @@ import { TechnicalVisual } from "./TechnicalVisual.tsx";
 
 type Project = PortfolioProjectView;
 
+export const hasProjectSummary = (project: Pick<Project, "metadata">) => Boolean(project.metadata.description?.trim());
+
 const props = z.object({
   projects: entities<Project>(),
   labels: entity<Portfolio["labels"]>(),
@@ -38,9 +40,10 @@ function ProjectRow({ project, index, travel, labels, actions }: { project: Proj
 
 function ProjectList({ projects, labels, visualTravel, actions }: BlockProps<z.infer<typeof props>>) {
   const m = useMotion();
+  const completeProjects = projects.filter(hasProjectSummary);
   return (
     <div className="project-list">
-      {projects.map((project, index) => (
+      {completeProjects.map((project, index) => (
         <div className="project-track" {...m.scene()} key={project.metadata.slug}>
           <ProjectRow project={project} index={index} travel={visualTravel[index % visualTravel.length]!} labels={labels} actions={actions} />
         </div>

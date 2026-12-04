@@ -69,6 +69,7 @@ test("importing portfolio.json makes every project editable and publishes it onc
   await page.setInputFiles("input[type=file]", resolve("portfolio.json"));
   await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
   await expect(page.locator(".row-title")).toHaveCount(4);
+  await expect(page.locator(".row").filter({ hasText: "FounderX" })).toContainText("Incomplete: not shown on the site");
   expect((await snapshot()).document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx"]);
 });
 
@@ -164,7 +165,7 @@ test("an event and a project's disciplines and case study are forms; both publis
 test("preview renders the real site from drafts", async () => {
   const preview = await context.newPage();
   await preview.goto("/admin/preview.html");
-  await expect(preview.locator("a.project-row .project-title")).toHaveText(["SynthGraph", "ParkRabbit", "Eber", "FounderX", "Field Notes"], { ignoreCase: true });
+  await expect(preview.locator("a.project-row .project-title")).toHaveText(["SynthGraph", "ParkRabbit", "Eber", "Field Notes"], { ignoreCase: true });
   await preview.close();
 });
 

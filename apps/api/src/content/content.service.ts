@@ -171,7 +171,7 @@ export class ContentService {
          left join project_versions pub on pub.project_id = p.id and pub.status = 'published'
         order by p.sort_order, p.slug`);
     return found.map((row) => ({
-      slug: row.slug, title: (row.draft ?? row.published)?.title ?? row.slug, visible: row.visible, sortOrder: row.sort_order,
+      slug: row.slug, title: (row.draft ?? row.published)?.title ?? row.slug, visible: row.visible, hasSummary: Boolean((row.draft ?? row.published)?.summary?.trim()), sortOrder: row.sort_order,
       repositoryUrl: row.repository_url, liveUrl: row.live_url, published: row.published !== null, hasDraft: row.draft !== null,
       version: row.draft_version ?? row.published_version ?? 0, updatedAt: row.updated_at,
     }));
