@@ -2973,3 +2973,4 @@ risk and test plan were stated to the user before any edit.
 - A.0: Kept principle, education and project-row secondary text at full contrast during scroll states; UX check reports zero axe violations at desktop and phone widths on all public routes.
 - A.1: Scoped the projects section's negative top overlap to the home page so the `/projects` heading clears the navbar.
 - A.2: Updated portfolio and fixture copy from the audit, removed unnecessary interaction instructions and section numbers, and rendered education date ranges in full. Verified with tsc, 88 unit tests, build, UX (0 violations) and targeted desktop/mobile e2e.
+- A.3: Kept section headings and experience text fully opaque through scroll-linked scenes, and set experience/case-study metric labels to at least 14px using ink-readable tokens.
