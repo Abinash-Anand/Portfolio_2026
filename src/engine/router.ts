@@ -75,7 +75,7 @@ export function resolveRoute(routes: readonly Route[], path: string, scope: Scop
  * `background`: for an overlay route, the path of the page rendered behind it. `cause`: how this state was reached
  * (the shell scrolls to the top on "push", restores the saved position on "pop").
  */
-export type State = { readonly path: string; readonly match: RouteMatch; readonly background?: string; readonly cause: "load" | "push" | "pop" | "replace" };
+export type State = { readonly path: string; readonly match: RouteMatch; readonly background?: string; readonly cause: "load" | "push" | "pop" | "replace"; readonly scroll?: number };
 type HistoryState = { readonly overlay?: boolean; readonly background?: string; readonly scroll?: number } | null;
 
 export class Router {
@@ -146,7 +146,10 @@ export class Router {
 
   private onPop = () => {
     this.pendingBack = false;
-    this.update(this.settle(this.relative(location.pathname), "pop"));
+    // Read the saved position now: a scroll event before the page re-renders would overwrite it in history.state.
+    const scroll = (history.state as HistoryState)?.scroll;
+    const next = this.settle(this.relative(location.pathname), "pop");
+    this.update(typeof scroll === "number" ? { ...next, scroll } : next);
   };
 
   private settle(path: string, cause: State["cause"]): State {

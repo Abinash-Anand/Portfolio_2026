@@ -41,3 +41,22 @@ export type Overview = { initialized: boolean; pendingChanges: number; sections:
 export type ProjectDetail = { slug: string; visible: boolean; sortOrder: number; repositoryUrl: string | null; liveUrl: string | null; published: Record<string, unknown> | null; draft: Record<string, unknown> | null; version: number };
 export type Section = { key: string; published: unknown; draft: unknown; version: number };
 export type Me = { email: string; method: "passkey" | "magic_link"; expiresAt: string; passkeys: { id: string; deviceName: string; synced: boolean; createdAt: string; lastUsedAt: string | null }[] };
+
+/** Uploads a PDF (the CV) as the raw request body; the API checks the signature and the 5 MB limit. */
+export async function uploadPdf(file: File): Promise<{ id: string; filename: string; sha256: string; size: number }> {
+  const token = csrfToken();
+  let response: Response;
+  try {
+    response = await fetch("/api/admin/assets", {
+      method: "POST", credentials: "same-origin", body: file, signal: AbortSignal.timeout(60_000),
+      headers: { "content-type": "application/pdf", "x-filename": encodeURIComponent(file.name), ...(token ? { "x-csrf-token": token } : {}) },
+    });
+  } catch {
+    throw new ApiError(0, UNREACHABLE);
+  }
+  const data = await response.json().catch(() => undefined);
+  if (response.status === 401) throw new SignedOut();
+  if (response.status === 413) throw new ApiError(413, "The file is larger than 5 MB.");
+  if (!response.ok) throw new ApiError(response.status, data?.detail ?? `upload failed (${response.status})`);
+  return data;
+}

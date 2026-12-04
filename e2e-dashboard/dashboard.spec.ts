@@ -121,6 +121,44 @@ test("preview renders the real site from drafts", async () => {
   await preview.close();
 });
 
+test("every site section is a form: one field edited and saved per section, errors shown beside the field", async () => {
+  test.setTimeout(120_000);
+  const edits: [string, string, string][] = [
+    ["person", "Location", "Stuttgart, Germany"], ["contact", "Availability", "Open to new work"], ["footer", "Footer line", "Built with care."],
+    ["experience", "Role", "Software Engineer"], ["education", "Field of study", "Computer Science"], ["technologies", "Group name", "Languages"],
+    ["disciplines", "One-line summary", "Clear interfaces that stay fast."], ["engineeringPrinciples", "Tab label", "Feature work"], ["services", "Title", "Product engineering"],
+    ["about", "Interests heading", "Interests"], ["sections", "Note", "Selected work."], ["pages", "Intro", "Everything I have shipped."],
+    ["navigation", "Name for screen readers", "Main navigation"], ["hero", "Text", "Scroll"], ["labels", "Project cta", "Open case study"],
+    ["projectDetail", "Active label", "Selected"],
+  ];
+  for (const [key, label, value] of edits) {
+    await page.goto(`/admin/#/site/${key}`);
+    const field = page.locator("form.form").getByLabel(label, { exact: true }).first();
+    await field.fill(value, { timeout: 5_000 }).catch((error) => { throw new Error(`${key}: ${error.message.split("\n")[0]}`); });
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText("Draft saved."), key).toBeVisible();
+  }
+  // The CV: no link → a link, with its text.
+  await page.goto("/admin/#/site/resume");
+  await page.getByLabel("A link").check();
+  await page.getByLabel("Link text").fill("Download CV");
+  await page.getByLabel("Link", { exact: true }).fill("https://cv.example-owner.dev/cv.pdf");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  // A bad date is reported next to its field and blocks saving until fixed.
+  await page.goto("/admin/#/site/experience");
+  const start = page.locator("form.form").getByLabel("Start", { exact: true }).first();
+  const original = await start.inputValue();
+  await start.fill("2024-13");
+  await expect(start).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator(".field-error").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
+  await start.fill(original);
+  await expect(page.getByRole("button", { name: "Save draft" })).toBeEnabled();
+  expect((await snapshot()).document.person.location).not.toBe("Stuttgart, Germany");
+});
+
 test("signing out ends the session; the passkey signs back in", async () => {
   await page.goto("/admin/#/account");
   await expect(page.getByText("E2E laptop")).toBeVisible();

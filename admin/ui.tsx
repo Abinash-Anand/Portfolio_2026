@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError, SignedOut } from "./api";
 
 export function useHashRoute(): string[] {
@@ -16,9 +16,14 @@ export const go = (path: string) => { window.location.hash = `#/${path}`; };
 /** Loads data, exposes reload, and turns a lost session into the sign-in screen. */
 export function useLoad<T>(load: () => Promise<T>, deps: unknown[], onSignedOut: () => void) {
   const [state, setState] = useState<{ data?: T; error?: string; loading: boolean }>({ loading: true });
+  // Only the newest load may set state: an older response (StrictMode's double effect, a quick reload) arriving late
+  // would otherwise replace data the screen has already started editing.
+  const latest = useRef(0);
   const run = useCallback(() => {
+    const id = ++latest.current;
     setState((current) => ({ ...current, loading: true }));
-    load().then((data) => setState({ data, loading: false }), (error) => {
+    load().then((data) => { if (id === latest.current) setState({ data, loading: false }); }, (error) => {
+      if (id !== latest.current) return;
       if (error instanceof SignedOut) onSignedOut();
       setState({ error: message(error), loading: false });
     });

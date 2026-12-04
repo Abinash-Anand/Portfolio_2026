@@ -55,7 +55,7 @@ function useRouteChange(state: State, pagePath: string, title: string, announce:
   useEffect(() => {
     if (previous.current === pagePath) return;
     previous.current = pagePath;
-    const saved = (history.state as { scroll?: number } | null)?.scroll;
+    const saved = state.scroll;
     const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
     if (state.cause === "pop" && typeof saved === "number") scrollTo({ top: saved, behavior: "instant" });
     else if (target) target.scrollIntoView({ behavior: "instant" });

@@ -1,0 +1,261 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { api, uploadPdf } from "../api";
+import { message } from "../ui";
+import { humanize, type Spec } from "./spec";
+
+// The form engine: renders a spec over a JSON value and returns a new value on every edit. Errors come from the
+// shared Zod schema, keyed by path ("2.end"), and are shown next to the field they belong to.
+
+type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type FormContext = {
+  readonly errors: ReadonlyMap<string, string>;
+  readonly projects: readonly { slug: string; title: string }[];
+  readonly disciplines: readonly { id: string; label: string }[];
+};
+
+const idFor = (path: readonly (string | number)[]) => `f-${path.join("-") || "root"}`;
+const pathKey = (path: readonly (string | number)[]) => path.join(".");
+
+/** Sets `key` on a copy of `object`; `undefined` removes it. */
+function set(object: Json, key: string, value: unknown): Json {
+  const next = { ...(object ?? {}) };
+  if (value === undefined) delete next[key];
+  else next[key] = value;
+  return next;
+}
+
+function ErrorText({ path, ctx }: { path: readonly (string | number)[]; ctx: FormContext }) {
+  const error = ctx.errors.get(pathKey(path));
+  return error ? <span className="field-error" id={`${idFor(path)}-error`}>{error}</span> : null;
+}
+
+function Labelled({ spec, path, ctx, children }: { spec: Spec; path: readonly (string | number)[]; ctx: FormContext; children: ReactNode }) {
+  return (
+    <div className="field">
+      <label className="field-label" htmlFor={idFor(path)}>{spec.label}</label>
+      {children}
+      {spec.hint && <span className="field-hint" id={`${idFor(path)}-hint`}>{spec.hint}</span>}
+      <ErrorText path={path} ctx={ctx} />
+    </div>
+  );
+}
+
+const describedBy = (spec: Spec, path: readonly (string | number)[], ctx: FormContext) =>
+  [spec.hint && `${idFor(path)}-hint`, ctx.errors.has(pathKey(path)) && `${idFor(path)}-error`].filter(Boolean).join(" ") || undefined;
+
+/** Text-like inputs that keep their own draft text, so typing commas or blank lines is not fought by parsing. */
+function DraftInput({ value, parse, format, multiline, ...props }: { value: unknown; parse: (text: string) => unknown; format: (value: unknown) => string; multiline?: boolean; onValue: (value: unknown) => void } & Record<string, unknown>) {
+  const [text, setText] = useState(() => format(value));
+  useEffect(() => { if (JSON.stringify(parse(text)) !== JSON.stringify(value)) setText(format(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { onValue, ...rest } = props as { onValue: (value: unknown) => void };
+  const change = (next: string) => { setText(next); onValue(parse(next)); };
+  return multiline
+    ? <textarea {...rest} value={text} onChange={(event) => change(event.target.value)} />
+    : <input {...rest} value={text} onChange={(event) => change(event.target.value)} />;
+}
+
+export function FormFields({ specs, value, path, ctx, onChange }: { specs: readonly Spec[]; value: Json; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
+  return <>{specs.map((spec) => <FormField key={spec.key} spec={spec} value={value?.[spec.key]} path={[...path, spec.key]} ctx={ctx} onChange={(next) => onChange(set(value, spec.key, next))} />)}</>;
+}
+
+/** One field. `onChange(undefined)` removes an optional key. */
+export function FormField({ spec, value, path, ctx, onChange }: { spec: Spec; value: Json; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
+  const common = { id: idFor(path), "aria-invalid": ctx.errors.has(pathKey(path)) || undefined, "aria-describedby": describedBy(spec, path, ctx) };
+  switch (spec.kind) {
+    case "text": case "url": case "email": case "date": case "textarea": {
+      const type = spec.kind === "textarea" || spec.kind === "text" ? "text" : spec.kind;
+      const input = spec.kind === "textarea"
+        ? <textarea {...common} className="input" rows={3} value={value ?? ""} onChange={(event) => onChange(spec.optional && !event.target.value ? undefined : event.target.value)} />
+        : <input {...common} className="input" type={type} value={value ?? ""} onChange={(event) => onChange(spec.optional && !event.target.value ? undefined : event.target.value)} />;
+      return <Labelled spec={spec} path={path} ctx={ctx}>{input}</Labelled>;
+    }
+    case "month": {
+      const now = spec.now !== undefined && value === null;
+      return (
+        <Labelled spec={spec} path={path} ctx={ctx}>
+          <span className="field-row">
+            <input {...common} className="input input--short" placeholder="YYYY-MM" value={value ?? ""} disabled={now} onChange={(event) => onChange(event.target.value)} />
+            {spec.now && <label className="check"><input type="checkbox" checked={now} onChange={(event) => onChange(event.target.checked ? null : "")} />{spec.now}</label>}
+          </span>
+        </Labelled>
+      );
+    }
+    case "toggle":
+      return <div className="field"><label className="check"><input type="checkbox" checked={value === true} onChange={(event) => onChange(event.target.checked)} />{spec.label}</label><ErrorText path={path} ctx={ctx} /></div>;
+    case "select":
+      return (
+        <Labelled spec={spec} path={path} ctx={ctx}>
+          <select {...common} className="input" value={value ?? ""} onChange={(event) => onChange(spec.optional && !event.target.value ? undefined : event.target.value)}>
+            {(spec.optional || !spec.options.some(([option]) => option === value)) && <option value="">—</option>}
+            {spec.options.map(([option, label]) => <option key={option} value={option}>{label}</option>)}
+          </select>
+        </Labelled>
+      );
+    case "lines":
+      return (
+        <Labelled spec={spec} path={path} ctx={ctx}>
+          <DraftInput {...common} className="input" multiline rows={Math.max(3, spec.count ?? (value?.length ?? 0) + 1)} value={value}
+            format={(current) => ((current as string[] | undefined) ?? []).join("\n")}
+            parse={(text) => { const lines = text.split("\n").map((line) => line.trim()).filter(Boolean); return spec.optional && lines.length === 0 ? undefined : lines; }}
+            onValue={onChange} />
+        </Labelled>
+      );
+    case "chips":
+      return (
+        <Labelled spec={spec} path={path} ctx={ctx}>
+          <DraftInput {...common} className="input" value={value}
+            format={(current) => ((current as string[] | undefined) ?? []).join(", ")}
+            parse={(text) => { const items = text.split(",").map((item) => item.trim()).filter(Boolean); return spec.optional && items.length === 0 ? undefined : items; }}
+            onValue={onChange} />
+        </Labelled>
+      );
+    case "refs": {
+      const options = spec.source === "projects" ? ctx.projects.map((project) => [project.slug, project.title] as const) : ctx.disciplines.map((discipline) => [discipline.id, discipline.label] as const);
+      const chosen: string[] = value ?? [];
+      const toggle = (id: string, on: boolean) => {
+        const next = on ? [...chosen, id] : chosen.filter((entry) => entry !== id);
+        onChange(spec.optional && next.length === 0 ? undefined : next);
+      };
+      return (
+        <fieldset className="field fieldset--inline" aria-describedby={describedBy(spec, path, ctx)}>
+          <legend className="field-label">{spec.label}</legend>
+          {options.map(([id, label]) => <label key={id} className="check"><input type="checkbox" checked={chosen.includes(id)} onChange={(event) => toggle(id, event.target.checked)} />{label}</label>)}
+          <ErrorText path={path} ctx={ctx} />
+        </fieldset>
+      );
+    }
+    case "usedIn": {
+      const uses: Json[] = value ?? [];
+      const projects = uses.filter((use) => "project" in use).map((use) => use.project as string);
+      const places = uses.filter((use) => "label" in use).map((use) => use.label as string);
+      const update = (nextProjects: string[], nextPlaces: string[]) => onChange([...nextProjects.map((project) => ({ project })), ...nextPlaces.map((label) => ({ label }))]);
+      return (
+        <fieldset className="field" aria-describedby={describedBy(spec, path, ctx)}>
+          <legend className="field-label">{spec.label}</legend>
+          <span className="fieldset--inline">
+            {ctx.projects.map((project) => <label key={project.slug} className="check"><input type="checkbox" checked={projects.includes(project.slug)} onChange={(event) => update(event.target.checked ? [...projects, project.slug] : projects.filter((slug) => slug !== project.slug), places)} />{project.title}</label>)}
+          </span>
+          <label className="field-label" htmlFor={`${idFor(path)}-places`}>Other places (comma-separated)</label>
+          <DraftInput id={`${idFor(path)}-places`} className="input" value={places}
+            format={(current) => (current as string[]).join(", ")}
+            parse={(text) => text.split(",").map((item) => item.trim()).filter(Boolean)}
+            onValue={(next) => update(projects, next as string[])} />
+          <ErrorText path={path} ctx={ctx} />
+        </fieldset>
+      );
+    }
+    case "group": {
+      const included = value !== undefined && value !== null;
+      return (
+        <fieldset className="group">
+          {spec.label && <legend>{spec.label}</legend>}
+          {spec.optional && <label className="check"><input type="checkbox" checked={included} onChange={(event) => onChange(event.target.checked ? spec.optional!() : undefined)} />Include</label>}
+          {(included || !spec.optional) && <FormFields specs={spec.fields} value={value ?? {}} path={path} ctx={ctx} onChange={onChange} />}
+          <ErrorText path={path} ctx={ctx} />
+        </fieldset>
+      );
+    }
+    case "list":
+      return <ListField spec={spec} value={value ?? []} path={path} ctx={ctx} onChange={onChange} />;
+    case "resume":
+      return <ResumeField value={value} path={path} ctx={ctx} onChange={onChange} />;
+    case "auto":
+      return <AutoField label={spec.label} value={value ?? {}} path={path} ctx={ctx} onChange={onChange} />;
+    case "json":
+      return <JsonField spec={spec} value={value} path={path} ctx={ctx} onChange={onChange} />;
+  }
+}
+
+function ListField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, { kind: "list" }>; value: Json[]; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
+  const move = (from: number, to: number) => { const next = [...value]; const [item] = next.splice(from, 1); next.splice(to, 0, item); onChange(next); };
+  const name = (item: Json, index: number) => (spec.title && typeof item?.[spec.title] === "string" && item[spec.title]) || `Item ${index + 1}`;
+  return (
+    <fieldset className="group list">
+      {spec.label && <legend>{spec.label}</legend>}
+      <ErrorText path={path} ctx={ctx} />
+      {value.map((item, index) => (
+        <details key={index} className="list-item" open={value.length <= 3 || index === 0}>
+          <summary>{name(item, index)}</summary>
+          {!spec.fixed && (
+            <div className="list-actions">
+              <button type="button" className="button button--small" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label={`Move ${name(item, index)} up`}>Move up</button>
+              <button type="button" className="button button--small" onClick={() => move(index, index + 1)} disabled={index === value.length - 1} aria-label={`Move ${name(item, index)} down`}>Move down</button>
+              <button type="button" className="button button--small" onClick={() => confirm(`Remove “${name(item, index)}”?`) && onChange(value.filter((_, position) => position !== index))} aria-label={`Remove ${name(item, index)}`}>Remove</button>
+            </div>
+          )}
+          <FormFields specs={spec.fields} value={item} path={[...path, index]} ctx={ctx} onChange={(next) => onChange(value.map((entry, position) => (position === index ? next : entry)))} />
+        </details>
+      ))}
+      {!spec.fixed && <button type="button" className="button" onClick={() => onChange([...value, spec.empty()])}>Add {spec.label ? spec.label.toLowerCase().replace(/s$/, "") : "item"}</button>}
+    </fieldset>
+  );
+}
+
+/** Objects of strings, labelled from their keys (interface labels). Lists of strings are one per line. */
+function AutoField({ label, value, path, ctx, onChange }: { label: string; value: Json; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
+  const fields: Spec[] = Object.entries(value).map(([key, entry]) =>
+    typeof entry === "string" ? { kind: "text", key, label: humanize(key) }
+      : Array.isArray(entry) && entry.every((item) => typeof item === "string") ? { kind: "lines", key, label: humanize(key), count: entry.length }
+        : entry && typeof entry === "object" && !Array.isArray(entry) ? { kind: "auto", key, label: humanize(key) }
+          : typeof entry === "boolean" ? { kind: "toggle", key, label: humanize(key) }
+            : { kind: "json", key, label: humanize(key) });
+  const body = <FormFields specs={fields} value={value} path={path} ctx={ctx} onChange={onChange} />;
+  return label ? <fieldset className="group"><legend>{label}</legend>{body}</fieldset> : body;
+}
+
+function JsonField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, { kind: "json" }>; value: Json; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Labelled spec={{ ...spec, hint: spec.hint ?? "Structured value, edited as JSON." }} path={path} ctx={ctx}>
+      <DraftInput id={idFor(path)} className="input code" multiline rows={6} spellCheck={false} value={value}
+        format={(current) => (current === undefined ? "" : JSON.stringify(current, null, 2))}
+        parse={(text) => { try { const parsed = text.trim() ? JSON.parse(text) : undefined; setError(null); return parsed; } catch (failure) { setError(`Not valid JSON: ${message(failure)}`); return value; } }}
+        onValue={(next) => onChange(next === undefined && !spec.optional ? value : next)} />
+      {error && <span className="field-error">{error}</span>}
+    </Labelled>
+  );
+}
+
+type Asset = { id: string; filename: string; sha256: string; size: number; createdAt: string };
+
+/** The CV link: none, a link (a path in public/ or an https URL), or an uploaded PDF. */
+function ResumeField({ value, path, ctx, onChange }: { value: Json; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
+  const mode = value === null || value === undefined ? "none" : "asset" in value ? "file" : "link";
+  const [assets, setAssets] = useState<Asset[] | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const load = () => api<Asset[]>("GET", "/admin/assets").then(setAssets, (failure) => setStatus(message(failure)));
+  useEffect(() => { if (mode === "file") void load(); }, [mode]);
+  const label = value?.label ?? "Download CV";
+  const choose = (asset: Asset) => onChange({ label, asset: { id: asset.id, filename: asset.filename, sha256: asset.sha256, size: asset.size } });
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setStatus("Uploading…");
+    try { const asset = await uploadPdf(file); await load(); choose({ ...asset, createdAt: "" }); setStatus(`Uploaded ${asset.filename}.`); }
+    catch (failure) { setStatus(message(failure)); }
+  }
+  return (
+    <fieldset className="group">
+      <legend>CV link in the footer</legend>
+      <span className="fieldset--inline" role="radiogroup" aria-label="CV source">
+        {([["none", "No CV link"], ["link", "A link"], ["file", "An uploaded PDF"]] as const).map(([option, text]) => (
+          <label key={option} className="check"><input type="radio" name="resume-mode" checked={mode === option} onChange={() => onChange(option === "none" ? null : option === "link" ? { label, href: "" } : { label, asset: undefined })} />{text}</label>
+        ))}
+      </span>
+      {mode !== "none" && <FormField spec={{ kind: "text", key: "label", label: "Link text" }} value={value.label} path={[...path, "label"]} ctx={ctx} onChange={(next) => onChange({ ...value, label: next })} />}
+      {mode === "link" && <FormField spec={{ kind: "text", key: "href", label: "Link", hint: "A PDF path in public/ (e.g. /cv.pdf) or an https URL." }} value={value.href} path={[...path, "href"]} ctx={ctx} onChange={(next) => onChange({ ...value, href: next })} />}
+      {mode === "file" && (
+        <div className="field">
+          <label className="field-label" htmlFor="resume-file">Uploaded file</label>
+          <select id="resume-file" className="input" value={value.asset?.id ?? ""} onChange={(event) => { const asset = assets?.find((entry) => entry.id === event.target.value); if (asset) choose(asset); }}>
+            <option value="">{assets === null ? "Loading…" : assets.length ? "Choose a file" : "No files uploaded yet"}</option>
+            {assets?.map((asset) => <option key={asset.id} value={asset.id}>{`${asset.filename} (${Math.round(asset.size / 1024)} KB)`}</option>)}
+          </select>
+          <label className="button file-button">Upload PDF (up to 5 MB)<input type="file" accept="application/pdf,.pdf" onChange={(event) => void upload(event.target.files?.[0])} /></label>
+          {status && <span className="field-hint" role="status">{status}</span>}
+          <ErrorText path={[...path, "asset"]} ctx={ctx} />
+        </div>
+      )}
+      <ErrorText path={path} ctx={ctx} />
+    </fieldset>
+  );
+}

@@ -44,9 +44,15 @@ test("an unknown path renders the not-found page with a link home", async ({ pag
 test("page links navigate in place, move focus to the heading, announce the page and keep Back/Forward scroll", async ({ page }) => {
   await page.goto("/projects");
   const before = await page.evaluate(() => performance.getEntriesByType("navigation").length);
-  await page.evaluate(() => scrollTo({ top: 400, behavior: "instant" }));
-  await page.waitForFunction(() => (history.state as { scroll?: number } | null)?.scroll === 400);
-  await page.locator(".page-header .page-links a", { hasText: "About" }).click();
+  await page.evaluate(() => scrollTo({ top: 200, behavior: "instant" }));
+  // The position saved in this history entry once scrolling has settled (layout may nudge it from 200).
+  await page.waitForFunction(() => { const saved = (history.state as { scroll?: number } | null)?.scroll; return typeof saved === "number" && saved > 0 && saved === scrollY; });
+  const saved = await page.evaluate(() => scrollY);
+  const about = page.locator(".page-header .page-links a", { hasText: "About" });
+  await expect(about).toBeInViewport();
+  // A visitor clicks where the link is; Playwright's click would first scroll it into view (smoothly), changing the
+  // position that Back should restore.
+  await about.evaluate((link: HTMLElement) => link.click());
   await expect(page).toHaveURL(/\/about$/);
   await expect(heading(page)).toHaveText("About");
   await expect(heading(page)).toBeFocused();
@@ -55,7 +61,7 @@ test("page links navigate in place, move focus to the heading, announce the page
   expect(await page.evaluate(() => performance.getEntriesByType("navigation").length)).toBe(before);
   await page.goBack();
   await expect(heading(page)).toHaveText("Projects");
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(400);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(saved);
   await page.goForward();
   await expect(heading(page)).toHaveText("About");
 });

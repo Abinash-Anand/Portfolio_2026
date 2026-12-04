@@ -2786,3 +2786,21 @@ risk and test plan were stated to the user before any edit.
   - The real content has no events today, so the live site does not change.
 - New content: `labels.eventKinds` and `pages.events` (defaults through `completeContentModel` and migration 0008).
 - Checks: tsc, 76 unit, 23 API, 51 site e2e (new `e2e/events.spec.ts`), 6 dashboard e2e, build. Screenshots checked at 1440 and 390 px with fixture events.
+
+## 2026-12-04 — T5.1: forms for every site section
+
+- Dashboard form engine (`admin/forms/`).
+  - Declarative field specs, rendered as labelled fields.
+  - Validation uses the same Zod schema as the site; each error appears next to its field (`aria-invalid` and `aria-describedby`).
+  - Save is blocked while a field is invalid. There is an unsaved-changes guard, and a version conflict produces a plain message.
+- Every site section is now a form. Sections are grouped under Profile, Experience, Skills and Wording.
+  - Lists can be added to, removed from (with a confirmation) and reordered; dates take a "now" toggle.
+  - Technologies' "used in" is chosen from the projects, plus free-text places.
+  - Interface labels are generated from their keys.
+- Raw JSON remains only behind "Advanced", and for three rare structured values: the hero diagram and two case-study panels.
+- CV form: no link, a link, or an uploaded PDF. Upload works from the form (`POST /admin/assets`).
+- Fixes:
+  - `useLoad` ignores superseded responses. React's double effect in development could reset a form the owner had started typing in.
+  - Back restores the scroll position captured at `popstate`.
+  - The pages e2e test no longer lets Playwright scroll the page before its click.
+- Checks: tsc, 80 unit tests (new `tests/admin-forms.test.mjs` checks every form field against the real content), 51 site e2e, 7 dashboard e2e (new: one field edited and saved on every section, the CV link, and a date error shown beside its field), build.
