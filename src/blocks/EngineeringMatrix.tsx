@@ -1,133 +1,106 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { z } from "zod";
-import type { Portfolio } from "../app/domain/portfolioData.ts";
-import type { PortfolioProjectView } from "../app/application/portfolioProjects.ts";
+import type { Discipline, Portfolio } from "../app/domain/portfolioData.ts";
 import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { entities, entity, text } from "../registry/props.ts";
-import { cx } from "../engine/motion.ts";
+import { cx, useMotion } from "../engine/motion.ts";
 
-type Discipline = Portfolio["disciplines"][number];
-type Project = PortfolioProjectView;
-type MatrixCell = { discipline: Discipline; project: Project; evidence: Project["metadata"]["evidence"] };
-type ActiveCell = { disciplineId: string; projectSlug?: string };
+// "How I engineer" (SCHEMA_DRIVEN_ARCHITECTURE.md §8.1): disciplines × projects. A filled mark means written evidence
+// tagged with that discipline; an outlined mark means the project is tagged with it but has no written evidence yet.
+// Each mark links to the project's case study; hover/focus fills the single detail line under the table.
+
+type Project = Portfolio["projects"][number];
+type Labels = Portfolio["labels"];
+export type Mark = { readonly level: "evidence" | "tagged"; readonly text?: string; readonly evidence?: keyof Labels["evidence"] };
+
+/** The mark for each discipline × project, or null. Pure: derived only from the project's tags and highlights. */
+export function engineeringMatrix(disciplines: readonly Discipline[], projects: readonly Project[]): (Mark | null)[][] {
+  return disciplines.map((discipline) => projects.map((project) => {
+    const proof = project.metadata.evidence.find((item) => "discipline" in item && item.discipline === discipline.id && "evidence" in item);
+    if (proof && "evidence" in proof) return { level: "evidence", text: proof.text, evidence: proof.evidence };
+    return project.metadata.disciplines.includes(discipline.id) ? { level: "tagged" } : null;
+  }));
+}
 
 const props = z.object({
   disciplines: entities<Discipline>(),
   projects: entities<Project>(),
-  labels: entity<Portfolio["labels"]>(),
+  labels: entity<Labels>(),
   caption: text,
-  projectOpenLabel: text,
-  legendEvidence: text,
-  legendTagged: text,
 });
 
-function detailFor(cell: MatrixCell, labels: Portfolio["labels"], projectOpenLabel: string): string {
-  const text = cell.evidence.length
-    ? cell.evidence.map((item) => `${item.text}${item.evidence ? ` ${labels.evidence[item.evidence]}` : ""}`).join(" · ")
-    : labels.legendTagged;
-  return `${cell.discipline.label} · ${cell.project.metadata.title} — ${text} ${projectOpenLabel}`;
-}
-
-function EngineeringMatrix({ disciplines, projects, labels, caption, projectOpenLabel, legendEvidence, legendTagged, actions }: BlockProps<z.infer<typeof props>>) {
-  const [active, setActive] = useState<ActiveCell | null>(null);
-  const cells = useMemo(() => disciplines.map((discipline) => projects.flatMap((project) => {
-    const evidence = project.metadata.evidence.filter((item) => item.discipline === discipline.id);
-    const tagged = project.metadata.disciplines.includes(discipline.id);
-    return tagged || evidence.length ? [{ discipline, project, evidence }] : [];
-  })), [disciplines, projects]);
-
-  const emphasis = (disciplineId: string, projectSlug?: string): "self" | "related" | "muted" | undefined => {
-    if (!active) return undefined;
-    if (active.disciplineId === disciplineId && active.projectSlug === projectSlug) return "self";
-    if (active.disciplineId === disciplineId || (projectSlug !== undefined && active.projectSlug === projectSlug)) return "related";
-    return "muted";
+function EngineeringMatrix({ disciplines, projects, labels, caption, actions }: BlockProps<z.infer<typeof props>>) {
+  const m = useMotion();
+  const matrix = engineeringMatrix(disciplines, projects);
+  const [active, setActive] = useState<{ row: number; column: number } | null>(null);
+  const describe = (row: number, column: number) => {
+    const mark = matrix[row]![column]!;
+    const head = `${disciplines[row]!.label} · ${projects[column]!.metadata.title}`;
+    return mark.level === "evidence" ? `${head} — ${mark.text}` : `${head} — ${labels.legendTagged}`;
   };
-  const getCell = (disciplineId: string, projectSlug: string) => cells.flat().find((cell) => cell.discipline.id === disciplineId && cell.project.metadata.slug === projectSlug);
-  const activeCell = active?.projectSlug ? getCell(active.disciplineId, active.projectSlug) : undefined;
-  const activeDiscipline = disciplines.find((discipline) => discipline.id === active?.disciplineId);
-  const detail = activeCell
-    ? detailFor(activeCell, labels, projectOpenLabel)
-    : activeDiscipline?.summary ?? "";
-
-  const link = (cell: MatrixCell, index: number, compact = false) => {
-    const payload = { item: cell.project, index };
-    const status = cell.evidence.length ? "written" : "tagged";
-    const ariaLabel = `${cell.project.metadata.title} · ${cell.discipline.label} · ${cell.evidence.length ? cell.evidence.map((item) => `${item.text}${item.evidence ? ` · ${labels.evidence[item.evidence]}` : ""}`).join(" · ") : legendTagged} · ${projectOpenLabel}`;
+  const level = (mark: Mark) => (mark.level === "evidence" && mark.evidence ? labels.evidence[mark.evidence] : undefined);
+  const link = (row: number, column: number, className: string, children: React.ReactNode) => {
+    const project = projects[column]!;
+    const mark = matrix[row]![column]!;
+    const payload = { item: project, index: column };
     return (
-      <a
-        className={cx("engineering-matrix-cell", compact && "engineering-matrix-mobile-link")}
-        href={actions.href("onItemOpen", payload)}
-        onClick={actions.link("onItemOpen", payload)}
-        onMouseEnter={() => setActive({ disciplineId: cell.discipline.id, projectSlug: cell.project.metadata.slug })}
-        onFocus={() => setActive({ disciplineId: cell.discipline.id, projectSlug: cell.project.metadata.slug })}
-        data-status={status}
-        data-emphasis={emphasis(cell.discipline.id, cell.project.metadata.slug)}
-        aria-label={ariaLabel}
-        key={`${cell.discipline.id}:${cell.project.metadata.slug}`}
-      >
-        {compact ? <><span>{cell.project.metadata.title}</span><span>{cell.evidence.length ? cell.evidence.map((item) => `${item.text}${item.evidence ? ` · ${labels.evidence[item.evidence]}` : ""}`).join(" · ") : legendTagged}</span></> : <span aria-hidden="true" />}
-      </a>
+      <a className={className} href={actions.href("onItemOpen", payload)} onClick={actions.link("onItemOpen", payload)}
+        aria-label={[describe(row, column), level(mark)].filter(Boolean).join(". ")}
+        onMouseEnter={() => setActive({ row, column })} onFocus={() => setActive({ row, column })}>{children}</a>
     );
   };
-
+  const current = active && matrix[active.row]?.[active.column] ? active : null;
   return (
-    <div
-      className="engineering-matrix"
-      onMouseLeave={() => setActive(null)}
-      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setActive(null); }}
-    >
-      <div className="engineering-matrix-desktop">
-        <table>
-          <caption className="visually-hidden">{caption}</caption>
-          <thead>
-            <tr>
-              <th scope="col"><span className="visually-hidden">Discipline</span></th>
-              {projects.map((project) => (
-                <th scope="col" key={project.metadata.slug} data-emphasis={emphasis(active?.disciplineId ?? "", project.metadata.slug)}>
-                  {project.metadata.title}
-                </th>
-              ))}
+    <div className={cx("engineering", m.reveal)} {...m.scene()} onMouseLeave={() => setActive(null)}>
+      <table className="engineering-table" data-active={current ? "" : undefined}>
+        <caption className="visually-hidden">{caption}</caption>
+        <thead>
+          <tr>
+            <td />
+            {projects.map((project, column) => <th key={project.metadata.slug} scope="col" data-on={current?.column === column ? "" : undefined}>{project.metadata.title}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {disciplines.map((discipline, row) => (
+            <tr key={discipline.id} data-on={current?.row === row ? "" : undefined}>
+              <th scope="row">{discipline.label}</th>
+              {projects.map((project, column) => {
+                const mark = matrix[row]![column];
+                return <td key={project.metadata.slug}>{mark && link(row, column, `engineering-mark engineering-mark--${mark.level}`, null)}</td>;
+              })}
             </tr>
-          </thead>
-          <tbody>
-            {disciplines.map((discipline) => (
-              <tr key={discipline.id} data-emphasis={emphasis(discipline.id)}>
-                <th scope="row" data-emphasis={emphasis(discipline.id)}>
-                  <button type="button" className="engineering-matrix-discipline" onMouseEnter={() => setActive({ disciplineId: discipline.id })} onFocus={() => setActive({ disciplineId: discipline.id })}>
-                    {discipline.label}
-                  </button>
-                </th>
-                {projects.map((project, index) => {
-                  const cell = getCell(discipline.id, project.metadata.slug);
-                  return <td key={project.metadata.slug}>{cell ? link(cell, index) : <span className="engineering-matrix-empty" aria-hidden="true" />}</td>;
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="engineering-matrix-mobile">
-        {disciplines.map((discipline, disciplineIndex) => (
-          <section className="engineering-matrix-discipline-group" key={discipline.id}>
+          ))}
+        </tbody>
+      </table>
+      <p className="engineering-detail" aria-live="polite">
+        {current ? <>{describe(current.row, current.column)}{level(matrix[current.row]![current.column]!) && <span className="evidence-label">{level(matrix[current.row]![current.column]!)}</span>}</> : null}
+      </p>
+      <ul className="engineering-legend" aria-hidden="true">
+        <li><span className="engineering-mark engineering-mark--evidence" />{labels.legendEvidence}</li>
+        <li><span className="engineering-mark engineering-mark--tagged" />{labels.legendTagged}</li>
+      </ul>
+      <ul className="engineering-list">
+        {disciplines.map((discipline, row) => (
+          <li key={discipline.id}>
             <h3>{discipline.label}</h3>
             <p>{discipline.summary}</p>
-            <ul>{(cells[disciplineIndex] ?? []).map((cell) => <li key={cell.project.metadata.slug}>{link(cell, projects.indexOf(cell.project), true)}</li>)}</ul>
-          </section>
+            <ul>
+              {projects.map((project, column) => {
+                const mark = matrix[row]![column];
+                if (!mark) return null;
+                return (
+                  <li key={project.metadata.slug}>
+                    {link(row, column, "engineering-line", <>{project.metadata.title} — {mark.level === "evidence" ? mark.text : labels.legendTagged}</>)}
+                    {level(mark) && <span className="evidence-label">{level(mark)}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
         ))}
-      </div>
-
-      <p className="engineering-matrix-detail" aria-live="polite" aria-atomic="true">{detail}</p>
-      <ul className="engineering-matrix-legend" aria-label={`${legendEvidence} and ${legendTagged}`}>
-        <li><span className="engineering-matrix-mark" data-status="written" aria-hidden="true" />{legendEvidence}</li>
-        <li><span className="engineering-matrix-mark" data-status="tagged" aria-hidden="true" />{legendTagged}</li>
       </ul>
     </div>
   );
 }
 
-export const engineeringMatrix = defineComponent({
-  props,
-  component: EngineeringMatrix,
-  triggers: ["onItemOpen"],
-});
+export const engineeringMatrixBlock = defineComponent({ props, component: EngineeringMatrix, triggers: ["onItemOpen"] });

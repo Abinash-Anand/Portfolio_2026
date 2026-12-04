@@ -64,10 +64,12 @@ export type SchemaNode = {
   style?: z.infer<typeof StyleSchema>;
   props?: Record<string, unknown>;
   bind?: Record<string, string>;
-  visibleWhen?: string;
-  hidden?: true;
   actions?: Action[];
   children?: SchemaNode[];
+  /** Renders the node only while this data path holds a value (not empty: no [], "", {}, null or false). */
+  visibleWhen?: string;
+  /** Set by the dashboard's page editor: the node is kept in the page but not rendered. */
+  hidden?: boolean;
 };
 
 export const NodeSchema: z.ZodType<SchemaNode> = z.lazy(() =>
@@ -80,12 +82,10 @@ export const NodeSchema: z.ZodType<SchemaNode> = z.lazy(() =>
       props: z.record(z.string(), z.unknown()).optional(),
       // "..." spreads an object into the props; "$item" scopes a value for this node's children.
       bind: z.record(z.string().regex(/^(?:\.\.\.|\$item|[a-zA-Z][a-zA-Z0-9]*)$/), dataPath).optional(),
-      /** Render only when this data path resolves to a non-empty value. */
-      visibleWhen: dataPath.optional(),
-      /** Page editors can hide a section without deleting its composition. */
-      hidden: z.literal(true).optional(),
       actions: z.array(ActionSchema).optional(),
       children: z.array(NodeSchema).optional(),
+      visibleWhen: dataPath.optional(),
+      hidden: z.boolean().optional(),
     })
     .strict(),
 );

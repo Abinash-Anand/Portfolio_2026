@@ -1,98 +1,120 @@
 import { useEffect, useMemo, useState } from "react";
+import type { z } from "zod";
 import { PortfolioDocumentSchema } from "../src/schema/content.ts";
-import { api, type Overview, type ProjectSummary, type Section } from "./api";
-import { SectionForm } from "./forms/SectionForm";
-import { ADVANCED_SECTION_KEYS, SECTION_FORM_SPECS, SITE_SECTION_LABELS } from "./forms/sectionSpecs";
+import { api, ApiError, type Overview, type Section } from "./api";
 import { Notice, PageHeader, message, useLoad } from "./ui";
+import { FormField, type FormContext } from "./forms/FormFields";
+import { sectionForms } from "./forms/sections";
 
 const LABELS: Record<string, string> = {
-  person: "Profile", navigation: "Navigation", hero: "Hero details", sections: "Section headings", projectDetail: "Case-study labels",
+  person: "Person & hero", navigation: "Navigation", hero: "Hero details", sections: "Section headings", projectDetail: "Case-study labels",
   experience: "Experience", technologies: "Engineering stack", disciplines: "Disciplines", education: "Education", about: "About", engineeringPrinciples: "Engineering principles",
   services: "Services", contact: "Contact & booking", resume: "Résumé", footer: "Footer", labels: "Interface labels",
 };
 
 export function SitePage({ overview }: { overview: Overview }) {
+  const status = new Map(overview.sections.map((section) => [section.key, section.hasDraft]));
+  const areas = [...new Set(sectionForms.map((form) => form.area))];
   return (
     <section>
       <PageHeader eyebrow="Content" title="Site content" />
-      <ol className="rows">
-        {overview.sections.map((section) => (
-          <li key={section.key} className="row">
-            <a className="row-title" href={`#/site/${section.key}`}>{LABELS[section.key] ?? section.key}<small>{section.key}</small></a>
-            <span className={`status status--${section.hasDraft ? "draft" : "live"}`}>{section.hasDraft ? "Unpublished changes" : "Published"}</span>
-          </li>
-        ))}
-      </ol>
+      {areas.map((area) => (
+        <div key={area}>
+          <h2 className="subhead">{area}</h2>
+          <ol className="rows">
+            {sectionForms.filter((form) => form.area === area && status.has(form.key)).map((form) => (
+              <li key={form.key} className="row">
+                <a className="row-title" href={`#/site/${form.key}`}>{form.title}</a>
+                <span className={`status status--${status.get(form.key) ? "draft" : "live"}`}>{status.get(form.key) ? "Unpublished changes" : "Published"}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
     </section>
   );
 }
 
-export function SectionEditor({ sectionKey, onSignedOut, onChanged, projects }: { sectionKey: string; onSignedOut: () => void; onChanged: () => void; projects: ProjectSummary[] }) {
-  const { data, error, reload } = useLoad(() => api<Section>("GET", `/admin/sections/${sectionKey}`), [sectionKey], onSignedOut);
-  const [value, setValue] = useState<unknown>(null);
-  const [valueSectionKey, setValueSectionKey] = useState<string | null>(null);
-  const [text, setText] = useState("");
+export function SectionEditor({ sectionKey, overview, onSignedOut, onChanged }: { sectionKey: string; overview: Overview; onSignedOut: () => void; onChanged: () => void }) {
+  const form = sectionForms.find((entry) => entry.key === sectionKey);
+  const { data, error, reload } = useLoad(() => Promise.all([
+    api<Section>("GET", `/admin/sections/${sectionKey}`),
+    api<Section>("GET", "/admin/sections/disciplines").catch(() => null),
+  ]), [sectionKey], onSignedOut);
+  const [value, setValue] = useState<unknown>(undefined);
   const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  useEffect(() => { if (data) { const next = structuredClone(data.draft ?? data.published); setValue(next); setValueSectionKey(data.key); setText(JSON.stringify(next, null, 2)); setDirty(false); } }, [data]);
-  useEffect(() => {
-    const onLeave = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault(); };
-    const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#/"]');
-      if (dirty && link && !confirm("You have unsaved changes. Leave this section and discard them?")) { event.preventDefault(); event.stopPropagation(); }
-    };
-    addEventListener("beforeunload", onLeave);
-    document.addEventListener("click", onClick, true);
-    return () => { removeEventListener("beforeunload", onLeave); document.removeEventListener("click", onClick, true); };
-  }, [dirty]);
-  const schemaResult = useMemo(() => {
-    const schema = PortfolioDocumentSchema.shape[sectionKey as keyof typeof PortfolioDocumentSchema.shape] as { safeParse: (input: unknown) => { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } } } | undefined;
-    return schema?.safeParse(value);
-  }, [sectionKey, value]);
-  const fieldErrors = useMemo(() => {
-    const errors: Record<string, string> = {};
-    if (schemaResult && !schemaResult.success) for (const issue of schemaResult.error?.issues ?? []) {
-      const path = issue.path.map(String).join(".");
-      if (path && !errors[path]) errors[path] = issue.message;
-    }
-    return errors;
-  }, [schemaResult]);
+  const [advanced, setAdvanced] = useState("");
+  useEffect(() => { if (data) { setValue(data[0].draft ?? data[0].published); setDirty(false); } }, [data]);
+  useUnsavedGuard(dirty);
+  const schema = (PortfolioDocumentSchema.shape as Record<string, z.ZodType>)[sectionKey];
+  const errors = useMemo(() => {
+    const result = schema?.safeParse(value);
+    return new Map(result && !result.success ? result.error.issues.map((issue) => [issue.path.join("."), issue.message] as const) : []);
+  }, [schema, value]);
   if (error) return <Notice tone="error">{error}</Notice>;
-  if (!data || data.key !== sectionKey || valueSectionKey !== sectionKey) return <p className="muted">Loading…</p>;
-
-  let parseError: string | null = null;
-  try { JSON.parse(text); } catch (failure) { parseError = `Not valid JSON: ${message(failure)}`; }
-  const validationError = schemaResult && !schemaResult.success ? `${sectionKey} needs attention: ${schemaResult.error?.issues?.[0]?.message ?? "check the marked fields"}` : null;
-  const hasForm = Boolean(SECTION_FORM_SPECS[sectionKey]) && !ADVANCED_SECTION_KEYS.has(sectionKey);
+  if (!data || value === undefined) return <p className="muted">Loading…</p>;
+  const [section, disciplines] = data;
+  const ctx: FormContext = {
+    errors,
+    projects: overview.projects.map((project) => ({ slug: project.slug, title: project.title })),
+    disciplines: (((disciplines?.draft ?? disciplines?.published) as { id: string; label: string }[] | null) ?? []),
+  };
+  const edit = (next: unknown) => { setValue(next); setDirty(true); setNotice(null); };
 
   async function save() {
     setNotice(null);
-    try { await api("PUT", `/admin/sections/${sectionKey}`, { content: JSON.parse(text) }, { "if-match": String(data!.version) }); setNotice({ tone: "ok", text: "Draft saved. Publish to put it on the site." }); reload(); onChanged(); }
-    catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
+    try {
+      await api("PUT", `/admin/sections/${sectionKey}`, { content: value }, { "if-match": String(section.version) });
+      setDirty(false);
+      setNotice({ tone: "ok", text: "Draft saved. Publish to put it on the site." });
+      reload(); onChanged();
+    } catch (failure) {
+      setNotice({ tone: "error", text: failure instanceof ApiError && failure.status === 409 && /changed since/.test(failure.message) ? "This changed in another tab. Reload to see the latest version." : message(failure) });
+    }
   }
   async function discard() {
     if (!confirm("Discard your unpublished changes to this section?")) return;
     try { await api("DELETE", `/admin/sections/${sectionKey}/draft`); reload(); onChanged(); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
   }
+  function applyJson() {
+    try { edit(JSON.parse(advanced)); } catch (failure) { setNotice({ tone: "error", text: `Not valid JSON: ${message(failure)}` }); }
+  }
 
+  const title = form?.title ?? LABELS[sectionKey] ?? sectionKey;
   return (
     <section>
-      <PageHeader eyebrow="Site content" title={SITE_SECTION_LABELS[sectionKey] ?? LABELS[sectionKey] ?? sectionKey} actions={<>
-        {data.draft !== null && <button className="button" onClick={discard}>Discard draft</button>}
-        <button className="button button--primary" onClick={save} disabled={parseError !== null || validationError !== null}>Save draft</button>
+      <PageHeader eyebrow={form?.area ?? "Site content"} title={title} actions={<>
+        {section.draft !== null && <button className="button" onClick={discard}>Discard draft</button>}
+        <button className="button button--primary" onClick={save} disabled={errors.size > 0}>Save draft</button>
       </>} />
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
-      {(parseError || validationError) && <Notice tone="error">{parseError ?? validationError}</Notice>}
-      <p className="muted">Edit the fields below, then save a draft. The dashboard checks this section and the whole site before saving. Publishing is a separate step.</p>
-      {hasForm && <SectionForm fields={SECTION_FORM_SPECS[sectionKey]!} value={value} projects={projects} errors={fieldErrors} onChange={(next) => { setValue(next); setText(JSON.stringify(next, null, 2)); setDirty(true); setNotice(null); }} />}
-      <details className="advanced-json">
-        <summary>{hasForm ? "Advanced (JSON)" : "Advanced JSON editor"}</summary>
-        <p className="muted">Use JSON for fields that do not have a dedicated control. Saving still validates the full section.</p>
-        <textarea className="code code--tall" spellCheck={false} value={text} onChange={(event) => {
-          setText(event.target.value); setDirty(true); setNotice(null);
-          try { setValue(JSON.parse(event.target.value)); } catch { /* Keep invalid text visible and block saving. */ }
-        }} aria-label={`${sectionKey} JSON`} />
+      {errors.size > 0 && <Notice tone="error">{`${errors.size === 1 ? "One field needs" : `${errors.size} fields need`} attention before saving.`}</Notice>}
+      {dirty && <p className="muted" role="status">Unsaved changes</p>}
+      {form?.intro && <p className="muted">{form.intro}</p>}
+      <form className="form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+        {form ? <FormField spec={form.root} value={value} path={[]} ctx={ctx} onChange={edit} /> : null}
+      </form>
+      <details className="advanced" onToggle={(event) => { if ((event.target as HTMLDetailsElement).open) setAdvanced(JSON.stringify(value, null, 2)); }} open={!form}>
+        <summary>Advanced: edit as JSON</summary>
+        <textarea className="code code--tall" spellCheck={false} value={advanced} onChange={(event) => setAdvanced(event.target.value)} aria-label={`${title} as JSON`} />
+        <button type="button" className="button" onClick={applyJson}>Apply JSON to the form</button>
       </details>
     </section>
   );
+}
+
+/** Warns before leaving a screen with unsaved changes (closing the tab or following a dashboard link). */
+function useUnsavedGuard(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return;
+    const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    const click = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.("a[href^='#/']");
+      if (link && !confirm("You have unsaved changes. Leave without saving?")) { event.preventDefault(); event.stopPropagation(); }
+    };
+    addEventListener("beforeunload", unload);
+    document.addEventListener("click", click, true);
+    return () => { removeEventListener("beforeunload", unload); document.removeEventListener("click", click, true); };
+  }, [dirty]);
 }

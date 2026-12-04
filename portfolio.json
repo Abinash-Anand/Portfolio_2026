@@ -43,6 +43,16 @@
     }
   },
   "sections": {
+    "engineering": {
+      "eyebrow": "How I engineer",
+      "title": "Every layer, with evidence.",
+      "note": "Each mark opens the project where the work happened."
+    },
+    "events": {
+      "eyebrow": "Field log",
+      "title": "Built in public, against the clock.",
+      "note": "Hackathons, talks and competitions."
+    },
     "projects": {
       "index": "01",
       "eyebrow": "Products",
@@ -54,31 +64,19 @@
       "eyebrow": "Experience",
       "title": "What I’ve owned and shipped."
     },
-    "events": {
-      "index": "03",
-      "eyebrow": "Field log",
-      "title": "Built in public, against the clock.",
-      "note": "Hackathons, talks and competitions."
-    },
     "stack": {
-      "index": "04",
+      "index": "03",
       "eyebrow": "Engineering stack",
       "title": "Tools I use to solve the problem.",
       "note": "Hover or focus to see where each technology has been used."
     },
-    "engineering": {
-      "index": "05",
-      "eyebrow": "How I engineer",
-      "title": "Every layer, with evidence.",
-      "note": "Each mark opens the project where the work happened."
-    },
     "about": {
-      "index": "06",
+      "index": "04",
       "eyebrow": "About / Engineering",
       "title": "How I think about building software."
     },
     "services": {
-      "index": "07",
+      "index": "05",
       "eyebrow": "Capabilities",
       "title": "What I can own end to end."
     }
@@ -103,10 +101,10 @@
           "Docker"
         ],
         "highlights": [
-          { "text": "230+ automated tests gated by CI/CD", "evidence": "author_reported", "discipline": "testing" },
-          { "text": "Hashed-key authentication, strict domain boundaries and migration discipline", "evidence": "author_reported", "discipline": "software-design" },
-          { "text": "Python SDK and CLI for zero-friction metadata capture", "evidence": "author_reported", "discipline": "backend" },
-          { "text": "Lineage graph, generation comparison, reproduction manifests and reports across the generator, dataset, training run and evaluation chain", "evidence": "author_reported", "discipline": "system-design" },
+          "230+ automated tests gated by CI/CD",
+          "Hashed-key authentication, strict domain boundaries and migration discipline",
+          "Python SDK and CLI for zero-friction metadata capture",
+          "Lineage graph, generation comparison, reproduction manifests and reports across the generator, dataset, training run and evaluation chain",
           "Designed during Hack-Nation Venture Labs and maintained as an independent open-source initiative"
         ],
         "links": [
@@ -406,8 +404,8 @@
           "Docker"
         ],
         "highlights": [
-          { "text": "Handled 500+ concurrent state updates with low-latency UI synchronization", "evidence": "author_reported", "discipline": "system-design" },
-          { "text": "Replaced polling with pushed events, cutting client-side resource consumption by 35%", "evidence": "author_reported", "discipline": "backend" }
+          "Handled 500+ concurrent state updates with low-latency UI synchronization",
+          "Replaced polling with pushed events, cutting client-side resource consumption by 35%"
         ],
         "links": [
           {
@@ -470,9 +468,9 @@
           "Stripe"
         ],
         "highlights": [
-          { "text": "Live ride tracking and ride request events over WebSockets and Socket.IO", "evidence": "author_reported", "discipline": "system-design" },
-          { "text": "Browser push notifications through Service Workers, plus PWA support", "evidence": "author_reported", "discipline": "frontend" },
-          { "text": "Admin dashboard with ride history, filtering, CSV export and Google Maps routes", "evidence": "author_reported", "discipline": "frontend" }
+          "Live ride tracking and ride request events over WebSockets and Socket.IO",
+          "Browser push notifications through Service Workers, plus PWA support",
+          "Admin dashboard with ride history, filtering, CSV export and Google Maps routes"
         ],
         "links": [
           {
@@ -1261,6 +1259,16 @@
     "backToTop": "Back to top ↑"
   },
   "labels": {
+    "legendEvidence": "Written evidence",
+    "legendTagged": "Worked on, evidence to come",
+    "allEvents": "View all events",
+    "eventKinds": {
+      "hackathon": "Hackathon",
+      "talk": "Talk",
+      "competition": "Competition",
+      "workshop": "Workshop",
+      "other": "Event"
+    },
     "overlay": {
       "close": "Close",
       "closeAria": "Close detail"
@@ -1302,16 +1310,6 @@
       "verified": "Verified",
       "author_reported": "Self-reported",
       "prototype": "Prototype"
-    },
-    "legendEvidence": "Written evidence",
-    "legendTagged": "Worked on, evidence to come",
-    "allEvents": "View all events",
-    "eventKinds": {
-      "hackathon": "Hackathon",
-      "talk": "Talk",
-      "competition": "Competition",
-      "workshop": "Workshop",
-      "other": "Event"
     }
   },
   "disciplines": [
@@ -1353,6 +1351,12 @@
   ],
   "events": [],
   "pages": {
+    "events": {
+      "eyebrow": "Field log",
+      "title": "Events",
+      "intro": "Hackathons, talks and competitions, newest first.",
+      "description": "Hackathons, talks and competitions."
+    },
     "links": {
       "label": "Pages",
       "items": [
@@ -1408,12 +1412,6 @@
       "message": "There is nothing at this address.",
       "homeLabel": "Go to the home page",
       "description": "Page not found."
-    },
-    "events": {
-      "eyebrow": "Field log",
-      "title": "Events",
-      "intro": "Hackathons, talks and competitions.",
-      "description": "A dated record of work done in public."
     }
   }
 }

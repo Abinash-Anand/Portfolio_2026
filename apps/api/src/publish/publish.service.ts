@@ -5,8 +5,9 @@ import type { Config } from "../config.ts";
 import { CONFIG, DATA_SOURCE } from "../common/tokens.ts";
 import { ContractViolation } from "../common/problem.filter.ts";
 import { rows } from "../database/database.ts";
+import { DocumentsService } from "../content/documents.service.ts";
 import { ContentService, publishSummary, revision } from "../content/content.service.ts";
-import { canonicalJson } from "../../../../src/app/application/canonicalJson.ts";
+import { snapshotHash } from "../../../../src/app/application/canonicalJson.ts";
 
 @Injectable()
 export class PublishService {
@@ -14,7 +15,7 @@ export class PublishService {
   /** Replaceable in tests; production uses global fetch. */
   request: typeof fetch = fetch;
 
-  constructor(@Inject(CONFIG) private readonly config: Config, @Inject(DATA_SOURCE) private readonly db: DataSource, private readonly content: ContentService) {}
+  constructor(@Inject(CONFIG) private readonly config: Config, @Inject(DATA_SOURCE) private readonly db: DataSource, private readonly content: ContentService, private readonly documents: DocumentsService) {}
 
   /**
    * Whole-site atomic publish: validate drafts-over-published as one document, promote every draft, freeze the
@@ -25,7 +26,8 @@ export class PublishService {
       await db.query(`select pg_advisory_xact_lock(hashtext('content'))`);
       const { document, missing } = await this.content.compose("preview", db);
       const validated = JSON.parse(JSON.stringify(this.content.validateDocument(document, missing)));
-      const bundle = JSON.parse(JSON.stringify(await this.content.composeBundle("preview", db)));
+      const presentation = this.documents.validate(await this.documents.compose("preview", db));
+      await this.documents.promote(db);
       await db.query(`insert into site_sections (key, status, content, version, updated_at)
                         select key, 'published', content, version, now() from site_sections where status = 'draft'
                       on conflict (key, status) do update set content = excluded.content, version = excluded.version, updated_at = now()`);
@@ -38,13 +40,9 @@ export class PublishService {
                         select slug, 'published', content, version, now() from events where status = 'draft'
                       on conflict (slug, status) do update set content = excluded.content, version = excluded.version, updated_at = now()`);
       await db.query(`delete from events where status = 'draft'`);
-      await db.query(`insert into site_sections (key, status, content, version, updated_at)
-                        select key, 'published', content, version, now() from site_sections where key like '@bundle:%' and status = 'draft'
-                      on conflict (key, status) do update set content = excluded.content, version = excluded.version, updated_at = now()`);
-      await db.query(`delete from site_sections where key like '@bundle:%' and status = 'draft'`);
-      const hash = createHash("sha256").update(canonicalJson({ document: validated, bundle })).digest("hex");
+      const hash = snapshotHash(validated, presentation, (text) => createHash("sha256").update(text).digest("hex"));
       const [created] = await rows(db, `insert into publish_jobs (state, snapshot, snapshot_hash, requested_by) values ('published', '{}', $1, $2) returning id, created_at`, [hash, actorId]);
-      const snapshot = { schemaVersion: 2, source: { mode: "api", hash, publishedAt: new Date(created.created_at).toISOString(), jobId: created.id }, document: validated, bundle };
+      const snapshot = { schemaVersion: 1, source: { mode: "api", hash, publishedAt: new Date(created.created_at).toISOString(), jobId: created.id }, document: validated, presentation };
       await db.query(`update publish_jobs set snapshot = $2 where id = $1`, [created.id, JSON.stringify(snapshot)]);
       await revision(db, "site", "*", "publish", null, { jobId: created.id, hash }, actorId);
       return created.id as string;

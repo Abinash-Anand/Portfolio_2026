@@ -27,7 +27,6 @@ export const ThemeSchema = z
     leading: scale(z.number().positive().max(4)),
     space: scale(z.string().regex(length, "a length")),
     radius: scale(z.string().regex(length, "a length")),
-    line: scale(z.string().regex(length, "a length")),
     z: scale(z.number().int().min(-1).max(10000)),
     motion: z.object({
       ease: scale(z.string().regex(ease, "a CSS easing")),

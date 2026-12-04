@@ -6,7 +6,6 @@ import { after, before, test } from "node:test";
 import { validateGeneratedPortfolio } from "../../../src/app/application/portfolioContract.ts";
 import { createPortfolioRepository } from "../../../src/app/application/portfolioRepository.ts";
 import { PublishService } from "../src/publish/publish.service.ts";
-import { defaultSiteBundle } from "../src/content/site-bundle.ts";
 import { Browser, signedIn, startTestApp, type TestApp, type SentEmail } from "./helpers.ts";
 
 // The repository root is the nearest ancestor with pnpm-workspace.yaml (works from the compiled dist/ tree too).
@@ -30,7 +29,6 @@ after(async () => { await server.close(); });
 
 test("every admin route needs a session, and writes need CSRF", async () => {
   assert.equal((await new Browser(server.url).request("GET", "/admin/overview")).status, 401);
-  assert.equal((await new Browser(server.url).request("GET", "/admin/documents/theme")).status, 401);
   assert.equal((await owner.request("POST", "/admin/publish", undefined, { "x-csrf-token": "forged" })).status, 403);
   assert.equal((await build({ authorization: "Bearer wrong" })).status, 401, "the build token is required for the snapshot");
   assert.equal((await build()).status, 404, "nothing published yet");
@@ -51,55 +49,8 @@ test("importing portfolio.json and publishing yields a snapshot that renders exa
   assert.equal(snapshot.body.source.mode, "api");
   assert.equal(snapshot.headers.get("etag"), `"${snapshot.body.source.hash}"`);
   assert.deepEqual(normalized(document), normalized(realDocument), "same site as portfolio.json");
-  assert.deepEqual(snapshot.body.bundle, defaultSiteBundle, "the config bundle is the API default until edited");
   assert.equal((await build({ "if-none-match": `"${snapshot.body.source.hash}"` })).status, 304);
   assert.deepEqual(normalized((await owner.request("GET", "/admin/export")).body), normalized(realDocument), "export round-trips");
-});
-
-test("theme, site and page documents are versioned, validated, previewed and published with the snapshot", async () => {
-  const before = (await build()).body.source.hash;
-  const themeDoc = (await owner.request("GET", "/admin/documents/theme")).body;
-  assert.deepEqual(themeDoc.published, defaultSiteBundle.theme);
-  const theme = structuredClone(themeDoc.published);
-  theme.color.paper = "#123456";
-  const badTheme = structuredClone(theme); badTheme.color.paper = "#123456; background: url(https://attacker.test/x)";
-  assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: theme })).status, 400, "document saves require an optimistic version");
-  assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: badTheme }, { "if-match": "0" })).status, 400, "theme tokens cannot carry CSS");
-  assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: theme }, { "if-match": "0" })).status, 200);
-  assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: theme }, { "if-match": "0" })).status, 409, "stale document editor");
-
-  const siteDoc = (await owner.request("GET", "/admin/documents/site")).body;
-  const site = structuredClone(siteDoc.published);
-  site.analytics.scrollDepth = false;
-  assert.equal((await owner.request("PUT", "/admin/documents/site", { content: site }, { "if-match": "0" })).status, 200);
-
-  const pageDoc = (await owner.request("GET", "/admin/documents/pages/home")).body;
-  const page = structuredClone(pageDoc.published);
-  const first = page.children[0]; page.children[0] = page.children[1]; page.children[1] = first;
-  assert.equal((await owner.request("PUT", "/admin/documents/pages/home", { content: { ...page, id: "wrong-id" } }, { "if-match": "0" })).status, 400, "page id must match its document key");
-  assert.equal((await owner.request("PUT", "/admin/documents/pages/home", { content: page }, { "if-match": "0" })).status, 200);
-  assert.equal((await owner.request("GET", "/admin/documents/pages/home..secret")).status, 400, "page ids must be simple slugs");
-
-  const preview = (await owner.request("GET", "/admin/preview")).body;
-  assert.equal(preview.error, null);
-  assert.equal(preview.bundle.theme.color.paper, "#123456");
-  assert.equal(preview.bundle.site.analytics.scrollDepth, false);
-  assert.equal(preview.bundle.pages.home.children[0].id, page.children[0].id);
-  assert.equal((await build()).body.source.hash, before, "draft documents stay out of the public snapshot");
-  assert.equal((await owner.request("GET", "/admin/overview")).body.documents.filter((item: any) => item.hasDraft).length, 3);
-
-  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
-  const snapshot = (await build()).body;
-  assert.notEqual(snapshot.source.hash, before);
-  assert.equal(snapshot.bundle.theme.color.paper, "#123456");
-  assert.equal(snapshot.bundle.site.analytics.scrollDepth, false);
-  assert.equal(snapshot.bundle.pages.home.children[0].id, page.children[0].id);
-  assert.equal((await owner.request("GET", "/admin/overview")).body.pendingChanges, 0);
-
-  const secondTheme = structuredClone(theme); secondTheme.color.paper = "#abcdef";
-  assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: secondTheme }, { "if-match": "1" })).status, 200);
-  assert.deepEqual((await owner.request("DELETE", "/admin/documents/theme/draft")).body, { key: "theme", discarded: true });
-  assert.equal((await owner.request("GET", "/admin/documents/theme")).body.published.color.paper, "#123456");
 });
 
 test("drafts are private until publish; invalid content is refused with the field path", async () => {
@@ -272,4 +223,37 @@ test("CV upload: PDFs only, the build downloads only the published file, and a l
   const fileWrongToken = await fetch(`${server.url}/public/assets/${uploaded.body.id}`, { headers: { authorization: "Bearer wrong" } });
   assert.equal(fileWrongToken.status, 401);
   assert.equal((await build()).body.document.resume.asset.sha256, uploaded.body.sha256);
+});
+
+test("presentation documents: config defaults until edited, validated on save, published in the snapshot with the hash", async () => {
+  const listed = await owner.request("GET", "/admin/documents");
+  assert.ok(listed.body.some((entry: { key: string; customized: boolean }) => entry.key === "theme" && !entry.customized));
+  const theme = await owner.request("GET", "/admin/documents/theme");
+  assert.equal(theme.status, 200);
+  assert.equal(theme.body.customized, false, "the repository's theme is the default");
+  const changed = structuredClone(theme.body.published);
+  changed.color.ink = "#121212";
+  const bad = structuredClone(theme.body.published);
+  bad.color.ink = "red; background:url(x)";
+  assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: bad }, { "if-match": "0" })).status, 400, "theme values are validated");
+  const home = await owner.request("GET", "/admin/documents/page:home");
+  const unknownType = structuredClone(home.body.published);
+  unknownType.children.push({ id: "mystery", type: "mystery_widget" });
+  const refused = await owner.request("PUT", "/admin/documents/page:home", { content: unknownType });
+  assert.equal(refused.status, 400);
+  assert.match(refused.body.detail, /unregistered type mystery_widget/);
+  assert.equal((await owner.request("GET", "/admin/documents/page:nope")).status, 404, "new pages are a code change");
+  assert.equal((await owner.request("GET", "/admin/documents/page:constructor")).status, 404, "inherited object keys are not pages");
+  assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: changed }, { "if-match": "0" })).status, 200);
+  assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: changed }, { "if-match": "0" })).status, 409, "stale version");
+  assert.equal((await owner.request("GET", "/admin/preview")).body.presentation.theme.color.ink, "#121212", "preview shows drafts");
+  assert.notEqual((await build()).body.presentation?.theme?.color?.ink, "#121212", "drafts are private");
+  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
+  const snapshot = await build();
+  assert.equal(snapshot.body.presentation.theme.color.ink, "#121212");
+  assert.ok(snapshot.body.presentation.pages.home && snapshot.body.presentation.site.routes);
+  const { createHash } = await import("node:crypto");
+  const { snapshotHash } = await import("../../../src/app/application/canonicalJson.ts");
+  assert.equal(snapshot.body.source.hash, snapshotHash(snapshot.body.document, snapshot.body.presentation, (text: string) => createHash("sha256").update(text).digest("hex")));
+  assert.equal((await owner.request("GET", "/admin/documents/theme")).body.customized, true);
 });

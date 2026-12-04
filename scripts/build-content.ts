@@ -7,29 +7,20 @@
 // `--fixture` writes the development fixture instead (CI and local checks only).
 import { createHash } from "node:crypto";
 import { access, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PortfolioDocument } from "../src/app/domain/portfolioData.ts";
 import { validateGeneratedPortfolio, validatePortfolioDocument } from "../src/app/application/portfolioContract.ts";
-import { canonicalJson } from "../src/app/application/canonicalJson.ts";
+import { canonicalJson, snapshotHash } from "../src/app/application/canonicalJson.ts";
+import { configPresentation } from "../config/presentation.ts";
+import { parsePresentation, type Presentation } from "../src/schema/presentation.ts";
+import { registeredTypeNames } from "../src/registry/registeredTypes.ts";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
-import { validateSiteBundleDocuments, type SiteBundleDocuments } from "../src/app/application/siteBundleContract.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const generatedPath = resolve(root, "src/app/generated/portfolio.json");
-
-/** Local source for the whole site bundle; API mode supplies the same validated shape from its publish snapshot. */
-export function repositoryBundle(): SiteBundleDocuments {
-  const configDir = resolve(root, "config");
-  const pagesDir = resolve(configDir, "pages");
-  const pages = Object.fromEntries(readdirSync(pagesDir).filter((name) => name.endsWith(".json")).map((name) => [name.slice(0, -5), JSON.parse(readFileSync(resolve(pagesDir, name), "utf8"))]));
-  return validateSiteBundleDocuments({
-    theme: JSON.parse(readFileSync(resolve(configDir, "theme.json"), "utf8")),
-    site: JSON.parse(readFileSync(resolve(configDir, "site.json"), "utf8")),
-    pages,
-  }, "config bundle");
-}
+export const presentationPath = resolve(root, "src/app/generated/presentation.json");
+const knownTypes = new Set(registeredTypeNames);
 
 const reservedHost = /(^|\.)example\.(com|org|net)$|\.(invalid|test|example|localhost)$|^localhost$/i;
 /** Production must never publish placeholder identity, even if someone flips `fixture` to false. */
@@ -54,7 +45,7 @@ export async function contentSnapshot(raw: string, mode: "repository" | "fixture
   if (resume?.href.startsWith("/")) {
     await access(resolve(publicDir, `.${resume.href}`)).catch(() => { throw new Error(`${source}: resume.href ${resume.href} does not exist in public/`); });
   }
-  return {schemaVersion: 2 as const, source: {mode}, document, bundle: repositoryBundle()};
+  return {schemaVersion: 1 as const, source: {mode}, document};
 }
 
 async function atomicWrite(path: string, data: string): Promise<void> {
@@ -65,12 +56,7 @@ async function atomicWrite(path: string, data: string): Promise<void> {
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
-type Snapshot = {
-  schemaVersion: 2;
-  source: { mode: "repository" | "fixture" } | { mode: "api"; hash: string; publishedAt: string; jobId: string };
-  document: PortfolioDocument;
-  bundle: SiteBundleDocuments;
-};
+type Snapshot = Awaited<ReturnType<typeof contentSnapshot>> | { schemaVersion: 1; source: { mode: "api"; hash: string; publishedAt: string; jobId: string }; document: PortfolioDocument; presentation?: Presentation };
 
 /** The dashboard's published snapshot. Retries cover a sleeping free-tier API; the hash proves the body is intact. */
 export async function apiSnapshot(env: Env, request: typeof fetch = fetch, delays: readonly number[] = [0, 5_000, 15_000, 30_000, 60_000]) {
@@ -85,14 +71,17 @@ export async function apiSnapshot(env: Env, request: typeof fetch = fetch, delay
       const response = await request(`${base}/public/snapshot`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20_000) });
       if (response.status === 401 || response.status === 404) throw Object.assign(new Error(response.status === 401 ? "the API rejected PORTFOLIO_BUILD_TOKEN" : "nothing has been published from the dashboard yet"), { fatal: true });
       if (!response.ok) { lastError = `API responded ${response.status}`; continue; }
-      const body = (await response.json()) as { source?: { mode?: string; hash?: string }; document?: unknown; bundle?: unknown };
-      const { document, bundle } = validateGeneratedPortfolio(body);
+      const body = (await response.json()) as { source?: { mode?: string; hash?: string }; document?: unknown; presentation?: unknown };
+      const { document } = validateGeneratedPortfolio(body);
       if (body.source?.mode !== "api") throw Object.assign(new Error("the API did not return an api snapshot"), { fatal: true });
-      const hash = createHash("sha256").update(canonicalJson({ document: body.document, bundle: body.bundle })).digest("hex");
+      if (body.presentation !== undefined) {
+        try { parsePresentation(body.presentation, knownTypes, "API snapshot presentation"); } catch (error) { throw Object.assign(error as Error, { fatal: true }); }
+      }
+      const hash = snapshotHash(body.document, body.presentation, (text) => createHash("sha256").update(text).digest("hex"));
       if (hash !== body.source.hash || response.headers.get("etag") !== `"${hash}"`) throw Object.assign(new Error("snapshot hash mismatch; refusing to build from it"), { fatal: true });
       if (document.fixture) throw Object.assign(new Error("the API snapshot is fixture content"), { fatal: true });
       assertNoPlaceholderIdentity(document, "API snapshot");
-      return { ...(body as Snapshot), document, bundle };
+      return body as Snapshot;
     } catch (error) {
       if ((error as { fatal?: boolean }).fatal) throw error;
       lastError = error instanceof Error ? error.message : String(error);
@@ -142,16 +131,20 @@ export async function main(argv: readonly string[], env: Env = process.env, requ
     snapshot = await contentSnapshot(await readFile(resolve(root, source), "utf8"), fixture ? "fixture" : "repository", source);
     if (mode === "shadow") {
       const fromApi = await apiSnapshot(env, request);
-      const difference = firstDifference(
-        { document: rendered(snapshot.document), bundle: snapshot.bundle },
-        { document: rendered(fromApi.document), bundle: fromApi.bundle },
-        "site",
-      );
-      if (difference) throw new Error(`shadow build: the dashboard's published site differs from portfolio.json and config/ at ${difference}`);
-      console.log(`shadow build: dashboard snapshot ${(fromApi.source as { hash: string }).hash.slice(0, 12)} matches portfolio.json and config/`);
+      const difference = firstDifference(rendered(snapshot.document), rendered(fromApi.document));
+      if (difference) throw new Error(`shadow build: the dashboard's published content differs from portfolio.json at ${difference}`);
+      const fromApiPresentation = (fromApi as { presentation?: Presentation }).presentation;
+      const presentationDifference = fromApiPresentation && firstDifference(configPresentation, fromApiPresentation, "presentation");
+      if (presentationDifference) throw new Error(`shadow build: the dashboard's published presentation differs from config/ at ${presentationDifference}`);
+      console.log(`shadow build: dashboard snapshot ${(fromApi.source as { hash: string }).hash.slice(0, 12)} matches portfolio.json`);
     }
   }
-  await atomicWrite(generatedPath, `${JSON.stringify(snapshot, null, 2)}\n`);
+  // Presentation: the dashboard's published documents in api mode (config/ for snapshots published before they existed).
+  const presentation = (mode === "api" && (snapshot as { presentation?: Presentation }).presentation) || configPresentation;
+  parsePresentation(presentation, knownTypes, mode === "api" && presentation !== configPresentation ? "API snapshot presentation" : "config/");
+  const { presentation: _presentation, ...content } = snapshot as Snapshot & { presentation?: Presentation };
+  await atomicWrite(generatedPath, `${JSON.stringify(content, null, 2)}\n`);
+  await atomicWrite(presentationPath, `${JSON.stringify(presentation, null, 2)}\n`);
   const projects = createPortfolioRepository(snapshot.document).getPortfolio().projects;
   if (fixture) console.warn("FIXTURE CONTENT: local verification only; not production content");
   const origin = mode === "api" ? `dashboard snapshot ${(snapshot.source as { hash: string }).hash.slice(0, 12)}` : fixture ? "fixtures/portfolio.fixture.json" : "portfolio.json";

@@ -2,29 +2,76 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
-import { EventSchema, PortfolioDocumentSchema, ProjectMetadataSchema } from "../src/schema/content.ts";
-import { SECTION_FORM_SPECS } from "../admin/forms/sectionSpecs.ts";
+import { sectionForms } from "../admin/forms/sections.ts";
+import { humanize } from "../admin/forms/spec.ts";
+import { PortfolioDocumentSchema } from "../src/schema/content.ts";
+import { root } from "./helpers/app.mjs";
 
-const root = resolve(import.meta.dirname, "..");
+// Dashboard forms (lowLevelArchitecture.md §12): every site section has a form, and every field a form names exists in
+// the real content with the shape the field edits, so no section needs JSON for normal edits.
+
 const document = JSON.parse(readFileSync(resolve(root, "portfolio.json"), "utf8"));
+const sectionKeys = Object.keys(PortfolioDocumentSchema.shape).filter((key) => !["schemaVersion", "fixture", "projects", "events"].includes(key));
 
-test("dashboard has structured forms for every content section named in §12", () => {
-  for (const key of ["person", "experience", "education", "technologies", "engineeringPrinciples", "services", "contact", "labels"]) {
-    assert.ok(SECTION_FORM_SPECS[key]?.length, `${key} needs a form specification`);
-    assert.equal(PortfolioDocumentSchema.shape[key].safeParse(document[key]).success, true, `${key} form starts from valid site content`);
+function check(spec, value, path) {
+  const where = path.join(".") || "(root)";
+  const optional = "optional" in spec && spec.optional;
+  if (value === undefined) { assert.ok(optional, `${where}: required by the form but missing in portfolio.json`); return; }
+  switch (spec.kind) {
+    case "text": case "textarea": case "url": case "email": case "date": case "select": assert.equal(typeof value, "string", where); break;
+    case "month": assert.ok(typeof value === "string" || (value === null && spec.now), where); break;
+    case "toggle": assert.equal(typeof value, "boolean", where); break;
+    case "lines": case "chips": case "refs": assert.ok(Array.isArray(value) && value.every((item) => typeof item === "string"), where); if (spec.count) assert.equal(value.length, spec.count, where); break;
+    case "usedIn": assert.ok(Array.isArray(value), where); break;
+    case "group": if (value !== null) for (const field of spec.fields) check(field, value[field.key], [...path, field.key]); break;
+    case "list": assert.ok(Array.isArray(value), where); value.forEach((item, index) => spec.fields.forEach((field) => check(field, item[field.key], [...path, index, field.key]))); break;
+    case "auto": assert.equal(typeof value, "object", where); break;
+    case "resume": assert.ok(value === null || typeof value === "object", where); break;
+    case "json": break;
   }
+}
+
+test("every site section has exactly one form", () => {
+  assert.deepEqual(sectionForms.map((form) => form.key).sort(), sectionKeys.sort());
 });
 
-test("structured form specifications are registered only for actual site sections", () => {
-  for (const key of Object.keys(SECTION_FORM_SPECS)) assert.ok(key in PortfolioDocumentSchema.shape, `${key} is not a site content section`);
+test("every form field exists in the real content with the shape it edits", () => {
+  for (const form of sectionForms) check(form.root, document[form.key], [form.key]);
 });
 
-test("event and project chapter form values match their shared Zod contracts", () => {
-  assert.equal(EventSchema.safeParse({ slug: "field-log", kind: "talk", title: "Field Log", start: "2026-12-04", links: [] }).success, true);
-  assert.equal(ProjectMetadataSchema.safeParse({
-    schemaVersion: 1,
-    title: "Field Notes",
-    disciplines: ["frontend"],
-    caseStudyContent: { projectSlug: "field-notes", overview: { title: "Overview", paragraphs: ["Structured content"] } },
-  }).success, true);
+test("no form uses raw JSON for a whole section; JSON is limited to rare structured values", () => {
+  const json = [];
+  const walk = (spec, path) => {
+    if (spec.kind === "json") json.push([...path, spec.key].join("."));
+    for (const field of spec.fields ?? []) walk(field, [...path, spec.key].filter(Boolean));
+  };
+  for (const form of sectionForms) { assert.notEqual(form.root.kind, "json", form.key); walk(form.root, [form.key]); }
+  const allowed = new Set(["hero.visual", "projectDetail.implementation", "projectDetail.caseStudyLabels"]);
+  assert.deepEqual(json.filter((path) => !allowed.has(path)), [], "only the hero diagram and two case-study panels are JSON");
+});
+
+test("labels read as words", () => {
+  assert.equal(humanize("backToTop"), "Back to top");
+  assert.equal(humanize("author_reported"), "Author reported");
+});
+
+test("event and case-study forms only name fields their schemas define", async () => {
+  const { eventFields, caseStudyFields } = await import("../admin/forms/content.ts");
+  const { EventSchema, CaseStudySchema } = await import("../src/schema/content.ts");
+  const keys = (schema) => Object.keys(schema.shape ?? schema.def?.in?.shape ?? schema.def?.schema?.shape ?? {});
+  const eventKeys = keys(EventSchema);
+  for (const field of eventFields) assert.ok(eventKeys.includes(field.key), `event field ${field.key}`);
+  const studyKeys = keys(CaseStudySchema);
+  for (const field of caseStudyFields) assert.ok(studyKeys.includes(field.key), `case-study field ${field.key}`);
+  assert.ok(eventKeys.length > 0 && studyKeys.length > 0);
+});
+
+test("contrast warnings use the WCAG ratio, and every pair names real colour tokens", async () => {
+  const { contrastRatio, contrastPairs } = await import("../admin/forms/contrast.ts");
+  assert.equal(contrastRatio("#000000", "#ffffff").toFixed(2), "21.00");
+  assert.equal(contrastRatio("#fff", "#fff"), 1);
+  assert.ok(Math.abs(contrastRatio("#777777", "#ffffff") - 4.48) < 0.01);
+  assert.equal(contrastRatio("not a colour", "#fff"), null);
+  const theme = JSON.parse(readFileSync(resolve(root, "config/theme.json"), "utf8"));
+  for (const pair of contrastPairs) assert.ok(theme.color[pair.text] && theme.color[pair.background], `${pair.text} on ${pair.background}`);
 });

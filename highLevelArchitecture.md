@@ -338,7 +338,7 @@ published snapshot is also stored in `publish_jobs`, so any published state can 
 
 | Budget | Target |
 | --- | --- |
-| Public initial JS | ≤ +12 KB gzip over today for all backend-related features (sandbox engines lazy-loaded) |
+| Public initial JS | ≤ 130 KB gzip (measured 127.8 KB on 2026-12-04; was 86.6 KB before the schema-driven rebuild). Raised by the owner on 2026-12-04 from "+12 KB": runtime validation (Zod + schemas) is the difference. Later options: `zod/mini` (≈ −18 KB), skip the build-validated content schema in the browser (≈ −8 KB). Sandbox engines stay lazy-loaded. |
 | Public API calls on load | 0 |
 | Admin first load | ≤ 250 KB gzip (separate bundle, never loaded by visitors) |
 | API p95 (warm) | Admin reads ≤ 150 ms, writes ≤ 300 ms, snapshot ≤ 500 ms |

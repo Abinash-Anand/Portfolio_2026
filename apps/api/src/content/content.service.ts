@@ -5,9 +5,7 @@ import { validatePortfolioDocument } from "../../../../src/app/application/portf
 import { upgradePortfolioDocument } from "../../../../src/app/application/upgradeContent.ts";
 import { validatePortfolioMetadata } from "../../../../src/app/application/repositoryContract.ts";
 import { EventSchema, parseWith } from "../../../../src/schema/content.ts";
-import { validateSiteBundleDocuments, type SiteBundleDocuments } from "../../../../src/app/application/siteBundleContract.ts";
 import { assertNoPlaceholderIdentity } from "../../../../scripts/build-content.ts";
-import { bundleDocumentStorageKey, cloneDefaultSiteBundle, defaultBundleDocument, parseBundleDocumentKey, type BundleDocumentKey } from "./site-bundle.ts";
 import type { Config } from "../config.ts";
 import { CONFIG, DATA_SOURCE } from "../common/tokens.ts";
 import { ContractViolation } from "../common/problem.filter.ts";
@@ -78,28 +76,6 @@ export class ContentService {
     return { document, missing };
   }
 
-  /** Repository config supplies defaults until each bundle document has an API-published version. */
-  async composeBundle(view: View, db: Db = this.db): Promise<SiteBundleDocuments> {
-    const bundle: { theme: unknown; site: unknown; pages: Record<string, unknown> } = structuredClone(cloneDefaultSiteBundle());
-    const documents = await rows<{ key: string; status: string; content: unknown }>(db, `select key, status, content from site_sections where key like '@bundle:%'`);
-    for (const row of documents) {
-      const key = row.key.slice("@bundle:".length);
-      let documentKey: BundleDocumentKey;
-      try { documentKey = parseBundleDocumentKey(key); } catch { continue; }
-      const draft = documents.find((item) => item.key === row.key && item.status === "draft");
-      const published = documents.find((item) => item.key === row.key && item.status === "published");
-      const selected = view === "preview" ? (draft ?? published) : published;
-      if (!selected) continue;
-      if (documentKey === "theme" || documentKey === "site") bundle[documentKey] = selected.content;
-      else {
-        const id = documentKey.slice("pages:".length);
-        bundle.pages[id] = selected.content;
-      }
-    }
-    try { return validateSiteBundleDocuments(bundle, "site bundle"); }
-    catch (error) { throw new ContractViolation(error instanceof Error ? error.message : "invalid site bundle"); }
-  }
-
   /** Full-document validation with the site's own contract; also refuses fixture content and placeholder identity. */
   validateDocument(document: Record<string, unknown>, missing: string[]): PortfolioDocument {
     if (missing.length > 0) throw conflict(`content is incomplete (missing: ${missing.join(", ")}); import portfolio.json first`);
@@ -113,13 +89,13 @@ export class ContentService {
     return validated;
   }
 
-  async preview(): Promise<{ document: Record<string, unknown> | null; bundle: SiteBundleDocuments; error: string | null; missing: string[] }> {
-    const [{ document, missing }, bundle] = await Promise.all([this.compose("preview"), this.composeBundle("preview")]);
+  async preview(): Promise<{ document: Record<string, unknown> | null; error: string | null; missing: string[] }> {
+    const { document, missing } = await this.compose("preview");
     try {
       this.validateDocument(document, missing);
-      return { document, bundle, error: null, missing };
+      return { document, error: null, missing };
     } catch (error) {
-      return { document: missing.length ? null : document, bundle, error: error instanceof Error ? error.message : "invalid content", missing };
+      return { document: missing.length ? null : document, error: error instanceof Error ? error.message : "invalid content", missing };
     }
   }
 
@@ -129,23 +105,12 @@ export class ContentService {
     const sections = await rows<{ key: string; status: string; version: number; updated_at: string }>(this.db, `select key, status, version, updated_at from site_sections`);
     const projects = await this.listProjects();
     const events = await this.listEvents();
-    const defaultKeys = ["theme", "site", ...Object.keys((await this.composeBundle("published")).pages).map((id) => `pages:${id}`)];
-    const bundleRows = await rows<{ key: string; status: string }>(this.db, `select key, status from site_sections where key like '@bundle:%'`);
-    for (const row of bundleRows) {
-      const key = row.key.slice("@bundle:".length);
-      try { const parsed = parseBundleDocumentKey(key); if (!defaultKeys.includes(parsed)) defaultKeys.push(parsed); } catch {}
-    }
-    const documents = defaultKeys.map((key) => {
-      const storageKey = bundleDocumentStorageKey(parseBundleDocumentKey(key));
-      return { key, published: bundleRows.some((row) => row.key === storageKey && row.status === "published") || defaultBundleDocument(parseBundleDocumentKey(key)) !== null, hasDraft: bundleRows.some((row) => row.key === storageKey && row.status === "draft") };
-    });
     const [job] = await rows(this.db, `select id, state, snapshot_hash, error, created_at, build_fetched_at from publish_jobs order by created_at desc limit 1`);
     const sectionList = SECTION_KEYS.map((key) => ({ key, published: sections.some((row) => row.key === key && row.status === "published"), hasDraft: sections.some((row) => row.key === key && row.status === "draft") }));
     return {
       initialized: sectionList.every((section) => section.published || section.hasDraft),
-      pendingChanges: sectionList.filter((section) => section.hasDraft).length + projects.filter((project) => project.hasDraft).length + events.filter((event) => event.hasDraft).length + documents.filter((document) => document.hasDraft).length + (await this.pendingStructuralChanges()),
+      pendingChanges: sectionList.filter((section) => section.hasDraft).length + projects.filter((project) => project.hasDraft).length + events.filter((event) => event.hasDraft).length + (await this.pendingStructuralChanges()),
       events,
-      documents,
       sections: sectionList,
       projects,
       latestPublish: job ? publishSummary(job) : null,
@@ -157,7 +122,8 @@ export class ContentService {
     const [last] = await rows<{ created_at: string }>(this.db, `select created_at from publish_jobs order by created_at desc limit 1`);
     const [changes] = await rows<{ n: number }>(this.db,
       `select count(*)::int as n from revisions where (entity = 'project' and action in ('settings', 'reorder', 'delete') or entity = 'event' and action = 'delete') and ($1::timestamptz is null or created_at > $1)`, [last?.created_at ?? null]);
-    return changes.n;
+    const [documents] = await rows<{ n: number }>(this.db, `select count(*)::int as n from documents where status = 'draft'`);
+    return changes.n + documents.n;
   }
 
   // --- Site sections ---------------------------------------------------------------------------------------------------
@@ -191,45 +157,6 @@ export class ContentService {
   async discardSectionDraft(key: SectionKey, actorId: string) {
     const deleted = await rows(this.db, `delete from site_sections where key = $1 and status = 'draft' returning content`, [key]);
     if (deleted.length) await revision(this.db, "section", key, "discard", deleted[0].content, null, actorId);
-    return { key, discarded: deleted.length > 0 };
-  }
-
-  async getDocument(keyInput: string) {
-    const key = parseBundleDocumentKey(keyInput);
-    const storageKey = bundleDocumentStorageKey(key);
-    const found = await rows<{ status: string; content: unknown; version: number; updated_at: string }>(this.db, `select status, content, version, updated_at from site_sections where key = $1`, [storageKey]);
-    const draft = found.find((row) => row.status === "draft");
-    const published = found.find((row) => row.status === "published");
-    return { key, published: published?.content ?? defaultBundleDocument(key), draft: draft?.content ?? null, version: draft?.version ?? published?.version ?? 0 };
-  }
-
-  async saveDocument(keyInput: string, content: unknown, ifMatch: number | null, actorId: string) {
-    const key = parseBundleDocumentKey(keyInput);
-    const storageKey = bundleDocumentStorageKey(key);
-    return this.db.transaction(async (db) => {
-      await db.query(`select pg_advisory_xact_lock(hashtext('content'))`);
-      const current = await rows<{ status: string; content: unknown; version: number }>(db, `select status, content, version from site_sections where key = $1`, [storageKey]);
-      const version = current.find((row) => row.status === "draft")?.version ?? current.find((row) => row.status === "published")?.version ?? 0;
-      if (ifMatch !== null && ifMatch !== version) throw conflict(`document ${key} changed since you loaded it (version ${version}); reload`);
-      const bundle: { theme: unknown; site: unknown; pages: Record<string, unknown> } = structuredClone(await this.composeBundle("preview", db));
-      if (key === "theme" || key === "site") bundle[key] = content;
-      else bundle.pages[key.slice("pages:".length)] = content;
-      try { validateSiteBundleDocuments(bundle, `document ${key}`); }
-      catch (error) { throw new ContractViolation(error instanceof Error ? error.message : "invalid site document"); }
-      await db.query(
-        `insert into site_sections (key, status, content, version, updated_at) values ($1, 'draft', $2, $3, now())
-         on conflict (key, status) do update set content = excluded.content, version = excluded.version, updated_at = now()`,
-        [storageKey, JSON.stringify(content), version + 1],
-      );
-      await revision(db, "document", key, "update", current.find((row) => row.status === "draft")?.content ?? current.find((row) => row.status === "published")?.content ?? defaultBundleDocument(key), content, actorId);
-      return { key, version: version + 1 };
-    });
-  }
-
-  async discardDocumentDraft(keyInput: string, actorId: string) {
-    const key = parseBundleDocumentKey(keyInput);
-    const deleted = await rows(this.db, `delete from site_sections where key = $1 and status = 'draft' returning content`, [bundleDocumentStorageKey(key)]);
-    if (deleted.length) await revision(this.db, "document", key, "discard", deleted[0].content, null, actorId);
     return { key, discarded: deleted.length > 0 };
   }
 
@@ -458,12 +385,9 @@ export class ContentService {
     if (document.fixture && this.config.secureCookies) throw new ContractViolation("fixture content cannot be imported into a production dashboard");
     return this.db.transaction(async (db) => {
       await db.query(`select pg_advisory_xact_lock(hashtext('content'))`);
-      const [{ n }] = await rows<{ n: number }>(db, `select (select count(*) from site_sections where key = any($1::text[])) + (select count(*) from projects) as n`, [SECTION_KEYS]);
+      const [{ n }] = await rows<{ n: number }>(db, `select (select count(*) from site_sections) + (select count(*) from projects) as n`);
       if (Number(n) > 0 && !replace) throw conflict("the dashboard already has content; import with replace=true to overwrite it");
-      await db.query(`delete from project_versions`);
-      await db.query(`delete from projects`);
-      await db.query(`delete from site_sections where key = any($1::text[])`, [SECTION_KEYS]);
-      await db.query(`delete from events`);
+      await db.query(`delete from project_versions; delete from projects; delete from site_sections; delete from events;`);
       for (const key of SECTION_KEYS) {
         await db.query(`insert into site_sections (key, status, content) values ($1, 'published', $2)`, [key, JSON.stringify((document as Record<string, unknown>)[key] ?? null)]);
       }

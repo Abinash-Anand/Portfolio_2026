@@ -3,7 +3,7 @@ import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { text } from "../registry/props.ts";
 
 // A single "View all" link to a page.
-const props = z.object({ label: text, to: z.string().startsWith("/") });
+const props = z.object({ label: text, to: z.string().regex(/^\/(?!\/)[^\s\\]*$/, "must be a site path such as /projects") });
 
 function TextLink({ label, to, actions }: BlockProps<z.infer<typeof props>>) {
   const item = { to };

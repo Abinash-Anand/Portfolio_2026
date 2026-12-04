@@ -18,3 +18,33 @@ for (const [name, opener] of [["Services", ".service-row"], ["Experience", ".exp
     expect(new URL(page.url()).pathname).toBe("/");
   });
 }
+
+test("an open detail keeps keyboard focus inside the dialog, and its text can be scrolled by keyboard", async ({ page }) => {
+  await page.goto("/");
+  const trigger = page.locator(".experience-panel-expand").first();
+  await trigger.evaluate((element) => element.scrollIntoView({ behavior: "instant", block: "center" }));
+  await trigger.click();
+  await expect(page.locator(".overlay.open button.close")).toBeFocused();
+  for (let index = 0; index < 6; index++) {
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => !!document.activeElement?.closest(".overlay.open"))).toBe(true);
+  }
+  for (let index = 0; index < 6; index++) {
+    await page.keyboard.press("Shift+Tab");
+    expect(await page.evaluate(() => !!document.activeElement?.closest(".overlay.open"))).toBe(true);
+  }
+  await expect(page.locator(".overlay.open .overlay-scroll")).toHaveAttribute("tabindex", "0");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
+test("pages reflow at 320 px (400% zoom) without horizontal scrolling", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 } });
+  const page = await context.newPage();
+  for (const path of ["/", "/projects", "/experience", "/about", "/contact", "/events", "/no-such-page"]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toBeAttached();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
+  }
+  await context.close();
+});

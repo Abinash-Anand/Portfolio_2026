@@ -4,6 +4,7 @@ import { Admin, AdminGuard } from "../auth/session.ts";
 import type { AdminSession } from "../auth/auth.service.ts";
 import { PublishService } from "../publish/publish.service.ts";
 import { AssetsService } from "./assets.service.ts";
+import { DocumentsService } from "./documents.service.ts";
 import { ContentService, isSectionKey, type SectionKey } from "./content.service.ts";
 
 function version(header: string | undefined): number | null {
@@ -12,17 +13,9 @@ function version(header: string | undefined): number | null {
   if (!Number.isInteger(value) || value < 0) throw new ContractViolation("If-Match must be a version number");
   return value;
 }
-function requiredVersion(header: string | undefined): number {
-  if (header === undefined || header === "") throw new ContractViolation("If-Match is required for a document draft");
-  return version(header)!;
-}
 function sectionKey(key: string): SectionKey {
   if (!isSectionKey(key)) throw new ContractViolation(`unknown section ${key}`);
   return key;
-}
-function pageDocumentKey(id: string): string {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw new ContractViolation("page id must be lowercase words joined by hyphens");
-  return `pages:${id}`;
 }
 function field(body: unknown, name: string): unknown {
   if (!body || typeof body !== "object" || !(name in body)) throw new ContractViolation(`${name} is required`);
@@ -33,28 +26,10 @@ function field(body: unknown, name: string): unknown {
 @Controller("admin")
 @UseGuards(AdminGuard)
 export class ContentController {
-  constructor(private readonly content: ContentService, private readonly publishing: PublishService, private readonly files: AssetsService) {}
+  constructor(private readonly content: ContentService, private readonly publishing: PublishService, private readonly files: AssetsService, private readonly documents: DocumentsService) {}
 
   @Get("overview") overview() { return this.content.overview(); }
-  @Get("preview") preview() { return this.content.preview(); }
-
-  @Get("documents/theme") getTheme() { return this.content.getDocument("theme"); }
-  @Put("documents/theme") saveTheme(@Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
-    return this.content.saveDocument("theme", field(body, "content"), requiredVersion(ifMatch), admin.userId);
-  }
-  @Delete("documents/theme/draft") discardTheme(@Admin() admin: AdminSession) { return this.content.discardDocumentDraft("theme", admin.userId); }
-
-  @Get("documents/site") getSite() { return this.content.getDocument("site"); }
-  @Put("documents/site") saveSite(@Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
-    return this.content.saveDocument("site", field(body, "content"), requiredVersion(ifMatch), admin.userId);
-  }
-  @Delete("documents/site/draft") discardSite(@Admin() admin: AdminSession) { return this.content.discardDocumentDraft("site", admin.userId); }
-
-  @Get("documents/pages/:id") getPage(@Param("id") id: string) { return this.content.getDocument(pageDocumentKey(id)); }
-  @Put("documents/pages/:id") savePage(@Param("id") id: string, @Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
-    return this.content.saveDocument(pageDocumentKey(id), field(body, "content"), requiredVersion(ifMatch), admin.userId);
-  }
-  @Delete("documents/pages/:id/draft") discardPage(@Param("id") id: string, @Admin() admin: AdminSession) { return this.content.discardDocumentDraft(pageDocumentKey(id), admin.userId); }
+  @Get("preview") async preview() { return { ...(await this.content.preview()), presentation: await this.documents.compose("preview") }; }
 
   @Get("sections/:key") getSection(@Param("key") key: string) { return this.content.getSection(sectionKey(key)); }
   @Put("sections/:key") saveSection(@Param("key") key: string, @Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
@@ -81,6 +56,13 @@ export class ContentController {
   }
   @Delete("events/:slug/draft") discardEvent(@Param("slug") slug: string, @Admin() admin: AdminSession) { return this.content.discardEventDraft(slug, admin.userId); }
   @Delete("events/:slug") deleteEvent(@Param("slug") slug: string, @Admin() admin: AdminSession) { return this.content.deleteEvent(slug, admin.userId); }
+
+  @Get("documents") documentList() { return this.documents.list(); }
+  @Get("documents/:key") document(@Param("key") key: string) { return this.documents.get(key); }
+  @Put("documents/:key") saveDocument(@Param("key") key: string, @Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
+    return this.documents.save(key, field(body, "content"), version(ifMatch), admin.userId);
+  }
+  @Delete("documents/:key/draft") discardDocument(@Param("key") key: string, @Admin() admin: AdminSession) { return this.documents.discard(key, admin.userId); }
 
   @Get("assets") assets() { return this.files.list(); }
   @Post("assets") upload(@Body() body: unknown, @Headers("x-filename") filename: string | undefined, @Admin() admin: AdminSession) { return this.files.upload(body, filename, admin.userId); }

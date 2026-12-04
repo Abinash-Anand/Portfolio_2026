@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { ThemeSchema } from "./theme.ts";
-import { PageSchema, SiteSchema } from "./site.ts";
 import { dateKey, monthOrYearPattern } from "../app/application/periods.ts";
 
 // The content contract (portfolio.json, the generated snapshot, project metadata and case studies) as Zod schemas,
@@ -33,7 +31,7 @@ const email = text.refine((value) => /^[^\s@<>?&#]+@[^\s@<>?&#]+\.[^\s@<>?&#]+$/
 const slug = text.refine((value) => /^[a-z0-9][a-z0-9._-]*$/.test(value) && ![".", ".."].includes(value), "must be a lowercase repository slug");
 const labels = (count: number) => z.array(text).length(count, `must contain ${count} labels`);
 const exactly = <T extends z.ZodType>(item: T, count: number) => z.array(item).length(count, `must contain ${count} items`);
-const sectionId = z.enum(["top", "work", "experience", "events", "stack", "engineering", "about", "services", "contact"], "must reference an existing section");
+const sectionId = z.enum(["top", "work", "experience", "stack", "about", "services", "contact"], "must reference an existing section");
 
 function uniqueBy<T>(items: readonly T[], key: (item: T) => string, context: z.RefinementCtx, path: PropertyKey[], message = "must contain unique identities"): void {
   const seen = new Set<string>();
@@ -163,7 +161,7 @@ export const EventSchema = z.strictObject({
 
 // --- Site document ------------------------------------------------------------------------------------------------
 
-const heading = z.strictObject({ index: text, eyebrow: text, title: text, note: text.optional() });
+const heading = z.strictObject({ index: text.optional(), eyebrow: text, title: text, note: text.optional() });
 const story = z.strictObject({ paragraphs: z.array(text) });
 const principle = z.strictObject({ id: text, label: text, statement: text, explanation: text, evidence: exactly(z.strictObject({ label: text, descriptor: text }), 4) });
 const metaRow = z.strictObject({ label: text, value: text });
@@ -180,7 +178,7 @@ const pageCopy = z.strictObject({ eyebrow: text, title: text, intro: text.option
 const internalPath = z.string().regex(/^\/[a-z0-9/-]*$/, "must be a site path such as /projects");
 export const PagesSchema = z.strictObject({
   links: z.strictObject({ label: text, items: z.array(z.strictObject({ label: text, to: internalPath })).min(1) }),
-  projects: pageCopy, experience: pageCopy, events: pageCopy.optional(), about: pageCopy, contact: pageCopy,
+  projects: pageCopy, experience: pageCopy, about: pageCopy, contact: pageCopy, events: pageCopy,
   notFound: z.strictObject({ eyebrow: text, title: text, message: text, homeLabel: text, description: text }),
 });
 
@@ -190,7 +188,7 @@ export const PortfolioDocumentSchema = z.strictObject({
   person: z.strictObject({ name: text, role: text, location: text, statement: text, summary: text, portrait: imageUrl }),
   navigation: z.strictObject({ label: text, initialSection: sectionId, links: z.array(z.strictObject({ section: sectionId, label: text })), contact: z.strictObject({ section: sectionId, label: text, cursor: text }) }),
   hero: z.strictObject({ visual: TechnicalVisualSchema, scrollCue: z.strictObject({ label: text, section: sectionId }) }),
-  sections: z.strictObject({ projects: heading, experience: heading, events: heading.optional(), stack: heading, engineering: heading.default({ index: "04", eyebrow: "How I engineer", title: "Every layer, with evidence.", note: "Each mark opens the project where the work happened." }), about: heading, services: heading }),
+  sections: z.strictObject({ projects: heading, experience: heading, stack: heading, about: heading, services: heading, engineering: heading, events: heading }),
   projects: z.array(z.strictObject({ slug, metadata: ProjectMetadataSchema, repositoryUrl: https.nullable(), liveUrl: https.nullable() })),
   projectDetail: z.strictObject({
     storySteps: labels(4), decisionLabels: labels(4), sectionLabels: labels(4), implementation: ImplementationSchema,
@@ -228,10 +226,8 @@ export const PortfolioDocumentSchema = z.strictObject({
     experienceScrollHint: text, experienceExpand: text, principleSelectorAria: text, educationLabel: text,
     present: text, months: z.array(text).length(12, "must contain 12 month names"),
     evidence: z.strictObject({ verified: text, author_reported: text, prototype: text }),
-    allEvents: text.optional(),
-    eventKinds: z.strictObject({ hackathon: text, talk: text, competition: text, workshop: text, other: text }).optional(),
-    legendEvidence: text.default("Written evidence"),
-    legendTagged: text.default("Worked on, evidence to come"),
+    legendEvidence: text, legendTagged: text, allEvents: text,
+    eventKinds: z.strictObject({ hackathon: text, talk: text, competition: text, workshop: text, other: text }),
   }),
 }).superRefine((document, context) => {
   if (Boolean(document.contact.calendly) !== Boolean(document.contact.booking)) context.addIssue({ code: "custom", message: "calendly and booking labels must be supplied together or both omitted", path: ["contact"] });
@@ -261,19 +257,16 @@ export const PortfolioDocumentSchema = z.strictObject({
 
 });
 
-/** The build's generated snapshot: `{schemaVersion: 2, source, document, bundle}`. */
+/** The build's generated snapshot: `{schemaVersion: 1, source, document}`. */
 export const GeneratedPortfolioSchema = z.strictObject({
-  schemaVersion: z.literal(2),
+  schemaVersion: z.literal(1),
   source: z.union([
     z.strictObject({ mode: z.enum(["repository", "fixture"]) }),
     z.strictObject({ mode: z.literal("api"), hash: z.string().regex(/^[a-f0-9]{64}$/), publishedAt: z.string(), jobId: z.string() }),
   ], { error: 'must be {mode: "repository" | "fixture"} or an api publish {mode, hash, publishedAt, jobId}' }),
   document: z.unknown(),
-  bundle: z.strictObject({
-    theme: ThemeSchema,
-    site: SiteSchema,
-    pages: z.record(z.string(), PageSchema),
-  }),
+  /** Theme, site and pages published from the dashboard; validated by parsePresentation. */
+  presentation: z.unknown().optional(),
 }, { error: "unsupported field" });
 
 // --- Errors -------------------------------------------------------------------------------------------------------

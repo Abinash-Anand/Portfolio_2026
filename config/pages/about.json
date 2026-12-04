@@ -49,16 +49,20 @@
           }
         },
         {
-          "id": "engineering-matrix",
+          "id": "about-engineering-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.engineering"
+          }
+        },
+        {
+          "id": "about-engineering-matrix",
           "type": "engineering_matrix",
           "bind": {
             "disciplines": "content.disciplines",
             "projects": "content.projects",
             "labels": "content.labels",
-            "caption": "content.sections.engineering.title",
-            "projectOpenLabel": "content.labels.projectCta",
-            "legendEvidence": "content.labels.legendEvidence",
-            "legendTagged": "content.labels.legendTagged"
+            "caption": "content.sections.engineering.title"
           },
           "actions": [
             {
@@ -66,6 +70,14 @@
               "type": "navigate",
               "to": "/projects/{$item.metadata.slug}",
               "overlay": true
+            },
+            {
+              "trigger": "onItemOpen",
+              "type": "track",
+              "event": {
+                "name": "project_open",
+                "projectIndex": "$index"
+              }
             }
           ]
         },

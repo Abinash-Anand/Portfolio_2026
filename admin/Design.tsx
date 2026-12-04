@@ -1,181 +1,100 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { applyTheme } from "../src/engine/theme.ts";
-import { ThemeSchema, type Theme } from "../src/schema/theme.ts";
-import { api, type SiteDocument } from "./api";
-import { Field, Notice, PageHeader, message, useLoad, useUnsavedGuard } from "./ui";
+import { useEffect, useMemo, useState } from "react";
+import { ThemeSchema } from "../src/schema/theme.ts";
+import { api, ApiError } from "./api";
+import { Notice, PageHeader, message, useLoad } from "./ui";
+import { contrastPairs, contrastRatio } from "./forms/contrast";
 
-type TokenField = { key: string; path: string[]; value: string | number; kind: "color" | "text" | "number" };
-type TokenGroup = { title: string; fields: TokenField[] };
+// Design: the site's design tokens (lowLevelArchitecture.md §12.4). Every value is checked against the same grammar
+// the site uses, so nothing but a colour, length or duration can be saved. Changes reach the site only on Publish.
 
-function fields(path: string[], record: Record<string, string | number>, kind?: TokenField["kind"]): TokenField[] {
-  return Object.entries(record).map(([key, value]) => ({ key, path: [...path, key], value, kind: kind ?? (typeof value === "number" ? "number" : "text") }));
-}
+type Theme = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type DocumentView = { key: string; published: Theme; draft: Theme | null; customized: boolean; version: number };
+type Group = { title: string; path: readonly string[]; hint: string; kind: "color" | "value" };
 
-function groups(theme: Theme): TokenGroup[] {
-  return [
-    { title: "Colours", fields: fields(["color"], theme.color, "color") },
-    { title: "Type sizes", fields: [
-      ...fields(["font", "family"], theme.font.family),
-      ...fields(["font", "weight"], theme.font.weight),
-      ...fields(["text"], theme.text),
-      ...fields(["tracking"], theme.tracking),
-      ...fields(["leading"], theme.leading),
-    ] },
-    { title: "Spacing and surfaces", fields: [
-      ...fields(["space"], theme.space),
-      ...fields(["radius"], theme.radius),
-      ...fields(["line"], theme.line),
-      ...fields(["z"], theme.z),
-    ] },
-    { title: "Motion", fields: [...fields(["motion", "ease"], theme.motion.ease), ...fields(["motion", "duration"], theme.motion.duration)] },
-  ];
-}
+const GROUPS: readonly Group[] = [
+  { title: "Colours", path: ["color"], hint: "Hex (#111111) or rgb()/rgba().", kind: "color" },
+  { title: "Type sizes", path: ["text"], hint: "A length (16px, 1rem) or clamp(min, fluid, max).", kind: "value" },
+  { title: "Spacing", path: ["space"], hint: "A length such as 24px.", kind: "value" },
+  { title: "Motion durations", path: ["motion", "duration"], hint: "Milliseconds, e.g. 350ms.", kind: "value" },
+  { title: "Motion easing", path: ["motion", "ease"], hint: "A CSS easing, e.g. cubic-bezier(0.16, 1, 0.3, 1).", kind: "value" },
+];
 
-function colorValue(value: string): { channels: [number, number, number]; alpha: number } | null {
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(value.trim());
-  if (hex) {
-    const digits = hex[1]!.length === 3 ? [...hex[1]!].map((digit) => `${digit}${digit}`).join("") : hex[1]!;
-    const channels = [0, 2, 4].map((offset) => Number.parseInt(digits.slice(offset, offset + 2), 16)) as [number, number, number];
-    return { channels, alpha: digits.length === 8 ? Number.parseInt(digits.slice(6, 8), 16) / 255 : 1 };
-  }
-  const rgb = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(1(?:\.0+)?|0|0?\.\d+))?\s*\)$/i.exec(value.trim());
-  if (!rgb) return null;
-  return { channels: [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])].map((channel) => Math.min(255, channel)) as [number, number, number], alpha: rgb[4] === undefined ? 1 : Number(rgb[4]) };
-}
-
-function contrastRatio(foreground: string, background: string): number | null {
-  const linear = (value: number) => {
-    const channel = value / 255;
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  };
-  const foregroundColor = colorValue(foreground);
-  const backgroundColor = colorValue(background);
-  if (!foregroundColor || !backgroundColor || backgroundColor.alpha < 1) return null;
-  const compositedForeground = foregroundColor.channels.map((channel, index) => channel * foregroundColor.alpha + backgroundColor.channels[index]! * (1 - foregroundColor.alpha));
-  const luminance = (channels: number[]) => 0.2126 * linear(channels[0]!) + 0.7152 * linear(channels[1]!) + 0.0722 * linear(channels[2]!);
-  const first = luminance(compositedForeground);
-  const second = luminance(backgroundColor.channels);
-  const [lighter, darker] = first >= second ? [first, second] : [second, first];
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-function replaceToken(theme: Theme, path: string[], nextValue: string | number): Theme {
-  const next = structuredClone(theme) as unknown as Record<string, unknown>;
-  let target = next;
-  for (const key of path.slice(0, -1)) target = target[key] as Record<string, unknown>;
-  target[path.at(-1)!] = nextValue;
-  return next as unknown as Theme;
-}
+const at = (theme: Theme, path: readonly string[]) => path.reduce((value, key) => value?.[key], theme) as Record<string, string>;
+const setAt = (theme: Theme, path: readonly string[], key: string, value: string): Theme => {
+  const next = structuredClone(theme);
+  at(next, path)[key] = value;
+  return next;
+};
+const isHex6 = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
 
 export function DesignPage({ onSignedOut, onChanged }: { onSignedOut: () => void; onChanged: () => void }) {
-  const { data, error, reload } = useLoad(() => api<SiteDocument>("GET", "/admin/documents/theme"), [], onSignedOut);
-  const [value, setValue] = useState<Theme | null>(null);
+  const { data, error, reload } = useLoad(() => api<DocumentView>("GET", "/admin/documents/theme"), [], onSignedOut);
+  const [theme, setTheme] = useState<Theme | null>(null);
   const [dirty, setDirty] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const [previewReady, setPreviewReady] = useState(false);
-  const previewRef = useRef<HTMLIFrameElement>(null);
-  useUnsavedGuard(dirty);
-
-  useEffect(() => {
-    if (!data) return;
-    const parsed = ThemeSchema.safeParse(data.draft ?? data.published);
-    if (!parsed.success) { setLoadError(`The saved theme is invalid: ${parsed.error.issues[0]?.message ?? "check its values"}`); return; }
-    setLoadError(null); setValue(parsed.data); setDirty(false);
-  }, [data]);
-
-  const validation = useMemo(() => value ? ThemeSchema.safeParse(value) : null, [value]);
-  useEffect(() => {
-    const doc = previewRef.current?.contentDocument;
-    if (previewReady && doc && validation?.success) applyTheme(validation.data, doc);
-  }, [previewReady, validation]);
-
+  useEffect(() => { if (data) { setTheme(structuredClone(data.draft ?? data.published)); setDirty(false); } }, [data]);
+  const errors = useMemo(() => {
+    const result = theme ? ThemeSchema.safeParse(theme) : null;
+    return new Map(result && !result.success ? result.error.issues.map((issue) => [issue.path.join("."), issue.message] as const) : []);
+  }, [theme]);
   if (error) return <Notice tone="error">{error}</Notice>;
-  if (loadError) return <Notice tone="error">{loadError}</Notice>;
-  if (!data || !value || !validation) return <p className="muted">Loading design tokens…</p>;
+  if (!data || !theme) return <p className="muted">Loading…</p>;
 
-  const documentData = data;
-  const themeValue = value;
-  const themeValidation = validation;
-  const pairs: [string, number | null][] = [
-    ["Ink on paper", contrastRatio(value.color.ink ?? "", value.color.paper ?? "")],
-    ["Muted text on paper", contrastRatio(value.color.muted ?? "", value.color.paper ?? "")],
-  ];
-  const groupsToRender = groups(themeValue);
-  const contrastWarnings = pairs.filter((entry): entry is [string, number] => entry[1] !== null && entry[1] < 4.5);
-  const validationMessage = themeValidation.success ? null : `Theme needs attention: ${themeValidation.error.issues[0]?.path.join(".") || "theme"} — ${themeValidation.error.issues[0]?.message ?? "check the value"}`;
+  const warnings = contrastPairs.flatMap((pair) => {
+    const ratio = contrastRatio(theme.color?.[pair.text] ?? "", theme.color?.[pair.background] ?? "");
+    return ratio !== null && ratio < 4.5 ? [`${pair.where} (${pair.text} on ${pair.background}) has a contrast of ${ratio.toFixed(2)} : 1; text needs at least 4.5 : 1.`] : [];
+  });
+  const edit = (path: readonly string[], key: string, value: string) => { setTheme(setAt(theme, path, key, value)); setDirty(true); setNotice(null); };
 
   async function save() {
-    if (!themeValidation.success) return;
     setNotice(null);
     try {
-      await api("PUT", "/admin/documents/theme", { content: themeValidation.data }, { "if-match": String(documentData.version) });
-      setNotice({ tone: "ok", text: "Theme draft saved. Preview it, then publish to put it on the site." });
+      await api("PUT", "/admin/documents/theme", { content: theme }, { "if-match": String(data!.version) });
+      setDirty(false);
+      setNotice({ tone: "ok", text: "Draft saved. Preview shows it; Publish puts it on the site." });
       reload(); onChanged();
-    } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
-  }
-
-  async function reset() {
-    const hasDraft = documentData.draft !== null;
-    if (hasDraft && !confirm("Discard the unpublished theme changes and reset to the published version?")) return;
-    if (hasDraft) {
-      try { await api("DELETE", "/admin/documents/theme/draft"); reload(); onChanged(); setNotice({ tone: "ok", text: "Theme reset to the published version." }); }
-      catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
-      return;
+    } catch (failure) {
+      setNotice({ tone: "error", text: failure instanceof ApiError && failure.status === 409 && /changed since/.test(failure.message) ? "This changed in another tab. Reload to see the latest version." : message(failure) });
     }
-    const published = ThemeSchema.safeParse(documentData.published);
-    if (published.success) { setValue(published.data); setDirty(false); setNotice({ tone: "ok", text: "Theme reset to the published version." }); }
+  }
+  async function reset() {
+    if (!confirm("Reset the design to what is published? Your unpublished design changes are discarded.")) return;
+    try { await api("DELETE", "/admin/documents/theme/draft"); reload(); onChanged(); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
   }
 
   return (
     <section>
-      <PageHeader eyebrow="Site" title="Design" actions={<>
-        <button className="button" onClick={reset}>Reset to published</button>
-        <a className="button" href="/admin/preview.html" target="_blank" rel="noopener">Preview saved drafts ↗</a>
-        <button className="button button--primary" onClick={save} disabled={!dirty || !validation.success}>Save draft</button>
+      <PageHeader eyebrow={data.draft ? "Design · Unpublished changes" : data.customized ? "Design · Published" : "Design · Repository default"} title="Design" actions={<>
+        {data.draft && <button className="button" onClick={reset}>Reset to published</button>}
+        <button className="button button--primary" onClick={save} disabled={errors.size > 0 || !dirty}>Save draft</button>
       </>} />
-      <p className="muted">Edit semantic design tokens. Values are checked against the shared theme schema before saving and before they reach the live sample.</p>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
-      {validationMessage && <Notice tone="error">{validationMessage}</Notice>}
-      {contrastWarnings.length > 0 && <Notice>Contrast warning: {contrastWarnings.map(([label, ratio]) => `${label} is ${ratio.toFixed(1)}:1`).join("; ")}. Keep text/background pairs at or above 4.5:1.</Notice>}
-      {groupsToRender.map((group, groupIndex) => (
-        <details className="token-group" key={group.title} open={groupIndex === 0}>
+      {errors.size > 0 && <Notice tone="error">{`${errors.size === 1 ? "One value needs" : `${errors.size} values need`} attention before saving.`}</Notice>}
+      {warnings.map((warning) => <Notice key={warning} tone="info">{warning}</Notice>)}
+      {dirty && <p className="muted" role="status">Unsaved changes</p>}
+      {GROUPS.map((group) => (
+        <details key={group.title} className="list-item" open={group.kind === "color"}>
           <summary>{group.title}</summary>
+          <p className="field-hint">{group.hint}</p>
           <div className="token-grid">
-            {group.fields.map((field) => {
-              const label = `${field.path[0] === "color" ? "Color" : group.title === "Motion" ? "Motion" : "Token"} ${field.key}`;
-              const swatchStyle = field.kind === "color" && themeValidation.success ? { "--token-color": themeValidation.data.color[field.key] } as CSSProperties : undefined;
+            {Object.entries(at(theme, group.path) ?? {}).map(([key, value]) => {
+              const id = `token-${group.path.join("-")}-${key}`;
+              const problem = errors.get([...group.path, key].join("."));
               return (
-                <div className="token-field" key={field.path.join(".")}>
-                  <Field label={label}>
-                    <span className="token-value">
-                      {field.kind === "color" && <span className="token-swatch" aria-hidden="true" style={swatchStyle} />}
-                      <input
-                        aria-label={label}
-                        type={field.kind === "number" ? "number" : "text"}
-                        step={field.path[0] === "font" && field.path[1] === "weight" ? 100 : "any"}
-                        min={field.path[0] === "font" && field.path[1] === "weight" ? 100 : undefined}
-                        max={field.path[0] === "font" && field.path[1] === "weight" ? 900 : undefined}
-                        value={String(field.value)}
-                        onChange={(event) => {
-                          const raw = event.currentTarget.value;
-                          setValue(replaceToken(themeValue, field.path, field.kind === "number" ? raw === "" ? Number.NaN : Number(raw) : raw));
-                          setDirty(true); setNotice(null);
-                        }}
-                      />
-                    </span>
-                  </Field>
+                <div key={key} className="field token">
+                  <label className="field-label" htmlFor={id}>{key}</label>
+                  <span className="field-row">
+                    {group.kind === "color" && <input type="color" className="swatch" aria-label={`${key} colour picker`} value={isHex6(value) ? value : "#000000"} disabled={!isHex6(value)} onChange={(event) => edit(group.path, key, event.target.value)} />}
+                    <input id={id} className="input" value={value} aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-error` : undefined} onChange={(event) => edit(group.path, key, event.target.value)} />
+                  </span>
+                  {problem && <span className="field-error" id={`${id}-error`}>{problem}</span>}
                 </div>
               );
             })}
           </div>
         </details>
       ))}
-      <section className="theme-preview" aria-labelledby="theme-preview-heading">
-        <h2 id="theme-preview-heading">Live site preview</h2>
-        <p className="muted">The sample updates as valid tokens change. Saved drafts also appear in the full preview.</p>
-        <iframe ref={previewRef} title="Live theme preview" src="/" onLoad={() => setPreviewReady(true)} />
-      </section>
+      <p><a className="button" href="/admin/preview.html" target="_blank" rel="noopener">Preview the site with saved drafts ↗</a></p>
     </section>
   );
 }

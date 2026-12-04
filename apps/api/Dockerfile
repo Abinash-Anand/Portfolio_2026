@@ -10,9 +10,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/api/package.json apps/api/
 RUN pnpm install --frozen-lockfile --filter @portfolio/api
 COPY apps/api apps/api
-COPY src/app src/app
-COPY src/schema src/schema
-COPY src/registry/componentTypes.ts src/registry/componentTypes.ts
+COPY src src
 COPY config config
 COPY scripts/build-content.ts scripts/
 RUN pnpm --filter @portfolio/api build \
@@ -25,7 +23,6 @@ WORKDIR /app
 COPY --from=build --chown=node:node /out/package.json ./
 COPY --from=build --chown=node:node /out/node_modules ./node_modules
 COPY --from=build --chown=node:node /repo/apps/api/dist ./dist
-COPY --from=build --chown=node:node /repo/config ./config
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \

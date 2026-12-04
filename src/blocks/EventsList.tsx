@@ -2,55 +2,56 @@ import { z } from "zod";
 import type { Portfolio, PortfolioEvent } from "../app/domain/portfolioData.ts";
 import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { entities, entity } from "../registry/props.ts";
+import { cx, useMotion } from "../engine/motion.ts";
+
+// Field log (SCHEMA_DRIVEN_ARCHITECTURE.md §8.2): dated, ruled rows, newest first. Dates are a real sequence, so they
+// are the marker. Only the explicit links are interactive; a related project opens its case study (`onProjectOpen`).
 
 const props = z.object({
   events: entities<PortfolioEvent>(),
   projects: entities<Portfolio["projects"][number]>(),
   labels: entity<Portfolio["labels"]>(),
-  compact: z.boolean().default(false),
+  /** Show only the newest `limit` events (home); omitted shows all (the /events page). */
+  limit: z.number().int().min(1).optional(),
+  /** Show the year once per year group instead of on every row. */
+  groupByYear: z.boolean().default(false),
 });
 
-function EventsList({ events, projects, labels, compact, actions }: BlockProps<z.infer<typeof props>>) {
-  const projectTitles = new Map(projects.map((project) => [project.metadata.slug, project.metadata.title]));
-  let previousYear = "";
-  const visibleEvents = compact ? events.slice(0, 3) : events;
-  const externalClick = (href: string) => (click: React.MouseEvent<HTMLAnchorElement>) => {
-    if (click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return;
-    click.preventDefault();
-    actions.emit("onExternal", { item: { href } });
-  };
+function EventsList({ events, projects, labels, limit, groupByYear, actions }: BlockProps<z.infer<typeof props>>) {
+  const m = useMotion();
+  const shown = limit ? events.slice(0, limit) : events;
+  if (shown.length === 0) return null;
   return (
-    <div className="field-log">
-      <ol>
-        {visibleEvents.map((event) => {
-          const year = event.start.slice(0, 4);
-          const month = labels.months[Number(event.start.slice(5, 7)) - 1]!.toUpperCase();
-          const date = compact || year !== previousYear ? `${month} ${year}` : month;
-          previousYear = year;
-          const projectTitle = event.project ? projectTitles.get(event.project) : undefined;
-          return (
-            <li className="field-log-row" key={event.slug}>
-              <time className="field-log-date" dateTime={event.start}>{date}</time>
-              <div className="field-log-main">
-                <h3>{event.title}{event.location ? <span> — {event.location}</span> : null}</h3>
-                {event.organizer ? <p className="field-log-organizer">{event.organizer}</p> : null}
-                {event.built ? <p>{event.built}</p> : null}
-                {event.role ? <p className="field-log-role">{event.role}</p> : null}
-                {(event.outcome || event.links.length || projectTitle) && (
-                  <div className="field-log-evidence">
-                    {event.outcome ? <span>{event.outcome.text} <span className="evidence-label">{labels.evidence[event.outcome.evidence]}</span></span> : null}
-                    {event.links.map((link) => <a key={link.href} href={link.href} target="_blank" rel="noreferrer" onClick={externalClick(link.href)}>{link.label} ↗</a>)}
-                    {projectTitle && event.project ? <a href={actions.href("onProject", { item: { metadata: { slug: event.project } } }) ?? `/projects/${event.project}`} onClick={actions.link("onProject", { item: { metadata: { slug: event.project } } })}>{projectTitle} ↗</a> : null}
-                  </div>
-                )}
-              </div>
-              <span className="field-log-kind">{labels.eventKinds[event.kind]}</span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+    <ol className="events-list">
+      {shown.map((event, position) => {
+        const [year, month] = event.start.split("-");
+        const firstOfYear = position === 0 || shown[position - 1]!.start.slice(0, 4) !== year;
+        const project = event.project ? projects.find((entry) => entry.metadata.slug === event.project) : undefined;
+        const payload = project ? { item: project, index: projects.indexOf(project) } : undefined;
+        return (
+          <li key={event.slug} className={cx("event-row", m.reveal)} {...m.scene()}>
+            <span className="event-date">
+              <time dateTime={event.start}>{labels.months[Number(month) - 1]}{groupByYear ? null : ` ${year}`}</time>
+              {groupByYear && firstOfYear && <span className="event-year">{year}</span>}
+            </span>
+            <div className="event-body">
+              <h3 className="event-title">{event.title}{event.location && <span className="event-place">{` — ${event.location}`}</span>}</h3>
+              {event.built && <p>{event.built}</p>}
+              {(event.outcome || project || event.links.length > 0) && (
+                <p className="event-outcome">
+                  {event.outcome && <span>{event.outcome.text}</span>}
+                  {event.outcome && <span className="evidence-label">{labels.evidence[event.outcome.evidence]}</span>}
+                  {project && payload && <a className="text-link" href={actions.href("onProjectOpen", payload)} onClick={actions.link("onProjectOpen", payload)}>{project.metadata.title} <span aria-hidden="true">↘</span></a>}
+                  {event.links.map((link) => <a key={link.href} className="text-link" href={link.href} target="_blank" rel="noopener noreferrer">{link.label} <span aria-hidden="true">↗</span></a>)}
+                </p>
+              )}
+            </div>
+            <span className="event-kind">{labels.eventKinds[event.kind]}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
-export const eventsList = defineComponent({ props, component: EventsList, triggers: ["onProject", "onExternal"] });
+export const eventsList = defineComponent({ props, component: EventsList, triggers: ["onProjectOpen"] });

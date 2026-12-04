@@ -43,6 +43,16 @@
     }
   },
   "sections": {
+    "engineering": {
+      "eyebrow": "How I engineer",
+      "title": "Every layer, with evidence.",
+      "note": "Each mark opens the project where the work happened."
+    },
+    "events": {
+      "eyebrow": "Field log",
+      "title": "Built in public, against the clock.",
+      "note": "Hackathons, talks and competitions."
+    },
     "projects": {
       "index": "01",
       "eyebrow": "Selected projects",
@@ -54,31 +64,19 @@
       "eyebrow": "Experience",
       "title": "Building at the intersection of product and systems."
     },
-    "events": {
-      "index": "03",
-      "eyebrow": "Field log",
-      "title": "Built in public, against the clock.",
-      "note": "Hackathons, talks and competitions."
-    },
     "stack": {
-      "index": "04",
+      "index": "03",
       "eyebrow": "Engineering stack",
       "title": "Tools chosen by the shape of the problem.",
       "note": "Hover or focus to reveal where each technology has been applied."
     },
-    "engineering": {
-      "index": "05",
-      "eyebrow": "How I engineer",
-      "title": "Every layer, with evidence.",
-      "note": "Each mark opens the project where the work happened."
-    },
     "about": {
-      "index": "06",
+      "index": "04",
       "eyebrow": "About / Engineering",
       "title": "What lens do you bring to engineering decisions?"
     },
     "services": {
-      "index": "07",
+      "index": "05",
       "eyebrow": "Capabilities",
       "title": "From product intent to working system."
     }
@@ -126,7 +124,16 @@
           "system-design"
         ],
         "highlights": [
-          { "text": "Independent services preserve clear data boundaries.", "evidence": "author_reported", "discipline": "backend" }
+          {
+            "text": "Static analysis runs on every pull request in under a minute.",
+            "evidence": "verified",
+            "discipline": "backend"
+          },
+          {
+            "text": "Review UI built as a keyboard-first single page.",
+            "evidence": "prototype",
+            "discipline": "frontend"
+          }
         ]
       },
       "repositoryUrl": null,
@@ -986,6 +993,16 @@
     "backToTop": "Back to top ↑"
   },
   "labels": {
+    "legendEvidence": "Written evidence",
+    "legendTagged": "Worked on, evidence to come",
+    "allEvents": "View all events",
+    "eventKinds": {
+      "hackathon": "Hackathon",
+      "talk": "Talk",
+      "competition": "Competition",
+      "workshop": "Workshop",
+      "other": "Event"
+    },
     "overlay": {
       "close": "Close",
       "closeAria": "Close detail"
@@ -1027,16 +1044,6 @@
       "verified": "Verified",
       "author_reported": "Self-reported",
       "prototype": "Prototype"
-    },
-    "legendEvidence": "Written evidence",
-    "legendTagged": "Worked on, evidence to come",
-    "allEvents": "View all events",
-    "eventKinds": {
-      "hackathon": "Hackathon",
-      "talk": "Talk",
-      "competition": "Competition",
-      "workshop": "Workshop",
-      "other": "Event"
     }
   },
   "disciplines": [
@@ -1114,6 +1121,12 @@
     }
   ],
   "pages": {
+    "events": {
+      "eyebrow": "Field log",
+      "title": "Events",
+      "intro": "Hackathons, talks and competitions, newest first.",
+      "description": "Hackathons, talks and competitions."
+    },
     "links": {
       "label": "Pages",
       "items": [
@@ -1169,12 +1182,6 @@
       "message": "There is nothing at this address.",
       "homeLabel": "Go to the home page",
       "description": "Page not found."
-    },
-    "events": {
-      "eyebrow": "Field log",
-      "title": "Events",
-      "intro": "Hackathons, talks and competitions.",
-      "description": "A dated record of work done in public."
     }
   }
 }

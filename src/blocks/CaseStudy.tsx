@@ -211,7 +211,7 @@ function CaseStudyView({ project, detail, labels }: BlockProps<z.infer<typeof pr
       </header>
       <div className="detail-art" {...m.scene()}><div className="detail-art-layer scroll-layer" {...m.layer({ y: "90,0,-90", scale: "1.08,1,1.06", opacity: "0.25,1,0.35" })}><TechnicalVisual visual={project.visual} large /></div></div>
       <div className="detail-body">
-        <nav className="case-progress" aria-label={labels.caseProgressAria}>
+        <nav className="case-progress" aria-label={labels.caseProgressAria} tabIndex={0}>
           {storySteps.map((step, index) => <span className={activeStep === index ? "active" : ""} key={step}><b>0{index + 1}</b>{step}</span>)}
         </nav>
         <div className="detail-chapters">

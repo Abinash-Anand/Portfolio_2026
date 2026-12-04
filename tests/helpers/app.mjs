@@ -16,7 +16,7 @@ export function presentationFiles() {
   for (const directory of ["src/blocks", "src/chrome", "src/primitives", "src/engine", "src/registry"]) {
     for (const name of readdirSync(resolve(root, directory))) if (/\.tsx?$/.test(name)) files.push(resolve(root, directory, name));
   }
-  return files.map((path) => ({ path: relative(root, path).replaceAll("\\", "/"), source: readFileSync(path, "utf8") }));
+  return files.map((path) => ({ path: relative(root, path), source: readFileSync(path, "utf8") }));
 }
 
 /** A CommonJS loader over the repository's TypeScript sources. `mocks` are keyed by repository path without extension. */
@@ -29,7 +29,7 @@ export function createLoader(mocks = {}) {
   };
   const load = (file) => {
     if (cache.has(file)) return cache.get(file).exports;
-    const key = relative(root, file).replaceAll("\\", "/").replace(/\.(tsx?|json)$/, "");
+    const key = relative(root, file).replace(/\.(tsx?|json)$/, "");
     const module = { exports: {} };
     cache.set(file, module);
     if (key in mocks) {
@@ -65,8 +65,9 @@ export function loadApp(defaultStore) {
     "src/app/application/portfolioProjects": { portfolioStore: defaultStore },
     "src/app/application/siteBundle": (loadFile) => {
       const { parseSiteBundle } = loadFile(resolve(root, "src/schema/site.ts"));
+      const { parseTheme } = loadFile(resolve(root, "src/schema/theme.ts"));
       const pages = Object.fromEntries(readdirSync(resolve(root, "config/pages")).filter((name) => name.endsWith(".json")).map((name) => [name.slice(0, -5), JSON.parse(readFileSync(resolve(root, "config/pages", name), "utf8"))]));
-      return { siteBundle: parseSiteBundle({ site: JSON.parse(readFileSync(resolve(root, "config/site.json"), "utf8")), pages }) };
+      return { siteBundle: parseSiteBundle({ site: JSON.parse(readFileSync(resolve(root, "config/site.json"), "utf8")), pages }), theme: parseTheme(JSON.parse(readFileSync(resolve(root, "config/theme.json"), "utf8"))) };
     },
   });
   return { App: load("src/App.tsx").default, load };

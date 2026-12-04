@@ -2760,213 +2760,193 @@ risk and test plan were stated to the user before any edit.
 - Verified: unit tests (73) and build. The nginx config was tested against the built `dist/` in the nginx image: all pages 200 with their titles, unknown path 404 with noindex, unknown project slug falls back to the app.
 - The web image itself could not be rebuilt in this sandbox (npm certificate error through the proxy); CI builds it.
 
-## 2026-12-04 — T4.1: engineering evidence matrix
-
-### Added
-
-- Registered `engineering_matrix`, bound to the content bundle, and placed it after Stack on home and between
-  Principles and Education on `/about`. Marked cells use the shared project navigation action to open case-study
-  overlays.
-- Added the desktop discipline-by-project table with keyboard-focusable row labels, accessible linked cells, a live
-  evidence detail line, and a written/tagged legend. At 800 px and below, the table is hidden and the content is
-  presented as a discipline list instead.
-- Added editable section copy and legend labels, schema/upgrader defaults for older content, and discipline-tagged
-  self-reported highlights in the real portfolio. Existing project highlight text remains unchanged when rendered.
-
-### Changed
-
-- The `SectionId` content contract now includes the `engineering` anchor.
-
-### Fixed
-
-- Normalized repository-relative test-helper paths to `/`, so loader mocks and source-path checks work on Windows as
-  well as POSIX hosts.
-
-### Preserved
-
-- Existing case-study highlight copy, visual tokens, project overlay routing, and the shared motion engine.
-
-### Regression Testing
-
-- `pnpm exec tsc --noEmit`: passed.
-- `pnpm test`: 75 passed.
-- `pnpm build`: passed; share-page canonical and image tags were omitted because no site origin was configured.
-- Focused Playwright matrix checks: 6 passed across desktop and mobile, including reduced motion and opening a project
-  from both home and `/about`. Input was simulated; no physical-device check was performed.
-- Full `pnpm test:e2e`: 41 passed, 3 skipped, 2 failed in the pre-existing Back/Forward scroll restoration assertion
-  (expected 400 px, received 0) under the default six-worker run. The same assertion passed when isolated.
-- Full serial Playwright suite (`pnpm exec playwright test --trace off --workers=1`): 45 passed, 3 skipped.
-
-### Notes
-
-- The workspace did not have all dependencies or a browser binary initially. Dependencies were installed from the
-  frozen pnpm lockfile and Chromium was provisioned in the temporary directory to run the checks.
-
-## 2026-12-04 — T4.2: Events / Field Log
-
-### Added
-
-- Registered `events_list`; home shows the newest three events and `/events` lists the full dated Field Log, including
-  outcome evidence, external links, and related case studies.
-- Added the generic node and route `visibleWhen` path, hiding the Field Log, `/events`, its navbar/footer links, and its
-  static share page while the event collection is empty.
-- Added the theme-driven hairline width token used by Field Log rules and evidence labels.
-- Added content copy and labels for the section, event kinds, and “View all events”; the fixture retains two sample
-  events while the real portfolio remains empty.
-
-### Changed
-
-- `/events` is now a schema-configured page, and the Playwright server port can be overridden with `E2E_PORT`.
-
-### Fixed
-
-- None.
-
-### Preserved
-
-- Shared project overlay routing, native external links for modified clicks, token-only styling, and reduced-motion
-  behavior.
-
-### Regression Testing
-
-- `pnpm exec tsc --noEmit`: passed.
-- `pnpm test`: 76 passed.
-- `pnpm build`: passed; no `/events` share page was generated for the empty production content.
-- Serial Playwright suite: 49 passed, 3 skipped, including `/events` and the home Field Log at desktop and mobile widths.
-- Browser input was simulated; no physical-device testing was performed.
-
-### Notes
-
-- The `code-review`, frontend design, accessibility review, UX copy, and design critique skills are not installed in
-  this session; the diff was manually reviewed against the task's architecture and accessibility requirements.
-
-## 2026-12-04 — T5.1 Dashboard Section Forms
-
-### Added
-
-- Schema-validated dashboard forms for Profile, Experience, Education, Skills, Principles, Services, Contact and
-  Labels, plus structured controls for navigation, headings, disciplines, case-study wording, footer and page copy.
-- Repeatable groups with add/remove/reorder controls, project references for skills, nullable current-role dates,
-  field-level validation, Advanced JSON disclosure, unsaved-navigation confirmation and e2e coverage for one edit
-  and discard on each of the eight requested screens.
-
-### Changed
-
-- Section edits use the matching shared Zod section schema locally and keep the existing versioned API save, whole-
-  document validation, explicit save and draft/publish lifecycle. A route-key guard prevents stale section data from
-  rendering during navigation.
-
-### Preserved
-
-- API contracts, schema-driven content ownership, editorial dashboard styles, keyboard labels and focus outlines.
-
-### Regression Testing
-
-- `pnpm exec tsc --noEmit`: passed; `pnpm test`: 78 passed; `pnpm build`: passed.
-- `pnpm test:api`: 23 passed. `pnpm test:e2e:dashboard`: 7 passed, including edits and draft discard across the
-  eight structured screens at 390 px and 1360 px viewport widths. Browser input was simulated.
-- `pnpm test:e2e`: the default six-worker run passed 47, skipped 3 and failed 2 existing Back/Forward scroll-position
-  assertions (`scrollY` expected 400, received 0 in both desktop and mobile). Serial rerun passed 49, skipped 3.
-  Simulated browser input only.
-
-### Notes
-
-- Hero visual variants and résumé asset references remain in Advanced JSON because they are discriminated/asset
-  structures. The `code-review`, frontend design, accessibility review and UX copy skills are not installed here;
-  the changes were manually reviewed.
-
-## 2026-12-04 — T5.2 Events and Project Forms
-
-### Added
-
-- Events list and editor backed by the existing draft API, with fields for event details, outcome/evidence, links,
-  project association and disciplines. New events start as private drafts and appear in the publish change list.
-- Project discipline checkboxes and structured fields for six case-study chapters: Overview, Context, Problem, Role,
-  Architecture and Implementation. Decisions, results, metrics and diagrams remain in Advanced JSON.
-- Dashboard lifecycle e2e creates a project and event, edits discipline/chapter data, publishes both, and checks the
-  draft preview.
-
-### Preserved
-
-- Existing API endpoints, version checks, whole-document validation, publishing flow and case-study metadata schema.
-
-### Regression Testing
-
-- `pnpm exec tsc --noEmit`: passed; `pnpm test`: 79 passed; `pnpm build`: passed; `pnpm test:api`: 23 passed.
-- Dashboard Playwright lifecycle suite: 7 passed, including form work at 390 px and desktop widths. The full public
-  serial e2e run passed 47, skipped 3 and failed 2 existing Back/Forward scroll-position assertions in desktop and
-  mobile (`scrollY` expected 400, received 0). Browser input was simulated.
-- `.pw-cache` was absent, so Playwright used the machine's installed Chrome via a temporary config; no browser was
-  downloaded. The `code-review` skill is unavailable in this session; the changes were manually reviewed.
-
-## 2026-12-04 — T5.3 API-backed Site Bundle
-
-### Added
-
-- Authenticated, versioned API documents for theme, site and each page, with shared Zod and registered-node validation.
-- Schema-version 2 publish snapshots containing the complete site bundle; the integrity hash covers content and bundle.
-- Source-agnostic build, runtime, preview and share-page handling, plus repository config defaults in the API container.
-
-### Changed
-
-- Production builds read the selected snapshot bundle while development reads `config/`; shadow mode compares both
-  content and bundle against repository files. Existing bundle documents survive portfolio content replacement.
-
-### Fixed
-
-- None.
-
-### Preserved
-
-- The existing theme, site composition, visual identity, declarative component registry and content document contract.
-
-### Regression Testing
-
-- `pnpm exec tsc --noEmit`, `pnpm test` (79 passed), `pnpm build`, `pnpm test:api` (24 passed), and
-  `pnpm test:e2e:dashboard` (7 passed): passed.
-- Targeted desktop/mobile browser checks passed (10 route checks on development data; 8 production snapshot route
-  checks). Input was simulated; no physical-device testing was performed.
-- Full public serial Playwright suite collected 52 tests and recorded 3 failures: desktop and mobile Back/Forward
-  scroll restoration (expected 400 px, received 0), and mobile hash navigation timing out on a hidden `.nav nav a`
-  target. No full-suite rerun was performed.
-
-### Notes
-
-- `.pw-cache` was unavailable; Playwright used the installed Chrome through a temporary config, with no browser download.
-  The `security-review` and `code-review` skills are unavailable in this session; the diff was manually reviewed.
-
-## 2026-12-04 — T5.4 Theme and Page Editors
-
-### Added
-
-- Dashboard Design screen edits validated colour, type, spacing, surface and motion tokens, warns when ink or muted
-  text contrast on paper falls below 4.5:1, and applies valid changes to a live same-origin site preview.
-- Pages screen lists configured pages and edits top-level section order and visibility with labelled move/show controls.
-  At least one section stays visible; hidden sections remain in the document and can be restored.
-- Dashboard e2e covers a colour change, contrast warning, section reorder, hide/show, draft preview and publish.
-
-### Changed
-
-- The shared node contract accepts optional `hidden: true`; the schema renderer skips that node and its subtree.
-
-### Fixed
-
-- None.
-
-### Preserved
-
-- Data-driven `visibleWhen`, existing page route contracts, explicit versioned draft saves, the shared preview/publish
-  flow, keyboard labels and theme schema validation.
-
-### Regression Testing
-
-- `pnpm exec tsc --noEmit`: passed; `pnpm test`: 80 passed; `pnpm build`: passed; `pnpm test:api`: 24 passed.
-- Dashboard lifecycle Playwright suite: 7 passed, including editor and draft-preview work at mobile and desktop widths.
-- Full public serial Playwright suite: 48 passed, 1 skipped and 3 failed. The failures were Back/Forward scroll
-  restoration on desktop and mobile (expected 400 px, received 0) and a mobile hash-navigation click timing out on a
-  hidden navbar link. Browser input was simulated; no physical-device testing was performed.
-
-### Notes
-
-- `.pw-cache` was absent; the installed Chrome was used through a temporary config, with no browser download. The
-  `frontend-design`, `accessibility-review` and `code-review` skills were unavailable; the diff was manually reviewed.
+## 2026-12-04 — T4.1: "How I engineer" (engineering matrix)
+
+- New `engineering_matrix` block on the home page (after the stack) and on `/about` (after the principles).
+- Desktop: a real table, disciplines × visible projects.
+  - Filled mark = a highlight tagged with that discipline; outlined mark = the project is tagged but has no written evidence yet.
+  - Each mark is a 44 px link that opens the case study as an overlay.
+  - Hover or focus fills one polite live detail line, which includes the evidence level.
+- Mobile: the same marks as a list of linked lines.
+- New content (API migration 0008):
+  - `sections.engineering` and `sections.events` headings.
+  - `labels.legendEvidence`, `labels.legendTagged` and `labels.allEvents`.
+  - Section heading `index` is now optional; the new headings are unnumbered.
+- With today's real content every mark is outlined, because no highlight names a discipline yet. Adding `discipline` to a highlight in the dashboard fills its mark.
+- Checks: tsc, 74 unit, 23 API, 45 site e2e (new `e2e/engineering.spec.ts`, 30/30 on repeat), 6 dashboard e2e, build. Screenshots checked at 1440 and 390 px.
+
+## 2026-12-04 — T4.2: Field log (events)
+
+- New `events_list` block.
+  - Dated, ruled rows, newest first: title and place, what was built, then the outcome with its evidence label, a link to the related case study (opens as an overlay) and external links (new tab).
+  - Home: a Field log section after Experience with the newest three events and a "View all events" link.
+  - `/events` page: every event, with the year shown once per year.
+- New generic `visibleWhen` field on nodes and routes. A node or route renders only while its data path holds a value.
+  - With no events, the home section, the `/events` route (it falls to not-found) and its share page are all absent.
+  - The real content has no events today, so the live site does not change.
+- New content: `labels.eventKinds` and `pages.events` (defaults through `completeContentModel` and migration 0008).
+- Checks: tsc, 76 unit, 23 API, 51 site e2e (new `e2e/events.spec.ts`), 6 dashboard e2e, build. Screenshots checked at 1440 and 390 px with fixture events.
+
+## 2026-12-04 — T5.1: forms for every site section
+
+- Dashboard form engine (`admin/forms/`).
+  - Declarative field specs, rendered as labelled fields.
+  - Validation uses the same Zod schema as the site; each error appears next to its field (`aria-invalid` and `aria-describedby`).
+  - Save is blocked while a field is invalid. There is an unsaved-changes guard, and a version conflict produces a plain message.
+- Every site section is now a form. Sections are grouped under Profile, Experience, Skills and Wording.
+  - Lists can be added to, removed from (with a confirmation) and reordered; dates take a "now" toggle.
+  - Technologies' "used in" is chosen from the projects, plus free-text places.
+  - Interface labels are generated from their keys.
+- Raw JSON remains only behind "Advanced", and for three rare structured values: the hero diagram and two case-study panels.
+- CV form: no link, a link, or an uploaded PDF. Upload works from the form (`POST /admin/assets`).
+- Fixes:
+  - `useLoad` ignores superseded responses. React's double effect in development could reset a form the owner had started typing in.
+  - Back restores the scroll position captured at `popstate`.
+  - The pages e2e test no longer lets Playwright scroll the page before its click.
+- Checks: tsc, 80 unit tests (new `tests/admin-forms.test.mjs` checks every form field against the real content), 51 site e2e, 7 dashboard e2e (new: one field edited and saved on every section, the CV link, and a date error shown beside its field), build.
+
+## 2026-12-04 — T5.2: events editor; project disciplines and case-study forms
+
+- Dashboard **Events** screen.
+  - The list shows newest first, with the prompt "No events yet. Add your first hackathon, talk or competition." when empty.
+  - New events get an address derived from the title.
+  - The editor is a form validated by `EventSchema`: kind, title, organizer, place, dates, role, what was built, outcome and evidence, links, related project and disciplines.
+  - Draft, discard and delete work like the other content.
+- **Project editor** additions:
+  - Disciplines to choose from.
+  - Highlights with an optional evidence level and discipline. These fill the marks in "How I engineer"; a highlight with neither stays plain text.
+  - A "Case study" form covering overview, context, problem, role, constraints, architecture, decisions (with alternatives), implementation, challenges and learnings.
+  - Only results, diagrams and case-study links remain JSON.
+- Checks: tsc, 81 unit, 51 site e2e, 8 dashboard e2e (new: create an event and a case study, publish, preview shows the event), build.
+
+## 2026-12-04 — T5.3: theme and pages as API documents
+
+- New `documents` table (migration 0009) and owner-only routes:
+  - `GET /admin/documents`
+  - `GET /admin/documents/:key` and `PUT /admin/documents/:key` (`If-Match`)
+  - `DELETE /admin/documents/:key/draft`
+  - Keys are `theme`, `site` and `page:<id>`.
+- A document with no row is the repository's `config/` default, so nothing changes until the owner edits one.
+- Validation: every save and every publish check the whole presentation (drafts over published) with the site's own schemas, including the list of registered component types (`src/registry/registeredTypes.ts`, kept equal to the registry by a test). New pages remain a code change.
+- Publish:
+  - Document drafts are promoted.
+  - The snapshot carries `presentation`, and the hash covers document and presentation together.
+  - Snapshots from before this change still build, from `config/`.
+- Build:
+  - The content step validates the presentation and writes `src/app/generated/presentation.json`.
+  - The site (`siteBundle.ts`, theme), Vite's first-paint token injection and the share pages all read it.
+  - Development with fixture content renders `config/` directly.
+  - A shadow build fails with the exact path when the dashboard's presentation differs from `config/`.
+- The draft preview applies the draft theme and pages.
+- Hardening: pages can now come from the network.
+  - `navigate` accepts only same-site paths.
+  - `openExternal` opens only `https:` and `mailto:` links.
+  - Link primitives reject `//host` paths.
+- API image fixes: it copied only `src/app` although the API imports `src/schema` (and now `config/`), and `zod` was not an API dependency.
+- Checks: tsc (site and API), 85 unit, 24 API, 51 site e2e, 8 dashboard e2e, build. The built pages carry the design tokens.
+
+## 2026-12-04 — T5.4: Design and Pages editors
+
+- Dashboard **Design** screen.
+  - Tokens are grouped as colours (with a colour picker), type sizes, spacing, motion durations and motion easing.
+  - Each value is checked against `ThemeSchema` as you type, so nothing but a colour, length or duration can be saved.
+  - Contrast warnings appear when a text/background pair the site uses drops below 4.5 : 1.
+  - "Reset to published" discards the draft.
+- Dashboard **Pages** screen: for each page, its sections in order, with a Shown toggle and move up/down. Adding new kinds of section stays a code change.
+- New generic node field `hidden`: the node stays in the page but is not rendered.
+- Preview opens in a new tab. The admin pages keep `frame-ancestors 'none'`, so it is not embedded.
+- Finding, logged for the accessibility audit (T6.1): secondary text in the About section (`muted` on `surface-sunken`) is 4.08 : 1, below the 4.5 : 1 minimum.
+- Checks: tsc, 87 unit, 51 site e2e, 9 dashboard e2e (new: an invalid colour is refused beside its field; change a colour, reorder and hide a section; the preview shows them; publish carries them), build.
+
+## 2026-12-04 — T6.1: accessibility audit (WCAG 2.1 AA)
+
+- **Method:**
+  - axe-core 4.10, WCAG 2.0/2.1 A and AA rules, run in Chromium at 1440 px and 390 px with both the real and the fixture content.
+  - Scope: every public page (`/`, `/projects`, `/experience`, `/about`, `/contact`, `/events`, 404); the project, experience and service overlays in their open state; and 16 dashboard screens, signed in and signed out.
+  - Keyboard checks: focus stays inside open dialogs; reflow at 320 px.
+  - axe-core was downloaded to a scratch folder for the audit, not added as a dependency.
+- **Result:** 0 violations after these fixes.
+
+  | Finding | WCAG | Fix |
+  | --- | --- | --- |
+  | Secondary text on the sunken About background at 4.08 : 1 (About, `/events`, 404 headers) | 1.4.3 | `muted` token #70706b → #686863: 5.08 on paper, 4.60 on sunken, 4.73 on hover. Visually near-identical. |
+  | Neighbouring experience years faded to 1.67 : 1 | 1.4.3 | No opacity fade; the hierarchy remains through size and colour (large ink for the active year, smaller muted for the others) |
+  | Case-study chapter rail and labels in `gray-111` on dark at 3.34 : 1 | 1.4.3 | Use `gray-142` (5.13 : 1), an existing token |
+  | Tab left open dialogs that declare `aria-modal` | 2.4.3 | Tab and Shift+Tab wrap inside the dialog; Escape returns focus to the trigger |
+  | Text-only overlay content could not be scrolled by keyboard | 2.1.1 | The overlay scroll area is focusable, with a visible focus outline |
+  | Mobile chapter rail scrolled sideways but was neither focusable nor touchable | 2.1.1 | Focusable and touch-scrollable on mobile |
+  | Project editor's JSON box had no label | 3.3.2 / 4.1.2 | Labelled |
+
+- New site e2e tests: focus stays inside dialogs and returns to the trigger; no horizontal scroll at 320 px on any page.
+- Not done: testing with a real screen reader or on a physical device.
+
+## 2026-12-04 — T6.2: design and performance pass
+
+- **Bundle:**
+  - The draft preview (`admin/preview.html`) imported `config/presentation.ts`. The bundler then placed that copy in a chunk the public page also loads, so visitors downloaded it. The preview now uses only the presentation the API returns (−1.3 KB gzip on the public page).
+  - Public initial JS is now 127.8 KB gzip (entry 1.4, React and app 90.8, content and schemas 35.6). The pre-rebuild baseline was 86.6 KB.
+  - The +41 KB is almost entirely Zod (25 KB core) and the schemas (≈ 11 KB) that the architecture validates with before render. This exceeds the §11 budget (+12 KB), so it is recorded as task 6.2b for the owner, with measured options:
+    - `zod/mini` would save ≈ 18 KB.
+    - Skipping the build-validated content schema in the browser would save ≈ 8 KB more.
+    - Or revise the budget.
+- **Images:** the portrait is 51 KB and the share cards are generated at build. Nothing to change.
+- **Scroll:** the production build was profiled with four scroll patterns: no long tasks and no console errors. Headless frame times are software-rendered, so they are not meaningful, and a physical device was not tested.
+- **Design:** screenshots of every new page and dashboard screen were reviewed at desktop and phone width during tasks 3.2–5.4 and 6.1, and the fixes were made in those tasks.
+
+## 2026-12-04 — T6.3: security review
+
+- The branch was reviewed against `main` with the security-review skill: no high- or medium-severity findings.
+- **Checked:**
+  - Auth: the new document routes sit behind `AdminGuard` (session, exact Origin, CSRF double-submit), and no CORS is enabled.
+  - Data handling: queries use bound parameters, and the document key is checked both in code and by a database constraint.
+  - Drafts never reach the build snapshot.
+  - Theme token grammar: no `url()`, `</style>` or declaration breakout.
+  - Share-page escaping, and route paths are file-name safe (no traversal).
+  - Renderer actions and links: site paths and https/mailto only.
+  - The build validates and hash-checks the presentation.
+  - CV asset endpoint and download filename.
+- **Hardening applied** to the two minor notes:
+  - `page:constructor` (an inherited object key) no longer counts as an existing page (`Object.hasOwn`).
+  - Share-page tags are inserted with a replacer function, so `$'`, `` $` `` or `$&` in owner-written text stay literal.
+- Checks: tsc (site and API), 88 unit, 24 API, build.
+
+## 2026-12-04 — Owner decisions: merge with main, JS budget
+
+- `main` carried a parallel implementation of T4.1–T5.4 (PRs #10 and #11).
+  - The owner chose this branch's version, so `main` is merged in with this branch's files kept.
+  - From `main` only the optional `E2E_PORT` setting for the browser-test server is carried over.
+- The public JS budget was raised to ≤ 130 KB gzip (`highLevelArchitecture.md` §11).
+  - The measured size is 127.8 KB.
+  - `zod/mini` and skipping the build-validated content check in the browser remain options for later.
+- Checks after the merge: tsc (site and API), 88 unit, 24 API, 55 site e2e, 9 dashboard e2e, build.
+
+## 2026-12-04 — T6.4: documentation consolidation
+
+- `SCHEMA_DRIVEN_ARCHITECTURE.md`:
+  - §1–5 now describe the system as built: layers and sources, the node fields `visibleWhen`, `hidden` and `$route`, the full registry, and validation at every stage.
+  - §7 and §8 carry "as built" notes where the result differs from the design.
+  - New §9 covers presentation documents and the dashboard.
+- `ARCHITECTURE.md` opens with a current-state summary (pages, sources, dashboard, API, validation, accessibility, budget). Outdated statements below it are corrected or marked as superseded.
+- `apps/api/README.md` gains a table of what each dashboard screen edits, with its API route, and the corrected test commands.
+- The test database defaults (`apps/api/test/helpers.ts`, `playwright.dashboard.config.ts`) now include the compose password, so `pnpm test:api` and `pnpm test:e2e:dashboard` run without extra variables.
+- Checks: 88 unit, 24 API, 9 dashboard e2e, tsc.
+
+## 2026-12-04 — T7.1: go-live guide
+
+- New `GO_LIVE.md`: a step-by-step setup in the order the values are needed.
+  1. Vercel site
+  2. Neon database (direct connection string)
+  3. Brevo sender
+  4. Render API (Docker runtime; native alternative)
+  5. Connect the site to the API: the `/api` rewrite in `vercel.json`, the deploy hook, build variables
+  6. UptimeRobot keep-alive
+  7. First sign-in and import
+  8. Switch the build source `repository` → `shadow` → `api`
+- The guide ends with a go-live checklist and a troubleshooting table.
+- Checked against the code:
+  - variable names and rules in `apps/api/src/config.ts` (secrets ≥ 32 characters, https origin, Brevo requirements);
+  - the Docker start and health check;
+  - the `/api/health` and `/api/health/ready` routes;
+  - dashboard button labels;
+  - the export route.
+- `apps/api/README.md`: the deploy section points to the guide. It also now recommends Neon's direct connection string instead of the pooled one, and gives a working native build command (pnpm installed explicitly).

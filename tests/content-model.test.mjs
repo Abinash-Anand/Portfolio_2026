@@ -47,24 +47,11 @@ test("technology uses render project titles (never stale text) and free-text pla
 test("highlights may carry evidence and a discipline; the page still shows plain text", () => {
   const copy = structuredClone(document);
   const project = copy.projects.find((item) => item.metadata.highlights?.length);
-  const firstHighlight = project.metadata.highlights[0];
-  project.metadata.highlights[0] = { text: typeof firstHighlight === "string" ? firstHighlight : firstHighlight.text, evidence: "verified", discipline: "testing" };
+  project.metadata.highlights[0] = { text: project.metadata.highlights[0], evidence: "verified", discipline: "testing" };
   const view = normalizePortfolio(validatePortfolioDocument(copy)).projects.find((item) => item.metadata.slug === project.slug);
   assert.equal(view.metadata.highlights[0], project.metadata.highlights[0].text);
   assert.deepEqual(view.metadata.evidence[0], { text: project.metadata.highlights[0].text, evidence: "verified", discipline: "testing" });
-  const secondHighlight = project.metadata.highlights[1];
-  assert.deepEqual(view.metadata.evidence[1], typeof secondHighlight === "string" ? { text: secondHighlight } : secondHighlight);
-});
-
-test("older content gets the engineering section copy and matrix labels", () => {
-  const older = structuredClone(document);
-  delete older.sections.engineering;
-  delete older.labels.legendEvidence;
-  delete older.labels.legendTagged;
-  const completed = completeContentModel(older);
-  assert.equal(completed.sections.engineering.title, "Every layer, with evidence.");
-  assert.equal(completed.labels.legendEvidence, "Written evidence");
-  assert.equal(completed.labels.legendTagged, "Worked on, evidence to come");
+  assert.deepEqual(view.metadata.evidence[1], { text: project.metadata.highlights[1] });
 });
 
 test("the upgrade tags projects from their own content and keeps non-project places as text", () => {

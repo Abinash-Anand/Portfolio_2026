@@ -4,14 +4,14 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { parseTheme } from './src/schema/theme.ts'
 import { THEME_STYLE_ID, themeToCss } from './src/engine/theme.ts'
-import { validateGeneratedPortfolio } from './src/app/application/portfolioContract.ts'
-import { validateSiteBundleDocuments } from './src/app/application/siteBundleContract.ts'
+import { parseSiteBundle } from './src/schema/site.ts'
 
 
 // Vite config — https://vitejs.dev/config/
-export default defineConfig(({ mode, command }) => {
+export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
 
@@ -32,8 +32,8 @@ export default defineConfig(({ mode, command }) => {
     plugins: [
 react(),
       tailwindcss(),
-      designTokens(path.resolve(__dirname, 'config'), command === 'build'),
-      siteSchema(path.resolve(__dirname, 'config'), command === 'build'),
+      designTokens(path.resolve(__dirname, 'config/theme.json')),
+      siteSchema(path.resolve(__dirname, 'config')),
       figmaSiteConfiguration(siteConfiguration),
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
@@ -64,29 +64,20 @@ react(),
 })
 
 /**
- * Injects the selected bundle's validated tokens at the top of <head>, so the first paint has the right variables.
+ * Injects the design tokens from config/theme.json as a <style> at the top of <head>, so the very first paint already
+ * has every CSS variable (no flash before JavaScript runs). The theme is validated here; an invalid theme fails the
+ * build and shows the error overlay in development. Edits to theme.json reload the page.
  */
-function bundleDocuments(configDir: string, snapshot: boolean) {
-  if (snapshot) {
-    const snapshotPath = path.resolve(__dirname, 'src/app/generated/portfolio.json')
-    const generated = JSON.parse(readFileSync(snapshotPath, 'utf8'))
-    return validateGeneratedPortfolio(generated).bundle
-  }
-  const pagesDir = path.join(configDir, 'pages')
-  const pages = Object.fromEntries(readdirSync(pagesDir).filter((name) => name.endsWith('.json')).map((name) => [name.slice(0, -5), JSON.parse(readFileSync(path.join(pagesDir, name), 'utf8'))]))
-  return validateSiteBundleDocuments({
-    theme: JSON.parse(readFileSync(path.join(configDir, 'theme.json'), 'utf8')),
-    site: JSON.parse(readFileSync(path.join(configDir, 'site.json'), 'utf8')),
-    pages,
-  }, 'config bundle')
-}
-
-function designTokens(configDir: string, snapshot: boolean): Plugin {
-  const css = () => themeToCss(bundleDocuments(configDir, snapshot).theme)
+function designTokens(themePath: string): Plugin {
+  // A production build uses the theme the content step wrote (config/ or the dashboard's published theme).
+  const generated = path.resolve(__dirname, 'src/app/generated/presentation.json')
+  let building = false
+  const read = () => building && existsSync(generated) ? JSON.parse(readFileSync(generated, 'utf8')).theme : JSON.parse(readFileSync(themePath, 'utf8'))
+  const css = () => themeToCss(parseTheme(read()))
   return {
     name: 'design-tokens',
+    config(_, env) { building = env.command === 'build' },
     configureServer(server) {
-      const themePath = path.join(configDir, 'theme.json')
       server.watcher.add(themePath)
       server.watcher.on('change', (file) => {
         if (path.resolve(file) === themePath) server.ws.send({ type: 'full-reload', path: '*' })
@@ -100,8 +91,12 @@ function designTokens(configDir: string, snapshot: boolean): Plugin {
 }
 
 /** Fails the build (and shows the dev overlay) when config/site.json or a page in config/pages/ is invalid. */
-function siteSchema(configDir: string, snapshot: boolean): Plugin {
-  const validate = () => { bundleDocuments(configDir, snapshot) }
+function siteSchema(configDir: string): Plugin {
+  const validate = () => {
+    const pagesDir = path.join(configDir, 'pages')
+    const pages = Object.fromEntries(readdirSync(pagesDir).filter((name) => name.endsWith('.json')).map((name) => [name.slice(0, -5), JSON.parse(readFileSync(path.join(pagesDir, name), 'utf8'))]))
+    parseSiteBundle({ site: JSON.parse(readFileSync(path.join(configDir, 'site.json'), 'utf8')), pages })
+  }
   return { name: 'site-schema', buildStart: validate }
 }
 

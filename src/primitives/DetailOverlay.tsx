@@ -6,9 +6,11 @@ import { presence, text } from "../registry/props.ts";
 
 // The shared detail overlay (one portal per overlay node). Open while its subject exists; Close and Escape report
 // `onClose`, whose actions decide what closing means (leave the route, clear the modal). Locks body scroll and
-// restores the previously focused element on close.
+// restores the previously focused element on close. While open, Tab and Shift+Tab stay inside the dialog, and its
+// scroll area is focusable so the keyboard can scroll text-only content.
 
 const focusDelay = 350;
+const focusable = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex=\"-1\"])";
 
 export function MagneticButton({ children, className = "", ...props }: ComponentProps<"button">) {
   return <span className="magnetic-anchor"><button className={`magnetic ${className}`} {...props}>{children}</button></span>;
@@ -22,6 +24,7 @@ const props = z.object({
 
 function DetailOverlay({ open, label, labels, actions, children }: BlockProps<z.infer<typeof props>>) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const onClose = useRef(() => actions.emit("onClose"));
   onClose.current = () => actions.emit("onClose");
   useEffect(() => {
@@ -29,7 +32,16 @@ function DetailOverlay({ open, label, labels, actions, children }: BlockProps<z.
     const previous = document.activeElement as HTMLElement;
     document.body.classList.add("overlay-open");
     const focusTimer = setTimeout(() => closeRef.current?.focus({ preventScroll: true }), focusDelay);
-    const key = (event: KeyboardEvent) => event.key === "Escape" && onClose.current();
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { onClose.current(); return; }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const items = [...dialogRef.current.querySelectorAll<HTMLElement>(focusable)].filter((item) => item.getClientRects().length > 0);
+      if (!items.length) return;
+      const [first, last] = [items[0]!, items[items.length - 1]!];
+      const inside = dialogRef.current.contains(document.activeElement);
+      if (!inside || (event.shiftKey && document.activeElement === first)) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
     addEventListener("keydown", key);
     return () => {
       document.body.classList.remove("overlay-open");
@@ -39,9 +51,9 @@ function DetailOverlay({ open, label, labels, actions, children }: BlockProps<z.
     };
   }, [open]);
   return createPortal(
-    <div className={`overlay ${open ? "open" : ""}`} role="dialog" aria-modal="true" aria-label={label} aria-hidden={!open}>
+    <div ref={dialogRef} className={`overlay ${open ? "open" : ""}`} role="dialog" aria-modal="true" aria-label={label} aria-hidden={!open}>
       <div className="overlay-bar"><span>{label}</span><MagneticButton ref={closeRef} className="close" onClick={() => onClose.current()} aria-label={labels.closeAria}>{`${labels.close} `}<span>×</span></MagneticButton></div>
-      <div className="overlay-scroll">{open ? children : null}</div>
+      <div className="overlay-scroll" tabIndex={open ? 0 : -1}>{open ? children : null}</div>
     </div>,
     document.body,
   );

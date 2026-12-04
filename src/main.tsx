@@ -4,11 +4,11 @@ import App from './App'
 import './index.css'
 import { createVercelAnalytics } from './app/infrastructure/vercelAnalytics'
 import { applyTheme } from './engine/theme.ts'
-import { siteTheme } from './app/application/siteBundle'
+import { theme } from './app/application/siteBundle'
 
 // Tokens are already in the page from the build (see vite.config.ts); applying the validated theme again keeps the
 // runtime authoritative for bundles whose theme differs from the one built into index.html.
-applyTheme(siteTheme)
+applyTheme(theme)
 
 const analytics = createVercelAnalytics(import.meta.env.PROD && import.meta.env.VITE_PORTFOLIO_ANALYTICS === 'vercel')
 if (import.meta.hot) import.meta.hot.dispose(() => analytics.dispose())

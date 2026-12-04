@@ -72,32 +72,6 @@ test("importing portfolio.json makes every project editable and publishes it onc
   expect((await snapshot()).document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx"]);
 });
 
-test("each structured site section can edit a field and discard its draft", async () => {
-  const edits: { section: string; label: string; value: string; index?: number }[] = [
-    { section: "person", label: "Name", value: "Edited profile" },
-    { section: "experience", label: "Company", value: "Edited company", index: 0 },
-    { section: "education", label: "Institution", value: "Edited institution", index: 0 },
-    { section: "technologies", label: "Group name", value: "Edited skills", index: 0 },
-    { section: "engineeringPrinciples", label: "Lens", value: "Edited principle", index: 0 },
-    { section: "services", label: "Title", value: "Edited service", index: 0 },
-    { section: "contact", label: "Email", value: "edited@example.dev" },
-    { section: "labels", label: "Project cursor", value: "Edited cursor" },
-  ];
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const edit of edits) {
-    await page.goto(`/admin/#/site/${edit.section}`);
-    const field = page.getByLabel(edit.label, { exact: true });
-    await (edit.index === undefined ? field : field.nth(edit.index)).fill(edit.value);
-    await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toContainText("Draft saved.");
-    page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Discard draft" }).click();
-    await expect(page.getByRole("button", { name: "Discard draft" })).toHaveCount(0);
-  }
-  await page.setViewportSize({ width: 1360, height: 900 });
-  await page.goto("/admin/#/projects");
-});
-
 test("editing a project saves a private draft; invalid JSON blocks saving with the reason", async () => {
   await page.locator(".row-title", { hasText: "ParkRabbit" }).click();
   await page.getByLabel("Summary").fill("Edited in the dashboard e2e test.");
@@ -117,97 +91,155 @@ test("editing a project saves a private draft; invalid JSON blocks saving with t
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("a project and event appear on the site only after drafts are published", async () => {
+test("a new project appears on the site only after it is shown and published", async () => {
   await page.goto("/admin/#/projects");
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "New project" }).click();
   await page.getByLabel("Title").fill("Field Notes");
   await expect(page.getByLabel("Slug")).toHaveValue("field-notes");
   await page.getByRole("button", { name: "Create draft" }).click();
   await expect(page).toHaveURL(/#\/projects\/field-notes$/);
   await page.getByLabel("Summary").fill("A new product created in the dashboard.");
-  await page.getByRole("button", { name: "Start structured chapters" }).click();
-  await page.getByRole("button", { name: "Add overview" }).click();
-  await page.getByLabel("Heading (optional)").fill("E2E overview");
-  await page.getByLabel("Paragraphs").fill("A structured project chapter saved from the dashboard.");
-  await page.getByRole("group", { name: "Disciplines" }).getByLabel("Frontend").check();
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
   await page.getByLabel("Shown on site").check();
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Settings saved.")).toBeVisible();
 
-  await page.goto("/admin/#/events");
-  await page.getByRole("button", { name: "Add event" }).click();
-  await page.getByLabel("Title", { exact: true }).fill("E2E Field Log");
-  await expect(page.getByLabel("Slug")).toHaveValue("e2e-field-log");
-  await page.getByRole("button", { name: "Create draft" }).click();
-  await expect(page).toHaveURL(/#\/events\/e2e-field-log$/);
-  await page.getByLabel("Organizer").fill("Dashboard test");
-  await page.getByLabel("Related project").selectOption("field-notes");
-  await page.getByLabel("Disciplines").selectOption(["frontend"]);
-  await page.getByLabel("Outcome").fill("Published from the dashboard.");
-  await page.getByRole("button", { name: "Add link" }).click();
-  await page.getByLabel("Event link 1 label").fill("Event evidence");
-  await page.getByLabel("Event link 1 URL").fill("https://example.dev/event-evidence");
-  await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByRole("status")).toContainText("Draft saved.");
-
-  await page.goto("/admin/#/design");
-  await page.getByLabel("Color paper", { exact: true }).fill("#f5f5f1");
-  await page.getByLabel("Color muted", { exact: true }).fill("#aaaaaa");
-  await expect(page.getByRole("status")).toContainText("Contrast warning: Muted text on paper");
-  await page.getByLabel("Color muted", { exact: true }).fill("#70706b");
-  const liveSite = page.frameLocator('iframe[title="Live theme preview"]');
-  await expect.poll(() => liveSite.locator("html").evaluate((element) => getComputedStyle(element).getPropertyValue("--color-paper").trim())).toBe("#f5f5f1");
-  await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByRole("status")).toContainText("Theme draft saved.");
-
-  await page.goto("/admin/#/pages");
-  await page.getByRole("link", { name: /Home/ }).click();
-  await page.getByRole("button", { name: "Move Field Log section up" }).click();
-  await page.getByLabel("Show Stack section").uncheck();
-  await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByRole("status")).toContainText("Page draft saved.");
-
-  const draftPreview = await context.newPage();
-  await draftPreview.goto("/admin/preview.html");
-  await expect.poll(() => draftPreview.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-paper").trim())).toBe("#f5f5f1");
-  await expect.poll(() => draftPreview.evaluate(() => {
-    const events = document.getElementById("events");
-    const experience = document.getElementById("experience");
-    return Boolean(events && experience && (events.compareDocumentPosition(experience) & Node.DOCUMENT_POSITION_FOLLOWING));
-  })).toBe(true);
-  await expect.poll(() => draftPreview.evaluate(() => document.getElementById("stack") === null)).toBe(true);
-  await draftPreview.close();
-
-  await page.goto("/admin/#/pages/home");
-  await page.getByLabel("Show Stack section").check();
-  await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByRole("status")).toContainText("Page draft saved.");
-
-  await page.setViewportSize({ width: 1360, height: 900 });
   await page.goto("/admin/#/publish");
   await expect(page.getByText("Field Notes")).toBeVisible();
-  await expect(page.getByText("E2E Field Log")).toBeVisible();
   await page.getByRole("button", { name: "Publish site" }).click();
   await expect(page.getByText(/Published\. The site rebuilds/)).toBeVisible();
   const published = await snapshot();
   expect(published.document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx", "field-notes"]);
   expect(published.document.projects[1].metadata.summary).toBe("Edited in the dashboard e2e test.");
-  expect(published.document.projects[4].metadata.disciplines).toContain("frontend");
-  expect(published.document.projects[4].metadata.caseStudyContent.overview).toEqual({ title: "E2E overview", paragraphs: ["A structured project chapter saved from the dashboard."] });
-  expect(published.document.events).toContainEqual(expect.objectContaining({ slug: "e2e-field-log", project: "field-notes", disciplines: ["frontend"] }));
-  expect(published.bundle.theme.color.paper).toBe("#f5f5f1");
-  expect(published.bundle.pages.home.children.findIndex((node: { id: string }) => node.id === "field-log")).toBeLessThan(published.bundle.pages.home.children.findIndex((node: { id: string }) => node.id === "experience"));
+});
+
+test("an event and a project's disciplines and case study are forms; both publish and preview", async () => {
+  await page.goto("/admin/#/events");
+  await expect(page.getByText("No events yet. Add your first hackathon, talk or competition.")).toBeVisible();
+  await page.getByRole("button", { name: "New event" }).click();
+  await page.getByLabel("Title").fill("Hack Days 2026");
+  await expect(page.getByLabel("Address")).toHaveValue("hack-days-2026");
+  await page.getByLabel("Start date").fill("2026-05-10");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/#\/events\/hack-days-2026$/);
+  const eventForm = page.locator("form.form");
+  await eventForm.getByLabel("Place").fill("Stuttgart");
+  await eventForm.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Outcome$/ }) }).getByLabel("Include").check();
+  await eventForm.getByLabel("Result").fill("Finalist");
+  await eventForm.getByLabel("Evidence").selectOption("verified");
+  await eventForm.getByLabel("Related project").selectOption("synthgraph");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  await page.goto("/admin/#/projects/field-notes");
+  await page.getByLabel("Backend engineering").check();
+  await page.getByLabel("This project has a case study").check();
+  const overview = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Overview$/ }) }).first();
+  await overview.getByLabel("Include").check();
+  await overview.getByLabel("Paragraphs").fill("A field notebook for engineers.");
+  await page.getByRole("button", { name: "Add highlight" }).click();
+  await page.getByLabel("Highlight 1", { exact: true }).fill("Shipped in a weekend");
+  await page.getByLabel("Evidence for highlight 1").selectOption("prototype");
+  await page.getByLabel("Discipline for highlight 1").selectOption("backend");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  await page.goto("/admin/#/publish");
+  await page.getByRole("button", { name: "Publish site" }).click();
+  await expect(page.getByText(/Published\. The site rebuilds/)).toBeVisible();
+  const published = (await snapshot()).document;
+  expect(published.events).toEqual([expect.objectContaining({ slug: "hack-days-2026", location: "Stuttgart", outcome: { text: "Finalist", evidence: "verified" }, project: "synthgraph" })]);
+  const notes = published.projects.find((project: { slug: string }) => project.slug === "field-notes").metadata;
+  expect(notes.disciplines).toEqual(["backend"]);
+  expect(notes.caseStudyContent).toEqual({ projectSlug: "field-notes", overview: { paragraphs: ["A field notebook for engineers."] } });
+  expect(notes.highlights).toEqual([{ text: "Shipped in a weekend", evidence: "prototype", discipline: "backend" }]);
+
+  const preview = await context.newPage();
+  await preview.goto("/admin/preview.html");
+  await expect(preview.locator("#events .event-row")).toContainText("Hack Days 2026");
+  await preview.close();
 });
 
 test("preview renders the real site from drafts", async () => {
   const preview = await context.newPage();
   await preview.goto("/admin/preview.html");
   await expect(preview.locator("a.project-row .project-title")).toHaveText(["SynthGraph", "ParkRabbit", "Eber", "FounderX", "Field Notes"], { ignoreCase: true });
-  await expect(preview.getByText("E2E Field Log")).toBeVisible();
   await preview.close();
+});
+
+test("every site section is a form: one field edited and saved per section, errors shown beside the field", async () => {
+  test.setTimeout(120_000);
+  const edits: [string, string, string][] = [
+    ["person", "Location", "Stuttgart, Germany"], ["contact", "Availability", "Open to new work"], ["footer", "Footer line", "Built with care."],
+    ["experience", "Role", "Software Engineer"], ["education", "Field of study", "Computer Science"], ["technologies", "Group name", "Languages"],
+    ["disciplines", "One-line summary", "Clear interfaces that stay fast."], ["engineeringPrinciples", "Tab label", "Feature work"], ["services", "Title", "Product engineering"],
+    ["about", "Interests heading", "Interests"], ["sections", "Note", "Selected work."], ["pages", "Intro", "Everything I have shipped."],
+    ["navigation", "Name for screen readers", "Main navigation"], ["hero", "Text", "Scroll"], ["labels", "Project cta", "Open case study"],
+    ["projectDetail", "Active label", "Selected"],
+  ];
+  for (const [key, label, value] of edits) {
+    await page.goto(`/admin/#/site/${key}`);
+    const field = page.locator("form.form").getByLabel(label, { exact: true }).first();
+    await field.fill(value, { timeout: 5_000 }).catch((error) => { throw new Error(`${key}: ${error.message.split("\n")[0]}`); });
+    await expect(page.getByText("Unsaved changes")).toBeVisible();
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText("Draft saved."), key).toBeVisible();
+  }
+  // The CV: no link → a link, with its text.
+  await page.goto("/admin/#/site/resume");
+  await page.getByLabel("A link").check();
+  await page.getByLabel("Link text").fill("Download CV");
+  await page.getByLabel("Link", { exact: true }).fill("https://cv.example-owner.dev/cv.pdf");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  // A bad date is reported next to its field and blocks saving until fixed.
+  await page.goto("/admin/#/site/experience");
+  const start = page.locator("form.form").getByLabel("Start", { exact: true }).first();
+  const original = await start.inputValue();
+  await start.fill("2024-13");
+  await expect(start).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator(".field-error").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
+  await start.fill(original);
+  await expect(page.getByRole("button", { name: "Save draft" })).toBeEnabled();
+  expect((await snapshot()).document.person.location).not.toBe("Stuttgart, Germany");
+});
+
+test("design and pages: change a colour, reorder and hide a section, preview shows it, publish succeeds", async () => {
+  await page.goto("/admin/#/design");
+  const ink = page.getByLabel("ink", { exact: true });
+  await ink.fill("red; background:url(x)");
+  await expect(ink).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
+  await ink.fill("#222222");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  await page.goto("/admin/#/pages");
+  await page.locator(".row-title", { hasText: "Home" }).click();
+  await page.getByRole("button", { name: "Move Engineering up" }).click();
+  await page.locator(".page-sections li", { hasText: "Services" }).getByLabel("Shown").uncheck();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  const preview = await context.newPage();
+  await preview.goto("/admin/preview.html");
+  await expect(preview.locator("main > section").first()).toBeAttached();
+  expect(await preview.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-ink").trim())).toBe("#222222");
+  const order = await preview.locator("main > section[id]").evaluateAll((sections) => sections.map((section) => section.id));
+  expect(order.indexOf("engineering")).toBeLessThan(order.indexOf("stack"));
+  expect(order).not.toContain("services");
+  await preview.close();
+
+  await page.goto("/admin/#/publish");
+  await page.getByRole("button", { name: "Publish site" }).click();
+  await expect(page.getByText(/Published\. The site rebuilds/)).toBeVisible();
+  const { presentation } = await snapshot();
+  expect(presentation.theme.color.ink).toBe("#222222");
+  const home = presentation.pages.home.children.map((node: { id: string; hidden?: boolean }) => node.id);
+  expect(home.indexOf("engineering")).toBeLessThan(home.indexOf("stack"));
+  expect(presentation.pages.home.children.find((node: { id: string }) => node.id === "services").hidden).toBe(true);
 });
 
 test("signing out ends the session; the passkey signs back in", async () => {

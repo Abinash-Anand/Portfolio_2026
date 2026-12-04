@@ -28,11 +28,19 @@ function warnOnce(message: string) {
   console.warn(`[schema] ${message}`);
 }
 
+/** A same-site path ("/projects/x", "/#work"); never "//host" or a scheme. Pages can come from the dashboard. */
+export const isSitePath = (path: string) => /^\/(?!\/)/.test(path) && !/[\\\s]/.test(path);
+/** External links open only over https (or as mail). */
+export const isExternalHref = (href: string) => /^(https:\/\/|mailto:)/i.test(href);
+
 export function runAction(action: Action, scope: Scope, engine: Engine): void {
   switch (action.type) {
-    case "navigate":
-      engine.router.navigate(fillTemplate(action.to, scope), { overlay: action.overlay });
+    case "navigate": {
+      const to = fillTemplate(action.to, scope);
+      if (!isSitePath(to)) { warnOnce(`navigate to ${JSON.stringify(to)} is not a site path`); return; }
+      engine.router.navigate(to, { overlay: action.overlay });
       return;
+    }
     case "back":
       engine.router.back(action.fallback);
       return;
@@ -48,9 +56,12 @@ export function runAction(action: Action, scope: Scope, engine: Engine): void {
       else warnOnce(`track action ${JSON.stringify(action.event)} does not produce a valid analytics event`);
       return;
     }
-    case "openExternal":
-      window.open(fillTemplate(action.href, scope), "_blank", "noopener,noreferrer");
+    case "openExternal": {
+      const href = fillTemplate(action.href, scope);
+      if (!isExternalHref(href)) { warnOnce(`openExternal ${JSON.stringify(href)} is not an https or mailto link`); return; }
+      window.open(href, "_blank", "noopener,noreferrer");
       return;
+    }
     case "scrollTo":
       document.getElementById(action.target)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       return;
@@ -68,7 +79,9 @@ export function createNodeActions(actions: readonly Action[], scope: Scope, engi
     emit,
     href(trigger, payload) {
       const navigate = bound(trigger).find((action) => action.type === "navigate");
-      return navigate ? engine.router.href(fillTemplate(navigate.to, scoped(payload))) : undefined;
+      if (!navigate) return undefined;
+      const to = fillTemplate(navigate.to, scoped(payload));
+      return isSitePath(to) ? engine.router.href(to) : undefined;
     },
     link(trigger, payload) {
       return (event) => {

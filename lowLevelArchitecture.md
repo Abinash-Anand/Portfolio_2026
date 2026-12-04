@@ -1,10 +1,5 @@
 # Low-Level Architecture — Portfolio Full-Stack Platform
 
-Implemented T5.3 (2026-12-04): theme, site and page schemas are versioned API documents stored under reserved
-@bundle: keys in site_sections. The checked-in config/ files provide defaults until API documents are published.
-Snapshot schema version 2 includes the bundle and hashes it with content; build, runtime, preview and share pages
-consume that selected bundle. See ARCHITECTURE.md, API-backed site bundle.
-
 Status: **Proposed** (planning document). Date: 2026-12-03, revised the same day: no GitHub data source; dashboard
 sign-in by email + passkey; publishing reaches the site by rebuild.
 Read [`highLevelArchitecture.md`](highLevelArchitecture.md) first; this document specifies how each container is built.
@@ -872,17 +867,7 @@ normal edit a form, adds events, files, theme and pages, and switches sign-in to
 
 Preview (`admin/preview.html`) renders drafts of content, theme and pages together.
 
-Implemented T5.4 (2026-12-04): Design edits validated theme tokens with a same-origin live site sample, a 4.5:1
-contrast warning and reset-to-published action. Pages lists configured page documents and lets the owner reorder or
-hide top-level nodes; `hidden: true` is validated by the shared NodeSchema and skipped by the renderer. Saved drafts
-use the existing document version checks and appear in the full draft preview before the whole-site publish.
-
 ### 12.5 API additions (see §5.4)
-
-Implemented T5.3 (2026-12-04): theme, site and per-page documents use the same versioned rows as sections under
-reserved @bundle: keys. The API validates each save against ThemeSchema and the complete site bundle, returns effective
-documents in preview, and promotes all drafts in the same publish transaction. The overview includes bundle-document
-draft state. T5.4 adds `hidden: true` to the shared node contract for reversible page-section visibility.
 
 `/admin/events` (list, create, get, save draft, discard, delete), `/admin/assets` (upload, list, delete),
 `/admin/documents/theme`, `/admin/documents/site`, `/admin/documents/pages/:id` (get, save draft with `If-Match`,
@@ -895,22 +880,6 @@ files and documents. Page nodes gain an optional `hidden: true` used by the page
 Dashboard e2e (virtual authenticator + console email adapter): sign in by magic link, add a passkey, sign in with it;
 edit one field on every screen; create a project and an event; upload a CV; change a colour and reorder a section;
 preview shows all of it; publish succeeds. Unit tests for the form engine (spec → fields → Zod errors by path).
-
-**Implemented, 2026-12-04 (T5.1):** `admin/forms/sectionSpecs.ts` describes the profile, experience, education, skills,
-principles, services, contact and labels forms; `SectionForm.tsx` renders their fields and repeatable groups. Each
-section is checked against its `PortfolioDocumentSchema` shape before save, and the API still checks the composed
-whole document. The editor keeps explicit draft saves, `If-Match`, discard and unsaved-navigation confirmation.
-Advanced JSON is collapsed behind a disclosure. Dashboard e2e edits and discards one field in each of the eight
-forms. Navigation, headings, wording, disciplines, case-study labels, footer and page copy also have structured
-fields; the discriminated hero visual and résumé asset reference remain in Advanced JSON.
-
-**Implemented, 2026-12-04 (T5.2):** `admin/Events.tsx` provides the event list, draft creation and schema-validated
-event editor using the existing `/admin/events` routes. It edits event details, outcome evidence, project/discipline
-references and links; pending events appear in the publish summary. The project editor now selects discipline IDs
-from the shared section and edits Overview, Context, Problem, Role, Architecture and Implementation chapters as
-fields. Decisions, results, metrics, diagrams and other case-study structures remain in the validated Advanced
-JSON controls. Dashboard e2e creates a project and event, edits a chapter and discipline references, publishes both,
-and checks the preview.
 
 ---
 
@@ -1130,15 +1099,13 @@ Same pattern as v1 (validated JSON documents with draft/published rows and versi
 
 ### 20.6 Snapshot
 
-Implemented T5.3 uses the bundle as a required field in schema version 2. The snapshot hash covers canonical JSON of
-both document and bundle; a schema-version 1 snapshot is rejected.
-
 ```ts
 type PublishedSnapshotV2 = {
   schemaVersion: 2;
   source: { mode: "api"; hash; publishedAt; jobId };
   document: PortfolioDocumentV3;                  // events inside the document
-  bundle: { theme; site; pages };
+  assets: AssetRef[];                             // published files the build must download
+  bundle?: { theme; site; pages };                // task 5.3
 };
 ```
 

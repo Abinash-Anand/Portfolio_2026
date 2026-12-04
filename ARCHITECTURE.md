@@ -1,37 +1,44 @@
 # Architecture
 
-## API-backed site bundle (current since 2026-12-04, task T5.3)
-
-The API stores theme, site and pages/<id> as versioned documents in the existing site_sections table, using reserved
-@bundle: keys. Missing API rows inherit the checked-in config/ bundle. Authenticated document routes use If-Match,
-shared Zod schemas and registered node types; the whole bundle is validated again for preview and publish. Publishing
-places {theme, site, pages} beside the content document in snapshot schema version 2, and the integrity hash covers
-both. PORTFOLIO_SOURCE=shadow compares rendered content and the full bundle against portfolio.json and config/.
-
-Production Vite builds inject tokens from the selected snapshot, and siteBundle.ts loads that snapshot at runtime.
-The draft preview applies the API's preview bundle, while share-page routes and cards use the same snapshot's site and
-theme. Development Vite continues to read config/ directly. The API container includes the config files as the
-initial bundle defaults.
-
-## Theme and page editors (current since 2026-12-04, task T5.4)
-
-The dashboard Design screen edits every validated theme token and applies valid changes to a same-origin site iframe
-as the owner types; it reports text/background pairs below 4.5:1 and saves through the versioned theme document API.
-The Pages screen edits top-level node order and reversible visibility through `hidden: true`, leaving the node tree
-and route contracts validated before preview and publish.
-
 This document describes the current portfolio source, not a proposed replacement architecture. Existing behavior is defined by `STABLE_BASELINE.md`; change permissions and verification requirements are defined by `AGENTS.md`, `STABILITY_CONTRACT.md`, and `CHANGE_PROTOCOL.md`. Source inspection does not constitute browser validation.
+
+## Current state (2026-12-04): pages, dashboard-edited content and presentation
+
+The specification is `SCHEMA_DRIVEN_ARCHITECTURE.md`; this section summarises what runs today and supersedes the
+details below where they differ.
+
+- **Pages:**
+  - `/`, `/projects`, `/experience`, `/about`, `/contact`, `/events` (only while events exist) and a not-found page.
+  - Every page is a JSON node tree (`config/pages/*.json`).
+  - Case studies open as an overlay over whichever page they were opened from (`/projects/<slug>`).
+  - Each static page has its own HTML entry and share card (`scripts/share-pages.ts`), plus `404.html`.
+- **Sources:**
+  - Content (`portfolio.json` or the dashboard's published content) and presentation (`config/` or the dashboard's
+    published `theme`/`site`/`page:<id>` documents) are written by `scripts/build-content.ts` to
+    `src/app/generated/portfolio.json` and `src/app/generated/presentation.json`.
+  - The site, Vite's token injection and the share pages read only those files.
+  - In api mode, the build verifies one hash over content and presentation.
+- **Dashboard (`admin/`):** forms for every content section, projects (with disciplines, evidence-tagged highlights
+  and case-study chapters), events, the CV file, Design (theme tokens with contrast warnings) and Pages (section order
+  and visibility). Drafts stay private until one atomic Publish.
+- **API (`apps/api`):** NestJS + PostgreSQL; migrations `0001`–`0009`; see `apps/api/README.md`.
+- **Validation:** the same Zod schemas (`src/schema/`) run in the dashboard, the API, the build and before render.
+- **Accessibility (audited 2026-12-04):**
+  - WCAG 2.1 AA scan clean on every page, overlay and dashboard screen.
+  - Dialogs keep focus inside.
+  - Route changes move focus to the page heading and announce the title.
+- **Budget:** public initial JS ≤ 130 KB gzip (measured 127.8 KB).
 
 ## Schema-driven rendering (current since 2026-12-03, rebuild M2)
 
 `src/App.tsx` no longer composes the page. It renders `SiteRenderer` (`src/engine/`) with the site bundle
-(`config/site.json`, `config/pages/home.json`, loaded and validated by `src/app/application/siteBundle.ts`), the
+(now `src/app/generated/presentation.json` or `config/`, loaded and validated by `src/app/application/siteBundle.ts`), the
 portfolio content and the component registry. Every former section component now lives in `src/blocks/`,
 `src/chrome/` or `src/primitives/` as a registered component with a Zod props schema; its markup, class names and
 scroll choreography are unchanged (verified: identical normalized DOM before/after on the home page, every overlay,
 direct project URLs and fallbacks).
 
-- Routing: `/` and `/projects/:slug` (both render `home`; the slug opens the case-study overlay). The project route
+- Routing (M2; extended in the current state above): `/` and `/projects/:slug` (both rendered `home`; the slug opens the case-study overlay). The project route
   hook became the generic router; behaviour is the same (Back/Close/Escape agree, direct loads close to the index and
   focus the row, unknown slugs fall back). The history entry marker is now `{ overlay: true }`.
 - Overlays: project (route-driven), experience story and service detail (modal slots) are `detail_overlay` nodes. The
@@ -39,19 +46,6 @@ direct project URLs and fallbacks).
 - Analytics: every event is a `track` action in JSON, validated against `AnalyticsEventSchema`; scroll depth is a
   shell concern switched by `site.analytics.scrollDepth`.
 - Tests load the real module graph with `tests/helpers/app.mjs`.
-
-## Dashboard content forms (current since 2026-12-04, task T5.1)
-
-`admin/Site.tsx` edits API-backed section drafts through declarative specs in `admin/forms/sectionSpecs.ts` and the
-recursive field renderer in `admin/forms/SectionForm.tsx`. The profile, experience, education, skills, principles,
-services, contact and labels screens have dedicated controls. Navigation, headings, disciplines, case-study labels,
-footer and page copy are structured too; the hero visual union and résumé asset reference remain in the collapsed
-Advanced JSON editor. Local section validation uses the corresponding shape from `PortfolioDocumentSchema`; saves
-continue through the existing `If-Match` API and whole-document validation. A section-key guard prevents stale form
-data flashing during route changes. Dashboard browser coverage edits and discards one field on each of the eight
-primary forms. The Events screen uses the existing draft API and validates the whole event against `EventSchema`;
-project metadata now has discipline checkboxes and structured core case-study chapter controls, with the other
-decision/result/diagram structures retained in Advanced JSON.
 
 ## Design tokens (current since 2026-12-03, schema-driven rebuild M1)
 
@@ -88,8 +82,8 @@ Removed: `scripts/sync-github.ts`, `scripts/github-source.json`, `PORTFOLIO_GH_T
 per-repository `portfolio.json` files as sources, `RepositoryProject`/repository evidence in the domain model, and the
 daily scheduled deploy that only existed to pick up GitHub changes. Later sections of this document that describe
 GitHub synchronization, pins, repository evidence or `githubPortfolio.json` are **historical**; this section supersedes
-them. The interim repository file is replaced by the owner's private dashboard and database as planned in
-`highLevelArchitecture.md` / `lowLevelArchitecture.md`.
+them. Since then the dashboard and database are in place (current state above): `portfolio.json` remains the repository
+source and the first-run import, and `PORTFOLIO_SOURCE=api` builds from what the owner published.
 
 ## Architectural Principles
 
@@ -913,17 +907,3 @@ If documents and inspected code disagree, report the discrepancy and distinguish
   development database. CI job `docker` builds both images, starts the stack with health checks and smoke-tests it.
 - Vercel remains the production host for the website; the images are an alternative and the basis for hosting the
   API (Render can deploy `apps/api/Dockerfile` directly).
-
-## Engineering evidence matrix (2026-12-04, task 4.1)
-
-- `engineering_matrix` is a registered, props-only block. `config/pages/home.json` places it after the stack; the
-  about page places it between principles and education. Both bind `content.disciplines`, visible projects, and the
-  matrix copy from the content bundle.
-- Desktop uses a semantic table with project column headers, discipline row headers, linked marked cells, an
-  accessible evidence detail line, and a two-mark legend. At widths up to 800 px, the table is removed from the
-  accessibility tree and an equivalent discipline list is shown.
-- Cell state is derived from project discipline tags and highlights with matching discipline IDs. Existing highlight
-  prose still renders unchanged in case studies; matrix evidence uses the authored evidence level. Older content
-  receives the section and legend defaults through the shared content schema/upgrader.
-- The block uses the existing declarative `navigate` action to open each project overlay. No new motion loop or
-  scroll behavior was added.

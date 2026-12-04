@@ -127,7 +127,7 @@
       ]
     },
     {
-      "id": "field-log",
+      "id": "events",
       "type": "section",
       "visibleWhen": "content.events",
       "style": {
@@ -138,17 +138,17 @@
       },
       "children": [
         {
-          "id": "field-log-header",
+          "id": "events-header",
           "type": "section_header",
           "bind": {
             "...": "content.sections.events"
           }
         },
         {
-          "id": "field-log-list",
+          "id": "events-list",
           "type": "events_list",
           "props": {
-            "compact": true
+            "limit": 3
           },
           "bind": {
             "events": "content.events",
@@ -157,33 +157,35 @@
           },
           "actions": [
             {
-              "trigger": "onProject",
+              "trigger": "onProjectOpen",
               "type": "navigate",
               "to": "/projects/{$item.metadata.slug}",
               "overlay": true
             },
             {
-              "trigger": "onExternal",
-              "type": "openExternal",
-              "href": "{$item.href}"
+              "trigger": "onProjectOpen",
+              "type": "track",
+              "event": {
+                "name": "project_open",
+                "projectIndex": "$index"
+              }
             }
           ]
         },
         {
-          "id": "field-log-all",
+          "id": "events-more",
           "type": "text_link",
-          "visibleWhen": "content.events",
-          "bind": {
-            "label": "content.labels.allEvents"
-          },
           "props": {
             "to": "/events"
+          },
+          "bind": {
+            "label": "content.labels.allEvents"
           },
           "actions": [
             {
               "trigger": "onNavigate",
               "type": "navigate",
-              "to": "/events"
+              "to": "{$item.to}"
             }
           ]
         }
@@ -241,10 +243,7 @@
             "disciplines": "content.disciplines",
             "projects": "content.projects",
             "labels": "content.labels",
-            "caption": "content.sections.engineering.title",
-            "projectOpenLabel": "content.labels.projectCta",
-            "legendEvidence": "content.labels.legendEvidence",
-            "legendTagged": "content.labels.legendTagged"
+            "caption": "content.sections.engineering.title"
           },
           "actions": [
             {
@@ -252,6 +251,14 @@
               "type": "navigate",
               "to": "/projects/{$item.metadata.slug}",
               "overlay": true
+            },
+            {
+              "trigger": "onItemOpen",
+              "type": "track",
+              "event": {
+                "name": "project_open",
+                "projectIndex": "$index"
+              }
             }
           ]
         }
