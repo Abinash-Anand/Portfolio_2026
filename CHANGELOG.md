@@ -2818,3 +2818,29 @@ risk and test plan were stated to the user before any edit.
   - A "Case study" form covering overview, context, problem, role, constraints, architecture, decisions (with alternatives), implementation, challenges and learnings.
   - Only results, diagrams and case-study links remain JSON.
 - Checks: tsc, 81 unit, 51 site e2e, 8 dashboard e2e (new: create an event and a case study, publish, preview shows the event), build.
+
+## 2026-12-04 — T5.3: theme and pages as API documents
+
+- New `documents` table (migration 0009) and owner-only routes:
+  - `GET /admin/documents`
+  - `GET /admin/documents/:key` and `PUT /admin/documents/:key` (`If-Match`)
+  - `DELETE /admin/documents/:key/draft`
+  - Keys are `theme`, `site` and `page:<id>`.
+- A document with no row is the repository's `config/` default, so nothing changes until the owner edits one.
+- Validation: every save and every publish check the whole presentation (drafts over published) with the site's own schemas, including the list of registered component types (`src/registry/registeredTypes.ts`, kept equal to the registry by a test). New pages remain a code change.
+- Publish:
+  - Document drafts are promoted.
+  - The snapshot carries `presentation`, and the hash covers document and presentation together.
+  - Snapshots from before this change still build, from `config/`.
+- Build:
+  - The content step validates the presentation and writes `src/app/generated/presentation.json`.
+  - The site (`siteBundle.ts`, theme), Vite's first-paint token injection and the share pages all read it.
+  - Development with fixture content renders `config/` directly.
+  - A shadow build fails with the exact path when the dashboard's presentation differs from `config/`.
+- The draft preview applies the draft theme and pages.
+- Hardening: pages can now come from the network.
+  - `navigate` accepts only same-site paths.
+  - `openExternal` opens only `https:` and `mailto:` links.
+  - Link primitives reject `//host` paths.
+- API image fixes: it copied only `src/app` although the API imports `src/schema` (and now `config/`), and `zod` was not an API dependency.
+- Checks: tsc (site and API), 85 unit, 24 API, 51 site e2e, 8 dashboard e2e, build. The built pages carry the design tokens.

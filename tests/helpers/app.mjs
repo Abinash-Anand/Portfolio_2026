@@ -65,8 +65,9 @@ export function loadApp(defaultStore) {
     "src/app/application/portfolioProjects": { portfolioStore: defaultStore },
     "src/app/application/siteBundle": (loadFile) => {
       const { parseSiteBundle } = loadFile(resolve(root, "src/schema/site.ts"));
+      const { parseTheme } = loadFile(resolve(root, "src/schema/theme.ts"));
       const pages = Object.fromEntries(readdirSync(resolve(root, "config/pages")).filter((name) => name.endsWith(".json")).map((name) => [name.slice(0, -5), JSON.parse(readFileSync(resolve(root, "config/pages", name), "utf8"))]));
-      return { siteBundle: parseSiteBundle({ site: JSON.parse(readFileSync(resolve(root, "config/site.json"), "utf8")), pages }) };
+      return { siteBundle: parseSiteBundle({ site: JSON.parse(readFileSync(resolve(root, "config/site.json"), "utf8")), pages }), theme: parseTheme(JSON.parse(readFileSync(resolve(root, "config/theme.json"), "utf8"))) };
     },
   });
   return { App: load("src/App.tsx").default, load };

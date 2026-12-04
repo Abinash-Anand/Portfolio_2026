@@ -224,3 +224,35 @@ test("CV upload: PDFs only, the build downloads only the published file, and a l
   assert.equal(fileWrongToken.status, 401);
   assert.equal((await build()).body.document.resume.asset.sha256, uploaded.body.sha256);
 });
+
+test("presentation documents: config defaults until edited, validated on save, published in the snapshot with the hash", async () => {
+  const listed = await owner.request("GET", "/admin/documents");
+  assert.ok(listed.body.some((entry: { key: string; customized: boolean }) => entry.key === "theme" && !entry.customized));
+  const theme = await owner.request("GET", "/admin/documents/theme");
+  assert.equal(theme.status, 200);
+  assert.equal(theme.body.customized, false, "the repository's theme is the default");
+  const changed = structuredClone(theme.body.published);
+  changed.color.ink = "#121212";
+  const bad = structuredClone(theme.body.published);
+  bad.color.ink = "red; background:url(x)";
+  assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: bad }, { "if-match": "0" })).status, 400, "theme values are validated");
+  const home = await owner.request("GET", "/admin/documents/page:home");
+  const unknownType = structuredClone(home.body.published);
+  unknownType.children.push({ id: "mystery", type: "mystery_widget" });
+  const refused = await owner.request("PUT", "/admin/documents/page:home", { content: unknownType });
+  assert.equal(refused.status, 400);
+  assert.match(refused.body.detail, /unregistered type mystery_widget/);
+  assert.equal((await owner.request("GET", "/admin/documents/page:nope")).status, 404, "new pages are a code change");
+  assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: changed }, { "if-match": "0" })).status, 200);
+  assert.equal((await owner.request("PUT", "/admin/documents/theme", { content: changed }, { "if-match": "0" })).status, 409, "stale version");
+  assert.equal((await owner.request("GET", "/admin/preview")).body.presentation.theme.color.ink, "#121212", "preview shows drafts");
+  assert.notEqual((await build()).body.presentation?.theme?.color?.ink, "#121212", "drafts are private");
+  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
+  const snapshot = await build();
+  assert.equal(snapshot.body.presentation.theme.color.ink, "#121212");
+  assert.ok(snapshot.body.presentation.pages.home && snapshot.body.presentation.site.routes);
+  const { createHash } = await import("node:crypto");
+  const { snapshotHash } = await import("../../../src/app/application/canonicalJson.ts");
+  assert.equal(snapshot.body.source.hash, snapshotHash(snapshot.body.document, snapshot.body.presentation, (text: string) => createHash("sha256").update(text).digest("hex")));
+  assert.equal((await owner.request("GET", "/admin/documents/theme")).body.customized, true);
+});

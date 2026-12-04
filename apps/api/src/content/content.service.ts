@@ -122,7 +122,8 @@ export class ContentService {
     const [last] = await rows<{ created_at: string }>(this.db, `select created_at from publish_jobs order by created_at desc limit 1`);
     const [changes] = await rows<{ n: number }>(this.db,
       `select count(*)::int as n from revisions where (entity = 'project' and action in ('settings', 'reorder', 'delete') or entity = 'event' and action = 'delete') and ($1::timestamptz is null or created_at > $1)`, [last?.created_at ?? null]);
-    return changes.n;
+    const [documents] = await rows<{ n: number }>(this.db, `select count(*)::int as n from documents where status = 'draft'`);
+    return changes.n + documents.n;
   }
 
   // --- Site sections ---------------------------------------------------------------------------------------------------

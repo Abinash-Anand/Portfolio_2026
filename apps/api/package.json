@@ -19,7 +19,8 @@
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
-    "typeorm": "0.3.31"
+    "typeorm": "0.3.31",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/cookie-parser": "1.4.10",

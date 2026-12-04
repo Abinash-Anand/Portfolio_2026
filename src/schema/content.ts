@@ -265,6 +265,8 @@ export const GeneratedPortfolioSchema = z.strictObject({
     z.strictObject({ mode: z.literal("api"), hash: z.string().regex(/^[a-f0-9]{64}$/), publishedAt: z.string(), jobId: z.string() }),
   ], { error: 'must be {mode: "repository" | "fixture"} or an api publish {mode, hash, publishedAt, jobId}' }),
   document: z.unknown(),
+  /** Theme, site and pages published from the dashboard; validated by parsePresentation. */
+  presentation: z.unknown().optional(),
 }, { error: "unsupported field" });
 
 // --- Errors -------------------------------------------------------------------------------------------------------

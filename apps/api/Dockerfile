@@ -10,7 +10,8 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/api/package.json apps/api/
 RUN pnpm install --frozen-lockfile --filter @portfolio/api
 COPY apps/api apps/api
-COPY src/app src/app
+COPY src src
+COPY config config
 COPY scripts/build-content.ts scripts/
 RUN pnpm --filter @portfolio/api build \
  && pnpm --filter @portfolio/api deploy --prod --legacy /out

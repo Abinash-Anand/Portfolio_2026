@@ -4,6 +4,7 @@ import { Admin, AdminGuard } from "../auth/session.ts";
 import type { AdminSession } from "../auth/auth.service.ts";
 import { PublishService } from "../publish/publish.service.ts";
 import { AssetsService } from "./assets.service.ts";
+import { DocumentsService } from "./documents.service.ts";
 import { ContentService, isSectionKey, type SectionKey } from "./content.service.ts";
 
 function version(header: string | undefined): number | null {
@@ -25,10 +26,10 @@ function field(body: unknown, name: string): unknown {
 @Controller("admin")
 @UseGuards(AdminGuard)
 export class ContentController {
-  constructor(private readonly content: ContentService, private readonly publishing: PublishService, private readonly files: AssetsService) {}
+  constructor(private readonly content: ContentService, private readonly publishing: PublishService, private readonly files: AssetsService, private readonly documents: DocumentsService) {}
 
   @Get("overview") overview() { return this.content.overview(); }
-  @Get("preview") preview() { return this.content.preview(); }
+  @Get("preview") async preview() { return { ...(await this.content.preview()), presentation: await this.documents.compose("preview") }; }
 
   @Get("sections/:key") getSection(@Param("key") key: string) { return this.content.getSection(sectionKey(key)); }
   @Put("sections/:key") saveSection(@Param("key") key: string, @Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
@@ -55,6 +56,13 @@ export class ContentController {
   }
   @Delete("events/:slug/draft") discardEvent(@Param("slug") slug: string, @Admin() admin: AdminSession) { return this.content.discardEventDraft(slug, admin.userId); }
   @Delete("events/:slug") deleteEvent(@Param("slug") slug: string, @Admin() admin: AdminSession) { return this.content.deleteEvent(slug, admin.userId); }
+
+  @Get("documents") documentList() { return this.documents.list(); }
+  @Get("documents/:key") document(@Param("key") key: string) { return this.documents.get(key); }
+  @Put("documents/:key") saveDocument(@Param("key") key: string, @Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
+    return this.documents.save(key, field(body, "content"), version(ifMatch), admin.userId);
+  }
+  @Delete("documents/:key/draft") discardDocument(@Param("key") key: string, @Admin() admin: AdminSession) { return this.documents.discard(key, admin.userId); }
 
   @Get("assets") assets() { return this.files.list(); }
   @Post("assets") upload(@Body() body: unknown, @Headers("x-filename") filename: string | undefined, @Admin() admin: AdminSession) { return this.files.upload(body, filename, admin.userId); }

@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { parseTheme } from './src/schema/theme.ts'
 import { THEME_STYLE_ID, themeToCss } from './src/engine/theme.ts'
 import { parseSiteBundle } from './src/schema/site.ts'
@@ -69,9 +69,14 @@ react(),
  * build and shows the error overlay in development. Edits to theme.json reload the page.
  */
 function designTokens(themePath: string): Plugin {
-  const css = () => themeToCss(parseTheme(JSON.parse(readFileSync(themePath, 'utf8'))))
+  // A production build uses the theme the content step wrote (config/ or the dashboard's published theme).
+  const generated = path.resolve(__dirname, 'src/app/generated/presentation.json')
+  let building = false
+  const read = () => building && existsSync(generated) ? JSON.parse(readFileSync(generated, 'utf8')).theme : JSON.parse(readFileSync(themePath, 'utf8'))
+  const css = () => themeToCss(parseTheme(read()))
   return {
     name: 'design-tokens',
+    config(_, env) { building = env.command === 'build' },
     configureServer(server) {
       server.watcher.add(themePath)
       server.watcher.on('change', (file) => {

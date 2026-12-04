@@ -17,16 +17,19 @@ import type { Portfolio } from "../src/app/domain/portfolioData.ts";
 import { validateGeneratedPortfolio } from "../src/app/application/portfolioContract.ts";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { indexTitle, projectTitle } from "../src/projectRoute.ts";
-import { parseTheme } from "../src/schema/theme.ts";
-import themeConfig from "../config/theme.json" with { type: "json" };
-import siteConfig from "../config/site.json" with { type: "json" };
-import { SiteSchema, type Site } from "../src/schema/site.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { configPresentation } from "../config/presentation.ts";
+import { parsePresentation } from "../src/schema/presentation.ts";
+import type { Site } from "../src/schema/site.ts";
 import { fillTemplate, isPresent, resolvePath } from "../src/engine/bindings.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const cardSize = { width: 1200, height: 630 } as const;
 // Card colours are the case-study overlay's tokens (config/theme.json), so a theme change reaches the share images.
-const colors = parseTheme(themeConfig).color;
+// The presentation the content step wrote (config/ or the dashboard's published documents).
+const generatedPresentation = fileURLToPath(new URL("../src/app/generated/presentation.json", import.meta.url));
+const presentation = parsePresentation(existsSync(generatedPresentation) ? JSON.parse(readFileSync(generatedPresentation, "utf8")) : configPresentation);
+const colors = presentation.theme.color;
 const tone = { surface: colors.dark, text: colors.light, label: colors["gray-163"], body: colors["gray-183"], rule: colors["gray-69"] };
 
 export type ShareMeta = { readonly title: string; readonly description: string; readonly path: string; readonly image: string };
@@ -127,7 +130,7 @@ function routePages(portfolio: Portfolio, indexHtml: string, origin: string | nu
 }
 
 /** Every page and card the build emits, derived only from the normalized portfolio. Pure, so tests can call it. */
-export function sharePages(portfolio: Portfolio, indexHtml: string, origin: string | null, site: Site = SiteSchema.parse(siteConfig)): SharePage[] {
+export function sharePages(portfolio: Portfolio, indexHtml: string, origin: string | null, site: Site = presentation.bundle.site): SharePage[] {
   const person = portfolio.person;
   const byline = indexTitle(person);
   const index: SharePage = {

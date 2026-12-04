@@ -1,0 +1,8 @@
+// The node types the component registry renders, as plain data, so code that cannot load React components (the API
+// validating a page document, the build) can still reject unknown types. A test keeps it equal to the registry's keys.
+export const registeredTypeNames: readonly string[] = [
+  "section", "detail_overlay", "page_header", "page_links", "text_link", "not_found",
+  "scroll_progress", "cursor", "navbar", "footer",
+  "hero", "section_header", "project_list", "case_study", "experience_timeline", "experience_story", "stack_wall", "principles",
+  "education", "services_list", "service_detail", "contact", "engineering_matrix", "events_list",
+];

@@ -263,3 +263,12 @@ test("visibleWhen: empty events hide the Field log section and the /events route
   assert.equal(resolveRoute(site.routes, "/events", { content: storeFor(fixture).portfolio }, site.notFound).match.route.page, "events");
   assert.equal(NodeSchema.safeParse({ id: "n", type: "hero", visibleWhen: "window.x" }).success, false, "visibleWhen is a data path");
 });
+
+test("actions only navigate within the site and only open https or mailto links (pages can come from the dashboard)", () => {
+  const { isSitePath, isExternalHref } = load("src/engine/actions.ts");
+  for (const path of ["/", "/projects", "/projects/x", "/#work"]) assert.equal(isSitePath(path), true, path);
+  for (const path of ["//evil.example", "javascript:alert(1)", "https://x.example", "/\\\\evil", "projects", "/a b"]) assert.equal(isSitePath(path), false, path);
+  for (const href of ["https://x.example", "mailto:me@x.example"]) assert.equal(isExternalHref(href), true, href);
+  for (const href of ["javascript:alert(1)", "http://x.example", "data:text/html,x", "//x.example"]) assert.equal(isExternalHref(href), false, href);
+  assert.equal(componentRegistry.text_link.props.safeParse({ label: "x", to: "//evil.example" }).success, false);
+});

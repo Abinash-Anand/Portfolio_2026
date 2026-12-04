@@ -14,7 +14,7 @@ const props = z.object({
     contact: z.object({ section: text, label: text, cursor: text }),
   }),
   /** The page each section has of its own (`{ "work": "/projects" }`); off the home page items link there. */
-  pages: z.record(z.string(), z.string().startsWith("/")).default({}),
+  pages: z.record(z.string(), z.string().regex(/^\/(?!\/)[^\s\\]*$/, "must be a site path such as /projects")).default({}),
   /** The rendered page's path (`$route.path`). */
   current: z.string().default("/"),
 });
