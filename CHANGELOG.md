@@ -2997,3 +2997,10 @@ risk and test plan were stated to the user before any edit.
 - Verified with TypeScript, 92 unit tests, focused API tests (11), dashboard e2e (9), full serial public e2e
   (61 passed, 3 skipped), build and UX check (0 axe violations at both widths, 125.6 KB gzip, 0 long tasks).
   Browser testing used headless Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — RB.0: Reuse the dashboard e2e session
+
+- The dashboard suite now saves the signed-in cookie state after the first visit/passkey test and restores it for the
+  dashboard editing tests. The sign-in and sign-out/passkey tests still exercise the real authentication flows.
+- Production throttles remain unchanged. The API tests continue to cover the magic-link request limit.
+- Verified with two consecutive dashboard e2e runs (9/9 each) and the API suite (24/24, including HTTP rate-limit coverage).

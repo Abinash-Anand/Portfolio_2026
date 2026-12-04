@@ -92,6 +92,12 @@ Never invent content (numbers, roles, events, principles) to fill a layout; leav
 
 ---
 
+## Test reliability
+
+| ID | Status | Task | Refs | Done when |
+| --- | --- | --- | --- | --- |
+| RB.0 | done | **Dashboard e2e reuses the signed-in session** | `e2e-dashboard/dashboard.spec.ts`; auth rate-limit tests | Sign-in tests remain intact; other dashboard tests reuse saved session state; two dashboard e2e runs and API rate-limit tests pass |
+
 ## Phase A — Fixes and copy (no new design)
 
 | ID | Status | Task | Refs | Done when |
@@ -198,3 +204,4 @@ part is a registered block with a Zod props schema, fed from content; motion use
 - 2026-12-05: B.2 reverted and blocked after two dashboard e2e attempts failed with API ThrottlerException: Too Many Requests; the final run timed out waiting for the experience Start field (6/9 dashboard tests passed). Resume after the dashboard test request budget is isolated or adjusted without weakening rate-limit coverage.
 - 2026-12-05: B.3 replaced hover-dependent project rows with complete outcome, role, stack and result details; removed sticky stacking. TypeScript, 91 unit tests, build, targeted keyboard/reduced-motion e2e and full serial public e2e (61 passed, 3 skipped) pass; UX is 0 axe violations, 125.3 KB gzip and 0 long tasks. Three-project section measures 1.47 desktop screens on `/projects` and 1.48 on home (headless Chromium).
 - 2026-12-05: B.4 added schema-validated project/role-sourced results, backward-compatible empty defaults, and dashboard editing. TypeScript, 92 unit tests, focused API tests (11), dashboard e2e (9), full serial public e2e (61 passed, 3 skipped), build, and UX check passed; UX is 0 axe violations, 125.6 KB gzip, 0 long tasks. Desktop/mobile browser checks ran in headless Chromium; no physical-device testing was performed.
+- 2026-12-05: RB.0 persisted the authenticated cookies once for dashboard editing tests, retaining the real sign-in and sign-out/passkey tests. Dashboard e2e passed twice consecutively (9/9 each); API suite passed 24/24 including rate-limit coverage. No production throttles changed.
