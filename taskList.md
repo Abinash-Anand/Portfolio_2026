@@ -105,7 +105,7 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
-| 6.1 | todo | Accessibility audit of every page and the dashboard; fix findings | skill: `design:accessibility-review` | No open WCAG 2.1 AA findings |
+| 6.1 | blocked | Accessibility audit of every page and the dashboard; fix findings | skill: `design:accessibility-review` | No open WCAG 2.1 AA findings |
 | 6.2 | todo | Design critique and performance pass (bundle size, scroll smoothness, image sizes) | skills: `design:design-critique`, `simplify` | Budgets in `highLevelArchitecture.md` §11 met |
 | 6.3 | todo | Security review of the whole branch | skill: `security-review` | No open high/medium findings |
 | 6.4 | todo | Documentation consolidation (`ARCHITECTURE.md`, `apps/api/README.md`, `SCHEMA_DRIVEN_ARCHITECTURE.md`, this file) | — | Docs describe the code as it is |
@@ -169,3 +169,4 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 2026-12-04 T5.2 done — Events editor, project disciplines and six structured case-study chapters; dashboard e2e creates both records, publishes, and verifies preview. `tsc`, 79 unit tests, build, 23 API and 7 dashboard e2e pass. Public serial e2e: 47 pass, 3 skip, 2 existing scroll-restore failures. `.pw-cache` missing; used installed Chrome without downloads. Code-review skill unavailable; manual review completed.
 - 2026-12-04 T5.3 done — API-backed theme/site/pages, schema-v2 snapshot/hash, source-agnostic runtime/build/preview/share pages. `tsc`, 79 unit, build, 24 API, 7 dashboard e2e and targeted browser checks pass. Public serial e2e: 52 collected, 3 failures (two scroll-restore assertions; mobile hash-nav click target hidden). `.pw-cache` missing; used installed Chrome. Review skills unavailable; manual review completed.
 - 2026-12-04 T5.4 done — validated Design editor with live preview/contrast warnings; Pages editor reorders and hides/shows sections via `hidden: true`. `tsc`, 80 unit, build, 24 API and dashboard e2e 7/7 pass. Public serial e2e: 48 pass, 1 skip, 3 failures (two scroll-restore assertions; mobile hidden navbar target). Chrome fallback; design/accessibility/code-review skills unavailable; manual review completed.
+- 2026-12-04 T6.1 blocked — required `design:accessibility-review` skill and accessibility tool are not installed; searched the local skill roots and plugin caches. No accessibility audit was claimed.
