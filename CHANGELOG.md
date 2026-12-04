@@ -2971,3 +2971,4 @@ risk and test plan were stated to the user before any edit.
 
 - R0: Normalized repository-relative test paths across platforms and launched the UX-check preview through Node, fixing Windows tooling compatibility without changing the site. Verified with tsc, 88 unit tests, build, 55 public e2e; UX reported the HANDOFF baseline contrast violations only.
 - A.0: Kept principle, education and project-row secondary text at full contrast during scroll states; UX check reports zero axe violations at desktop and phone widths on all public routes.
+- A.1: Scoped the projects section's negative top overlap to the home page so the `/projects` heading clears the navbar.
