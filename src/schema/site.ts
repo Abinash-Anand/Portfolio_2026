@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NodeSchema, nodeId, type SchemaNode } from "./node.ts";
+import { dataPath, NodeSchema, nodeId, type SchemaNode } from "./node.ts";
 
 // config/site.json (routes, chrome, page metadata) and config/pages/<id>.json (one node tree per page).
 
@@ -27,6 +27,8 @@ export const RouteSchema = z
      * An overlay route renders the page behind it: the page it was opened from in-app, else `fallback` (or "/").
      */
     overlay: z.boolean().optional(),
+    /** Route is addressable only while this data path resolves to a non-empty value. */
+    visibleWhen: dataPath.optional(),
   })
   .strict();
 

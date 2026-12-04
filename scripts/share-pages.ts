@@ -21,7 +21,7 @@ import { parseTheme } from "../src/schema/theme.ts";
 import themeConfig from "../config/theme.json" with { type: "json" };
 import siteConfig from "../config/site.json" with { type: "json" };
 import { SiteSchema, type Site } from "../src/schema/site.ts";
-import { fillTemplate } from "../src/engine/bindings.ts";
+import { fillTemplate, isVisibleValue, resolvePath } from "../src/engine/bindings.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const cardSize = { width: 1200, height: 630 } as const;
@@ -117,7 +117,7 @@ function routePages(portfolio: Portfolio, indexHtml: string, origin: string | nu
     };
   };
   const pages = portfolio.pages as unknown as Record<string, { eyebrow: string; title: string; intro?: string }>;
-  const statics = site.routes.filter((route) => route.path !== "/" && !route.path.includes(":")).map((route) => {
+  const statics = site.routes.filter((route) => route.path !== "/" && !route.path.includes(":") && (!route.visibleWhen || isVisibleValue(resolvePath(route.visibleWhen, scope)))).map((route) => {
     const slug = route.path.slice(1).replace(/\//g, "-");
     return page(route.path, `${route.path}/index.html`, slug, route.title, route.description, pages[route.page] ?? { eyebrow: "", title: fillTemplate(route.title, scope) });
   });
@@ -125,6 +125,7 @@ function routePages(portfolio: Portfolio, indexHtml: string, origin: string | nu
   const notFound = site.notFound ? [{ ...page("/404", "/404.html", "not-found", site.notFound.title, site.notFound.description, portfolio.pages.notFound) }] : [];
   return [...statics, ...notFound.map((entry) => ({ ...entry, html: entry.html.replace(/\s*<link rel="canonical"[^>]*>|\s*<meta property="og:url"[^>]*>/g, "").replace(/<title>/, '<meta name="robots" content="noindex">\n    <title>') }))];
 }
+
 
 /** Every page and card the build emits, derived only from the normalized portfolio. Pure, so tests can call it. */
 export function sharePages(portfolio: Portfolio, indexHtml: string, origin: string | null, site: Site = SiteSchema.parse(siteConfig)): SharePage[] {

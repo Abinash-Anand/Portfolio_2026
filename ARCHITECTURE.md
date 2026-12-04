@@ -880,3 +880,17 @@ If documents and inspected code disagree, report the discrepancy and distinguish
   development database. CI job `docker` builds both images, starts the stack with health checks and smoke-tests it.
 - Vercel remains the production host for the website; the images are an alternative and the basis for hosting the
   API (Render can deploy `apps/api/Dockerfile` directly).
+
+## Engineering evidence matrix (2026-12-04, task 4.1)
+
+- `engineering_matrix` is a registered, props-only block. `config/pages/home.json` places it after the stack; the
+  about page places it between principles and education. Both bind `content.disciplines`, visible projects, and the
+  matrix copy from the content bundle.
+- Desktop uses a semantic table with project column headers, discipline row headers, linked marked cells, an
+  accessible evidence detail line, and a two-mark legend. At widths up to 800 px, the table is removed from the
+  accessibility tree and an equivalent discipline list is shown.
+- Cell state is derived from project discipline tags and highlights with matching discipline IDs. Existing highlight
+  prose still renders unchanged in case studies; matrix evidence uses the authored evidence level. Older content
+  receives the section and legend defaults through the shared content schema/upgrader.
+- The block uses the existing declarative `navigate` action to open each project overlay. No new motion loop or
+  scroll behavior was added.

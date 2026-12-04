@@ -49,6 +49,27 @@
           }
         },
         {
+          "id": "engineering-matrix",
+          "type": "engineering_matrix",
+          "bind": {
+            "disciplines": "content.disciplines",
+            "projects": "content.projects",
+            "labels": "content.labels",
+            "caption": "content.sections.engineering.title",
+            "projectOpenLabel": "content.labels.projectCta",
+            "legendEvidence": "content.labels.legendEvidence",
+            "legendTagged": "content.labels.legendTagged"
+          },
+          "actions": [
+            {
+              "trigger": "onItemOpen",
+              "type": "navigate",
+              "to": "/projects/{$item.metadata.slug}",
+              "overlay": true
+            }
+          ]
+        },
+        {
           "id": "education",
           "type": "education",
           "bind": {

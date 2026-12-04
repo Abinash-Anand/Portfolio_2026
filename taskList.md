@@ -85,8 +85,8 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
-| 4.1 | todo | "How I engineer" block, placed on home and `/about` | §8 (0.4); skills: `frontend-design`, `accessibility-review`, `design-critique` | Desktop/mobile/reduced-motion browser check; evidence links open the right case studies |
-| 4.2 | todo | Events / Field Log block and `/events` page (hidden while there are no events) | §8; same skills | Renders with fixture events, absent without them; e2e |
+| 4.1 | done | "How I engineer" block, placed on home and `/about` | §8 (0.4); skills: `frontend-design`, `accessibility-review`, `design-critique` | Desktop/mobile/reduced-motion browser check; evidence links open the right case studies |
+| 4.2 | done | Events / Field Log block and `/events` page (hidden while there are no events) | §8; same skills | Renders with fixture events, absent without them; e2e |
 
 ## Phase 5 — Dashboard v2 (rebuild M4)
 
@@ -159,3 +159,5 @@ the dashboard is the single place for all site data. Source: `highLevelArchitect
 - 2026-12-03 T3.1 done: page_header, page_links, text_link, not_found primitives (Zod props, token-only styles, unit test).
 - 2026-12-03 T3.2 done: /projects, /experience, /about, /contact and a not-found page; page copy in content `pages` (API migration 0007); project overlay moved to chrome, so it opens over any page; navbar links to pages off home; focus, announcement and Back/Forward scroll restoration on route change. Decisions: no "View all" links on home (keeps home unchanged); a footer "Pages" row on every page, home included, so the pages are reachable on mobile; the draft preview renders home.
 - 2026-12-03 T3.3 done: share pages + cards for /projects, /experience, /about, /contact and a noindex 404.html; nginx serves page files and 404.html with status 404. CI smoke extended. Note: `docker compose build web` fails in this sandbox (npm SELF_SIGNED_CERT_IN_CHAIN through the proxy); verified the nginx config by mounting dist/ and the template into the nginx image instead.
+- 2026-12-04 T4.1 done: registered engineering evidence matrix on home and /about; desktop table, mobile list, declarative project overlay links, content defaults, and tagged highlight evidence. Typecheck, 75 unit tests, build, and six focused desktop/mobile/reduced-motion Playwright checks pass. The default six-worker e2e run had two failures in the existing Back/Forward scroll restoration assertion; full serial e2e passes (45 passed, 3 skipped). Simulated browser input only.
+- 2026-12-04 T4.2 done: events_list and `/events`, latest-three home preview, dated full list, conditional section/route/navigation/share-page visibility, and fixture/empty-content coverage. Typecheck, 76 unit tests, build, and serial browser suite pass (49 passed, 3 skipped; desktop/mobile). Simulated input only; required design/code-review skills unavailable, manual review completed.

@@ -127,6 +127,69 @@
       ]
     },
     {
+      "id": "field-log",
+      "type": "section",
+      "visibleWhen": "content.events",
+      "style": {
+        "variant": "events"
+      },
+      "props": {
+        "anchor": "events"
+      },
+      "children": [
+        {
+          "id": "field-log-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.events"
+          }
+        },
+        {
+          "id": "field-log-list",
+          "type": "events_list",
+          "props": {
+            "compact": true
+          },
+          "bind": {
+            "events": "content.events",
+            "projects": "content.projects",
+            "labels": "content.labels"
+          },
+          "actions": [
+            {
+              "trigger": "onProject",
+              "type": "navigate",
+              "to": "/projects/{$item.metadata.slug}",
+              "overlay": true
+            },
+            {
+              "trigger": "onExternal",
+              "type": "openExternal",
+              "href": "{$item.href}"
+            }
+          ]
+        },
+        {
+          "id": "field-log-all",
+          "type": "text_link",
+          "visibleWhen": "content.events",
+          "bind": {
+            "label": "content.labels.allEvents"
+          },
+          "props": {
+            "to": "/events"
+          },
+          "actions": [
+            {
+              "trigger": "onNavigate",
+              "type": "navigate",
+              "to": "/events"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "stack",
       "type": "section",
       "style": {
@@ -151,6 +214,46 @@
             "label": "content.sections.stack.eyebrow",
             "usedInLabel": "content.labels.usedIn"
           }
+        }
+      ]
+    },
+    {
+      "id": "engineering",
+      "type": "section",
+      "style": {
+        "variant": "engineering"
+      },
+      "props": {
+        "anchor": "engineering"
+      },
+      "children": [
+        {
+          "id": "engineering-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.engineering"
+          }
+        },
+        {
+          "id": "engineering-matrix",
+          "type": "engineering_matrix",
+          "bind": {
+            "disciplines": "content.disciplines",
+            "projects": "content.projects",
+            "labels": "content.labels",
+            "caption": "content.sections.engineering.title",
+            "projectOpenLabel": "content.labels.projectCta",
+            "legendEvidence": "content.labels.legendEvidence",
+            "legendTagged": "content.labels.legendTagged"
+          },
+          "actions": [
+            {
+              "trigger": "onItemOpen",
+              "type": "navigate",
+              "to": "/projects/{$item.metadata.slug}",
+              "overlay": true
+            }
+          ]
         }
       ]
     },

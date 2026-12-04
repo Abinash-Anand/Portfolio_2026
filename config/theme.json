@@ -184,6 +184,9 @@
     "sm": "6px",
     "round": "50%"
   },
+  "line": {
+    "hairline": "1px"
+  },
   "z": {
     "nav": 50,
     "overlay": 80,

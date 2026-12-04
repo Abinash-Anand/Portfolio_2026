@@ -19,6 +19,7 @@ export function themeVariables(theme: Theme): Array<[string, string]> {
   add("leading", theme.leading);
   add("space", theme.space);
   add("radius", theme.radius);
+  add("line", theme.line);
   add("z", theme.z);
   add("ease", theme.motion.ease);
   add("duration", theme.motion.duration);

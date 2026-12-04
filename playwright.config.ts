@@ -5,7 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 // and no network. Set E2E_BASE_URL to reuse a server that is already running instead of starting one.
 // Simulated input only: it does not replace a physical trackpad/mouse/touch pass from REGRESSION_CHECKLIST.md.
 const existing = process.env.E2E_BASE_URL;
-const port = 4318;
+const port = Number(process.env.E2E_PORT ?? 4318);
 
 export default defineConfig({
   testDir: "e2e",

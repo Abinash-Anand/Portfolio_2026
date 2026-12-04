@@ -1,7 +1,7 @@
 import type { PortfolioProject } from "./portfolioProject.ts";
 import type { RepositoryPortfolioMetadata } from "./repositoryProject.ts";
 
-export type SectionId = "top" | "work" | "experience" | "stack" | "about" | "services" | "contact";
+export type SectionId = "top" | "work" | "experience" | "events" | "stack" | "engineering" | "about" | "services" | "contact";
 export type TechnicalVisualData =
   | { readonly kind: "nodes" | "radar"; readonly label: string }
   | { readonly kind: "pipeline"; readonly labels: readonly [string, string, string] }
@@ -92,7 +92,7 @@ export type EngineeringPrinciple = {
 export type PageCopy = { readonly eyebrow: string; readonly title: string; readonly intro?: string; readonly description: string };
 export type PagesCopy = {
   readonly links: { readonly label: string; readonly items: readonly { readonly label: string; readonly to: string }[] };
-  readonly projects: PageCopy; readonly experience: PageCopy; readonly about: PageCopy; readonly contact: PageCopy;
+  readonly projects: PageCopy; readonly experience: PageCopy; readonly events?: PageCopy; readonly about: PageCopy; readonly contact: PageCopy;
   readonly notFound: { readonly eyebrow: string; readonly title: string; readonly message: string; readonly homeLabel: string; readonly description: string };
 };
 export type PortfolioDocument = {
@@ -106,7 +106,7 @@ export type PortfolioDocument = {
     readonly contact: { readonly section: SectionId; readonly label: string; readonly cursor: string };
   };
   readonly hero: { readonly visual: TechnicalVisualData; readonly scrollCue: { readonly label: string; readonly section: SectionId } };
-  readonly sections: { readonly projects: SectionHeading; readonly experience: SectionHeading; readonly stack: SectionHeading; readonly about: SectionHeading; readonly services: SectionHeading };
+  readonly sections: { readonly projects: SectionHeading; readonly experience: SectionHeading; readonly events?: SectionHeading; readonly stack: SectionHeading; readonly engineering: SectionHeading; readonly about: SectionHeading; readonly services: SectionHeading };
   readonly projects: readonly PortfolioProjectSource[];
   readonly projectDetail: {
     readonly storySteps: readonly [string, string, string, string];
@@ -155,14 +155,21 @@ export type PortfolioDocument = {
     readonly months: readonly string[];
     /** Words for evidence levels ("Verified", "Self-reported", "Prototype"). */
     readonly evidence: { readonly verified: string; readonly author_reported: string; readonly prototype: string };
+    readonly allEvents?: string;
+    readonly eventKinds?: Record<PortfolioEvent["kind"], string>;
+    readonly legendEvidence: string;
+    readonly legendTagged: string;
   };
 };
-export type Portfolio = Omit<PortfolioDocument, "projects" | "experience" | "education" | "technologies" | "resume"> & {
+export type Portfolio = Omit<PortfolioDocument, "projects" | "experience" | "education" | "technologies" | "resume" | "sections" | "pages" | "labels"> & {
   readonly resume: { readonly label: string; readonly href: string } | null;
   readonly technologies: readonly TechnologyGroup[];
   readonly projects: readonly PortfolioProject[];
   readonly experience: readonly Experience[];
   readonly education: readonly [EducationChapter, EducationChapter];
+  readonly sections: Omit<PortfolioDocument["sections"], "events"> & { readonly events: SectionHeading };
+  readonly pages: Omit<PagesCopy, "events"> & { readonly events: PageCopy };
+  readonly labels: Omit<PortfolioDocument["labels"], "allEvents" | "eventKinds"> & { readonly allEvents: string; readonly eventKinds: Record<PortfolioEvent["kind"], string> };
   /** The ongoing experience entry, if any. */
   readonly currentPosition: Experience | null;
 };

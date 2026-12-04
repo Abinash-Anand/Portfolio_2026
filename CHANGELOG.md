@@ -2759,3 +2759,83 @@ risk and test plan were stated to the user before any edit.
 - CI's container smoke test now checks every page title and that an unknown path returns 404.
 - Verified: unit tests (73) and build. The nginx config was tested against the built `dist/` in the nginx image: all pages 200 with their titles, unknown path 404 with noindex, unknown project slug falls back to the app.
 - The web image itself could not be rebuilt in this sandbox (npm certificate error through the proxy); CI builds it.
+
+## 2026-12-04 — T4.1: engineering evidence matrix
+
+### Added
+
+- Registered `engineering_matrix`, bound to the content bundle, and placed it after Stack on home and between
+  Principles and Education on `/about`. Marked cells use the shared project navigation action to open case-study
+  overlays.
+- Added the desktop discipline-by-project table with keyboard-focusable row labels, accessible linked cells, a live
+  evidence detail line, and a written/tagged legend. At 800 px and below, the table is hidden and the content is
+  presented as a discipline list instead.
+- Added editable section copy and legend labels, schema/upgrader defaults for older content, and discipline-tagged
+  self-reported highlights in the real portfolio. Existing project highlight text remains unchanged when rendered.
+
+### Changed
+
+- The `SectionId` content contract now includes the `engineering` anchor.
+
+### Fixed
+
+- Normalized repository-relative test-helper paths to `/`, so loader mocks and source-path checks work on Windows as
+  well as POSIX hosts.
+
+### Preserved
+
+- Existing case-study highlight copy, visual tokens, project overlay routing, and the shared motion engine.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed.
+- `pnpm test`: 75 passed.
+- `pnpm build`: passed; share-page canonical and image tags were omitted because no site origin was configured.
+- Focused Playwright matrix checks: 6 passed across desktop and mobile, including reduced motion and opening a project
+  from both home and `/about`. Input was simulated; no physical-device check was performed.
+- Full `pnpm test:e2e`: 41 passed, 3 skipped, 2 failed in the pre-existing Back/Forward scroll restoration assertion
+  (expected 400 px, received 0) under the default six-worker run. The same assertion passed when isolated.
+- Full serial Playwright suite (`pnpm exec playwright test --trace off --workers=1`): 45 passed, 3 skipped.
+
+### Notes
+
+- The workspace did not have all dependencies or a browser binary initially. Dependencies were installed from the
+  frozen pnpm lockfile and Chromium was provisioned in the temporary directory to run the checks.
+
+## 2026-12-04 — T4.2: Events / Field Log
+
+### Added
+
+- Registered `events_list`; home shows the newest three events and `/events` lists the full dated Field Log, including
+  outcome evidence, external links, and related case studies.
+- Added the generic node and route `visibleWhen` path, hiding the Field Log, `/events`, its navbar/footer links, and its
+  static share page while the event collection is empty.
+- Added the theme-driven hairline width token used by Field Log rules and evidence labels.
+- Added content copy and labels for the section, event kinds, and “View all events”; the fixture retains two sample
+  events while the real portfolio remains empty.
+
+### Changed
+
+- `/events` is now a schema-configured page, and the Playwright server port can be overridden with `E2E_PORT`.
+
+### Fixed
+
+- None.
+
+### Preserved
+
+- Shared project overlay routing, native external links for modified clicks, token-only styling, and reduced-motion
+  behavior.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed.
+- `pnpm test`: 76 passed.
+- `pnpm build`: passed; no `/events` share page was generated for the empty production content.
+- Serial Playwright suite: 49 passed, 3 skipped, including `/events` and the home Field Log at desktop and mobile widths.
+- Browser input was simulated; no physical-device testing was performed.
+
+### Notes
+
+- The `code-review`, frontend design, accessibility review, UX copy, and design critique skills are not installed in
+  this session; the diff was manually reviewed against the task's architecture and accessibility requirements.

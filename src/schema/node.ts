@@ -64,6 +64,7 @@ export type SchemaNode = {
   style?: z.infer<typeof StyleSchema>;
   props?: Record<string, unknown>;
   bind?: Record<string, string>;
+  visibleWhen?: string;
   actions?: Action[];
   children?: SchemaNode[];
 };
@@ -78,6 +79,8 @@ export const NodeSchema: z.ZodType<SchemaNode> = z.lazy(() =>
       props: z.record(z.string(), z.unknown()).optional(),
       // "..." spreads an object into the props; "$item" scopes a value for this node's children.
       bind: z.record(z.string().regex(/^(?:\.\.\.|\$item|[a-zA-Z][a-zA-Z0-9]*)$/), dataPath).optional(),
+      /** Render only when this data path resolves to a non-empty value. */
+      visibleWhen: dataPath.optional(),
       actions: z.array(ActionSchema).optional(),
       children: z.array(NodeSchema).optional(),
     })
