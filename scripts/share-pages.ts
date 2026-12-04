@@ -21,13 +21,13 @@ import { parseTheme } from "../src/schema/theme.ts";
 import themeConfig from "../config/theme.json" with { type: "json" };
 import siteConfig from "../config/site.json" with { type: "json" };
 import { SiteSchema, type Site } from "../src/schema/site.ts";
+import type { Theme } from "../src/schema/theme.ts";
 import { fillTemplate, isVisibleValue, resolvePath } from "../src/engine/bindings.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const cardSize = { width: 1200, height: 630 } as const;
-// Card colours are the case-study overlay's tokens (config/theme.json), so a theme change reaches the share images.
-const colors = parseTheme(themeConfig).color;
-const tone = { surface: colors.dark, text: colors.light, label: colors["gray-163"], body: colors["gray-183"], rule: colors["gray-69"] };
+// Test and local defaults; production generation passes the selected bundle theme explicitly.
+const defaultTheme = parseTheme(themeConfig);
 
 export type ShareMeta = { readonly title: string; readonly description: string; readonly path: string; readonly image: string };
 export type ShareCard = { readonly eyebrow: string; readonly kind: string; readonly title: string; readonly description?: string; readonly footer: readonly [string, string] };
@@ -78,7 +78,9 @@ const el = (style: Record<string, unknown>, children?: Node["props"]["children"]
 const clamp = (text: string, max: number) => text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
 
 /** Editorial dark card matching the case-study overlay: hairlines, Inter, no imagery or gradients. */
-export function cardTree(card: ShareCard): Node {
+export function cardTree(card: ShareCard, theme: Theme = defaultTheme): Node {
+  const colors = theme.color;
+  const tone = { surface: colors.dark, text: colors.light, label: colors["gray-163"], body: colors["gray-183"], rule: colors["gray-69"] };
   const titleSize = card.title.length > 40 ? 64 : card.title.length > 22 ? 80 : 104;
   // An absolutely positioned frame inside a fixed-size root: satori sizes percentage boxes with padding as content-box.
   return el({ width: cardSize.width, height: cardSize.height, display: "flex", background: tone.surface, color: tone.text, fontFamily: "Inter" }, el({ position: "absolute", top: 60, left: 72, right: 72, bottom: 56, display: "flex", flexDirection: "column" }, [
@@ -91,8 +93,8 @@ export function cardTree(card: ShareCard): Node {
   ]));
 }
 
-export async function renderCard(card: ShareCard, fonts: { regular: Buffer; medium: Buffer }): Promise<Buffer> {
-  const svg = await satori(cardTree(card) as unknown as Parameters<typeof satori>[0], {
+export async function renderCard(card: ShareCard, fonts: { regular: Buffer; medium: Buffer }, theme: Theme = defaultTheme): Promise<Buffer> {
+  const svg = await satori(cardTree(card, theme) as unknown as Parameters<typeof satori>[0], {
     ...cardSize,
     fonts: [{ name: "Inter", data: fonts.regular, weight: 400, style: "normal" }, { name: "Inter", data: fonts.medium, weight: 500, style: "normal" }],
   });
@@ -128,7 +130,7 @@ function routePages(portfolio: Portfolio, indexHtml: string, origin: string | nu
 
 
 /** Every page and card the build emits, derived only from the normalized portfolio. Pure, so tests can call it. */
-export function sharePages(portfolio: Portfolio, indexHtml: string, origin: string | null, site: Site = SiteSchema.parse(siteConfig)): SharePage[] {
+export function sharePages(portfolio: Portfolio, indexHtml: string, origin: string | null, site: Site = SiteSchema.parse(siteConfig), theme: Theme = defaultTheme): SharePage[] {
   const person = portfolio.person;
   const byline = indexTitle(person);
   const index: SharePage = {
@@ -152,17 +154,17 @@ export function sharePages(portfolio: Portfolio, indexHtml: string, origin: stri
 }
 
 export async function writeSharePages(dist: string, generated: unknown, env: Readonly<Record<string, string | undefined>>): Promise<SharePage[]> {
-  const { document } = validateGeneratedPortfolio(generated);
+  const { document, bundle } = validateGeneratedPortfolio(generated);
   const portfolio = createPortfolioRepository(document).getPortfolio();
   const origin = siteOrigin(env);
-  const pages = sharePages(portfolio, await readFile(resolve(dist, "index.html"), "utf8"), origin);
+  const pages = sharePages(portfolio, await readFile(resolve(dist, "index.html"), "utf8"), origin, bundle.site, bundle.theme);
   const require = createRequire(import.meta.url);
   const fonts = {
     regular: await readFile(require.resolve("@fontsource/inter/files/inter-latin-400-normal.woff")),
     medium: await readFile(require.resolve("@fontsource/inter/files/inter-latin-500-normal.woff")),
   };
   for (const page of pages) {
-    for (const [path, data] of [[page.path, page.html], [page.imagePath, await renderCard(page.card, fonts)]] as const) {
+    for (const [path, data] of [[page.path, page.html], [page.imagePath, await renderCard(page.card, fonts, bundle.theme)]] as const) {
       const target = resolve(dist, `.${path}`);
       await mkdir(resolve(target, ".."), { recursive: true });
       await writeFile(target, data);

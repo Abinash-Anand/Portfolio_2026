@@ -1,5 +1,10 @@
 # Low-Level Architecture — Portfolio Full-Stack Platform
 
+Implemented T5.3 (2026-12-04): theme, site and page schemas are versioned API documents stored under reserved
+@bundle: keys in site_sections. The checked-in config/ files provide defaults until API documents are published.
+Snapshot schema version 2 includes the bundle and hashes it with content; build, runtime, preview and share pages
+consume that selected bundle. See ARCHITECTURE.md, API-backed site bundle.
+
 Status: **Proposed** (planning document). Date: 2026-12-03, revised the same day: no GitHub data source; dashboard
 sign-in by email + passkey; publishing reaches the site by rebuild.
 Read [`highLevelArchitecture.md`](highLevelArchitecture.md) first; this document specifies how each container is built.
@@ -869,6 +874,11 @@ Preview (`admin/preview.html`) renders drafts of content, theme and pages togeth
 
 ### 12.5 API additions (see §5.4)
 
+Implemented T5.3 (2026-12-04): theme, site and per-page documents use the same versioned rows as sections under
+reserved @bundle: keys. The API validates each save against ThemeSchema and the complete site bundle, returns effective
+documents in preview, and promotes all drafts in the same publish transaction. The overview includes bundle-document
+draft state. The hidden node property remains a T5.4 design item and is not accepted by the current node schema.
+
 `/admin/events` (list, create, get, save draft, discard, delete), `/admin/assets` (upload, list, delete),
 `/admin/documents/theme`, `/admin/documents/site`, `/admin/documents/pages/:id` (get, save draft with `If-Match`,
 discard). Documents use the same draft/published/version rows as sections; `parseSiteBundle` (with the registered
@@ -1115,13 +1125,15 @@ Same pattern as v1 (validated JSON documents with draft/published rows and versi
 
 ### 20.6 Snapshot
 
+Implemented T5.3 uses the bundle as a required field in schema version 2. The snapshot hash covers canonical JSON of
+both document and bundle; a schema-version 1 snapshot is rejected.
+
 ```ts
 type PublishedSnapshotV2 = {
   schemaVersion: 2;
   source: { mode: "api"; hash; publishedAt; jobId };
   document: PortfolioDocumentV3;                  // events inside the document
-  assets: AssetRef[];                             // published files the build must download
-  bundle?: { theme; site; pages };                // task 5.3
+  bundle: { theme; site; pages };
 };
 ```
 

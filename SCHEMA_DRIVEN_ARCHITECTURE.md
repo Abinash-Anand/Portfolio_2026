@@ -12,9 +12,9 @@ validation with **Zod**.
 
 | Layer | Source | Runtime |
 | --- | --- | --- |
-| Design tokens | `config/theme.json` | Validated, then injected as CSS custom properties on `:root` (`--color-*`, `--font-*`, `--text-*`, `--space-*`, `--radius-*`, `--line-*`, `--motion-*`) before first render. Stylesheets only reference variables. |
-| Site schema | `config/site.json` | Routes (path, page, title template, parameter sources, fallback), chrome nodes rendered around every page (`before`: progress, cursor, navbar; `after`: footer), analytics switches. |
-| Page schemas | `config/pages/<page>.json` | One component tree per page (nodes, below). |
+| Design tokens | `config/theme.json`, API document `theme` | Validated, then injected as CSS custom properties on `:root` (`--color-*`, `--font-*`, `--text-*`, `--space-*`, `--radius-*`, `--line-*`, `--motion-*`) before first render. Stylesheets only reference variables. |
+| Site schema | `config/site.json`, API document `site` | Routes (path, page, title template, parameter sources, fallback), chrome nodes rendered around every page (`before`: progress, cursor, navbar; `after`: footer), analytics switches. |
+| Page schemas | `config/pages/<page>.json`, API documents `pages/<page>` | One component tree per page (nodes, below). |
 | Content collections | `portfolio.json` (→ `content.json` in M5) | Projects, experience, technologies, education, principles, services, person, contact, labels — the entities nodes bind to as `content.*`. Edited in the dashboard. |
 | Component registry | `src/registry/componentRegistry.ts` | Finite map `type → { component, props (Zod), triggers, variants, children }`. |
 | Renderer | `src/engine/SchemaRenderer.tsx` | Recursive; resolves `type`, binds data, validates props, checks triggers/variants, renders `children` in the node's scope. One error boundary per node. |
@@ -24,8 +24,12 @@ validation with **Zod**.
 | Bindings | `src/engine/bindings.ts` | Data paths and `{path}` templates; pure, shared with the build scripts. |
 | Motion | `src/engine/motion.ts` | `style.motion` token → scene/layer/reveal wiring for the shared scroll engine. |
 
-The whole set (`theme`, `site`, `pages`, `content`) is one **site bundle**. The build writes it to
-`src/app/generated/` from the repository files or, unchanged, from the dashboard API — components never know which.
+The whole set (`theme`, `site`, `pages`, `content`) is one **site bundle**. Development reads the repository files;
+production builds validate and write the same bundle to `src/app/generated/portfolio.json` from either repository
+files or the dashboard API. The API stores `theme`, `site` and each page as versioned draft/published documents.
+Publish validates the full bundle and hashes it together with content; `PORTFOLIO_SOURCE=shadow` compares both against
+`config/`. Token injection, runtime rendering, preview and share pages consume the generated bundle — components
+never know which source supplied it.
 
 ## 2. Node contract
 

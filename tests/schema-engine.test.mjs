@@ -37,6 +37,7 @@ function* nodes(list) {
 }
 
 test("the repository's site bundle is valid and every node is renderable by the registry", () => {
+  assert.deepEqual([...registeredTypes].sort(), Object.keys(componentRegistry).sort(), "API's shared type list matches the component registry");
   const bundle = parseSiteBundle(config(), registeredTypes);
   const all = [...bundle.site.chrome.before, ...bundle.site.chrome.after, ...Object.values(bundle.pages).flatMap((page) => page.children)];
   for (const node of nodes(all)) assert.equal(staticProblems(node, componentRegistry[node.type]), null, `${node.id} (${node.type})`);

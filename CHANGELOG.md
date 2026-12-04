@@ -2898,3 +2898,39 @@ risk and test plan were stated to the user before any edit.
   mobile (`scrollY` expected 400, received 0). Browser input was simulated.
 - `.pw-cache` was absent, so Playwright used the machine's installed Chrome via a temporary config; no browser was
   downloaded. The `code-review` skill is unavailable in this session; the changes were manually reviewed.
+
+## 2026-12-04 — T5.3 API-backed Site Bundle
+
+### Added
+
+- Authenticated, versioned API documents for theme, site and each page, with shared Zod and registered-node validation.
+- Schema-version 2 publish snapshots containing the complete site bundle; the integrity hash covers content and bundle.
+- Source-agnostic build, runtime, preview and share-page handling, plus repository config defaults in the API container.
+
+### Changed
+
+- Production builds read the selected snapshot bundle while development reads `config/`; shadow mode compares both
+  content and bundle against repository files. Existing bundle documents survive portfolio content replacement.
+
+### Fixed
+
+- None.
+
+### Preserved
+
+- The existing theme, site composition, visual identity, declarative component registry and content document contract.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`, `pnpm test` (79 passed), `pnpm build`, `pnpm test:api` (24 passed), and
+  `pnpm test:e2e:dashboard` (7 passed): passed.
+- Targeted desktop/mobile browser checks passed (10 route checks on development data; 8 production snapshot route
+  checks). Input was simulated; no physical-device testing was performed.
+- Full public serial Playwright suite collected 52 tests and recorded 3 failures: desktop and mobile Back/Forward
+  scroll restoration (expected 400 px, received 0), and mobile hash navigation timing out on a hidden `.nav nav a`
+  target. No full-suite rerun was performed.
+
+### Notes
+
+- `.pw-cache` was unavailable; Playwright used the installed Chrome through a temporary config, with no browser download.
+  The `security-review` and `code-review` skills are unavailable in this session; the diff was manually reviewed.

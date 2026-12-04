@@ -5,12 +5,14 @@ import { join, resolve } from "node:path";
 import test from "node:test";
 import { cardSize, renderCard, sharePages, siteOrigin, withShareMeta, writeSharePages } from "../scripts/share-pages.ts";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
+import { repositoryBundle } from "../scripts/build-content.ts";
 
 // Share pages: link previews read only the HTML a URL returns, so each project URL gets its own head metadata and a
 // PNG card. Everything is derived from the normalized portfolio the site itself renders.
 
 const root = resolve(import.meta.dirname, "..");
 const fixture = JSON.parse(await readFile(resolve(root, "fixtures/portfolio.fixture.json"), "utf8"));
+const bundle = repositoryBundle();
 const indexHtml = `<!doctype html>
 <html lang="en">
   <head>
@@ -72,7 +74,7 @@ test("cards render as 1200×630 PNGs and the build step writes every page and im
   const dist = await mkdtemp(join(tmpdir(), "share-pages-"));
   try {
     await writeFile(join(dist, "index.html"), indexHtml);
-    const pages = await writeSharePages(dist, { schemaVersion: 1, source: { mode: "fixture" }, document: fixture }, { SITE_URL: "https://example.dev" });
+    const pages = await writeSharePages(dist, { schemaVersion: 2, source: { mode: "fixture" }, document: fixture, bundle }, { SITE_URL: "https://example.dev" });
     for (const page of pages) {
       assert.match(await readFile(join(dist, `.${page.path}`), "utf8"), /<meta property="og:image"/);
       assert.deepEqual(pngSize(await readFile(join(dist, `.${page.imagePath}`))), { signature: "PNG", ...cardSize });

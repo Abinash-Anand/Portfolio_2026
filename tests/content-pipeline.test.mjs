@@ -13,7 +13,7 @@ import { validatePortfolioDocument, validateGeneratedPortfolio } from "../src/ap
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
-import { apiSnapshot, contentSnapshot, downloadResumeAsset, firstDifference } from "../scripts/build-content.ts";
+import { apiSnapshot, contentSnapshot, downloadResumeAsset, firstDifference, repositoryBundle } from "../scripts/build-content.ts";
 import { canonicalJson } from "../src/app/application/canonicalJson.ts";
 import { createHash } from "node:crypto";
 import * as stackLayout from "../src/stackLayout.ts";
@@ -135,9 +135,11 @@ test("rendering the content performs zero network requests", () => {
 // --- Dashboard API as the content source (PORTFOLIO_SOURCE=api / shadow) --------------------------------------------
 
 function publishedResponse(document, {hash, status = 200} = {}) {
-  const digest = hash ?? createHash("sha256").update(canonicalJson(document)).digest("hex");
-  const body = {schemaVersion: 1, source: {mode: "api", hash: digest, publishedAt: "2026-12-03T00:00:00.000Z", jobId: "job-1"}, document};
-  return new Response(JSON.stringify(body), {status, headers: {etag: `"${createHash("sha256").update(canonicalJson(document)).digest("hex")}"`, "content-type": "application/json"}});
+  const bundle = repositoryBundle();
+  const snapshotData = {document, bundle};
+  const digest = hash ?? createHash("sha256").update(canonicalJson(snapshotData)).digest("hex");
+  const body = {schemaVersion: 2, source: {mode: "api", hash: digest, publishedAt: "2026-12-03T00:00:00.000Z", jobId: "job-1"}, ...snapshotData};
+  return new Response(JSON.stringify(body), {status, headers: {etag: `"${createHash("sha256").update(canonicalJson(snapshotData)).digest("hex")}"`, "content-type": "application/json"}});
 }
 const apiEnv = {PORTFOLIO_API_URL: "https://api.example-owner.dev/api", PORTFOLIO_BUILD_TOKEN: "t".repeat(40)};
 
@@ -147,6 +149,7 @@ test("api source: reads the published snapshot with the build token and verifies
   assert.equal(calls[0].url, "https://api.example-owner.dev/api/public/snapshot");
   assert.equal(calls[0].init.headers.authorization, `Bearer ${"t".repeat(40)}`);
   assert.deepEqual(JSON.parse(JSON.stringify(snapshot.document)), realDocument);
+  assert.deepEqual(JSON.parse(JSON.stringify(snapshot.bundle)), repositoryBundle());
   await assert.rejects(apiSnapshot(apiEnv, async () => publishedResponse(realDocument, {hash: "0".repeat(64)}), [0]), /hash mismatch/);
   await assert.rejects(apiSnapshot(apiEnv, async () => new Response(null, {status: 401}), [0, 0]), /rejected PORTFOLIO_BUILD_TOKEN/);
   await assert.rejects(apiSnapshot(apiEnv, async () => publishedResponse(fixture), [0]), /fixture/);
@@ -168,6 +171,10 @@ test("shadow comparison names the first differing field", () => {
   const rendered = (document) => JSON.parse(JSON.stringify(storeFor(document).portfolio));
   assert.equal(firstDifference(rendered(realDocument), rendered(realDocument)), null);
   assert.equal(firstDifference(rendered(realDocument), rendered(edited)), "portfolio.projects.1.metadata.description");
+  const bundle = repositoryBundle();
+  const editedBundle = structuredClone(bundle);
+  editedBundle.theme.color.paper = "#123456";
+  assert.equal(firstDifference({document: rendered(realDocument), bundle}, {document: rendered(realDocument), bundle: editedBundle}, "site"), "site.bundle.theme.color.paper");
 });
 
 test("api source: the uploaded CV is downloaded into public/files and checked against its hash", async () => {

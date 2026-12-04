@@ -1,5 +1,18 @@
 # Architecture
 
+## API-backed site bundle (current since 2026-12-04, task T5.3)
+
+The API stores theme, site and pages/<id> as versioned documents in the existing site_sections table, using reserved
+@bundle: keys. Missing API rows inherit the checked-in config/ bundle. Authenticated document routes use If-Match,
+shared Zod schemas and registered node types; the whole bundle is validated again for preview and publish. Publishing
+places {theme, site, pages} beside the content document in snapshot schema version 2, and the integrity hash covers
+both. PORTFOLIO_SOURCE=shadow compares rendered content and the full bundle against portfolio.json and config/.
+
+Production Vite builds inject tokens from the selected snapshot, and siteBundle.ts loads that snapshot at runtime.
+The draft preview applies the API's preview bundle, while share-page routes and cards use the same snapshot's site and
+theme. Development Vite continues to read config/ directly. The API container includes the config files as the
+initial bundle defaults.
+
 This document describes the current portfolio source, not a proposed replacement architecture. Existing behavior is defined by `STABLE_BASELINE.md`; change permissions and verification requirements are defined by `AGENTS.md`, `STABILITY_CONTRACT.md`, and `CHANGE_PROTOCOL.md`. Source inspection does not constitute browser validation.
 
 ## Schema-driven rendering (current since 2026-12-03, rebuild M2)
