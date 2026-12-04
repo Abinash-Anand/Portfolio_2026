@@ -81,7 +81,7 @@ function Principles({ principles, label, initialIndex }: BlockProps<z.infer<type
   const [activeIndex, setActiveIndex] = useState(Math.min(initialIndex, principles.length - 1));
   const active = principles[activeIndex]!;
   return (
-    <div className={cx("principle-layout", m.reveal, "scroll-layer")} {...m.layer({ y: "14,0,-12", opacity: "0.4,1,0.45" })}>
+    <div className={cx("principle-layout", m.reveal, "scroll-layer")} {...m.layer({ y: "14,0,-12", opacity: "1,1,1" })}>
       <PrincipleSelector principles={principles} activeIndex={activeIndex} onSelect={setActiveIndex} aria={label} />
       <PrincipleContent principle={active} />
     </div>

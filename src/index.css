@@ -202,6 +202,7 @@ a { text-decoration: none; }
 .reveal.is-visible .reveal-heading { --reveal-opacity:1;--reveal-y:0px;transition-delay:var(--duration-100)}.reveal.is-visible .reveal-meta{--reveal-opacity:1;--reveal-y:0px;transition-delay:var(--duration-180)}
 
 .projects { position:relative;z-index:2;margin-top:-18svh;background:var(--color-paper); }
+.projects:has(.page-header) { margin-top:0; }
 .project-list { border-top: 1px solid var(--color-ink); }
 .project-track { min-height:68svh;position:relative;border-bottom:1px solid var(--color-line); }
 .project-row { --project-x:0px;--project-y:0px; cursor:inherit; width: 100%; min-height: 235px; border: 0; border-bottom: 1px solid var(--color-line); background:var(--color-paper); padding: var(--space-28) 0; display: grid; grid-template-columns: 8% 44% 21% 27%; text-align: left; position: sticky;top:24svh;z-index:1;transition: padding var(--duration-350) var(--ease-default), background var(--duration-350); }

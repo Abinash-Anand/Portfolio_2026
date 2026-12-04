@@ -16,7 +16,7 @@ export function presentationFiles() {
   for (const directory of ["src/blocks", "src/chrome", "src/primitives", "src/engine", "src/registry"]) {
     for (const name of readdirSync(resolve(root, directory))) if (/\.tsx?$/.test(name)) files.push(resolve(root, directory, name));
   }
-  return files.map((path) => ({ path: relative(root, path), source: readFileSync(path, "utf8") }));
+  return files.map((path) => ({ path: relative(root, path).replaceAll("\\", "/"), source: readFileSync(path, "utf8") }));
 }
 
 /** A CommonJS loader over the repository's TypeScript sources. `mocks` are keyed by repository path without extension. */
@@ -25,11 +25,11 @@ export function createLoader(mocks = {}) {
   const resolveFile = (specifier, from) => {
     const base = resolve(dirname(from), specifier);
     for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`]) if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
-    throw new Error(`Cannot resolve ${specifier} from ${relative(root, from)}`);
+    throw new Error(`Cannot resolve ${specifier} from ${relative(root, from).replaceAll("\\", "/")}`);
   };
   const load = (file) => {
     if (cache.has(file)) return cache.get(file).exports;
-    const key = relative(root, file).replace(/\.(tsx?|json)$/, "");
+    const key = relative(root, file).replaceAll("\\", "/").replace(/\.(tsx?|json)$/, "");
     const module = { exports: {} };
     cache.set(file, module);
     if (key in mocks) {

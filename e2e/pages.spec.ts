@@ -41,6 +41,18 @@ test("an unknown path renders the not-found page with a link home", async ({ pag
   await expect(page.locator("#work")).toBeAttached();
 });
 
+test("the projects page heading clears the navbar while the home overlap remains", async ({ page }) => {
+  await page.goto("/projects");
+  const headingBox = await heading(page).boundingBox();
+  const navbarBox = await page.locator("header.nav").boundingBox();
+  expect(headingBox).not.toBeNull();
+  expect(navbarBox).not.toBeNull();
+  expect(headingBox!.y).toBeGreaterThanOrEqual(navbarBox!.y + navbarBox!.height);
+  await page.goto("/");
+  const homeMargin = await page.locator("#work").evaluate((element) => Number.parseFloat(getComputedStyle(element).marginTop));
+  expect(homeMargin).toBeLessThan(0);
+});
+
 test("page links navigate in place, move focus to the heading, announce the page and keep Back/Forward scroll", async ({ page }) => {
   await page.goto("/projects");
   const before = await page.evaluate(() => performance.getEntriesByType("navigation").length);

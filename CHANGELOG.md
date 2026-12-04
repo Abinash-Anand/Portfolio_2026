@@ -2967,3 +2967,8 @@ risk and test plan were stated to the user before any edit.
   on every page at 1440 and 390 px, page length with and without reduced motion, long tasks while scrolling.
 - Baseline run (headless Chromium): 0 long tasks, JS 125.3 KB of 130 KB, colour-contrast failures on `/`, `/projects`
   and `/about` (task A.0). No site code changed.
+# 2026-12-04
+
+- R0: Normalized repository-relative test paths across platforms and launched the UX-check preview through Node, fixing Windows tooling compatibility without changing the site. Verified with tsc, 88 unit tests, build, 55 public e2e; UX reported the HANDOFF baseline contrast violations only.
+- A.0: Kept principle, education and project-row secondary text at full contrast during scroll states; UX check reports zero axe violations at desktop and phone widths on all public routes.
+- A.1: Scoped the projects section's negative top overlap to the home page so the `/projects` heading clears the navbar.
