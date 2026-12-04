@@ -2909,3 +2909,13 @@ risk and test plan were stated to the user before any edit.
   - `page:constructor` (an inherited object key) no longer counts as an existing page (`Object.hasOwn`).
   - Share-page tags are inserted with a replacer function, so `$'`, `` $` `` or `$&` in owner-written text stay literal.
 - Checks: tsc (site and API), 88 unit, 24 API, build.
+
+## 2026-12-04 — Owner decisions: merge with main, JS budget
+
+- `main` carried a parallel implementation of T4.1–T5.4 (PRs #10 and #11).
+  - The owner chose this branch's version, so `main` is merged in with this branch's files kept.
+  - From `main` only the optional `E2E_PORT` setting for the browser-test server is carried over.
+- The public JS budget was raised to ≤ 130 KB gzip (`highLevelArchitecture.md` §11).
+  - The measured size is 127.8 KB.
+  - `zod/mini` and skipping the build-validated content check in the browser remain options for later.
+- Checks after the merge: tsc (site and API), 88 unit, 24 API, 55 site e2e, 9 dashboard e2e, build.
