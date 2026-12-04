@@ -153,6 +153,39 @@ test("a project and event appear on the site only after drafts are published", a
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByRole("status")).toContainText("Draft saved.");
 
+  await page.goto("/admin/#/design");
+  await page.getByLabel("Color paper", { exact: true }).fill("#f5f5f1");
+  await page.getByLabel("Color muted", { exact: true }).fill("#aaaaaa");
+  await expect(page.getByRole("status")).toContainText("Contrast warning: Muted text on paper");
+  await page.getByLabel("Color muted", { exact: true }).fill("#70706b");
+  const liveSite = page.frameLocator('iframe[title="Live theme preview"]');
+  await expect.poll(() => liveSite.locator("html").evaluate((element) => getComputedStyle(element).getPropertyValue("--color-paper").trim())).toBe("#f5f5f1");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByRole("status")).toContainText("Theme draft saved.");
+
+  await page.goto("/admin/#/pages");
+  await page.getByRole("link", { name: /Home/ }).click();
+  await page.getByRole("button", { name: "Move Field Log section up" }).click();
+  await page.getByLabel("Show Stack section").uncheck();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByRole("status")).toContainText("Page draft saved.");
+
+  const draftPreview = await context.newPage();
+  await draftPreview.goto("/admin/preview.html");
+  await expect.poll(() => draftPreview.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-paper").trim())).toBe("#f5f5f1");
+  await expect.poll(() => draftPreview.evaluate(() => {
+    const events = document.getElementById("events");
+    const experience = document.getElementById("experience");
+    return Boolean(events && experience && (events.compareDocumentPosition(experience) & Node.DOCUMENT_POSITION_FOLLOWING));
+  })).toBe(true);
+  await expect.poll(() => draftPreview.evaluate(() => document.getElementById("stack") === null)).toBe(true);
+  await draftPreview.close();
+
+  await page.goto("/admin/#/pages/home");
+  await page.getByLabel("Show Stack section").check();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByRole("status")).toContainText("Page draft saved.");
+
   await page.setViewportSize({ width: 1360, height: 900 });
   await page.goto("/admin/#/publish");
   await expect(page.getByText("Field Notes")).toBeVisible();
@@ -165,6 +198,8 @@ test("a project and event appear on the site only after drafts are published", a
   expect(published.document.projects[4].metadata.disciplines).toContain("frontend");
   expect(published.document.projects[4].metadata.caseStudyContent.overview).toEqual({ title: "E2E overview", paragraphs: ["A structured project chapter saved from the dashboard."] });
   expect(published.document.events).toContainEqual(expect.objectContaining({ slug: "e2e-field-log", project: "field-notes", disciplines: ["frontend"] }));
+  expect(published.bundle.theme.color.paper).toBe("#f5f5f1");
+  expect(published.bundle.pages.home.children.findIndex((node: { id: string }) => node.id === "field-log")).toBeLessThan(published.bundle.pages.home.children.findIndex((node: { id: string }) => node.id === "experience"));
 });
 
 test("preview renders the real site from drafts", async () => {

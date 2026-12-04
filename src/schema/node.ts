@@ -65,6 +65,7 @@ export type SchemaNode = {
   props?: Record<string, unknown>;
   bind?: Record<string, string>;
   visibleWhen?: string;
+  hidden?: true;
   actions?: Action[];
   children?: SchemaNode[];
 };
@@ -81,6 +82,8 @@ export const NodeSchema: z.ZodType<SchemaNode> = z.lazy(() =>
       bind: z.record(z.string().regex(/^(?:\.\.\.|\$item|[a-zA-Z][a-zA-Z0-9]*)$/), dataPath).optional(),
       /** Render only when this data path resolves to a non-empty value. */
       visibleWhen: dataPath.optional(),
+      /** Page editors can hide a section without deleting its composition. */
+      hidden: z.literal(true).optional(),
       actions: z.array(ActionSchema).optional(),
       children: z.array(NodeSchema).optional(),
     })

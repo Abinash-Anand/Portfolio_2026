@@ -2934,3 +2934,39 @@ risk and test plan were stated to the user before any edit.
 
 - `.pw-cache` was unavailable; Playwright used the installed Chrome through a temporary config, with no browser download.
   The `security-review` and `code-review` skills are unavailable in this session; the diff was manually reviewed.
+
+## 2026-12-04 — T5.4 Theme and Page Editors
+
+### Added
+
+- Dashboard Design screen edits validated colour, type, spacing, surface and motion tokens, warns when ink or muted
+  text contrast on paper falls below 4.5:1, and applies valid changes to a live same-origin site preview.
+- Pages screen lists configured pages and edits top-level section order and visibility with labelled move/show controls.
+  At least one section stays visible; hidden sections remain in the document and can be restored.
+- Dashboard e2e covers a colour change, contrast warning, section reorder, hide/show, draft preview and publish.
+
+### Changed
+
+- The shared node contract accepts optional `hidden: true`; the schema renderer skips that node and its subtree.
+
+### Fixed
+
+- None.
+
+### Preserved
+
+- Data-driven `visibleWhen`, existing page route contracts, explicit versioned draft saves, the shared preview/publish
+  flow, keyboard labels and theme schema validation.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed; `pnpm test`: 80 passed; `pnpm build`: passed; `pnpm test:api`: 24 passed.
+- Dashboard lifecycle Playwright suite: 7 passed, including editor and draft-preview work at mobile and desktop widths.
+- Full public serial Playwright suite: 48 passed, 1 skipped and 3 failed. The failures were Back/Forward scroll
+  restoration on desktop and mobile (expected 400 px, received 0) and a mobile hash-navigation click timing out on a
+  hidden navbar link. Browser input was simulated; no physical-device testing was performed.
+
+### Notes
+
+- `.pw-cache` was absent; the installed Chrome was used through a temporary config, with no browser download. The
+  `frontend-design`, `accessibility-review` and `code-review` skills were unavailable; the diff was manually reviewed.

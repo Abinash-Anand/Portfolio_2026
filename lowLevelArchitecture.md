@@ -872,12 +872,17 @@ normal edit a form, adds events, files, theme and pages, and switches sign-in to
 
 Preview (`admin/preview.html`) renders drafts of content, theme and pages together.
 
+Implemented T5.4 (2026-12-04): Design edits validated theme tokens with a same-origin live site sample, a 4.5:1
+contrast warning and reset-to-published action. Pages lists configured page documents and lets the owner reorder or
+hide top-level nodes; `hidden: true` is validated by the shared NodeSchema and skipped by the renderer. Saved drafts
+use the existing document version checks and appear in the full draft preview before the whole-site publish.
+
 ### 12.5 API additions (see §5.4)
 
 Implemented T5.3 (2026-12-04): theme, site and per-page documents use the same versioned rows as sections under
 reserved @bundle: keys. The API validates each save against ThemeSchema and the complete site bundle, returns effective
 documents in preview, and promotes all drafts in the same publish transaction. The overview includes bundle-document
-draft state. The hidden node property remains a T5.4 design item and is not accepted by the current node schema.
+draft state. T5.4 adds `hidden: true` to the shared node contract for reversible page-section visibility.
 
 `/admin/events` (list, create, get, save draft, discard, delete), `/admin/assets` (upload, list, delete),
 `/admin/documents/theme`, `/admin/documents/site`, `/admin/documents/pages/:id` (get, save draft with `If-Match`,

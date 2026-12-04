@@ -73,6 +73,7 @@ function NodeView({ node, registry }: { node: SchemaNode; registry: Readonly<Rec
   const scope = useContext(ScopeContext);
   const inherited = useContext(MotionContext);
   const engine = useEngine();
+  if (node.hidden) return null;
   if (node.visibleWhen) {
     const value = resolvePath(node.visibleWhen, scope);
     if (!isVisibleValue(value)) return null;

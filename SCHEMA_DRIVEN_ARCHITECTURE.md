@@ -40,6 +40,7 @@ never know which source supplied it.
   "layout": { "span": 6, "gap": "md", "align": "center", "columns": 2 },
   "style": { "variant": "elevated", "tone": "dark", "padding": "lg", "motion": "scene" },
   "visibleWhen": "content.events",
+  "hidden": true,
   "props": { "title": "…", "items": [] },
   "bind": { "projects": "content.projects", "...": "content.sections.projects", "$item": "$params.project" },
   "actions": [{ "trigger": "onItemOpen", "type": "navigate", "to": "/projects/{$item.metadata.slug}", "overlay": true }],
@@ -55,6 +56,8 @@ never know which source supplied it.
   single-sourced; pages reference them.
 - `visibleWhen` (optional) is a data path; the node renders only when it resolves to a non-empty value (used to hide
   sections and navigation items with no content, §8.2).
+- `hidden: true` (optional) keeps a node in the page document while omitting it from rendering; the dashboard page
+  editor uses it for reversible section visibility. It does not replace data-driven `visibleWhen`.
 - `actions` are data. Components report triggers declared in the registry (`onItemOpen`, `onOpenStory`, `onClose`,
   `onEmailClick`…) with the item concerned; the dispatcher performs the effect. In action values, a bare path keeps its
   type (`"$index"` → 0) and `{path}` templates interpolate. A trigger whose actions include `navigate` also gives the

@@ -13,6 +13,13 @@ The draft preview applies the API's preview bundle, while share-page routes and 
 theme. Development Vite continues to read config/ directly. The API container includes the config files as the
 initial bundle defaults.
 
+## Theme and page editors (current since 2026-12-04, task T5.4)
+
+The dashboard Design screen edits every validated theme token and applies valid changes to a same-origin site iframe
+as the owner types; it reports text/background pairs below 4.5:1 and saves through the versioned theme document API.
+The Pages screen edits top-level node order and reversible visibility through `hidden: true`, leaving the node tree
+and route contracts validated before preview and publish.
+
 This document describes the current portfolio source, not a proposed replacement architecture. Existing behavior is defined by `STABLE_BASELINE.md`; change permissions and verification requirements are defined by `AGENTS.md`, `STABILITY_CONTRACT.md`, and `CHANGE_PROTOCOL.md`. Source inspection does not constitute browser validation.
 
 ## Schema-driven rendering (current since 2026-12-03, rebuild M2)
