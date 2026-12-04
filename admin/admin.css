@@ -133,3 +133,7 @@ textarea.code--tall { min-height: 60vh; }
 .advanced { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 16px; }
 .advanced > summary { cursor: pointer; font-size: 13px; color: var(--muted); }
 .advanced textarea { margin: 12px 0; }
+textarea.json-field { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.highlight-row { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.highlight-row select { width: auto; }
+.field.fieldset--inline { flex-direction: row; flex-wrap: wrap; column-gap: 0; }

@@ -114,6 +114,53 @@ test("a new project appears on the site only after it is shown and published", a
   expect(published.document.projects[1].metadata.summary).toBe("Edited in the dashboard e2e test.");
 });
 
+test("an event and a project's disciplines and case study are forms; both publish and preview", async () => {
+  await page.goto("/admin/#/events");
+  await expect(page.getByText("No events yet. Add your first hackathon, talk or competition.")).toBeVisible();
+  await page.getByRole("button", { name: "New event" }).click();
+  await page.getByLabel("Title").fill("Hack Days 2026");
+  await expect(page.getByLabel("Address")).toHaveValue("hack-days-2026");
+  await page.getByLabel("Start date").fill("2026-05-10");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/#\/events\/hack-days-2026$/);
+  const eventForm = page.locator("form.form");
+  await eventForm.getByLabel("Place").fill("Stuttgart");
+  await eventForm.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Outcome$/ }) }).getByLabel("Include").check();
+  await eventForm.getByLabel("Result").fill("Finalist");
+  await eventForm.getByLabel("Evidence").selectOption("verified");
+  await eventForm.getByLabel("Related project").selectOption("synthgraph");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  await page.goto("/admin/#/projects/field-notes");
+  await page.getByLabel("Backend engineering").check();
+  await page.getByLabel("This project has a case study").check();
+  const overview = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Overview$/ }) }).first();
+  await overview.getByLabel("Include").check();
+  await overview.getByLabel("Paragraphs").fill("A field notebook for engineers.");
+  await page.getByRole("button", { name: "Add highlight" }).click();
+  await page.getByLabel("Highlight 1", { exact: true }).fill("Shipped in a weekend");
+  await page.getByLabel("Evidence for highlight 1").selectOption("prototype");
+  await page.getByLabel("Discipline for highlight 1").selectOption("backend");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  await page.goto("/admin/#/publish");
+  await page.getByRole("button", { name: "Publish site" }).click();
+  await expect(page.getByText(/Published\. The site rebuilds/)).toBeVisible();
+  const published = (await snapshot()).document;
+  expect(published.events).toEqual([expect.objectContaining({ slug: "hack-days-2026", location: "Stuttgart", outcome: { text: "Finalist", evidence: "verified" }, project: "synthgraph" })]);
+  const notes = published.projects.find((project: { slug: string }) => project.slug === "field-notes").metadata;
+  expect(notes.disciplines).toEqual(["backend"]);
+  expect(notes.caseStudyContent).toEqual({ projectSlug: "field-notes", overview: { paragraphs: ["A field notebook for engineers."] } });
+  expect(notes.highlights).toEqual([{ text: "Shipped in a weekend", evidence: "prototype", discipline: "backend" }]);
+
+  const preview = await context.newPage();
+  await preview.goto("/admin/preview.html");
+  await expect(preview.locator("#events .event-row")).toContainText("Hack Days 2026");
+  await preview.close();
+});
+
 test("preview renders the real site from drafts", async () => {
   const preview = await context.newPage();
   await preview.goto("/admin/preview.html");

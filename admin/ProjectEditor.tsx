@@ -1,21 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
 import { validatePortfolioMetadata } from "../src/app/application/repositoryContract";
-import { api, ApiError, type ProjectDetail } from "./api";
+import { ProjectMetadataSchema } from "../src/schema/content.ts";
+import { api, ApiError, type Overview, type ProjectDetail, type Section } from "./api";
+import { FormField, FormFields, type FormContext } from "./forms/FormFields";
+import { caseStudyFields } from "./forms/content";
 import { Field, Notice, PageHeader, go, message, useLoad } from "./ui";
 import { statusLabel } from "./Projects";
 
 type Link = { kind: "repository" | "demo" | "documentation" | "evidence" | "other"; label: string; href: string };
-const BASIC = ["title", "summary", "category", "kicker", "role", "year", "stack", "highlights", "links"] as const;
+const BASIC = ["title", "summary", "category", "kicker", "role", "year", "stack", "highlights", "links", "disciplines", "caseStudyContent"] as const;
 const LINK_KINDS: Link["kind"][] = ["repository", "demo", "documentation", "evidence", "other"];
 
-type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; stack: string; highlights: string; links: Link[]; advanced: string };
+type Highlight = string | { text: string; evidence: string; discipline?: string };
+type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; stack: string; highlights: Highlight[]; disciplines: string[]; caseStudy: Record<string, unknown> | undefined; links: Link[]; advanced: string };
 
 function toForm(metadata: Record<string, unknown>): Form {
   const advanced = Object.fromEntries(Object.entries(metadata).filter(([key]) => !(BASIC as readonly string[]).includes(key) && key !== "schemaVersion" && key !== "order"));
   const text = (key: string) => (typeof metadata[key] === "string" ? (metadata[key] as string) : "");
   return {
     title: text("title"), summary: text("summary"), category: text("category"), kicker: text("kicker"), role: text("role"), year: text("year"),
-    stack: ((metadata.stack as string[] | undefined) ?? []).join(", "), highlights: ((metadata.highlights as string[] | undefined) ?? []).join("\n"),
+    stack: ((metadata.stack as string[] | undefined) ?? []).join(", "), highlights: [...((metadata.highlights as Highlight[] | undefined) ?? [])],
+    disciplines: [...((metadata.disciplines as string[] | undefined) ?? [])], caseStudy: metadata.caseStudyContent as Record<string, unknown> | undefined,
     links: ((metadata.links as Link[] | undefined) ?? []).map((link) => ({ ...link })), advanced: JSON.stringify(advanced, null, 2),
   };
 }
@@ -33,15 +38,22 @@ function toMetadata(form: Form): { metadata?: Record<string, unknown>; error?: s
   for (const key of ["summary", "category", "kicker", "role", "year"] as const) if (form[key].trim()) metadata[key] = form[key].trim();
   const stack = form.stack.split(",").map((item) => item.trim()).filter(Boolean);
   if (stack.length) metadata.stack = stack;
-  const highlights = form.highlights.split("\n").map((item) => item.trim()).filter(Boolean);
+  const highlights = form.highlights.filter((item) => (typeof item === "string" ? item.trim() : item.text.trim()));
   if (highlights.length) metadata.highlights = highlights;
+  if (form.disciplines.length) metadata.disciplines = form.disciplines;
+  if (form.caseStudy) metadata.caseStudyContent = form.caseStudy;
   const links = form.links.filter((link) => link.label.trim() || link.href.trim()).map((link) => ({ kind: link.kind, label: link.label.trim(), href: link.href.trim() }));
   if (links.length) metadata.links = links;
   return { metadata };
 }
 
-export function ProjectEditor({ slug, onSignedOut, onChanged }: { slug: string; onSignedOut: () => void; onChanged: () => void }) {
-  const { data, error, reload } = useLoad(() => api<ProjectDetail>("GET", `/admin/projects/${encodeURIComponent(slug)}`), [slug], onSignedOut);
+export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug: string; overview: Overview; onSignedOut: () => void; onChanged: () => void }) {
+  const { data: loaded, error, reload } = useLoad(() => Promise.all([
+    api<ProjectDetail>("GET", `/admin/projects/${encodeURIComponent(slug)}`),
+    api<Section>("GET", "/admin/sections/disciplines").catch(() => null),
+  ]), [slug], onSignedOut);
+  const data = loaded?.[0];
+  const disciplines = ((loaded?.[1]?.draft ?? loaded?.[1]?.published) as { id: string; label: string }[] | null | undefined) ?? [];
   const [form, setForm] = useState<Form | null>(null);
   const [settings, setSettings] = useState({ visible: false, repositoryUrl: "", liveUrl: "" });
   const [saving, setSaving] = useState(false);
@@ -56,6 +68,10 @@ export function ProjectEditor({ slug, onSignedOut, onChanged }: { slug: string; 
   }, [data, slug]);
 
   const built = useMemo(() => (form ? toMetadata(form) : {}), [form]);
+  const fieldErrors = useMemo(() => {
+    const result = built.metadata ? ProjectMetadataSchema.safeParse(built.metadata) : null;
+    return new Map(result && !result.success ? result.error.issues.map((issue) => [issue.path.join("."), issue.message] as const) : []);
+  }, [built]);
   const validation = useMemo(() => {
     if (built.error) return built.error;
     if (!built.metadata) return null;
@@ -78,6 +94,7 @@ export function ProjectEditor({ slug, onSignedOut, onChanged }: { slug: string; 
   if (!data || !form) return <p className="muted">Loading…</p>;
 
   const update = (patch: Partial<Form>) => { setForm({ ...form, ...patch }); setDirty(true); };
+  const ctx: FormContext = { errors: fieldErrors, projects: overview.projects.map((project) => ({ slug: project.slug, title: project.title })), disciplines };
   async function save() {
     if (!built.metadata || validation || saving) return;
     setSaving(true); setNotice(null);
@@ -124,7 +141,14 @@ export function ProjectEditor({ slug, onSignedOut, onChanged }: { slug: string; 
         </div>
         <Field label="Kicker" hint="Optional short label above the case-study title; defaults to the category."><input value={form.kicker} onChange={(event) => update({ kicker: event.target.value })} /></Field>
         <Field label="Stack" hint="Comma-separated."><input value={form.stack} onChange={(event) => update({ stack: event.target.value })} /></Field>
-        <Field label="Highlights" hint="One per line. A leading number (e.g. “230+ automated tests”) is shown large."><textarea rows={4} value={form.highlights} onChange={(event) => update({ highlights: event.target.value })} /></Field>
+        <FormField spec={{ kind: "refs", key: "disciplines", label: "Disciplines", source: "disciplines", hint: "The rows of “How I engineer” this project shows up in." }} value={form.disciplines} path={["disciplines"]} ctx={ctx} onChange={(next) => update({ disciplines: next ?? [] })} />
+        <FormField spec={{ kind: "highlights", key: "highlights", label: "Highlights", hint: "A leading number (e.g. “230+ automated tests”) is shown large. Give a highlight an evidence level and discipline to fill its mark in “How I engineer”." }} value={form.highlights} path={["highlights"]} ctx={ctx} onChange={(next) => update({ highlights: next })} />
+      </fieldset>
+
+      <fieldset className="panel">
+        <legend>Case study</legend>
+        <label className="check"><input type="checkbox" checked={form.caseStudy !== undefined} onChange={(event) => update({ caseStudy: event.target.checked ? { projectSlug: slug } : undefined })} />This project has a case study</label>
+        {form.caseStudy && <FormFields specs={caseStudyFields} value={form.caseStudy} path={["caseStudyContent"]} ctx={ctx} onChange={(next) => update({ caseStudy: { ...next, projectSlug: slug } })} />}
       </fieldset>
 
       <fieldset className="panel">
@@ -141,8 +165,8 @@ export function ProjectEditor({ slug, onSignedOut, onChanged }: { slug: string; 
       </fieldset>
 
       <fieldset className="panel">
-        <legend>Case study &amp; advanced (JSON)</legend>
-        <p className="muted">Narrative, implementation, visual, and the full case study (overview, problem, architecture diagrams, decisions, results). Checked against the same rules the site uses as you type.</p>
+        <legend>Advanced (JSON)</legend>
+        <p className="muted">Rarely edited: the project's diagram, narrative and implementation panel. Checked against the same rules the site uses as you type.</p>
         <textarea className="code" rows={18} spellCheck={false} value={form.advanced} onChange={(event) => update({ advanced: event.target.value })} />
       </fieldset>
 

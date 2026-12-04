@@ -2804,3 +2804,17 @@ risk and test plan were stated to the user before any edit.
   - Back restores the scroll position captured at `popstate`.
   - The pages e2e test no longer lets Playwright scroll the page before its click.
 - Checks: tsc, 80 unit tests (new `tests/admin-forms.test.mjs` checks every form field against the real content), 51 site e2e, 7 dashboard e2e (new: one field edited and saved on every section, the CV link, and a date error shown beside its field), build.
+
+## 2026-12-04 — T5.2: events editor; project disciplines and case-study forms
+
+- Dashboard **Events** screen.
+  - The list shows newest first, with the prompt "No events yet. Add your first hackathon, talk or competition." when empty.
+  - New events get an address derived from the title.
+  - The editor is a form validated by `EventSchema`: kind, title, organizer, place, dates, role, what was built, outcome and evidence, links, related project and disciplines.
+  - Draft, discard and delete work like the other content.
+- **Project editor** additions:
+  - Disciplines to choose from.
+  - Highlights with an optional evidence level and discipline. These fill the marks in "How I engineer"; a highlight with neither stays plain text.
+  - A "Case study" form covering overview, context, problem, role, constraints, architecture, decisions (with alternatives), implementation, challenges and learnings.
+  - Only results, diagrams and case-study links remain JSON.
+- Checks: tsc, 81 unit, 51 site e2e, 8 dashboard e2e (new: create an event and a case study, publish, preview shows the event), build.

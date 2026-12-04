@@ -54,3 +54,14 @@ test("labels read as words", () => {
   assert.equal(humanize("backToTop"), "Back to top");
   assert.equal(humanize("author_reported"), "Author reported");
 });
+
+test("event and case-study forms only name fields their schemas define", async () => {
+  const { eventFields, caseStudyFields } = await import("../admin/forms/content.ts");
+  const { EventSchema, CaseStudySchema } = await import("../src/schema/content.ts");
+  const keys = (schema) => Object.keys(schema.shape ?? schema.def?.in?.shape ?? schema.def?.schema?.shape ?? {});
+  const eventKeys = keys(EventSchema);
+  for (const field of eventFields) assert.ok(eventKeys.includes(field.key), `event field ${field.key}`);
+  const studyKeys = keys(CaseStudySchema);
+  for (const field of caseStudyFields) assert.ok(studyKeys.includes(field.key), `case-study field ${field.key}`);
+  assert.ok(eventKeys.length > 0 && studyKeys.length > 0);
+});

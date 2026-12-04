@@ -82,15 +82,18 @@ export function FormField({ spec, value, path, ctx, onChange }: { spec: Spec; va
     }
     case "toggle":
       return <div className="field"><label className="check"><input type="checkbox" checked={value === true} onChange={(event) => onChange(event.target.checked)} />{spec.label}</label><ErrorText path={path} ctx={ctx} /></div>;
-    case "select":
+    case "select": {
+      // A select with no options of its own picks one of the site's projects (e.g. an event's related project).
+      const options = spec.options.length ? spec.options : ctx.projects.map((project) => [project.slug, project.title] as const);
       return (
         <Labelled spec={spec} path={path} ctx={ctx}>
           <select {...common} className="input" value={value ?? ""} onChange={(event) => onChange(spec.optional && !event.target.value ? undefined : event.target.value)}>
-            {(spec.optional || !spec.options.some(([option]) => option === value)) && <option value="">—</option>}
-            {spec.options.map(([option, label]) => <option key={option} value={option}>{label}</option>)}
+            {(spec.optional || !options.some(([option]) => option === value)) && <option value="">—</option>}
+            {options.map(([option, label]) => <option key={option} value={option}>{label}</option>)}
           </select>
         </Labelled>
       );
+    }
     case "lines":
       return (
         <Labelled spec={spec} path={path} ctx={ctx}>
@@ -157,6 +160,8 @@ export function FormField({ spec, value, path, ctx, onChange }: { spec: Spec; va
     }
     case "list":
       return <ListField spec={spec} value={value ?? []} path={path} ctx={ctx} onChange={onChange} />;
+    case "highlights":
+      return <HighlightsField spec={spec} value={value ?? []} path={path} ctx={ctx} onChange={onChange} />;
     case "resume":
       return <ResumeField value={value} path={path} ctx={ctx} onChange={onChange} />;
     case "auto":
@@ -207,12 +212,53 @@ function JsonField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, {
   const [error, setError] = useState<string | null>(null);
   return (
     <Labelled spec={{ ...spec, hint: spec.hint ?? "Structured value, edited as JSON." }} path={path} ctx={ctx}>
-      <DraftInput id={idFor(path)} className="input code" multiline rows={6} spellCheck={false} value={value}
+      <DraftInput id={idFor(path)} className="input json-field" multiline rows={6} spellCheck={false} value={value}
         format={(current) => (current === undefined ? "" : JSON.stringify(current, null, 2))}
         parse={(text) => { try { const parsed = text.trim() ? JSON.parse(text) : undefined; setError(null); return parsed; } catch (failure) { setError(`Not valid JSON: ${message(failure)}`); return value; } }}
         onValue={(next) => onChange(next === undefined && !spec.optional ? value : next)} />
       {error && <span className="field-error">{error}</span>}
     </Labelled>
+  );
+}
+
+type Highlight = string | { text: string; evidence: string; discipline?: string };
+
+/** Highlights: each a line of text; choosing an evidence level (and optionally a discipline) makes it count as proof. */
+function HighlightsField({ spec, value, path, ctx, onChange }: { spec: Spec; value: Highlight[]; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
+  const parts = (item: Highlight) => (typeof item === "string" ? { text: item, evidence: "", discipline: "" } : { text: item.text, evidence: item.evidence, discipline: item.discipline ?? "" });
+  const build = (text: string, evidence: string, discipline: string): Highlight => (evidence ? { text, evidence, ...(discipline ? { discipline } : {}) } : text);
+  const update = (index: number, patch: Partial<ReturnType<typeof parts>>) => {
+    const next = { ...parts(value[index]!), ...patch };
+    onChange(value.map((item, position) => (position === index ? build(next.text, next.evidence, next.evidence ? next.discipline : "") : item)));
+  };
+  return (
+    <fieldset className="group list">
+      <legend>{spec.label}</legend>
+      {spec.hint && <p className="field-hint">{spec.hint}</p>}
+      {value.map((item, index) => {
+        const { text, evidence, discipline } = parts(item);
+        const id = `${idFor(path)}-${index}`;
+        return (
+          <div key={index} className="highlight-row">
+            <label className="field-label" htmlFor={id}>{`Highlight ${index + 1}`}</label>
+            <input id={id} className="input" value={text} onChange={(event) => update(index, { text: event.target.value })} />
+            <span className="field-row">
+              <select className="input" aria-label={`Evidence for highlight ${index + 1}`} value={evidence} onChange={(event) => update(index, { evidence: event.target.value })}>
+                <option value="">No evidence level</option>
+                {[["verified", "Verified"], ["author_reported", "Self-reported"], ["prototype", "Prototype"]].map(([option, label]) => <option key={option} value={option}>{label}</option>)}
+              </select>
+              <select className="input" aria-label={`Discipline for highlight ${index + 1}`} value={discipline} disabled={!evidence} onChange={(event) => update(index, { discipline: event.target.value })}>
+                <option value="">No discipline</option>
+                {ctx.disciplines.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
+              </select>
+              <button type="button" className="button button--small" onClick={() => onChange(value.filter((_, position) => position !== index))} aria-label={`Remove highlight ${index + 1}`}>Remove</button>
+            </span>
+            <ErrorText path={[...path, index]} ctx={ctx} />
+          </div>
+        );
+      })}
+      <button type="button" className="button" onClick={() => onChange([...value, ""])}>Add highlight</button>
+    </fieldset>
   );
 }
 
