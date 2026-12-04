@@ -7,8 +7,8 @@
 // scroll range, which is the entire point of the progression.
 export type EducationChapterMotion = { readonly opacity: string; readonly y: string };
 
-const floor = 0.2;
-const resting = 0.6;
+const floor = 1;
+const resting = 1;
 const peak = 1;
 
 export function educationChapterMotion(index: 0 | 1): EducationChapterMotion {

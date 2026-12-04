@@ -24,9 +24,9 @@ function ProjectRow({ project, index, travel, labels, actions }: { project: Proj
   const payload = { item: project, index };
   return (
     <a className={cx("project-row", m.reveal)} href={actions.href("onItemOpen", payload)} onClick={actions.link("onItemOpen", payload)} data-cursor={labels.projectCursor}>
-      <span className="project-index scroll-layer" {...m.layer({ y: "8,0,-10", opacity: "0.35,1,0.45", damping: "0.14" })}>0{index + 1}</span>
-      <span className="project-copy scroll-layer" {...m.layer({ y: "16,0,-14", opacity: "0.3,1,0.4", damping: "0.2", phase: "-0.015" })}><span className="project-title">{project.metadata.title}</span>{project.metadata.description && <span className="project-description">{project.metadata.description}</span>}<span className="project-cta">{`${labels.projectCta} `}<b>↗</b></span></span>
-      <span className="project-meta scroll-layer" {...m.layer({ y: "10,0,-12", opacity: "0.3,1,0.35", damping: "0.17", phase: "-0.03" })}>{project.metadata.category && <span>{project.metadata.category}</span>}{project.metadata.year && <span>{project.metadata.year}</span>}</span>
+      <span className="project-index scroll-layer" {...m.layer({ y: "8,0,-10", opacity: "1,1,1", damping: "0.14" })}>0{index + 1}</span>
+      <span className="project-copy scroll-layer" {...m.layer({ y: "16,0,-14", opacity: "1,1,1", damping: "0.2", phase: "-0.015" })}><span className="project-title">{project.metadata.title}</span>{project.metadata.description && <span className="project-description">{project.metadata.description}</span>}<span className="project-cta">{`${labels.projectCta} `}<b>↗</b></span></span>
+      <span className="project-meta scroll-layer" {...m.layer({ y: "10,0,-12", opacity: "1,1,1", damping: "0.17", phase: "-0.03" })}>{project.metadata.category && <span>{project.metadata.category}</span>}{project.metadata.year && <span>{project.metadata.year}</span>}</span>
       <span className="project-visual">
         <span className="project-visual-backdrop scroll-layer" {...m.layer({ y: `${-travel * 0.35},0,${travel * 0.35}`, scale: "1.08,1.04,1.08", damping: "0.14" })} aria-hidden="true" />
         <span className="project-art-layer scroll-layer" {...m.layer({ y: `${travel},0,${-travel}`, x: "22,0,-18", scale: "1.1,1.04,1.1", rotate: "-1,0,1", damping: "0.16" })}><TechnicalVisual visual={project.visual} /></span>
