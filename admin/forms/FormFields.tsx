@@ -10,6 +10,7 @@ type Json = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 export type FormContext = {
   readonly errors: ReadonlyMap<string, string>;
   readonly projects: readonly { slug: string; title: string }[];
+  readonly experiences: readonly { id: string; label: string }[];
   readonly disciplines: readonly { id: string; label: string }[];
 };
 
@@ -144,6 +145,31 @@ export function FormField({ spec, value, path, ctx, onChange }: { spec: Spec; va
             parse={(text) => text.split(",").map((item) => item.trim()).filter(Boolean)}
             onValue={(next) => update(projects, next as string[])} />
           <ErrorText path={path} ctx={ctx} />
+        </fieldset>
+      );
+    }
+    case "resultSource": {
+      const kind = value?.kind === "experience" ? "experience" : "project";
+      const options = kind === "project" ? ctx.projects.map(({ slug, title }) => [slug, title] as const) : ctx.experiences.map(({ id, label }) => [id, label] as const);
+      const id = idFor(path);
+      return (
+        <fieldset className="field" aria-describedby={describedBy(spec, path, ctx)}>
+          <legend className="field-label">{spec.label}</legend>
+          <label className="field-label" htmlFor={`${id}-kind`}>Source type</label>
+          <select id={`${id}-kind`} className="input" value={kind} onChange={(event) => {
+            const nextKind = event.target.value as "project" | "experience";
+            const firstId = nextKind === "project" ? ctx.projects[0]?.slug : ctx.experiences[0]?.id;
+            onChange({ kind: nextKind, id: firstId ?? "" });
+          }}>
+            <option value="project">Project</option>
+            <option value="experience">Role</option>
+          </select>
+          <label className="field-label" htmlFor={`${id}-id`}>{kind === "project" ? "Project" : "Role"}</label>
+          <select id={`${id}-id`} className="input" value={value?.id ?? ""} onChange={(event) => onChange({ kind, id: event.target.value })}>
+            <option value="">—</option>
+            {options.map(([option, label]) => <option key={option} value={option}>{label}</option>)}
+          </select>
+          <ErrorText path={[...path, "id"]} ctx={ctx} />
         </fieldset>
       );
     }

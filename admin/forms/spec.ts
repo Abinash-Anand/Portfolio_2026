@@ -21,6 +21,8 @@ export type Spec =
   | (Base & { readonly kind: "list"; readonly fields: readonly Spec[]; readonly empty: () => Record<string, unknown>; readonly title?: string; readonly fixed?: boolean })
   /** Where a technology was used: projects (by title) plus free-text places. */
   | (Base & { readonly kind: "usedIn" })
+  /** One source link to an existing project or experience entry. */
+  | (Base & { readonly kind: "resultSource" })
   /** Project highlights: text, with an optional evidence level and discipline (plain text when neither is set). */
   | (Base & { readonly kind: "highlights" })
   /** The CV link: none, a URL or file path, or an uploaded PDF. */

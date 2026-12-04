@@ -96,7 +96,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
   if (!data || !form) return <p className="muted">Loading…</p>;
 
   const update = (patch: Partial<Form>) => { setForm({ ...form, ...patch }); setDirty(true); };
-  const ctx: FormContext = { errors: fieldErrors, projects: overview.projects.map((project) => ({ slug: project.slug, title: project.title })), disciplines };
+  const ctx: FormContext = { errors: fieldErrors, projects: overview.projects.map((project) => ({ slug: project.slug, title: project.title })), experiences: overview.experiences, disciplines };
   async function save() {
     if (!built.metadata || validation || saving) return;
     setSaving(true); setNotice(null);

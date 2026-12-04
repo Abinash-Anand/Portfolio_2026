@@ -184,12 +184,16 @@ test("every site section is a form: one field edited and saved per section, erro
     ["disciplines", "One-line summary", "Clear interfaces that stay fast."], ["engineeringPrinciples", "Tab label", "Feature work"], ["services", "Title", "Product engineering"],
     ["about", "Interests heading", "Interests"], ["sections", "Note", "Selected work."], ["pages", "Intro", "Everything I have shipped."],
     ["navigation", "Name for screen readers", "Main navigation"], ["hero", "Text", "Scroll"], ["labels", "Project cta", "Open case study"],
-    ["projectDetail", "Active label", "Selected"],
+    ["projectDetail", "Active label", "Selected"], ["results", "Value", "25%"],
   ];
   for (const [key, label, value] of edits) {
     await page.goto(`/admin/#/site/${key}`);
     const field = page.locator("form.form").getByLabel(label, { exact: true }).first();
     await field.fill(value, { timeout: 5_000 }).catch((error) => { throw new Error(`${key}: ${error.message.split("\n")[0]}`); });
+    if (key === "results") {
+      await page.getByLabel("Source type").first().selectOption("experience");
+      await page.getByLabel("Role").first().selectOption("letstream");
+    }
     await expect(page.getByText("Unsaved changes")).toBeVisible();
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByText("Draft saved."), key).toBeVisible();

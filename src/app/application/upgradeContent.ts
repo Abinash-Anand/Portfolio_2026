@@ -143,7 +143,7 @@ export function completeContentModel(input: unknown): unknown {
   if (!document || typeof document !== "object" || document.schemaVersion !== 3) return input;
   const firstTime = !Array.isArray(document.disciplines);
   const textUses = (document.technologies ?? []).some((group: Json) => (group.items ?? []).some((item: Json) => typeof item.usedIn === "string"));
-  if (!firstTime && !textUses && document.labels?.evidence && Array.isArray(document.events) && document.pages?.events && document.sections?.engineering && document.sections?.events && document.labels?.allEvents && document.labels?.eventKinds) return input;
+  if (!firstTime && !textUses && document.labels?.evidence && Array.isArray(document.events) && Array.isArray(document.results) && document.pages?.events && document.sections?.engineering && document.sections?.events && document.labels?.allEvents && document.labels?.eventKinds) return input;
   return {
     ...document,
     projects: firstTime ? (document.projects ?? []).map((project: Json) => ({ ...project, metadata: project.metadata?.disciplines ? project.metadata : { ...project.metadata, disciplines: suggestDisciplines(project.metadata ?? {}) } })) : document.projects,
@@ -152,6 +152,7 @@ export function completeContentModel(input: unknown): unknown {
     labels: withNewLabels(document.labels?.evidence ? document.labels : { ...document.labels, evidence: defaultEvidenceLabels }),
     sections: withNewSections(document.sections),
     events: Array.isArray(document.events) ? document.events : [],
+    results: Array.isArray(document.results) ? document.results : [],
     pages: document.pages ? { events: defaultPages.events, ...document.pages } : defaultPages,
   };
 }

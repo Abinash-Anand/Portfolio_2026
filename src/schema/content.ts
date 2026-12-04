@@ -134,6 +134,12 @@ export const ProjectMetadataSchema = z.strictObject({
   uniqueBy(metadata.technicalVisuals ?? [], (item) => item.id, context, ["technicalVisuals"], "must have unique identifiers");
 });
 
+export const ResultSourceSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("project"), id: slug }),
+  z.strictObject({ kind: z.literal("experience"), id: text }),
+]);
+export const ResultSchema = z.strictObject({ value: text, label: text, source: ResultSourceSchema });
+
 // --- Files ------------------------------------------------------------------------------------------------------
 
 export const MAX_ASSET_BYTES = 5 * 1024 * 1024;
@@ -191,6 +197,7 @@ export const PortfolioDocumentSchema = z.strictObject({
   hero: z.strictObject({ visual: TechnicalVisualSchema, scrollCue: z.strictObject({ label: text, section: sectionId }) }),
   sections: z.strictObject({ projects: heading, experience: heading, stack: heading, about: heading, services: heading, engineering: heading, events: heading }),
   projects: z.array(z.strictObject({ slug, metadata: ProjectMetadataSchema, repositoryUrl: https.nullable(), liveUrl: https.nullable() })),
+  results: z.array(ResultSchema).optional(),
   projectDetail: z.strictObject({
     storySteps: labels(4), decisionLabels: labels(4), sectionLabels: labels(4), implementation: ImplementationSchema,
     architecture: z.strictObject({ activeLabel: text, descriptionSuffix: text }),
@@ -238,6 +245,12 @@ export const PortfolioDocumentSchema = z.strictObject({
   });
   uniqueBy(document.projects, (project) => project.slug, context, ["projects"]);
   uniqueBy(document.experience, (item) => item.id, context, ["experience"]);
+  const projectSlugs = new Set(document.projects.map((project) => project.slug));
+  const experienceIds = new Set(document.experience.map((entry) => entry.id));
+  (document.results ?? []).forEach((result, index) => {
+    if (result.source.kind === "project" && !projectSlugs.has(result.source.id)) context.addIssue({ code: "custom", message: `unknown project ${result.source.id}`, path: ["results", index, "source", "id"] });
+    if (result.source.kind === "experience" && !experienceIds.has(result.source.id)) context.addIssue({ code: "custom", message: `unknown experience ${result.source.id}`, path: ["results", index, "source", "id"] });
+  });
   uniqueBy(document.education, (item) => item.id, context, ["education"]);
   uniqueBy(document.services, (item) => item.id, context, ["services"]);
   uniqueBy(document.technologies, (group) => group.label, context, ["technologies"]);

@@ -531,6 +531,18 @@
       "liveUrl": null
     }
   ],
+  "results": [
+    { "value": "230+", "label": "automated tests gated by CI/CD", "source": { "kind": "project", "id": "synthgraph" } },
+    { "value": "500+", "label": "concurrent state updates", "source": { "kind": "project", "id": "parkrabbit" } },
+    { "value": "35%", "label": "less client-side resource consumption", "source": { "kind": "project", "id": "parkrabbit" } },
+    { "value": "40%", "label": "faster initial load", "source": { "kind": "experience", "id": "letstream" } },
+    { "value": "25%", "label": "faster real-time sync", "source": { "kind": "experience", "id": "letstream" } },
+    { "value": "30%", "label": "less server overhead", "source": { "kind": "experience", "id": "letstream" } },
+    { "value": "15%", "label": "faster code-review cycle", "source": { "kind": "experience", "id": "letstream" } },
+    { "value": "200+", "label": "records processed", "source": { "kind": "experience", "id": "hft-stuttgart" } },
+    { "value": "10+", "label": "buildings covered", "source": { "kind": "experience", "id": "hft-stuttgart" } },
+    { "value": "100%", "label": "test suite passing", "source": { "kind": "experience", "id": "hft-stuttgart" } }
+  ],
   "projectDetail": {
     "storySteps": [
       "Thesis & context",

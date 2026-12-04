@@ -61,5 +61,5 @@ export function normalizePortfolio(document: PortfolioDocument): Portfolio {
   // An uploaded CV is served from /files/<filename> (copied there by the build after its checksum is verified).
   const resume = document.resume && ("asset" in document.resume ? {label: document.resume.label, href: `/files/${document.resume.asset.filename}`} : document.resume);
   const {projects: _projects, experience: _experience, education: _education, technologies: _technologies, events: _events, resume: _resume, ...content} = document;
-  return freeze({...content, projects, experience, education, technologies, events, resume, currentPosition: experience.find(entry => entry.end === null) ?? null});
+  return freeze({...content, results: document.results ?? [], projects, experience, education, technologies, events, resume, currentPosition: experience.find(entry => entry.end === null) ?? null});
 }

@@ -2988,3 +2988,12 @@ risk and test plan were stated to the user before any edit.
   violations, 125.3 KB gzip, 0 long tasks. The three-project section measures 1.47 screens on `/projects` and 1.48
   on home at 1440×900. Screenshots, keyboard activation, Escape return and reduced motion were checked in headless
   Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — B.4: Source-linked results
+
+- Added a root `results` list with typed project or experience references, validation that each source exists, and
+  defaults for older v3 site documents and API data. Added a dashboard editor with project/role source selectors.
+- Seeded results only from the existing verified numeric highlights. No new claims or database migration were added.
+- Verified with TypeScript, 92 unit tests, focused API tests (11), dashboard e2e (9), full serial public e2e
+  (61 passed, 3 skipped), build and UX check (0 axe violations at both widths, 125.6 KB gzip, 0 long tasks).
+  Browser testing used headless Chromium; no physical-device testing was performed.
