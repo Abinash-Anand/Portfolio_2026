@@ -2879,3 +2879,16 @@ risk and test plan were stated to the user before any edit.
 
 - New site e2e tests: focus stays inside dialogs and returns to the trigger; no horizontal scroll at 320 px on any page.
 - Not done: testing with a real screen reader or on a physical device.
+
+## 2026-12-04 — T6.2: design and performance pass
+
+- **Bundle:**
+  - The draft preview (`admin/preview.html`) imported `config/presentation.ts`. The bundler then placed that copy in a chunk the public page also loads, so visitors downloaded it. The preview now uses only the presentation the API returns (−1.3 KB gzip on the public page).
+  - Public initial JS is now 127.8 KB gzip (entry 1.4, React and app 90.8, content and schemas 35.6). The pre-rebuild baseline was 86.6 KB.
+  - The +41 KB is almost entirely Zod (25 KB core) and the schemas (≈ 11 KB) that the architecture validates with before render. This exceeds the §11 budget (+12 KB), so it is recorded as task 6.2b for the owner, with measured options:
+    - `zod/mini` would save ≈ 18 KB.
+    - Skipping the build-validated content schema in the browser would save ≈ 8 KB more.
+    - Or revise the budget.
+- **Images:** the portrait is 51 KB and the share cards are generated at build. Nothing to change.
+- **Scroll:** the production build was profiled with four scroll patterns: no long tasks and no console errors. Headless frame times are software-rendered, so they are not meaningful, and a physical device was not tested.
+- **Design:** screenshots of every new page and dashboard screen were reviewed at desktop and phone width during tasks 3.2–5.4 and 6.1, and the fixes were made in those tasks.

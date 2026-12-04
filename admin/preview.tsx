@@ -7,7 +7,6 @@ import "../src/index.css";
 import { parsePresentation } from "../src/schema/presentation.ts";
 import { applyTheme } from "../src/engine/theme.ts";
 import { registeredTypeNames } from "../src/registry/registeredTypes.ts";
-import { configPresentation } from "../config/presentation.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository";
 
@@ -21,7 +20,7 @@ fetch("/api/admin/preview", { credentials: "same-origin" })
     if (!preview.document) return notice(`Nothing to preview yet (${preview.error ?? "no content"}).`);
     if (preview.error) console.warn(`Preview has a validation error that would block publishing: ${preview.error}`);
     let presentation;
-    try { presentation = parsePresentation(preview.presentation ?? configPresentation, new Set(registeredTypeNames), "draft presentation"); }
+    try { presentation = parsePresentation(preview.presentation, new Set(registeredTypeNames), "draft presentation"); }
     catch (error) { return notice(`The draft design or pages are invalid: ${error instanceof Error ? error.message : String(error)}`); }
     applyTheme(presentation.theme);
     // The preview lives at /admin/preview.html, outside every site route: show the home page there, not the 404 page.

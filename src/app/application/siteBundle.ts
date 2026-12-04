@@ -1,11 +1,14 @@
-import { configPresentation } from "../../../config/presentation.ts";
-import { parsePresentation } from "../../schema/presentation.ts";
+import { parsePresentation, type Presentation } from "../../schema/presentation.ts";
 
 // The presentation the site renders (theme, routes, chrome, pages), validated before anything renders. A build writes
 // the one it was given (config/ or the dashboard's published documents) to generated/presentation.json; development
 // with fixture content renders config/ directly, so edits to those files hot-reload. Components cannot tell the source.
-const generated = import.meta.glob("../generated/presentation.json", { eager: true, import: "default" });
+// config/ is only loaded in development, so a production bundle carries the presentation once.
+const generated = import.meta.glob<Presentation>("../generated/presentation.json", { eager: true, import: "default" });
+const config = import.meta.env.DEV ? import.meta.glob<Presentation>("../../../config/presentation.ts", { eager: true, import: "configPresentation" }) : {};
 const fixtureMode = import.meta.env.DEV && (import.meta.env.VITE_PORTFOLIO_DATA_MODE ?? "fixture") === "fixture";
-const source = !fixtureMode && Object.values(generated)[0] ? Object.values(generated)[0] : configPresentation;
+const fromGenerated = !fixtureMode && Object.values(generated)[0];
+const source = fromGenerated || Object.values(config)[0];
+if (!source) throw new Error("generated presentation.json is missing; run `pnpm content`");
 
-export const { theme, bundle: siteBundle } = parsePresentation(source, undefined, fixtureMode || !Object.values(generated)[0] ? "config/" : "generated presentation.json");
+export const { theme, bundle: siteBundle } = parsePresentation(source, undefined, fromGenerated ? "generated presentation.json" : "config/");
