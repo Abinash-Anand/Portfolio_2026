@@ -881,6 +881,14 @@ Dashboard e2e (virtual authenticator + console email adapter): sign in by magic 
 edit one field on every screen; create a project and an event; upload a CV; change a colour and reorder a section;
 preview shows all of it; publish succeeds. Unit tests for the form engine (spec → fields → Zod errors by path).
 
+**Implemented, 2026-12-04 (T5.1):** `admin/forms/sectionSpecs.ts` describes the profile, experience, education, skills,
+principles, services, contact and labels forms; `SectionForm.tsx` renders their fields and repeatable groups. Each
+section is checked against its `PortfolioDocumentSchema` shape before save, and the API still checks the composed
+whole document. The editor keeps explicit draft saves, `If-Match`, discard and unsaved-navigation confirmation.
+Advanced JSON is collapsed behind a disclosure. Dashboard e2e edits and discards one field in each of the eight
+forms. Navigation, headings, wording, disciplines, case-study labels, footer and page copy also have structured
+fields; the discriminated hero visual and résumé asset reference remain in Advanced JSON.
+
 ---
 
 ## 13. Public site changes

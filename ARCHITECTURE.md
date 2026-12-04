@@ -20,6 +20,17 @@ direct project URLs and fallbacks).
   shell concern switched by `site.analytics.scrollDepth`.
 - Tests load the real module graph with `tests/helpers/app.mjs`.
 
+## Dashboard content forms (current since 2026-12-04, task T5.1)
+
+`admin/Site.tsx` edits API-backed section drafts through declarative specs in `admin/forms/sectionSpecs.ts` and the
+recursive field renderer in `admin/forms/SectionForm.tsx`. The profile, experience, education, skills, principles,
+services, contact and labels screens have dedicated controls. Navigation, headings, disciplines, case-study labels,
+footer and page copy are structured too; the hero visual union and résumé asset reference remain in the collapsed
+Advanced JSON editor. Local section validation uses the corresponding shape from `PortfolioDocumentSchema`; saves
+continue through the existing `If-Match` API and whole-document validation. A section-key guard prevents stale form
+data flashing during route changes. Dashboard browser coverage edits and discards one field on each of the eight
+primary forms.
+
 ## Design tokens (current since 2026-12-03, schema-driven rebuild M1)
 
 The website is being rebuilt on a schema-driven architecture (`SCHEMA_DRIVEN_ARCHITECTURE.md`). Step one is in place:

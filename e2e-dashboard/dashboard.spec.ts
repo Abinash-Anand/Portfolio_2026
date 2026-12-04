@@ -72,6 +72,32 @@ test("importing portfolio.json makes every project editable and publishes it onc
   expect((await snapshot()).document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx"]);
 });
 
+test("each structured site section can edit a field and discard its draft", async () => {
+  const edits: { section: string; label: string; value: string; index?: number }[] = [
+    { section: "person", label: "Name", value: "Edited profile" },
+    { section: "experience", label: "Company", value: "Edited company", index: 0 },
+    { section: "education", label: "Institution", value: "Edited institution", index: 0 },
+    { section: "technologies", label: "Group name", value: "Edited skills", index: 0 },
+    { section: "engineeringPrinciples", label: "Lens", value: "Edited principle", index: 0 },
+    { section: "services", label: "Title", value: "Edited service", index: 0 },
+    { section: "contact", label: "Email", value: "edited@example.dev" },
+    { section: "labels", label: "Project cursor", value: "Edited cursor" },
+  ];
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const edit of edits) {
+    await page.goto(`/admin/#/site/${edit.section}`);
+    const field = page.getByLabel(edit.label, { exact: true });
+    await (edit.index === undefined ? field : field.nth(edit.index)).fill(edit.value);
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByRole("status")).toContainText("Draft saved.");
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "Discard draft" }).click();
+    await expect(page.getByRole("button", { name: "Discard draft" })).toHaveCount(0);
+  }
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto("/admin/#/projects");
+});
+
 test("editing a project saves a private draft; invalid JSON blocks saving with the reason", async () => {
   await page.locator(".row-title", { hasText: "ParkRabbit" }).click();
   await page.getByLabel("Summary").fill("Edited in the dashboard e2e test.");

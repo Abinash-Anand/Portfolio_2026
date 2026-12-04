@@ -2839,3 +2839,38 @@ risk and test plan were stated to the user before any edit.
 
 - The `code-review`, frontend design, accessibility review, UX copy, and design critique skills are not installed in
   this session; the diff was manually reviewed against the task's architecture and accessibility requirements.
+
+## 2026-12-04 — T5.1 Dashboard Section Forms
+
+### Added
+
+- Schema-validated dashboard forms for Profile, Experience, Education, Skills, Principles, Services, Contact and
+  Labels, plus structured controls for navigation, headings, disciplines, case-study wording, footer and page copy.
+- Repeatable groups with add/remove/reorder controls, project references for skills, nullable current-role dates,
+  field-level validation, Advanced JSON disclosure, unsaved-navigation confirmation and e2e coverage for one edit
+  and discard on each of the eight requested screens.
+
+### Changed
+
+- Section edits use the matching shared Zod section schema locally and keep the existing versioned API save, whole-
+  document validation, explicit save and draft/publish lifecycle. A route-key guard prevents stale section data from
+  rendering during navigation.
+
+### Preserved
+
+- API contracts, schema-driven content ownership, editorial dashboard styles, keyboard labels and focus outlines.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed; `pnpm test`: 78 passed; `pnpm build`: passed.
+- `pnpm test:api`: 23 passed. `pnpm test:e2e:dashboard`: 7 passed, including edits and draft discard across the
+  eight structured screens at 390 px and 1360 px viewport widths. Browser input was simulated.
+- `pnpm test:e2e`: the default six-worker run passed 47, skipped 3 and failed 2 existing Back/Forward scroll-position
+  assertions (`scrollY` expected 400, received 0 in both desktop and mobile). Serial rerun passed 49, skipped 3.
+  Simulated browser input only.
+
+### Notes
+
+- Hero visual variants and résumé asset references remain in Advanced JSON because they are discriminated/asset
+  structures. The `code-review`, frontend design, accessibility review and UX copy skills are not installed here;
+  the changes were manually reviewed.

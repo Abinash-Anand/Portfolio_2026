@@ -59,6 +59,15 @@ textarea.code--tall { min-height: 60vh; }
 
 .panel { border: 0; border-top: 1px solid var(--line); padding: 22px 0 8px; margin: 0 0 18px; }
 .panel legend { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding-right: 10px; }
+.form-group, .form-list { margin-top: 24px; }
+.form-list-item { position: relative; border-left: 1px solid var(--line); padding: 2px 0 2px 18px; margin: 0 0 22px; }
+.form-list-item h3 { font-size: 14px; font-weight: 500; margin: 0 0 16px; }
+.form-list-actions { display: flex; gap: 7px; align-items: center; position: absolute; right: 0; top: 0; }
+.form-control { margin-bottom: 16px; }
+.form-control > .field { margin-bottom: 8px; }
+.form-inline-item { display: grid; grid-template-columns: minmax(100px, .7fr) minmax(150px, 1fr) auto; gap: 8px; margin: 8px 0; }
+.advanced-json { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 18px; }
+.advanced-json summary { cursor: pointer; font-size: 13px; }
 .panel-actions { display: flex; gap: 10px; justify-content: space-between; margin-top: 8px; }
 .grid-2, .grid-3 { display: grid; gap: 16px; }
 .grid-2 { grid-template-columns: 1fr 1fr; }
@@ -110,5 +119,8 @@ textarea.code--tall { min-height: 60vh; }
   .row .status, .row .toggle { grid-column: 2; }
   .link-row { grid-template-columns: 1fr 1fr 28px; }
   .link-row input[placeholder^="https"] { grid-column: 1 / 3; }
+  .form-list-actions { position: static; margin-bottom: 12px; }
+  .form-inline-item { grid-template-columns: 1fr auto; }
+  .form-inline-item input, .form-inline-item select { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

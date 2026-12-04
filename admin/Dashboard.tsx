@@ -37,7 +37,7 @@ function Shell({ onSignedOut }: { onSignedOut: () => void }) {
   else if (!overview) content = <p className="muted">Loading…</p>;
   else if (!overview.initialized && current !== "account") content = <ImportPanel onImported={refresh} />;
   else if (current === "projects" && param) content = <ProjectEditor slug={param} onSignedOut={onSignedOut} onChanged={refresh} />;
-  else if (current === "site" && param) content = <SectionEditor sectionKey={param} onSignedOut={onSignedOut} onChanged={refresh} />;
+  else if (current === "site" && param) content = <SectionEditor sectionKey={param} projects={overview.projects} onSignedOut={onSignedOut} onChanged={refresh} />;
   else if (current === "site") content = <SitePage overview={overview} />;
   else if (current === "publish") content = <PublishPage overview={overview} onSignedOut={onSignedOut} onChanged={refresh} />;
   else if (current === "account") content = <AccountPage onSignedOut={onSignedOut} />;
