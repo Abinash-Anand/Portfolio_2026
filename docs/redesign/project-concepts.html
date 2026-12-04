@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f4f4f0;--ink:#111;--muted:#686863;--line:#d8d8d2;--dark:#1d1d1b;--chrome:#e4e4de;--ease:cubic-bezier(.16,1,.3,1);--fast:200ms;--mid:380ms;--slow:650ms}
+*{box-sizing:border-box}
+body{margin:0;background:var(--chrome);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.bar :focus-visible,.sheetB .tabs :focus-visible{outline-color:#8ab4ff}
+
+/* prototype chrome */
+.bar{position:sticky;top:0;z-index:60;background:var(--dark);color:#f4f4ef;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar h1{font-size:14px;font-weight:600;margin:0 10px 0 0}
+.bar button{border:1px solid #5a5a55;padding:6px 12px;min-height:36px}
+.bar button[aria-pressed=true]{background:#f4f4ef;color:#111;border-color:#f4f4ef}
+.grow{flex:1}
+.panel{display:none;padding:16px;max-width:1480px;margin:0 auto}
+.panel.on{display:block}
+.intro{max-width:920px;margin:6px 0 14px}
+.intro h2{font-size:24px;font-weight:500;letter-spacing:-.02em;margin:0 0 6px}
+.intro p{margin:0 0 8px}
+.intro dl{display:grid;grid-template-columns:130px 1fr;gap:4px 14px;margin:8px 0}
+.intro dt{color:var(--muted)}
+.intro dd{margin:0}
+.intro .try{font-size:13px;color:var(--muted)}
+.frame{position:relative;margin:0 auto;background:var(--paper);border:1px solid #c6c6bf;height:840px;max-width:1440px;overflow:hidden;container:f/inline-size;transition:max-width .4s var(--ease)}
+.phone .frame{max-width:390px;height:800px}
+.scroller{height:100%;overflow:auto;transform-origin:50% 0;transition:transform var(--slow) var(--ease),filter var(--slow) var(--ease)}
+.frame.open .scroller{transform:scale(.96);filter:brightness(.88)}
+
+/* site basics */
+.site{padding:clamp(20px,4.5cqw,64px)}
+.lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.sh{font-size:clamp(30px,5.4cqw,64px);line-height:1;letter-spacing:-.035em;font-weight:500;margin:0 0 32px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;border:1px solid var(--line);padding:2px 8px}
+.media{position:relative;background:#e9e9e3;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--line)}
+.media svg{width:100%;height:100%;display:block}
+.media .cap{position:absolute;left:8px;bottom:6px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:rgba(244,244,240,.85);padding:1px 6px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--ink);font-size:14px}
+.btn.primary{background:var(--ink);color:var(--paper)}
+
+/* project rows (shared) */
+.rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.row{border-bottom:1px solid var(--line);position:relative}
+.row-btn{display:grid;grid-template-columns:1fr auto;gap:4px 24px;width:100%;padding:26px 0;align-items:end}
+.rt{font-size:clamp(30px,5cqw,60px);font-weight:500;letter-spacing:-.045em;line-height:.95;text-transform:uppercase;transition:transform var(--mid) var(--ease)}
+.rk{grid-column:1;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rres{grid-row:1/3;grid-column:2;text-align:right;font-size:clamp(26px,3.4cqw,44px);font-weight:500;letter-spacing:-.03em;line-height:1}
+.rres small{display:block;font-size:12px;letter-spacing:0;color:var(--muted);font-weight:400;margin-top:4px}
+.row-x{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--slow) var(--ease)}
+.row-xi{overflow:hidden;min-height:0}
+.row-xin{display:grid;grid-template-columns:minmax(0,1.1fr) 1fr;gap:28px;padding:0 0 28px;opacity:0;transform:translateY(8px);transition:opacity var(--mid) var(--ease),transform var(--mid) var(--ease)}
+.row.peek .row-x{grid-template-rows:1fr}
+.row.peek .row-xin{opacity:1;transform:none;transition-delay:80ms}
+.row-xin p{margin:0 0 14px;font-size:clamp(16px,1.6cqw,20px);max-width:46ch}
+.row-xin .chips{margin-bottom:18px}
+
+/* case study sheet (shared) */
+.sheet{position:absolute;inset:0;z-index:20;overflow:auto;background:var(--paper);overscroll-behavior:contain}
+.sheet-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px clamp(16px,4.5cqw,64px);background:rgba(244,244,240,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);font-size:13px}
+.sheet-bar .close{min-height:40px;padding:0 14px;border:1px solid var(--ink)}
+.cs-pad{padding:0 clamp(16px,4.5cqw,64px)}
+.cover{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4cqw,56px);padding-top:clamp(24px,4cqw,56px);padding-bottom:clamp(24px,4cqw,48px);align-items:end}
+.cover h1{font-size:clamp(44px,9cqw,128px);line-height:.88;letter-spacing:-.055em;font-weight:500;text-transform:uppercase;margin:0 0 20px}
+.cover .outcome{font-size:clamp(18px,1.9cqw,24px);line-height:1.35;margin:0 0 18px;max-width:34ch}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:14px;margin:0 0 18px}
+.meta dt{color:var(--muted)}
+.meta dd{margin:0}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{font-size:14px;border-bottom:1px solid currentColor;text-decoration:none;margin-right:12px}
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+.result{padding:22px 0}
+.result b{display:block;font-size:clamp(44px,6cqw,84px);font-weight:500;letter-spacing:-.05em;line-height:.95}
+.result span{color:var(--muted);font-size:14px}
+.sec{padding:clamp(32px,5cqw,64px) 0;border-bottom:1px solid var(--line);scroll-margin-top:64px}
+.sec h3{font-size:clamp(26px,3.4cqw,44px);line-height:1;letter-spacing:-.035em;font-weight:500;margin:0 0 22px}
+.prose p{margin:0 0 12px;max-width:62ch;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,3cqw,40px)}
+.kv h4,.layer h4,.dec h4{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;margin:0 0 8px}
+.constraints{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.constraints li{border-top:1px solid var(--line);padding-top:10px}
+.constraints b{display:block;font-weight:500}
+.layer .ttl{font-size:clamp(22px,2.4cqw,30px);letter-spacing:-.02em;margin:0 0 6px}
+.layer .what{color:var(--muted);margin:0 0 14px}
+.layer ul{margin:16px 0 0;padding-left:18px}
+.layer li{margin-bottom:6px;max-width:64ch}
+.code{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--dark);color:#ecece6;padding:12px 14px;margin-top:16px;overflow:auto}
+.dec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding:22px 0;border-top:1px solid var(--line)}
+.dec .t{font-size:20px;font-weight:500;letter-spacing:-.015em;margin:0 0 8px}
+.dec p{margin:0 0 10px}
+.dec .alt{font-size:14px;color:var(--muted)}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:16px;padding:16px 0;border-top:1px solid var(--line);align-items:baseline}
+.plist b{font-weight:500;font-size:18px}
+.plist .where{font-size:12px;border:1px solid var(--line);padding:2px 8px;white-space:nowrap}
+.draft{font-size:13px;color:var(--muted);margin:-8px 0 16px}
+.learn{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 24px}
+.learn div{border-top:1px solid var(--line);padding:14px 0}
+.learn b{display:block;font-weight:500;margin-bottom:4px}
+.next{display:flex;justify-content:space-between;align-items:center;padding:36px 0 56px;font-size:clamp(22px,3cqw,36px);letter-spacing:-.03em}
+.next button{border-bottom:1px solid currentColor}
+
+/* architecture map (2D, A and B) */
+.arch{display:grid;gap:0}
+.tier{display:grid;grid-template-columns:140px 1fr;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.tier.infra{border-top:1px dashed var(--muted)}
+.tier-n{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tier-nodes{display:flex;flex-wrap:wrap;gap:10px}
+.node{border:1px solid var(--ink);padding:10px 14px;min-height:44px;transition:background var(--fast),color var(--fast)}
+.node:hover,.node:focus-visible{background:var(--ink);color:var(--paper)}
+.node small{display:block;font-size:12px;color:var(--muted)}
+.node:hover small,.node:focus-visible small{color:#c9c9c2}
+.link{grid-column:2;font-size:12px;color:var(--muted);padding:4px 0 0 2px}
+.link::before{content:"↓ ";}
+
+/* ---------- A: long read with layer index ---------- */
+.sheetA{transform:translateY(100%);transition:transform var(--slow) var(--ease)}
+.sheetA.in{transform:none}
+.csA{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(24px,4cqw,64px)}
+.csA>*{min-width:0}
+.idx{position:sticky;top:76px;align-self:start;padding-top:40px}
+.idx ol{list-style:none;margin:0;padding:0 0 0 14px;position:relative;border-left:1px solid var(--line)}
+.idx a{display:block;padding:6px 0;text-decoration:none;color:var(--muted);font-size:14px;transition:color var(--fast)}
+.idx a[aria-current=true]{color:var(--ink)}
+.idx .mark{position:absolute;left:-1px;top:0;width:2px;background:var(--ink);transition:transform var(--mid) var(--ease),height var(--mid) var(--ease)}
+.idx .prog{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+
+/* ---------- B: explorer with floating preview and tabs ---------- */
+.panelB .row-x{display:none}
+.peekcard{position:absolute;left:0;top:0;z-index:15;width:min(360px,60cqw);pointer-events:none;opacity:0;background:var(--paper);border:1px solid var(--ink);box-shadow:0 24px 48px -24px rgba(17,17,17,.45);transform-origin:0 0;transition:opacity var(--mid) var(--ease),scale var(--mid) var(--ease);scale:.9}
+.peekcard.on{opacity:1;scale:1}
+.peekcard .pc-b{padding:12px 14px}
+.peekcard p{margin:0 0 6px;font-size:14px}
+.peekcard .pc-r{font-size:28px;font-weight:500;letter-spacing:-.03em;line-height:1}
+.peekcard .pc-r small{font-size:12px;color:var(--muted);font-weight:400;letter-spacing:0;margin-left:6px}
+.bsheet{position:absolute;left:0;right:0;bottom:0;z-index:16;background:var(--paper);border-top:1px solid var(--ink);padding:16px;transform:translateY(105%);transition:transform var(--slow) var(--ease);box-shadow:0 -20px 40px -24px rgba(17,17,17,.4)}
+.bsheet.on{transform:none}
+.bsheet h4{font-size:28px;font-weight:500;letter-spacing:-.04em;text-transform:uppercase;margin:12px 0 4px}
+.bsheet p{margin:0 0 12px}
+.bsheet .acts{display:flex;gap:8px}
+.sheetB{opacity:0;transition:opacity var(--mid) var(--ease)}
+.sheetB.in{opacity:1}
+.sheetB .hd{padding-top:clamp(20px,3cqw,40px)}
+.sheetB h1{font-size:clamp(44px,8cqw,112px);line-height:.88;letter-spacing:-.055em;font-weight:500;text-transform:uppercase;margin:0 0 10px}
+.sheetB .hd p:not(.lbl){margin:0 0 18px;font-size:clamp(16px,1.7cqw,21px);max-width:60ch}
+.tabs{position:sticky;top:61px;z-index:4;background:var(--dark);color:#f4f4ef;display:flex;overflow-x:auto;scrollbar-width:none}
+.tabs [role=tab]{padding:14px 16px;min-height:48px;white-space:nowrap;font-size:14px;color:#b9b9b2;transition:color var(--fast)}
+.tabs [role=tab][aria-selected=true]{color:#fff}
+.tabs .ink{position:absolute;bottom:0;left:0;height:2px;background:#f4f4ef;transition:transform var(--mid) var(--ease),width var(--mid) var(--ease)}
+.tabwrap{position:relative}
+.tpanel{padding-bottom:40px}
+.tpanel.enter{animation:tabin var(--mid) var(--ease)}
+@keyframes tabin{from{opacity:0;transform:translateX(var(--dx,16px))}to{opacity:1;transform:none}}
+.flip{position:absolute;z-index:40;margin:0;pointer-events:none;font-weight:500;text-transform:uppercase;letter-spacing:-.045em;line-height:.95;transform-origin:0 0;transition:transform var(--slow) var(--ease)}
+
+/* ---------- C: exploded stack ---------- */
+.mini{grid-row:1/3;grid-column:2;width:120px;height:70px;perspective:600px;display:grid;place-items:center}
+.panelC .rres{display:none}
+.panelC .row-x{display:none}
+.phone .panelC .row-x{display:grid}
+.mini .pl{transform-style:preserve-3d;transform:rotateX(60deg) rotateZ(-40deg);position:relative;width:70px;height:44px}
+.mini i{position:absolute;inset:0;border:1px solid var(--ink);background:rgba(244,244,240,.9);transform:translateZ(calc(var(--i)*7px));transition:transform var(--slow) var(--ease),background var(--mid)}
+.panelC .row:hover .mini i,.panelC .row.peek .mini i,.panelC .row-btn:focus-visible .mini i{transform:translateZ(calc(var(--i)*20px))}
+.panelC .row:hover .mini i:last-child,.panelC .row.peek .mini i:last-child{background:var(--ink)}
+.sheetC{clip-path:inset(0 0 0 100%);transition:clip-path var(--slow) var(--ease)}
+.sheetC.in{clip-path:inset(0 0 0 0)}
+.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3cqw,48px);align-items:start;padding:24px 0 40px;border-bottom:1px solid var(--line)}
+.stage-l{position:sticky;top:70px}
+.stack{height:560px;perspective:1400px;display:grid;place-items:center}
+.planes{--gap:28px;transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(-38deg);position:relative;width:340px;height:210px;margin-top:120px}
+.plane{position:absolute;inset:0;border:1px solid var(--ink);background:rgba(244,244,240,.93);transform:translateZ(calc(var(--i)*var(--gap)));transition:transform var(--slow) var(--ease),background var(--mid),color var(--mid);padding:12px 14px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.build .plane{animation:fly var(--slow) var(--ease) both;animation-delay:calc(var(--i)*90ms)}
+@keyframes fly{from{transform:translateZ(calc(var(--i)*var(--gap) + 260px));opacity:0}}
+.plane .pn{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.plane .pc{display:flex;flex-wrap:wrap;gap:6px}
+.plane .pc span{border:1px solid currentColor;padding:2px 6px;font-size:12px}
+.plane.infra{border-style:dashed}
+.plane:hover,.plane:focus-visible{transform:translateZ(calc(var(--i)*var(--gap) + 18px))}
+.plane[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.plane[aria-pressed=true] .pn{color:#c9c9c2}
+.plane .media .cap{display:none}
+.plane .media{position:absolute;inset:auto 12px 12px auto;width:46%;aspect-ratio:16/9;border-color:currentColor}
+.stack-hint{font-size:13px;color:var(--muted);text-align:center;margin:0}
+.lpanel{min-height:420px}
+.lpanel .layer{padding:0 0 28px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+.lpanel.enter{animation:tabin var(--mid) var(--ease)}
+.tierlist{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;justify-content:center}
+.tierlist button{border:1px solid var(--ink);padding:6px 12px;min-height:40px;font-size:13px}
+.tierlist button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+
+/* anatomy */
+.anat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:32px;background:var(--paper);border:1px solid #c6c6bf;padding:clamp(16px,3vw,40px)}
+.wire{display:grid;gap:8px}
+.wire div{border:1px solid var(--ink);padding:10px 12px;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.wire div.opt{border-style:dashed}
+.wire div span{color:var(--muted)}
+.wire .tall{min-height:84px}
+.atable{width:100%;border-collapse:collapse;font-size:14px}
+.atable th,.atable td{text-align:left;vertical-align:top;padding:10px 8px;border-top:1px solid var(--line)}
+.atable thead th{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.atable td:first-child{font-weight:500;white-space:nowrap}
+.rules{margin-top:20px}
+.rules li{margin-bottom:6px}
+
+/* media animations */
+.flow{stroke-dasharray:4 6;animation:dash 1.6s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-20}}
+
+/* phone layout (container queries on the frame) */
+@container f (max-width:720px){
+  .row-btn{grid-template-columns:1fr auto}
+  .row-xin{grid-template-columns:1fr;gap:14px}
+  .cover,.two,.dec,.stage{grid-template-columns:1fr}
+  .constraints{grid-template-columns:1fr}
+  .plist li{grid-template-columns:1fr auto}
+  .plist li span:nth-child(2){grid-column:1/-1;order:3}
+  .tier{grid-template-columns:1fr}
+  .link{grid-column:1}
+  .csA{grid-template-columns:1fr}
+  .idx{position:sticky;top:61px;z-index:4;padding:0;margin:0 -16px;background:rgba(244,244,240,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .idx .prog{display:none}
+  .idx ol{display:flex;overflow-x:auto;border:0;padding:0 16px;gap:4px;scrollbar-width:none}
+  .idx a{white-space:nowrap;padding:12px 10px;min-height:44px}
+  .idx a[aria-current=true]{box-shadow:inset 0 -2px 0 var(--ink)}
+  .idx .mark{display:none}
+  .stage-l{position:static}
+  .stack{height:380px}
+  .planes{width:230px;height:142px;margin-top:90px}
+  .plane .media .cap{display:none}
+.plane .media{display:none}
+  .mini{width:84px}
+  .sheet-bar{padding:10px 16px}
+}
+
+/* reduced motion: everything visible, nothing moves */
+.rm *,.rm *::before,.rm *::after{transition:none!important;animation:none!important}
+.rm .planes{transform:none;width:auto;height:auto;margin:0;display:flex;flex-direction:column-reverse;gap:8px}
+.rm .plane{position:relative;transform:none!important;min-height:80px}
+.rm .plane .media .cap{display:none}
+.plane .media{display:none}
+.rm .stack{height:auto;perspective:none;display:block;padding:8px 0}
+.rm .mini .pl{transform:none}
+.rm .mini i{transform:translateY(calc(var(--i)*-6px))!important}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Project section · 3 directions</h1>
+  <button data-tab="anatomy" aria-pressed="true">Standard parts</button>
+  <button data-tab="A" aria-pressed="false">A · Long read</button>
+  <button data-tab="B" aria-pressed="false">B · Explorer</button>
+  <button data-tab="C" aria-pressed="false">C · Exploded stack</button>
+  <span class="grow"></span>
+  <button data-vp="desktop" aria-pressed="true">Desktop</button>
+  <button data-vp="phone" aria-pressed="false">Phone 390</button>
+  <button id="rmbtn" aria-pressed="false">Reduce motion</button>
+</div>
+
+<section class="panel on" id="p-anatomy">
+  <div class="intro">
+    <h2>The standard parts of every project</h2>
+    <p>All three directions use the same parts, in the same order, filled from the same content fields. A part with no content is left out, never shown as "coming soon". Only the preview and the cover are required.</p>
+  </div>
+  <div class="anat">
+    <div class="wire" aria-label="Wireframe of a project page">
+      <div>1 · Preview (list row + hover) <span>required</span></div>
+      <div class="tall">2 · Cover: name, one-line outcome, role, year, links, demo video <span>required</span></div>
+      <div class="opt">3 · Results: 1–3 measured numbers <span>optional</span></div>
+      <div class="opt">4 · Brief: problem, context, my role, constraints <span>optional</span></div>
+      <div class="opt tall">5 · Architecture map: presentation, application, data, delivery <span>optional</span></div>
+      <div class="opt tall">6 · Layer chapters: frontend, backend, data, SDK, messaging, testing &amp; delivery <span>optional</span></div>
+      <div class="opt">7 · Decision records <span>optional</span></div>
+      <div class="opt">8 · Principles I followed <span>optional</span></div>
+      <div class="opt">9 · What I learned <span>optional</span></div>
+      <div>10 · Next project <span>always</span></div>
+    </div>
+    <div>
+      <table class="atable">
+        <thead><tr><th>Part</th><th>Shows</th><th>Why a recruiter or engineer cares</th></tr></thead>
+        <tbody>
+          <tr><td>Preview</td><td>Name, category, year, headline number; on hover: demo clip, outcome, stack</td><td>Decide in 3 seconds whether to open it</td></tr>
+          <tr><td>Cover</td><td>Outcome in one sentence, role, links (live, source, docs), video</td><td>What it is and what I did, before any scrolling</td></tr>
+          <tr><td>Results</td><td>Measured numbers with a label</td><td>Proof of impact</td></tr>
+          <tr><td>Brief</td><td>Problem, context, role, constraints</td><td>Shows I understood the problem before solving it</td></tr>
+          <tr><td>Architecture map</td><td>The three layers and how they connect; each box opens its chapter</td><td>System design at a glance; navigation for engineers</td></tr>
+          <tr><td>Layer chapters</td><td>Per layer: what it does, stack, key points, code or clip</td><td>Depth where the reader cares: frontend, backend or data</td></tr>
+          <tr><td>Decisions</td><td>Decision, why, the alternative and its trade-off</td><td>Engineering judgement, the hardest thing to show</td></tr>
+          <tr><td>Principles</td><td>Principle and where it was applied</td><td>How I think, tied to evidence</td></tr>
+          <tr><td>Learnings</td><td>Concept learned, one line each</td><td>Growth and honesty</td></tr>
+        </tbody>
+      </table>
+      <ul class="rules">
+        <li>Content comes from the dashboard; the layout never changes per project.</li>
+        <li>SynthGraph fills every part. ParkRabbit and Eber fill fewer, so their pages are shorter. Open them to see how missing parts are simply left out.</li>
+        <li>New content fields needed later: layer chapters, architecture tiers, principles (with the evidence they cite).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="panel panelA" id="p-A">
+  <div class="intro">
+    <h2>A · Long read with a layer index</h2>
+    <dl>
+      <dt>Hover / focus</dt><dd>The row opens in place and shows the demo clip, outcome and stack. Works the same with the keyboard; on phones the first tap opens it.</dd>
+      <dt>Open</dt><dd>The page slides up over the list, which sinks back slightly.</dd>
+      <dt>Inside</dt><dd>One scrolling page. A sticky index on the left (a chip bar on phones) shows where you are and jumps to any layer. Architecture boxes jump to their chapter.</dd>
+      <dt>Good for</dt><dd>Skimmers and deep readers alike; nothing hidden; every part has its own link.</dd>
+    </dl>
+    <p class="try">Try: hover SynthGraph, open it, use the index, click a box in the architecture map. Then open Eber to see a shorter page.</p>
+  </div>
+  <div class="frame" data-dir="A"></div>
+</section>
+
+<section class="panel panelB" id="p-B">
+  <div class="intro">
+    <h2>B · Explorer with a floating preview and tabs</h2>
+    <dl>
+      <dt>Hover / focus</dt><dd>A preview card with the demo clip follows the pointer, easing behind it. With the keyboard it sits beside the focused row. On phones a tap raises a bottom sheet.</dd>
+      <dt>Open</dt><dd>The project name moves from the row into the page header (the same element carries on), then the page fades in.</dd>
+      <dt>Inside</dt><dd>Tabs: Overview, Architecture, one tab per layer, Decisions, Lessons. Arrow keys move between tabs. Architecture boxes switch to their tab.</dd>
+      <dt>Good for</dt><dd>Readers who want one layer fast. Risk: whatever sits in a tab nobody opens is never seen.</dd>
+    </dl>
+    <p class="try">Try: move the pointer slowly over the list, open SynthGraph, switch tabs with the arrow keys.</p>
+  </div>
+  <div class="frame" data-dir="B"></div>
+</section>
+
+<section class="panel panelC" id="p-C">
+  <div class="intro">
+    <h2>C · Exploded stack (3D)</h2>
+    <dl>
+      <dt>Hover / focus</dt><dd>Each row has a small layer stack; on hover it separates and the top layer turns dark.</dd>
+      <dt>Open</dt><dd>The page wipes in from the right and the layers fly into place one by one.</dd>
+      <dt>Inside</dt><dd>The architecture is a 3D stack: presentation on top, then application, data and delivery. Scrolling pulls the layers apart; clicking a layer shows its chapter beside the stack. Brief, decisions, principles and learnings follow as a normal scroll.</dd>
+      <dt>Good for</dt><dd>A memorable moment that shows the three-layer architecture. With reduced motion the stack is a flat list.</dd>
+    </dl>
+    <p class="try">Try: open SynthGraph, scroll a little, click each layer. Then turn on "Reduce motion".</p>
+  </div>
+  <div class="frame" data-dir="C"></div>
+</section>
+
+<script>
+const P = [
+{
+  slug:"synthgraph", title:"SynthGraph", category:"Data lineage platform", year:"2026", role:"Builder & core maintainer",
+  outcome:"A data lineage system that links synthetic-data generators, datasets, training runs and evaluations into one traceable graph.",
+  short:"Traces a misbehaving model back to the data that trained it.",
+  stack:["TypeScript","NestJS","PostgreSQL","TypeORM","Next.js","Python","Docker"],
+  links:[["Live","synthgraph.dev"],["Source","GitHub"],["Docs","Architecture notes"]],
+  result:["230+","automated tests in CI"],
+  results:[["230+","automated unit and end-to-end tests on every pull request"],["12","feature modules in one NestJS application"]],
+  problem:["Weights & Biases and MLflow track training runs and metrics well, but neither has a concept of what happened before the dataset: the procedural generator, the domain-randomization bounds and the seed behind the data a model trained on.","For synthetic-data and simulation-to-real pipelines, that upstream step is often exactly where a failure originates."],
+  context:["Designed and built during the Hack-Nation Venture Labs incubator program; now maintained as an independent open-source initiative."],
+  myrole:["Owned the system design end to end: domain modeling, API contracts and engineering guardrails across the backend, the frontend and the Python tooling."],
+  constraints:[["Metadata, not data","Never touches dataset bytes, render frames or model weights: only lightweight metadata, checksums and URIs."],["Engine-agnostic","The SDK is a thin client; generator parameters are free-form JSON, not a fixed schema."]],
+  tiers:[
+    {name:"Presentation", nodes:[["Next.js dashboard","frontend"],["Python SDK / CLI","sdk"]], link:"REST · HTTPS / JSON"},
+    {name:"Application", nodes:[["NestJS API","backend","controller → service → repository"]], link:"TypeORM"},
+    {name:"Data", nodes:[["PostgreSQL","data"]]},
+    {name:"Delivery", nodes:[["GitHub Actions · Docker Compose · Render · Supabase","delivery"]], infra:true}],
+  layers:[
+    {id:"frontend",name:"Frontend",title:"Next.js dashboard",what:"Browses lineage, comparisons and reports.",stack:["Next.js","ECharts","@xyflow/react"],points:["Route-based lazy loading keeps charts and the graph out of the first load","Lineage graph drawn with @xyflow/react; comparisons charted with ECharts"]},
+    {id:"backend",name:"Backend",title:"NestJS modular monolith",what:"Controllers, application services and repositories behind one modular monolith.",stack:["NestJS","TypeScript"],points:["Feature modules for projects, experiments, generations, datasets, assets, training runs, evaluations, comparisons, reproduction, reports, search and documentation","Controllers handle HTTP, application services hold use-case behaviour, repositories isolate persistence","API keys stored only as hashes; authorization follows the ownership chain user → project → experiment → run"]},
+    {id:"data",name:"Data",title:"PostgreSQL",what:"Relational source of truth, with JSONB for flexible provenance.",stack:["PostgreSQL","TypeORM","JSONB"],points:["Lineage as foreign keys and junction tables","JSONB for generator parameters, so a new parameter never needs a migration","TypeORM migrations with schema synchronization disabled"]},
+    {id:"sdk",name:"SDK & CLI",title:"Python SDK and CLI",what:"Captures and queries provenance from a researcher's own scripts.",stack:["Python"],points:["No hooks into Blender, MuJoCo or Isaac Sim: works from any script","The CLI queries, compares and exports lineage afterwards"],code:"log_generation(generator=…, parameters={…})\n# api → persist generation · dataset · run · evaluation\n# graph → query lineage across the chain"},
+    {id:"delivery",name:"Testing & delivery",title:"CI/CD and deployment",what:"230+ unit and end-to-end tests, run with lint and builds on every pull request.",stack:["GitHub Actions","Docker Compose","Render","Supabase"],points:["Multi-tenant isolation covered by automated tests","Docker Compose starts PostgreSQL, backend and frontend with one command","Production: backend on Render, PostgreSQL on Supabase"]}],
+  decisions:[
+    {t:"A modular monolith instead of distributed services",d:"One NestJS application with clear module boundaries serves the whole API.",why:"The current scale does not justify distributed services, so microservices, event buses, Kubernetes, CQRS and event sourcing wait until a real workload needs them.",alt:["Separate services per domain area","Distribution adds operational and consistency complexity the requirements do not repay."]},
+    {t:"Lineage as relational data in PostgreSQL",d:"Foreign keys and junction tables; JSONB only where provenance is genuinely flexible.",why:"The domain has strong relational lineage, ownership, versioning and integrity requirements.",alt:["A graph database","Not required while the graph stays manageable with foreign keys and junction tables."]},
+    {t:"Hashed API keys and ownership-chain authorization",d:"Keys are stored only as hashes; every query checks the resource belongs to the caller's chain.",why:"An identifier alone never proves authorization; multi-tenant isolation is covered by tests."},
+    {t:"An unversioned API kept additive",d:"New fields and routes are added beside old ones, never replacing them.",why:"The CLI, SDK and frontend track the backend directly, so a version prefix buys nothing until a breaking change exists."}],
+  principles:[
+    ["Build for today's scale","No microservices, event buses or Kubernetes until a workload needs them","Backend"],
+    ["Authorize by ownership, never by ID","Every query verifies the resource belongs to the caller's chain","Backend"],
+    ["Change additively","New fields beside old ones; no breaking changes without a version","API"],
+    ["Separate concerns by layer","Controller → application service → repository","Backend"],
+    ["Store metadata, not data","Checksums and URIs only; the researcher owns the bytes","Data"]],
+  learnings:[["Architecture first","Designing the domain model and boundaries upfront kept the system coherent as it grew."],["Engineering with agentic AI","Using AI agents while keeping architecture and design decisions intentional."],["Guardrails matter","Clear API contracts and constraints prevent design drift and allow fast iteration."],["Design compounds","Strong foundations and additive API rules let it grow without breaking what exists."]]
+},
+{
+  slug:"parkrabbit", title:"ParkRabbit", category:"Event-driven system", year:"2025", role:"System design · Full-stack engineering",
+  outcome:"An event-driven parking management system in which backend services communicate through RabbitMQ and push notifications to users over WebSockets.",
+  short:"Parking management where services talk through events, not polling.",
+  stack:["Java 17","Spring Boot","RabbitMQ","PostgreSQL","React","Docker"],
+  links:[["Source","GitHub"]],
+  result:["35%","less client-side load"],
+  results:[["500+","concurrent state updates with low-latency UI sync"],["35%","less client-side resource use after removing polling"]],
+  problem:["Notifications across the parking lifecycle, from reservation to session time limits, had to be generated by backend services without coupling them to the frontend."],
+  constraints:[["Decoupled services","Services communicate asynchronously; every notification originates in the backend."],["Containerized","The whole system runs as one containerized stack."]],
+  tiers:[
+    {name:"Presentation", nodes:[["React client","frontend"]], link:"WebSocket notifications"},
+    {name:"Application", nodes:[["Spring Boot services","backend"],["RabbitMQ","messaging"]], link:"JPA"},
+    {name:"Data", nodes:[["PostgreSQL",null]]},
+    {name:"Delivery", nodes:[["Docker","delivery"]], infra:true}],
+  layers:[
+    {id:"frontend",name:"Frontend",title:"React client",what:"Receives notifications pushed over WebSockets.",stack:["React","WebSockets"],points:["No polling: updates arrive as events","500+ concurrent state updates with low-latency UI synchronization"]},
+    {id:"backend",name:"Backend",title:"Spring Boot services",what:"Process domain events asynchronously, including scheduler-driven events.",stack:["Java 17","Spring Boot"],points:["Session time limits raised by scheduler-driven events","Every notification originates in the backend"]},
+    {id:"messaging",name:"Messaging",title:"RabbitMQ publish–subscribe",what:"Decouples the services that produce events from those that react to them.",stack:["RabbitMQ"],points:["Domain events published once, consumed by any interested service"]},
+    {id:"delivery",name:"Delivery",title:"Containerized stack",what:"The whole system runs as a containerized stack.",stack:["Docker"],points:[]}],
+  decisions:[{t:"Events instead of polling",d:"Publish domain events to RabbitMQ and push notifications to the client over WebSockets.",why:"Keeps services decoupled and removes client polling, cutting client-side resource use by 35%."}],
+  principles:[], learnings:[]
+},
+{
+  slug:"eber-app", title:"Eber", category:"Ride-booking platform", year:"2024", role:"Full-stack engineering",
+  outcome:"A full-stack ride-booking platform with live trip tracking, Stripe payments and an admin dashboard.",
+  short:"Ride booking with live trip tracking, payments and an admin dashboard.",
+  stack:["Angular","Node.js","Express","MongoDB","Socket.IO","Stripe"],
+  links:[["Live","Frontend on Vercel"],["Source","GitHub"]],
+  result:null, results:[],
+  problem:["Ride booking involves riders, drivers and admins at once, and each needs to see trip state change as it happens, from driver assignment through billing."],
+  constraints:[["Real time everywhere","Live updates across web clients for the whole ride lifecycle."],["Third-party services","Stripe for payments; Twilio and Nodemailer for notifications."]],
+  tiers:[
+    {name:"Presentation", nodes:[["Angular PWA","frontend"]], link:"REST · Socket.IO"},
+    {name:"Application", nodes:[["Express API","backend"],["Stripe · Twilio · Google Maps","integrations"]], link:"Mongoose"},
+    {name:"Data", nodes:[["MongoDB",null]]}],
+  layers:[
+    {id:"frontend",name:"Frontend",title:"Angular PWA",what:"Rider and admin interfaces, installable as a PWA.",stack:["Angular","Service Workers"],points:["Browser push notifications through Service Workers","Admin dashboard with ride history, filtering, CSV export and Google Maps routes"]},
+    {id:"backend",name:"Backend",title:"Node.js and Express",what:"REST APIs for the ride lifecycle; Socket.IO for live events.",stack:["Node.js","Express","Socket.IO"],points:["Live ride tracking and ride request events over Socket.IO","Ride lifecycle from driver assignment to invoice"]},
+    {id:"integrations",name:"Integrations",title:"Payments and notifications",what:"Third-party services for money and messages.",stack:["Stripe","Twilio","Nodemailer","Google Maps"],points:[]}],
+  decisions:[], principles:[], learnings:[]
+}];
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const RM=()=>document.body.classList.contains("rm");
+const PHONE=()=>document.body.classList.contains("phone");
+const bySlug=s=>P.find(p=>p.slug===s);
+
+/* stand-in clips (animated SVG) */
+function clip(slug){
+  const cap='<span class="cap">Stand-in · your demo clip plays here</span>';
+  if(slug==="synthgraph"){
+    const n=["GENERATOR","DATASET","TRAINING RUN","EVALUATION"];
+    return `<div class="media"><svg viewBox="0 0 400 225" aria-hidden="true"><path id="sgp" d="M50 112 H350" stroke="#111" fill="none" class="flow"/>${n.map((t,i)=>`<g><rect x="${18+i*96}" y="${i%2?70:118}" width="76" height="34" fill="#f4f4f0" stroke="#111"/><text x="${56+i*96}" y="${i%2?91:139}" font-size="8" text-anchor="middle" font-family="Inter" letter-spacing="1">${t}</text></g>`).join("")}<circle r="5" fill="#111"><animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#sgp"/></animateMotion></circle><text x="200" y="196" font-size="9" text-anchor="middle" fill="#686863" font-family="Inter">trace a model back to its generator</text></svg>${cap}</div>`;
+  }
+  if(slug==="parkrabbit"){
+    return `<div class="media"><svg viewBox="0 0 400 225" aria-hidden="true">${[0,1,2].map(i=>`<rect x="24" y="${40+i*55}" width="80" height="30" fill="#f4f4f0" stroke="#111"/><text x="64" y="${59+i*55}" font-size="8" text-anchor="middle" font-family="Inter">SERVICE ${i+1}</text><path id="pa${i}" d="M104 ${55+i*55} C150 ${55+i*55} 150 112 170 112 L230 112 C250 112 250 ${55+i*55} 296 ${55+i*55}" fill="none" stroke="#bdbdb6"/><rect x="296" y="${40+i*55}" width="80" height="30" fill="#f4f4f0" stroke="#111"/><text x="336" y="${59+i*55}" font-size="8" text-anchor="middle" font-family="Inter">CLIENT</text><circle r="4" fill="#111"><animateMotion dur="2.4s" begin="${i*.8}s" repeatCount="indefinite"><mpath href="#pa${i}"/></animateMotion></circle>`).join("")}<rect x="170" y="96" width="60" height="32" fill="#111"/><text x="200" y="116" font-size="8" text-anchor="middle" fill="#f4f4f0" font-family="Inter">RABBITMQ</text></svg>${cap}</div>`;
+  }
+  return `<div class="media"><svg viewBox="0 0 400 225" aria-hidden="true">${[...Array(9)].map((_,i)=>`<path d="M${i*50} 0 V225" stroke="#dcdcd5"/>`).join("")}${[...Array(5)].map((_,i)=>`<path d="M0 ${i*50+12} H400" stroke="#dcdcd5"/>`).join("")}<path id="eb" d="M40 190 L120 190 L120 112 L240 112 L240 62 L350 62" fill="none" stroke="#111" stroke-width="2" class="flow"/><circle cx="350" cy="62" r="6" fill="none" stroke="#111"/><rect x="-7" y="-4" width="14" height="8" fill="#111"><animateMotion dur="4s" repeatCount="indefinite" rotate="auto"><mpath href="#eb"/></animateMotion></rect></svg>${cap}</div>`;
+}
+
+/* list (shared) */
+function listHTML(dir){
+  return `<div class="scroller"><div class="site"><section><p class="lbl">Selected work</p><h2 class="sh">Problems, decisions, results.</h2><ul class="rows">${P.map(p=>`
+    <li class="row" data-slug="${p.slug}">
+      <button class="row-btn" aria-expanded="false" aria-label="${esc(p.title)}: ${esc(p.category)}, ${p.year}. Open case study">
+        <span class="rt">${esc(p.title)}</span>
+        <span class="rk">${esc(p.category)} · ${p.year}</span>
+        ${dir==="C"?`<span class="mini" aria-hidden="true"><span class="pl"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i></span></span>`:""}
+        ${p.result?`<span class="rres">${p.result[0]}<small>${esc(p.result[1])}</small></span>`:`<span class="rres"></span>`}
+      </button>
+      <div class="row-x"><div class="row-xi"><div class="row-xin">
+        ${clip(p.slug)}
+        <div><p>${esc(p.short)}</p><div class="chips">${p.stack.map(s=>`<span class="chip">${esc(s)}</span>`).join("")}</div><button class="btn primary open">Open case study</button></div>
+      </div></div></div>
+    </li>`).join("")}</ul></section></div></div>`;
+}
+
+/* case-study parts (shared) */
+function coverHTML(p,{media=true}={}){
+  return `<header class="cover cs-pad"><div><p class="lbl">${esc(p.category)} · ${p.year}</p><h1>${esc(p.title)}</h1><p class="outcome">${esc(p.outcome)}</p>
+    <dl class="meta"><dt>Role</dt><dd>${esc(p.role)}</dd><dt>Stack</dt><dd>${p.stack.map(esc).join(", ")}</dd></dl>
+    <div class="links">${p.links.map(([k,v])=>`<a href="#" onclick="return false">${k}: ${esc(v)} ↗</a>`).join("")}</div></div>
+    ${media?`<div>${clip(p.slug)}</div>`:""}</header>
+    ${p.results.length?`<div class="cs-pad"><div class="results">${p.results.map(([n,l])=>`<div class="result"><b>${n}</b><span>${esc(l)}</span></div>`).join("")}</div></div>`:""}`;
+}
+const paras=a=>(a||[]).map(t=>`<p>${esc(t)}</p>`).join("");
+function briefHTML(p){
+  return `<div class="two prose"><div class="kv"><h4>Problem</h4>${paras(p.problem)}</div><div>${p.context?`<div class="kv"><h4>Context</h4>${paras(p.context)}</div>`:""}${p.myrole?`<div class="kv"><h4>My role</h4>${paras(p.myrole)}</div>`:""}</div></div>
+  ${p.constraints?.length?`<ul class="constraints">${p.constraints.map(([t,d])=>`<li><b>${esc(t)}</b>${esc(d)}</li>`).join("")}</ul>`:""}`;
+}
+function archHTML(p){
+  return `<div class="arch">${p.tiers.map(t=>`<div class="tier${t.infra?" infra":""}"><span class="tier-n">${t.name}</span><div class="tier-nodes">${t.nodes.map(([l,go,sub])=>go?`<button class="node" data-go="${go}">${esc(l)}${sub?`<small>${esc(sub)}</small>`:""}</button>`:`<span class="node" style="border-style:dashed">${esc(l)}</span>`).join("")}</div>${t.link?`<span class="link">${esc(t.link)}</span>`:""}</div>`).join("")}</div>`;
+}
+function layerHTML(l){
+  return `<div class="layer"><h4>${esc(l.name)}</h4><p class="ttl">${esc(l.title)}</p><p class="what">${esc(l.what)}</p><div class="chips">${l.stack.map(s=>`<span class="chip">${esc(s)}</span>`).join("")}</div>${l.points.length?`<ul>${l.points.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${l.code?`<pre class="code">${esc(l.code)}</pre>`:""}</div>`;
+}
+function decisionsHTML(p){
+  return p.decisions.map(d=>`<div class="dec"><div><p class="t">${esc(d.t)}</p><p>${esc(d.d)}</p></div><div><h4>Why</h4><p>${esc(d.why)}</p>${d.alt?`<p class="alt">Considered: ${esc(d.alt[0])}. ${esc(d.alt[1])}</p>`:""}</div></div>`).join("");
+}
+function principlesHTML(p){
+  return `<p class="draft">Drafted from the case study; you confirm or rewrite them in the dashboard.</p><ul class="plist">${p.principles.map(([n,d,w])=>`<li><b>${esc(n)}</b><span>${esc(d)}</span><span class="where">${esc(w)}</span></li>`).join("")}</ul>`;
+}
+function learningsHTML(p){return `<div class="learn">${p.learnings.map(([t,d])=>`<div><b>${esc(t)}</b>${esc(d)}</div>`).join("")}</div>`;}
+function parts(p){
+  const S=[{id:"brief",label:"Brief",h:"The problem",html:briefHTML(p)}];
+  if(p.tiers) S.push({id:"architecture",label:"Architecture",h:"Architecture",html:archHTML(p)});
+  p.layers.forEach(l=>S.push({id:l.id,label:l.name,h:null,html:layerHTML(l),layer:true}));
+  if(p.decisions.length) S.push({id:"decisions",label:"Decisions",h:"Decisions I made",html:decisionsHTML(p)});
+  if(p.principles.length) S.push({id:"principles",label:"Principles",h:"Principles I followed",html:principlesHTML(p)});
+  if(p.learnings.length) S.push({id:"learnings",label:"Learnings",h:"What I learned",html:learningsHTML(p)});
+  return S;
+}
+function nextHTML(p){const n=P[(P.indexOf(p)+1)%P.length];return `<div class="next cs-pad"><span class="lbl" style="margin:0">Next project</span><button data-next="${n.slug}">${esc(n.title)} →</button></div>`;}
+const secHTML=s=>`<section class="sec" id="s-${s.id}" data-sec="${s.id}">${s.h?`<h3>${s.h}</h3>`:""}${s.html}</section>`;
+
+/* ---------- open / close (shared) ---------- */
+function mountSheet(frame,cls,html,opener){
+  const sh=document.createElement("div");
+  sh.className=`sheet ${cls}`; sh.setAttribute("role","dialog"); sh.setAttribute("aria-modal","true");
+  sh.innerHTML=html; frame.append(sh); frame.classList.add("open");
+  sh._opener=opener;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>sh.classList.add("in")));
+  $(".close",sh).addEventListener("click",()=>closeSheet(frame));
+  sh.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet(frame);});
+  sh.addEventListener("click",e=>{const n=e.target.closest("[data-next]");if(n){const op=sh._opener;closeSheet(frame,true);openers[frame.dataset.dir](frame,bySlug(n.dataset.next),op);}});
+  setTimeout(()=>$(".close",sh).focus({preventScroll:true}),RM()?0:300);
+  return sh;
+}
+function closeSheet(frame,instant){
+  const sh=$(".sheet",frame); if(!sh) return;
+  const op=sh._opener; frame.classList.remove("open"); sh.classList.remove("in");
+  const done=()=>{sh.remove(); if(!instant&&op) op.focus({preventScroll:true});};
+  if(instant||RM()) done(); else setTimeout(done,650);
+}
+const barHTML=p=>`<div class="sheet-bar"><span><b>${esc(p.title)}</b> · case study</span><button class="close">Close</button></div>`;
+
+/* ---------- A ---------- */
+function openA(frame,p,opener){
+  const S=parts(p);
+  const sh=mountSheet(frame,"sheetA",`${barHTML(p)}${coverHTML(p)}<div class="cs-pad"><div class="csA">
+    <nav class="idx" aria-label="Sections of this case study"><p class="prog">In this case study</p><ol><span class="mark"></span>${S.map(s=>`<li><a href="#s-${s.id}" data-to="${s.id}">${s.label}</a></li>`).join("")}</ol></nav>
+    <div>${S.map(secHTML).join("")}</div></div></div>${nextHTML(p)}`,opener);
+  const links=$$(".idx a",sh), mark=$(".idx .mark",sh);
+  const go=id=>{const t=$(`#s-${id}`,sh); if(t) sh.scrollTo({top:t.offsetTop-60,behavior:RM()?"auto":"smooth"});};
+  links.forEach(a=>a.addEventListener("click",e=>{e.preventDefault();go(a.dataset.to);}));
+  $$(".node[data-go]",sh).forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+  let tick=false;
+  const spy=()=>{tick=false;const secs=$$("[data-sec]",sh);let cur=secs[0];
+    for(const s of secs){ if(s.getBoundingClientRect().top-sh.getBoundingClientRect().top<sh.clientHeight*.4) cur=s; }
+    links.forEach(a=>{const on=a.dataset.to===cur.dataset.sec;a.setAttribute("aria-current",on);
+      if(on){mark.style.height=a.offsetHeight+"px";mark.style.transform=`translateY(${a.parentElement.offsetTop}px)`;
+        if(PHONE()) a.scrollIntoView({block:"nearest",inline:"center",behavior:RM()?"auto":"smooth"});}});};
+  sh.addEventListener("scroll",()=>{if(!tick){tick=true;requestAnimationFrame(spy);}});
+  spy();
+}
+
+/* ---------- B ---------- */
+function openB(frame,p,opener){
+  const S=parts(p);
+  const tabs=[{id:"overview",label:"Overview"},...S.filter(s=>s.id!=="brief"&&s.id!=="principles"&&s.id!=="learnings").map(s=>({id:s.id,label:s.label})),...(p.principles.length||p.learnings.length?[{id:"lessons",label:"Lessons"}]:[])];
+  const panelHTML=id=>{
+    if(id==="overview") return `<div class="cs-pad" style="padding-top:28px">${p.results.length?`<div class="results" style="margin-bottom:8px">${p.results.map(([n,l])=>`<div class="result"><b>${n}</b><span>${esc(l)}</span></div>`).join("")}</div>`:""}<div class="two" style="padding-top:24px"><div>${clip(p.slug)}</div><div class="prose">${briefHTML(p)}</div></div></div>`;
+    if(id==="lessons") return `<div class="cs-pad">${p.principles.length?secHTML(S.find(s=>s.id==="principles")):""}${p.learnings.length?secHTML(S.find(s=>s.id==="learnings")):""}</div>`;
+    return `<div class="cs-pad">${secHTML(S.find(s=>s.id===id))}</div>`;
+  };
+  const sh=mountSheet(frame,"sheetB",`${barHTML(p)}<div class="hd cs-pad"><p class="lbl">${esc(p.category)} · ${p.year} · ${esc(p.role)}</p><h1 id="bt">${esc(p.title)}</h1><p>${esc(p.outcome)}</p><div class="links" style="margin-bottom:22px">${p.links.map(([k,v])=>`<a href="#" onclick="return false">${k}: ${esc(v)} ↗</a>`).join("")}</div></div>
+    <div class="tabwrap"><div class="tabs" role="tablist" aria-label="Case study sections">${tabs.map((t,i)=>`<button role="tab" id="t-${t.id}" aria-controls="tp" aria-selected="${i===0}" tabindex="${i?-1:0}" data-t="${t.id}">${t.label}</button>`).join("")}<span class="ink"></span></div></div>
+    <div id="tp" role="tabpanel" class="tpanel" aria-labelledby="t-overview">${panelHTML("overview")}</div>${nextHTML(p)}`,opener);
+  const tb=$$("[role=tab]",sh), ink=$(".ink",sh), tp=$("#tp",sh);
+  let cur=0;
+  const place=b=>{ink.style.width=b.offsetWidth+"px";ink.style.transform=`translateX(${b.offsetLeft}px)`;};
+  const sel=(i,focus)=>{const b=tb[i]; tp.style.setProperty("--dx",(i>cur?24:-24)+"px"); cur=i;
+    tb.forEach((x,j)=>{x.setAttribute("aria-selected",j===i);x.tabIndex=j===i?0:-1;});
+    tp.setAttribute("aria-labelledby",b.id); tp.innerHTML=panelHTML(b.dataset.t); tp.classList.remove("enter"); void tp.offsetWidth; tp.classList.add("enter");
+    place(b); b.scrollIntoView({block:"nearest",inline:"nearest"}); if(focus) b.focus();
+    const top=$(".tabwrap",sh).offsetTop-61; if(sh.scrollTop>top) sh.scrollTo({top});
+    wireNodes();};
+  const wireNodes=()=>$$(".node[data-go]",tp).forEach(n=>n.addEventListener("click",()=>{const i=tb.findIndex(t=>t.dataset.t===n.dataset.go); if(i>=0) sel(i,true);}));
+  tb.forEach((b,i)=>{b.addEventListener("click",()=>sel(i));b.addEventListener("keydown",e=>{
+    if(e.key==="ArrowRight"){e.preventDefault();sel((i+1)%tb.length,true);} if(e.key==="ArrowLeft"){e.preventDefault();sel((i-1+tb.length)%tb.length,true);}
+    if(e.key==="Home"){e.preventDefault();sel(0,true);} if(e.key==="End"){e.preventDefault();sel(tb.length-1,true);} });});
+  requestAnimationFrame(()=>place(tb[0]));
+  /* shared element: the title travels from the row to the header */
+  const src=opener&&opener.querySelector(".rt"), dst=$("#bt",sh);
+  if(src&&!RM()&&!PHONE()){
+    const fr=frame.getBoundingClientRect(), a=src.getBoundingClientRect(), b=dst.getBoundingClientRect();
+    const fl=document.createElement("p"); fl.className="flip"; fl.textContent=p.title;
+    const fsA=parseFloat(getComputedStyle(src).fontSize), fsB=parseFloat(getComputedStyle(dst).fontSize);
+    Object.assign(fl.style,{left:(a.left-fr.left)+"px",top:(a.top-fr.top)+"px",fontSize:fsA+"px"});
+    frame.append(fl); dst.style.visibility="hidden"; src.style.visibility="hidden";
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{fl.style.transform=`translate(${b.left-a.left}px,${b.top-a.top}px) scale(${fsB/fsA})`;}));
+    setTimeout(()=>{fl.remove();dst.style.visibility="";src.style.visibility="";},680);
+  }
+  wireNodes();
+}
+
+/* ---------- C ---------- */
+function openC(frame,p,opener){
+  const S=parts(p);
+  const tiers=[...p.tiers].reverse(); // bottom first in DOM
+  const n=tiers.length;
+  const rest=S.filter(s=>["brief","decisions","principles","learnings"].includes(s.id));
+  const sh=mountSheet(frame,"sheetC",`${barHTML(p)}${coverHTML(p,{media:false})}
+    <div class="cs-pad"><div class="stage">
+      <div class="stage-l"><div class="stack"><div class="planes build">${tiers.map((t,i)=>`<button class="plane${t.infra?" infra":""}" style="--i:${i}" data-tier="${p.tiers.indexOf(t)}" aria-pressed="false"><span class="pn">${t.name}</span><span class="pc">${t.nodes.map(([l])=>`<span>${esc(l)}</span>`).join("")}</span>${i===n-1&&p.slug?clip(p.slug):""}</button>`).join("")}</div></div>
+      <p class="stack-hint">Scroll to separate the layers · select a layer to read it</p>
+      <div class="tierlist" role="group" aria-label="Layers">${p.tiers.map((t,i)=>`<button data-tier="${i}" aria-pressed="false">${t.name}</button>`).join("")}</div></div>
+      <div class="lpanel" aria-live="polite"><p class="lbl">Architecture</p><h3 style="font-size:clamp(26px,3.4cqw,44px);font-weight:500;letter-spacing:-.035em;margin:0 0 16px">Three layers, one request path.</h3><div class="prose">${archHTML(p)}</div></div>
+    </div></div>
+    <div class="cs-pad">${rest.map(secHTML).join("")}</div>${nextHTML(p)}`,opener);
+  const planes=$(".planes",sh), lp=$(".lpanel",sh);
+  setTimeout(()=>planes.classList.remove("build"),1200);
+  const show=ti=>{const t=p.tiers[ti]; const ids=t.nodes.map(x=>x[1]).filter(Boolean);
+    $$("[data-tier]",sh).forEach(b=>b.setAttribute("aria-pressed",b.dataset.tier==ti));
+    const ls=p.layers.filter(l=>ids.includes(l.id));
+    lp.innerHTML=`<p class="lbl">${t.name} layer</p>${ls.length?ls.map(layerHTML).join(""):`<p class="what">${t.nodes.map(x=>esc(x[0])).join(", ")}. No chapter written for this layer yet, so the stack shows only its name.</p>`}`;
+    lp.classList.remove("enter"); void lp.offsetWidth; lp.classList.add("enter");
+    if(PHONE()) lp.scrollIntoView({behavior:RM()?"auto":"smooth",block:"start"});};
+  $$("[data-tier]",sh).forEach(b=>b.addEventListener("click",()=>show(+b.dataset.tier)));
+  let tick=false;
+  sh.addEventListener("scroll",()=>{ if(tick||RM()) return; tick=true; requestAnimationFrame(()=>{tick=false;
+    const k=Math.min(1,Math.max(0,sh.scrollTop/380)); planes.style.setProperty("--gap",(28+k*(PHONE()?44:74))+"px");});});
+}
+const openers={A:openA,B:openB,C:openC};
+
+/* ---------- list behaviour per direction ---------- */
+function setupFrame(frame){
+  const dir=frame.dataset.dir;
+  frame.innerHTML=listHTML(dir);
+  const rows=$$(".row",frame);
+  const collapse=except=>rows.forEach(r=>{if(r!==except){r.classList.remove("peek");$(".row-btn",r).setAttribute("aria-expanded","false");}});
+  const peek=r=>{collapse(r);r.classList.add("peek");$(".row-btn",r).setAttribute("aria-expanded","true");};
+  const open=r=>openers[dir](frame,bySlug(r.dataset.slug),$(".row-btn",r));
+
+  if(dir==="A"||dir==="C"){
+    rows.forEach(r=>{const b=$(".row-btn",r);
+      r.addEventListener("mouseenter",()=>{if(!PHONE()) peek(r);});
+      r.addEventListener("mouseleave",()=>{if(!PHONE()) collapse(null);});
+      b.addEventListener("focus",()=>{if(!PHONE()) peek(r);});
+      b.addEventListener("click",()=>{ if(PHONE()&&!r.classList.contains("peek")){peek(r);return;} open(r);});
+      $(".open",r).addEventListener("click",()=>open(r));
+    });
+  }
+  if(dir==="B"){
+    const card=document.createElement("div"); card.className="peekcard"; card.setAttribute("aria-hidden","true"); frame.append(card);
+    const bs=document.createElement("div"); bs.className="bsheet"; frame.append(bs);
+    let tx=0,ty=0,cx=0,cy=0,raf=0,active=null;
+    const fill=p=>{card.innerHTML=`${clip(p.slug)}<div class="pc-b"><p>${esc(p.short)}</p>${p.result?`<div class="pc-r">${p.result[0]}<small>${esc(p.result[1])}</small></div>`:""}</div>`;};
+    const loop=()=>{cx+=(tx-cx)*.16;cy+=(ty-cy)*.16;card.style.transform=`translate(${cx}px,${cy}px)`;
+      raf=Math.abs(tx-cx)+Math.abs(ty-cy)>.5?requestAnimationFrame(loop):0;};
+    const aim=(x,y,jump)=>{const fw=frame.clientWidth,fh=frame.clientHeight,w=card.offsetWidth||340,h=card.offsetHeight||260;
+      tx=Math.min(Math.max(8,x),fw-w-8); ty=Math.min(Math.max(8,y),fh-h-8);
+      if(jump||RM()){cx=tx;cy=ty;card.style.transform=`translate(${cx}px,${cy}px)`;} else if(!raf) raf=requestAnimationFrame(loop);};
+    rows.forEach(r=>{const b=$(".row-btn",r), p=bySlug(r.dataset.slug);
+      r.addEventListener("mouseenter",e=>{if(PHONE())return; if(active!==r){active=r;fill(p);} const fr=frame.getBoundingClientRect(); const first=!card.classList.contains("on"); card.classList.add("on"); aim(e.clientX-fr.left+24,e.clientY-fr.top+24,first);});
+      r.addEventListener("mousemove",e=>{if(PHONE())return; const fr=frame.getBoundingClientRect(); aim(e.clientX-fr.left+24,e.clientY-fr.top+24);});
+      r.addEventListener("mouseleave",()=>{card.classList.remove("on");active=null;});
+      b.addEventListener("focus",()=>{if(PHONE())return; fill(p);active=r; const fr=frame.getBoundingClientRect(),rb=b.getBoundingClientRect(); card.classList.add("on"); aim(rb.right-fr.left-380,rb.top-fr.top+10,true);});
+      b.addEventListener("blur",()=>card.classList.remove("on"));
+      b.addEventListener("click",()=>{
+        if(PHONE()&&!bs.classList.contains("on")||PHONE()&&bs.dataset.slug!==p.slug){
+          bs.dataset.slug=p.slug; bs.innerHTML=`${clip(p.slug)}<h4>${esc(p.title)}</h4><p>${esc(p.short)}</p><div class="acts"><button class="btn primary">Open case study</button><button class="btn">Close</button></div>`;
+          bs.classList.add("on"); const [o,c]=$$(".btn",bs); o.focus({preventScroll:true});
+          o.onclick=()=>{bs.classList.remove("on");open(r);}; c.onclick=()=>{bs.classList.remove("on");b.focus();}; return;}
+        card.classList.remove("on"); bs.classList.remove("on"); open(r);});
+    });
+  }
+}
+
+/* prototype chrome */
+$$("[data-tab]").forEach(b=>b.addEventListener("click",()=>{$$("[data-tab]").forEach(x=>x.setAttribute("aria-pressed",x===b));$$(".panel").forEach(p=>p.classList.toggle("on",p.id==="p-"+b.dataset.tab));}));
+$$("[data-vp]").forEach(b=>b.addEventListener("click",()=>{$$("[data-vp]").forEach(x=>x.setAttribute("aria-pressed",x===b));document.body.classList.toggle("phone",b.dataset.vp==="phone");$$(".frame").forEach(setupFrame);}));
+const rmb=$("#rmbtn");
+const setRM=on=>{document.body.classList.toggle("rm",on);rmb.setAttribute("aria-pressed",on);$$("svg").forEach(s=>on?s.pauseAnimations?.():s.unpauseAnimations?.());};
+rmb.addEventListener("click",()=>{setRM(!RM());$$(".frame").forEach(setupFrame);if(RM())setRM(true);});
+$$(".frame").forEach(setupFrame);
+if(matchMedia("(prefers-reduced-motion: reduce)").matches) setRM(true);
+new MutationObserver(()=>{if(RM())$$("svg").forEach(s=>s.pauseAnimations?.());}).observe(document.body,{childList:true,subtree:true});
+</script>
+</body>
+</html>

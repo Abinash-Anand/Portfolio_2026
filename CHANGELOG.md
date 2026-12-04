@@ -2956,3 +2956,14 @@ risk and test plan were stated to the user before any edit.
 - `vercel.json` sends `/api/*` to `https://portfolio-2026-5sez.onrender.com/api/*`, ahead of the case-study fallback. The dashboard on `abinashanand.vercel.app` and the API then share one origin, so cookies stay first-party (`GO_LIVE.md` step 5).
 - The `vercel.json` test now accepts only `/api` rules that point to an https `onrender.com` service, before the case-study fallback.
 - Checks: 88 unit tests, build.
+
+## 2026-12-04 — Redesign planning and agent handoff
+
+- Recruiter-focused redesign planned in `redesignTaskList.md` (Phases A, B, E, D; Phase C design done), with the owner's
+  decisions recorded.
+- `docs/redesign/`: UX audit (HTML with screenshots and `AUDIT_FINDINGS.md`), three prototypes (`portfolio-concepts.html`,
+  `project-concepts.html`, `combined-concepts.html`), `SPEC.md` with measurements, and `HANDOFF.md` for the next agent.
+- New `pnpm ux:check` (`scripts/ux-check.mjs`, dev dependency `@axe-core/playwright`): public JS budget, axe WCAG 2.1 AA
+  on every page at 1440 and 390 px, page length with and without reduced motion, long tasks while scrolling.
+- Baseline run (headless Chromium): 0 long tasks, JS 125.3 KB of 130 KB, colour-contrast failures on `/`, `/projects`
+  and `/about` (task A.0). No site code changed.

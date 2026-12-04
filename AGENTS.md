@@ -6,6 +6,11 @@ Primary instruction file for AI coding agents in this repository.
 previous "protected stable baseline" contracts (frozen section components, fixed section order, hardcoded
 composition) are **retired**. What is protected now is the schema-driven architecture itself and the visual identity.
 
+## Active work
+
+The recruiter-focused redesign: **`redesignTaskList.md`** (loop protocol + tasks). New to it? Start with
+`docs/redesign/HANDOFF.md`. `taskList.md` is the finished rebuild, kept as a record.
+
 ## Required reading before any code change
 
 - `SCHEMA_DRIVEN_ARCHITECTURE.md` — the architecture (layers, node contract, registry, actions, tokens, validation).
@@ -46,6 +51,6 @@ as reference for how existing visuals and motion behave, not as constraints on s
 ## Workflow
 
 Read → inspect → plan (state affected layers and risks) → implement → run checks → verify in a browser → update
-`CHANGELOG.md`. Checks: `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm build`, `pnpm test:e2e`, and for API/dashboard
+`CHANGELOG.md`. Checks: `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm build`, `pnpm test:e2e`, `pnpm ux:check` (after build), and for API/dashboard
 changes `pnpm test:api` and `pnpm test:e2e:dashboard`. Distinguish simulated browser input from physical-device
 testing; never claim verification that did not happen.
