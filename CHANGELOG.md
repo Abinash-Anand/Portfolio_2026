@@ -2857,3 +2857,25 @@ risk and test plan were stated to the user before any edit.
 - Preview opens in a new tab. The admin pages keep `frame-ancestors 'none'`, so it is not embedded.
 - Finding, logged for the accessibility audit (T6.1): secondary text in the About section (`muted` on `surface-sunken`) is 4.08 : 1, below the 4.5 : 1 minimum.
 - Checks: tsc, 87 unit, 51 site e2e, 9 dashboard e2e (new: an invalid colour is refused beside its field; change a colour, reorder and hide a section; the preview shows them; publish carries them), build.
+
+## 2026-12-04 — T6.1: accessibility audit (WCAG 2.1 AA)
+
+- **Method:**
+  - axe-core 4.10, WCAG 2.0/2.1 A and AA rules, run in Chromium at 1440 px and 390 px with both the real and the fixture content.
+  - Scope: every public page (`/`, `/projects`, `/experience`, `/about`, `/contact`, `/events`, 404); the project, experience and service overlays in their open state; and 16 dashboard screens, signed in and signed out.
+  - Keyboard checks: focus stays inside open dialogs; reflow at 320 px.
+  - axe-core was downloaded to a scratch folder for the audit, not added as a dependency.
+- **Result:** 0 violations after these fixes.
+
+  | Finding | WCAG | Fix |
+  | --- | --- | --- |
+  | Secondary text on the sunken About background at 4.08 : 1 (About, `/events`, 404 headers) | 1.4.3 | `muted` token #70706b → #686863: 5.08 on paper, 4.60 on sunken, 4.73 on hover. Visually near-identical. |
+  | Neighbouring experience years faded to 1.67 : 1 | 1.4.3 | No opacity fade; the hierarchy remains through size and colour (large ink for the active year, smaller muted for the others) |
+  | Case-study chapter rail and labels in `gray-111` on dark at 3.34 : 1 | 1.4.3 | Use `gray-142` (5.13 : 1), an existing token |
+  | Tab left open dialogs that declare `aria-modal` | 2.4.3 | Tab and Shift+Tab wrap inside the dialog; Escape returns focus to the trigger |
+  | Text-only overlay content could not be scrolled by keyboard | 2.1.1 | The overlay scroll area is focusable, with a visible focus outline |
+  | Mobile chapter rail scrolled sideways but was neither focusable nor touchable | 2.1.1 | Focusable and touch-scrollable on mobile |
+  | Project editor's JSON box had no label | 3.3.2 / 4.1.2 | Labelled |
+
+- New site e2e tests: focus stays inside dialogs and returns to the trigger; no horizontal scroll at 320 px on any page.
+- Not done: testing with a real screen reader or on a physical device.

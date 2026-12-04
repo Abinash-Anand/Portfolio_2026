@@ -167,7 +167,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
       <fieldset className="panel">
         <legend>Advanced (JSON)</legend>
         <p className="muted">Rarely edited: the project's diagram, narrative and implementation panel. Checked against the same rules the site uses as you type.</p>
-        <textarea className="code" rows={18} spellCheck={false} value={form.advanced} onChange={(event) => update({ advanced: event.target.value })} />
+        <textarea className="code" rows={18} spellCheck={false} aria-label="Advanced settings as JSON" value={form.advanced} onChange={(event) => update({ advanced: event.target.value })} />
       </fieldset>
 
       <fieldset className="panel">
