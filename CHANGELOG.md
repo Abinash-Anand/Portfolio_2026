@@ -2919,3 +2919,14 @@ risk and test plan were stated to the user before any edit.
   - The measured size is 127.8 KB.
   - `zod/mini` and skipping the build-validated content check in the browser remain options for later.
 - Checks after the merge: tsc (site and API), 88 unit, 24 API, 55 site e2e, 9 dashboard e2e, build.
+
+## 2026-12-04 — T6.4: documentation consolidation
+
+- `SCHEMA_DRIVEN_ARCHITECTURE.md`:
+  - §1–5 now describe the system as built: layers and sources, the node fields `visibleWhen`, `hidden` and `$route`, the full registry, and validation at every stage.
+  - §7 and §8 carry "as built" notes where the result differs from the design.
+  - New §9 covers presentation documents and the dashboard.
+- `ARCHITECTURE.md` opens with a current-state summary (pages, sources, dashboard, API, validation, accessibility, budget). Outdated statements below it are corrected or marked as superseded.
+- `apps/api/README.md` gains a table of what each dashboard screen edits, with its API route, and the corrected test commands.
+- The test database defaults (`apps/api/test/helpers.ts`, `playwright.dashboard.config.ts`) now include the compose password, so `pnpm test:api` and `pnpm test:e2e:dashboard` run without extra variables.
+- Checks: 88 unit, 24 API, 9 dashboard e2e, tsc.

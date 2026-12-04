@@ -12,20 +12,22 @@ validation with **Zod**.
 
 | Layer | Source | Runtime |
 | --- | --- | --- |
-| Design tokens | `config/theme.json` | Validated, then injected as CSS custom properties on `:root` (`--color-*`, `--font-*`, `--text-*`, `--space-*`, `--radius-*`, `--motion-*`) before first render. Stylesheets only reference variables. |
-| Site schema | `config/site.json` | Routes (path, page, title template, parameter sources, fallback), chrome nodes rendered around every page (`before`: progress, cursor, navbar; `after`: footer), analytics switches. |
-| Page schemas | `config/pages/<page>.json` | One component tree per page (nodes, below). |
-| Content collections | `portfolio.json` (→ `content.json` in M5) | Projects, experience, technologies, education, principles, services, person, contact, labels — the entities nodes bind to as `content.*`. Edited in the dashboard. |
+| Design tokens | `config/theme.json` (default) or the dashboard's published `theme` document | Validated, then injected as CSS custom properties on `:root` (`--color-*`, `--font-*`, `--text-*`, `--space-*`, `--radius-*`, `--motion-*`) before first render. Stylesheets only reference variables. |
+| Site schema | `config/site.json` (default) or the published `site` document | Routes (path, page, title and share-description templates, parameter sources, fallback, `overlay`, `visibleWhen`), `notFound` page, chrome nodes rendered around every page (`before`: progress, cursor, navbar; `after`: footer), analytics switches. |
+| Page schemas | `config/pages/<page>.json` (default) or the published `page:<id>` documents | One component tree per page (nodes, below): `home`, `projects`, `experience`, `about`, `contact`, `events`, `not-found`. New pages are a code change (`config/presentation.ts`). |
+| Content collections | `portfolio.json` (repository) or the dashboard's published content (schemaVersion 3) | Projects, experience, technologies, disciplines, events, education, principles, services, person, contact, resume, pages copy, labels — the entities nodes bind to as `content.*`. Edited in the dashboard. |
 | Component registry | `src/registry/componentRegistry.ts` | Finite map `type → { component, props (Zod), triggers, variants, children }`. |
 | Renderer | `src/engine/SchemaRenderer.tsx` | Recursive; resolves `type`, binds data, validates props, checks triggers/variants, renders `children` in the node's scope. One error boundary per node. |
-| Shell | `src/engine/SiteRenderer.tsx` | One router, one modal state, one scroll-scene engine; chrome + current page; document title from the route. |
-| Actions | `src/engine/actions.ts` | Declarative dispatcher: `navigate`, `back`, `openModal`, `closeModal`, `track` (typed analytics), `openExternal`, `scrollTo`. (`submitForm`/`fetchData` are added when the site has a form or live data; none exists yet.) |
-| Router | `src/engine/router.ts` | History-API router over `site.routes`; parameters are resolved to entities (`$params.<as>`); unknown entities and malformed paths fall back. |
+| Shell | `src/engine/SiteRenderer.tsx` | One router, one modal state, one scroll-scene engine; chrome + current page (the background page under an overlay route); document title from the route; on a page change: scroll to top, hash target or the Back/Forward position, focus the `<h1>`, announce the title in a polite live region. |
+| Actions | `src/engine/actions.ts` | Declarative dispatcher: `navigate` (same-site paths only), `back`, `openModal`, `closeModal`, `track` (typed analytics), `openExternal` (https and mailto only), `scrollTo`. (`submitForm`/`fetchData` are added when the site has a form or live data; none exists yet.) |
+| Router | `src/engine/router.ts` | History-API router over `site.routes`; parameters are resolved to entities (`$params.<as>`); unknown entities and malformed paths fall back; other unknown paths render `site.notFound`; overlay routes keep the page they were opened from (`background` in history state). |
 | Bindings | `src/engine/bindings.ts` | Data paths and `{path}` templates; pure, shared with the build scripts. |
 | Motion | `src/engine/motion.ts` | `style.motion` token → scene/layer/reveal wiring for the shared scroll engine. |
 
-The whole set (`theme`, `site`, `pages`, `content`) is one **site bundle**. The build writes it to
-`src/app/generated/` from the repository files or, unchanged, from the dashboard API — components never know which.
+`theme`, `site` and `pages` are the **presentation**; with `content` they make one site bundle. The build writes
+`src/app/generated/portfolio.json` and `src/app/generated/presentation.json` from the repository files or from the
+dashboard's published snapshot — components never know which (`src/app/application/siteBundle.ts`; development with
+fixture content reads `config/` directly so edits hot-reload).
 
 ## 2. Node contract
 
@@ -49,7 +51,10 @@ The whole set (`theme`, `site`, `pages`, `content`) is one **site bundle**. The 
   `"$item"` sets the item this node's children see. Bindings resolve before props validation. Collections stay
   single-sourced; pages reference them.
 - `visibleWhen` (optional) is a data path; the node renders only when it resolves to a non-empty value (used to hide
-  sections and navigation items with no content, §8.2).
+  the Field log while there are no events, §8.2). Routes take the same field.
+- `hidden: true` (optional) keeps a node in the page but does not render it; the dashboard's Pages screen sets it.
+- `$route.path` / `$route.page` (data root) is the page being rendered — the page behind an open overlay — used by the
+  navbar and page links to mark the current page.
 - `actions` are data. Components report triggers declared in the registry (`onItemOpen`, `onOpenStory`, `onClose`,
   `onEmailClick`…) with the item concerned; the dispatcher performs the effect. In action values, a bare path keeps its
   type (`"$index"` → 0) and `{path}` templates interpolate. A trigger whose actions include `navigate` also gives the
@@ -58,15 +63,19 @@ The whole set (`theme`, `site`, `pages`, `content`) is one **site bundle**. The 
   studies, URL-addressable) or a modal slot (`openModal`/`closeModal`).
 - Unknown `type` or invalid props: a visible diagnostic box in development, nothing in production — never a crash.
 
-## 3. Registry (initial)
+## 3. Registry
 
-Primitives: `section` (variants `projects`, `experience`, `stack`, `about`, `services`), `detail_overlay`.
-Blocks (the existing editorial designs, now props-driven): `hero`, `section_header`, `project_list`, `case_study`,
-`experience_timeline`, `experience_story`, `stack_wall`, `principles`, `education`, `services_list`,
-`service_detail`, `contact`.
-Chrome (placed by `site.json`): `navbar`, `footer`, `scroll_progress`, `cursor`.
-Generic layout primitives (`grid`, `heading`, `text`, `cta_button`, `spacer`…) are added with the first page that
-needs them (M3), not speculatively.
+Primitives: `section` (variants `projects`, `experience`, `stack`, `about`, `services`, `engineering`, `events`),
+`detail_overlay` (focus stays inside while open; its scroll area is keyboard-focusable), `page_header`, `page_links`
+(variant `footer`), `text_link`, `not_found`.
+Blocks (props-driven): `hero`, `section_header`, `project_list`, `case_study`, `experience_timeline`,
+`experience_story`, `stack_wall`, `principles`, `education`, `services_list`, `service_detail`, `contact`,
+`engineering_matrix`, `events_list`.
+Chrome (placed by `site.json`): `navbar`, `footer`, `scroll_progress`, `cursor`; `site.json` also places the project
+overlay and the footer page links in `chrome.after`, so they work on every page.
+`src/registry/registeredTypes.ts` lists the same type names as plain data for code that cannot load React (the API
+validating page documents, the build); a test keeps the two equal. Generic layout primitives (`grid`, `text`…) are
+still added only when a page needs them.
 
 Adding a component = one registry entry (component + Zod props schema) + tests; pages can then use it.
 
@@ -78,12 +87,19 @@ opt in through the token instead of hardcoded decisions in the page.
 
 ## 5. Validation
 
-Zod schemas live in `src/schema/` (`theme.ts`, `node.ts`, `site.ts`, `analytics.ts`) and are shared by the site, the
-build and (M4) the API. The build validates theme and site/pages (Vite plugins `design-tokens` and `site-schema`);
-the app parses the bundle before rendering; `tests/schema-engine.test.mjs` also checks every node against the
-registry. Failure in the build or publish is fatal with the exact path; failure at runtime for a single node degrades
-to the fallback above. Content entities are validated by the content contract (`portfolioContract.ts`, ported to Zod
-in M5); component prop schemas check structure and catch mis-bound paths.
+Zod schemas live in `src/schema/` (`theme.ts`, `node.ts`, `site.ts`, `presentation.ts`, `content.ts`,
+`analytics.ts`) and are shared by the site, the build, the API and the dashboard:
+
+- **Dashboard:** each form validates with the same schema as you type; errors show next to the field by path.
+- **API:** every save validates the whole document (content, or the whole presentation with drafts, including the
+  registered component types); publish validates everything again and freezes one snapshot whose hash covers content
+  and presentation.
+- **Build:** `scripts/build-content.ts` validates the content and the presentation (and the snapshot hash in api mode)
+  before writing `src/app/generated/`; Vite's `design-tokens` plugin validates the theme it injects.
+- **Render:** the app parses the presentation before rendering; each node's props are parsed before it renders.
+
+Failure in the dashboard, API, build or publish is reported with the exact path; failure at runtime for a single node
+degrades to the fallback above.
 
 ## 6. Rules (enforced by tests)
 
@@ -94,6 +110,15 @@ in M5); component prop schemas check structure and catch mis-bound paths.
 5. The same components render the bundle from local files or from the API.
 
 ## 7. Pages (designed 2026-12-03, task 0.3; built in tasks 3.1–3.3)
+
+> **As built (2026-12-04).** Built as designed, with these differences:
+> - Page copy lives under `content.pages` (`links`, `projects`, `experience`, `about`, `contact`, `events`, `notFound`).
+> - The navbar takes a `pages` map in `site.json` (`{ "work": "/projects", … }`) instead of `{section, to}` pairs.
+> - A "Pages" link row (`page_links`, variant `footer`) sits above the footer on every page, home included, so every
+>   page is reachable on mobile.
+> - The home sections have no "View all" links (`section_header` `more` was not built), which keeps home unchanged.
+> - `/events` exists and is hidden through the route's `visibleWhen` while there are no events.
+> - Back/Forward restore the scroll position read at `popstate`.
 
 Owner decision: the home page stays the complete one-pager; separate pages exist **as well**, each reusing the same
 blocks, so any section can be shared or read on its own. Case studies stay an overlay.
@@ -166,6 +191,15 @@ All styles use tokens; none adds colours or type sizes beyond `config/theme.json
 - nginx: `try_files $uri $uri/index.html =404;` and `error_page 404 /404.html;` for the site locations.
 
 ## 8. New sections (designed 2026-12-03, task 0.4; built in tasks 4.1–4.2)
+
+> **As built (2026-12-04).** Built as designed, with these differences:
+> - Home order: Hero → Work → Experience → Field log (only with events) → Stack → How I engineer → About → Services →
+>   Contact.
+> - The new section headings have no number (`index` is optional), so the existing numbering is unchanged.
+> - The evidence label is a shared style (`.evidence-label`), not a registry component.
+> - The matrix's detail line is desktop-only; on mobile each list line carries its own evidence label.
+> - The Field log has no navbar item, because navigation items are sections. `/events` can be added to `pages.links`
+>   in the dashboard.
 
 Both sections use the existing identity only: Inter, the current type scale and tokens, hairline rules, light paper
 ground, no new colours, cards, shadows or radii. Choices made against generic defaults: no numbered markers where the
@@ -266,3 +300,15 @@ words carry the meaning.
 | Legend | "Written evidence" · "Worked on, evidence to come" |
 | Field log heading | eyebrow "Field log" · title "Built in public, against the clock." · note "Hackathons, talks and competitions." |
 | Link | "View all events" |
+
+## 9. Presentation documents and the dashboard (built 2026-12-04, tasks 5.1–5.4)
+
+- **API documents.** The API stores `theme`, `site` and `page:<id>` as draft/published documents (table `documents`,
+  `/admin/documents/:key`). A document with no row is the repository's `config/` default (`config/presentation.ts`).
+- **Validation and publish.** Saves validate the whole presentation. Publish promotes drafts and puts `presentation`
+  in the snapshot; the build renders it.
+- **Forms.** The dashboard edits content through declarative form specs (`admin/forms/`), validated with the shared
+  schemas; raw JSON stays behind "Advanced".
+- **Design and Pages screens.** The Design screen edits theme tokens, with contrast warnings. The Pages screen reorders
+  each page's top-level sections and shows or hides them (`hidden`).
+- **Preview.** `admin/preview.html` renders draft content with the draft presentation.

@@ -44,10 +44,26 @@ time `/admin/` is one **Sign in** button. Then choose `portfolio.json` from the 
 
 Windows (PowerShell): set the variables with `Get-Content apps/api/.env | ForEach-Object { if ($_ -match '^([A-Z_]+)=(.*)$') { Set-Item "env:$($matches[1])" $matches[2] } }` before `pnpm --filter @portfolio/api dev`.
 
+## What the dashboard edits
+
+| Screen | Data | API |
+| --- | --- | --- |
+| Projects | projects (basics, disciplines, highlights with evidence, case-study chapters, links, visibility, order) | `/admin/projects…` |
+| Events | hackathons, talks, competitions (the Field log) | `/admin/events…` |
+| Site content | every content section as a form (profile, contact, CV link, experience, education, skills, disciplines, principles, services, wording) | `/admin/sections/:key` |
+| CV file | upload a PDF (≤ 5 MB) from the CV link form | `/admin/assets` |
+| Design | theme tokens (colours, type sizes, spacing, motion), with contrast warnings | `/admin/documents/theme` |
+| Pages | order of each page's sections, shown or hidden | `/admin/documents/page:<id>` |
+| Publish | one atomic publish of everything; then the site rebuilds | `/admin/publish` |
+
+Everything is a private draft until **Publish**. **Preview drafts** renders the real site with your drafts. The build
+reads only the published snapshot (`GET /api/public/snapshot` with `BUILD_READ_TOKEN`) and the published CV file
+(`GET /api/public/assets/:id`). Database migrations `0001`–`0009` run on start.
+
 ## Tests
 
 ```bash
-pnpm test:api              # API tests against TEST_DATABASE_URL (default postgres://portfolio@localhost:5433/portfolio_test)
+pnpm test:api              # API tests (TEST_DATABASE_URL, default: the compose database portfolio_test)
 pnpm test:e2e:dashboard    # dashboard in Chromium with a virtual passkey, real API, emptied portfolio_test database
 ```
 

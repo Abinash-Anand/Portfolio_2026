@@ -3,7 +3,7 @@ import { createApp } from "../src/main.ts";
 import { loadConfig, type Config } from "../src/config.ts";
 import { createDataSource } from "../src/database/database.ts";
 
-export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://portfolio@localhost:5433/portfolio_test";
+export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://portfolio:portfolio@localhost:5433/portfolio_test";
 export const ORIGIN = "http://localhost:8443";
 
 export function testConfig(overrides: Record<string, string> = {}): Config {

@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Dashboard browser tests: a real API (apps/api) on an emptied *_test database, the Vite dev server proxying /api to
 // it, and Chromium's virtual WebAuthn authenticator standing in for Touch ID / Windows Hello. Simulated input only.
-const database = process.env.E2E_DATABASE_URL ?? "postgres://portfolio@localhost:5433/portfolio_test";
+const database = process.env.E2E_DATABASE_URL ?? "postgres://portfolio:portfolio@localhost:5433/portfolio_test";
 const apiPort = 3100;
 const sitePort = 4319;
 const secret = (character: string) => character.repeat(40);
