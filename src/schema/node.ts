@@ -66,6 +66,8 @@ export type SchemaNode = {
   bind?: Record<string, string>;
   actions?: Action[];
   children?: SchemaNode[];
+  /** Renders the node only while this data path holds a value (not empty: no [], "", {}, null or false). */
+  visibleWhen?: string;
 };
 
 export const NodeSchema: z.ZodType<SchemaNode> = z.lazy(() =>
@@ -80,6 +82,7 @@ export const NodeSchema: z.ZodType<SchemaNode> = z.lazy(() =>
       bind: z.record(z.string().regex(/^(?:\.\.\.|\$item|[a-zA-Z][a-zA-Z0-9]*)$/), dataPath).optional(),
       actions: z.array(ActionSchema).optional(),
       children: z.array(NodeSchema).optional(),
+      visibleWhen: dataPath.optional(),
     })
     .strict(),
 );

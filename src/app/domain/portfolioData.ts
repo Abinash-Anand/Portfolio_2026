@@ -92,7 +92,7 @@ export type EngineeringPrinciple = {
 export type PageCopy = { readonly eyebrow: string; readonly title: string; readonly intro?: string; readonly description: string };
 export type PagesCopy = {
   readonly links: { readonly label: string; readonly items: readonly { readonly label: string; readonly to: string }[] };
-  readonly projects: PageCopy; readonly experience: PageCopy; readonly about: PageCopy; readonly contact: PageCopy;
+  readonly projects: PageCopy; readonly experience: PageCopy; readonly about: PageCopy; readonly contact: PageCopy; readonly events: PageCopy;
   readonly notFound: { readonly eyebrow: string; readonly title: string; readonly message: string; readonly homeLabel: string; readonly description: string };
 };
 export type PortfolioDocument = {
@@ -156,6 +156,7 @@ export type PortfolioDocument = {
     /** Words for evidence levels ("Verified", "Self-reported", "Prototype"). */
     readonly evidence: { readonly verified: string; readonly author_reported: string; readonly prototype: string };
     readonly legendEvidence: string; readonly legendTagged: string; readonly allEvents: string;
+    readonly eventKinds: { readonly hackathon: string; readonly talk: string; readonly competition: string; readonly workshop: string; readonly other: string };
   };
 };
 export type Portfolio = Omit<PortfolioDocument, "projects" | "experience" | "education" | "technologies" | "resume"> & {

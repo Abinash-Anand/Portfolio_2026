@@ -21,6 +21,14 @@ function get(value: unknown, key: string): unknown {
   return undefined;
 }
 
+/** Whether a value counts as present for `visibleWhen`: anything but undefined, null, false, "", [] and {}. */
+export function isPresent(value: unknown): boolean {
+  if (value === undefined || value === null || value === false || value === "") return false;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === "object") return Object.keys(value).length > 0;
+  return true;
+}
+
 /** `a.b.c` read from `value`, or undefined. */
 export function getPathValue(value: unknown, dotted: string): unknown {
   return dotted.split(".").reduce<unknown>((current, key) => get(current, key), value);

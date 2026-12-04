@@ -21,7 +21,7 @@ import { parseTheme } from "../src/schema/theme.ts";
 import themeConfig from "../config/theme.json" with { type: "json" };
 import siteConfig from "../config/site.json" with { type: "json" };
 import { SiteSchema, type Site } from "../src/schema/site.ts";
-import { fillTemplate } from "../src/engine/bindings.ts";
+import { fillTemplate, isPresent, resolvePath } from "../src/engine/bindings.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const cardSize = { width: 1200, height: 630 } as const;
@@ -117,7 +117,7 @@ function routePages(portfolio: Portfolio, indexHtml: string, origin: string | nu
     };
   };
   const pages = portfolio.pages as unknown as Record<string, { eyebrow: string; title: string; intro?: string }>;
-  const statics = site.routes.filter((route) => route.path !== "/" && !route.path.includes(":")).map((route) => {
+  const statics = site.routes.filter((route) => route.path !== "/" && !route.path.includes(":") && (!route.visibleWhen || isPresent(resolvePath(route.visibleWhen, scope)))).map((route) => {
     const slug = route.path.slice(1).replace(/\//g, "-");
     return page(route.path, `${route.path}/index.html`, slug, route.title, route.description, pages[route.page] ?? { eyebrow: "", title: fillTemplate(route.title, scope) });
   });

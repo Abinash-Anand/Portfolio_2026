@@ -248,3 +248,18 @@ test("engineering matrix: filled marks need discipline-tagged evidence, outlined
   assert.match(html, /<table class="engineering-table"><caption class="visually-hidden">/);
   assert.match(html, /<th scope="row">/);
 });
+
+test("visibleWhen: empty events hide the Field log section and the /events route; events show both", () => {
+  const empty = structuredClone(fixture);
+  empty.events = [];
+  const { site } = parseSiteBundle(config());
+  const without = renderToStaticMarkup(React.createElement(App, { store: storeFor(empty) }));
+  assert.doesNotMatch(without, /id="events"|events-list/);
+  assert.equal(resolveRoute(site.routes, "/events", { content: storeFor(empty).portfolio }, site.notFound).match.route.page, "not-found");
+  const withEvents = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture) }));
+  assert.match(withEvents, /<section[^>]*id="events"/);
+  assert.equal((withEvents.match(/class="event-row/g) ?? []).length, Math.min(3, fixture.events.length));
+  assert.match(withEvents, /href="\/events"/);
+  assert.equal(resolveRoute(site.routes, "/events", { content: storeFor(fixture).portfolio }, site.notFound).match.route.page, "events");
+  assert.equal(NodeSchema.safeParse({ id: "n", type: "hero", visibleWhen: "window.x" }).success, false, "visibleWhen is a data path");
+});

@@ -1,7 +1,7 @@
 import { Component, useContext, type ErrorInfo, type ReactNode } from "react";
 import type { SchemaNode } from "../schema/node.ts";
 import type { RegistryEntry } from "../registry/types.ts";
-import { resolvePath, type Scope } from "./bindings.ts";
+import { isPresent, resolvePath, type Scope } from "./bindings.ts";
 import { createNodeActions } from "./actions.ts";
 import { MotionContext, ScopeContext, useEngine } from "./context.ts";
 
@@ -74,6 +74,7 @@ function NodeView({ node, registry }: { node: SchemaNode; registry: Readonly<Rec
   const inherited = useContext(MotionContext);
   const engine = useEngine();
   const entry = registry[node.type];
+  if (node.visibleWhen && !isPresent(resolvePath(node.visibleWhen, scope))) return null;
   const problem = staticProblems(node, entry);
   if (problem || !entry) return <Diagnostic node={node} problem={problem ?? "unregistered component type"} />;
   const bound = bindNode(node, scope);

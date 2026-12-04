@@ -309,6 +309,17 @@ a { text-decoration: none; }
    to the whole layout as it enters the viewport, per the user's explicit "do not duplicate the Experience
    interaction" instruction. */
 .about { background:var(--color-surface-sunken); }
+/* Field log (events_list) */
+.events-list { margin:0;padding:0;list-style:none;border-top:1px solid var(--color-ink); }
+.event-row { display:grid;grid-template-columns:8% 1fr auto;gap:var(--space-24);padding:var(--space-28) 0;border-bottom:1px solid var(--color-line); }
+.event-date { display:flex;flex-direction:column;gap:var(--space-6);font-size:var(--text-10);text-transform:uppercase;letter-spacing:var(--tracking-90);color:var(--color-muted); }
+.event-year { color:var(--color-ink); }
+.event-title { margin:0;font-size:var(--text-stack-name);line-height:var(--leading-105);letter-spacing:var(--tracking-neg-35);font-weight:var(--font-weight-regular); }
+.event-place { color:var(--color-muted); }
+.event-body p { margin:var(--space-12) 0 0;max-width:640px;color:var(--color-muted); }
+.event-body .event-outcome { display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-12) var(--space-20);color:var(--color-ink); }
+.event-kind { font-size:var(--text-10);text-transform:uppercase;letter-spacing:var(--tracking-120);color:var(--color-muted); }
+.events-list + .text-link { margin-top:var(--space-20); }
 /* How I engineer (engineering_matrix) */
 .engineering-table { width:100%;border-collapse:collapse;table-layout:fixed; }
 .engineering-table th,.engineering-table td { padding:0;border-bottom:1px solid var(--color-line);text-align:center;vertical-align:middle; }
@@ -563,6 +574,7 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
 }
 
 @media (max-width: 800px) {
+  .event-row{grid-template-columns:1fr;gap:var(--space-8)}.event-date{flex-direction:row}
   .engineering-table,.engineering-legend,.engineering-detail{display:none}.engineering-list{display:block}
   .project-detail { width:100%; }
   .detail-intro,.detail-body { padding-left:var(--space-20);padding-right:var(--space-20); }

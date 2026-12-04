@@ -56,7 +56,7 @@ test("one page and card per visible project plus the index, from normalized data
   document.projects[0].metadata = { schemaVersion: 1, title: "Bare" };
   const portfolio = createPortfolioRepository(document).getPortfolio();
   const pages = sharePages(portfolio, indexHtml, "https://example.dev");
-  assert.deepEqual(pages.map((page) => page.path), ["/index.html", ...portfolio.projects.map((project) => `/projects/${project.metadata.slug}/index.html`), "/projects/index.html", "/experience/index.html", "/about/index.html", "/contact/index.html", "/404.html"]);
+  assert.deepEqual(pages.map((page) => page.path), ["/index.html", ...portfolio.projects.map((project) => `/projects/${project.metadata.slug}/index.html`), "/projects/index.html", "/experience/index.html", "/about/index.html", "/contact/index.html", "/events/index.html", "/404.html"]);
   assert.match(pages[0].html, new RegExp(`<title>${portfolio.person.name} · ${portfolio.person.role}</title>`));
   const bare = pages.find((page) => page.card.title === "Bare");
   assert.ok(bare);
@@ -95,4 +95,12 @@ test("every static route gets its own page with its title and description, plus 
   assert.match(notFound.html, /<meta name="robots" content="noindex">/);
   assert.doesNotMatch(notFound.html, /rel="canonical"|og:url/);
   assert.match(notFound.html, new RegExp(`<title>${portfolio.pages.notFound.title} — `));
+});
+
+test("a route hidden while its data is empty gets no share page", () => {
+  const document = structuredClone(fixture);
+  document.events = [];
+  const pages = sharePages(createPortfolioRepository(document).getPortfolio(), indexHtml, null);
+  assert.ok(!pages.some((page) => page.path === "/events/index.html"));
+  assert.ok(sharePages(createPortfolioRepository(fixture).getPortfolio(), indexHtml, null).some((page) => page.path === "/events/index.html"));
 });

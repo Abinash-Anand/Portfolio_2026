@@ -2774,3 +2774,15 @@ risk and test plan were stated to the user before any edit.
   - Section heading `index` is now optional; the new headings are unnumbered.
 - With today's real content every mark is outlined, because no highlight names a discipline yet. Adding `discipline` to a highlight in the dashboard fills its mark.
 - Checks: tsc, 74 unit, 23 API, 45 site e2e (new `e2e/engineering.spec.ts`, 30/30 on repeat), 6 dashboard e2e, build. Screenshots checked at 1440 and 390 px.
+
+## 2026-12-04 — T4.2: Field log (events)
+
+- New `events_list` block.
+  - Dated, ruled rows, newest first: title and place, what was built, then the outcome with its evidence label, a link to the related case study (opens as an overlay) and external links (new tab).
+  - Home: a Field log section after Experience with the newest three events and a "View all events" link.
+  - `/events` page: every event, with the year shown once per year.
+- New generic `visibleWhen` field on nodes and routes. A node or route renders only while its data path holds a value.
+  - With no events, the home section, the `/events` route (it falls to not-found) and its share page are all absent.
+  - The real content has no events today, so the live site does not change.
+- New content: `labels.eventKinds` and `pages.events` (defaults through `completeContentModel` and migration 0008).
+- Checks: tsc, 76 unit, 23 API, 51 site e2e (new `e2e/events.spec.ts`), 6 dashboard e2e, build. Screenshots checked at 1440 and 390 px with fixture events.

@@ -178,7 +178,7 @@ const pageCopy = z.strictObject({ eyebrow: text, title: text, intro: text.option
 const internalPath = z.string().regex(/^\/[a-z0-9/-]*$/, "must be a site path such as /projects");
 export const PagesSchema = z.strictObject({
   links: z.strictObject({ label: text, items: z.array(z.strictObject({ label: text, to: internalPath })).min(1) }),
-  projects: pageCopy, experience: pageCopy, about: pageCopy, contact: pageCopy,
+  projects: pageCopy, experience: pageCopy, about: pageCopy, contact: pageCopy, events: pageCopy,
   notFound: z.strictObject({ eyebrow: text, title: text, message: text, homeLabel: text, description: text }),
 });
 
@@ -227,6 +227,7 @@ export const PortfolioDocumentSchema = z.strictObject({
     present: text, months: z.array(text).length(12, "must contain 12 month names"),
     evidence: z.strictObject({ verified: text, author_reported: text, prototype: text }),
     legendEvidence: text, legendTagged: text, allEvents: text,
+    eventKinds: z.strictObject({ hackathon: text, talk: text, competition: text, workshop: text, other: text }),
   }),
 }).superRefine((document, context) => {
   if (Boolean(document.contact.calendly) !== Boolean(document.contact.booking)) context.addIssue({ code: "custom", message: "calendly and booking labels must be supplied together or both omitted", path: ["contact"] });

@@ -27,6 +27,8 @@ export const RouteSchema = z
      * An overlay route renders the page behind it: the page it was opened from in-app, else `fallback` (or "/").
      */
     overlay: z.boolean().optional(),
+    /** The route exists only while this data path holds a value (e.g. `content.events`); otherwise it is not found. */
+    visibleWhen: z.string().regex(/^content(?:\.[A-Za-z0-9_-]+)+$/).optional(),
   })
   .strict();
 

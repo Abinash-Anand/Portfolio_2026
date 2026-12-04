@@ -121,6 +121,7 @@ export const defaultPages = {
   projects: { eyebrow: "Work", title: "Projects", intro: "Every project, with the problem, the decisions and what shipped.", description: "Projects and case studies." },
   experience: { eyebrow: "Experience", title: "Experience", intro: "Where I have worked and what I built there.", description: "Work experience." },
   about: { eyebrow: "About", title: "About", intro: "How I work, what I studied and the tools I use.", description: "Engineering principles, education and stack." },
+  events: { eyebrow: "Field log", title: "Events", intro: "Hackathons, talks and competitions, newest first.", description: "Hackathons, talks and competitions." },
   contact: { eyebrow: "Contact", title: "Contact", intro: "What I can help with and how to reach me.", description: "Services and contact details." },
   notFound: { eyebrow: "404", title: "Page not found", message: "There is nothing at this address.", homeLabel: "Go to the home page", description: "Page not found." },
 };
@@ -130,7 +131,10 @@ export const defaultSectionHeadings = {
   engineering: { eyebrow: "How I engineer", title: "Every layer, with evidence.", note: "Each mark opens the project where the work happened." },
   events: { eyebrow: "Field log", title: "Built in public, against the clock.", note: "Hackathons, talks and competitions." },
 };
-export const defaultSectionLabels = { legendEvidence: "Written evidence", legendTagged: "Worked on, evidence to come", allEvents: "View all events" };
+export const defaultSectionLabels = {
+  legendEvidence: "Written evidence", legendTagged: "Worked on, evidence to come", allEvents: "View all events",
+  eventKinds: { hackathon: "Hackathon", talk: "Talk", competition: "Competition", workshop: "Workshop", other: "Event" },
+};
 const withNewSections = (sections: Json) => ({ ...defaultSectionHeadings, ...sections });
 const withNewLabels = (labels: Json) => ({ ...defaultSectionLabels, ...labels });
 
@@ -139,7 +143,7 @@ export function completeContentModel(input: unknown): unknown {
   if (!document || typeof document !== "object" || document.schemaVersion !== 3) return input;
   const firstTime = !Array.isArray(document.disciplines);
   const textUses = (document.technologies ?? []).some((group: Json) => (group.items ?? []).some((item: Json) => typeof item.usedIn === "string"));
-  if (!firstTime && !textUses && document.labels?.evidence && Array.isArray(document.events) && document.pages && document.sections?.engineering && document.sections?.events && document.labels?.allEvents) return input;
+  if (!firstTime && !textUses && document.labels?.evidence && Array.isArray(document.events) && document.pages?.events && document.sections?.engineering && document.sections?.events && document.labels?.allEvents && document.labels?.eventKinds) return input;
   return {
     ...document,
     projects: firstTime ? (document.projects ?? []).map((project: Json) => ({ ...project, metadata: project.metadata?.disciplines ? project.metadata : { ...project.metadata, disciplines: suggestDisciplines(project.metadata ?? {}) } })) : document.projects,
@@ -148,6 +152,6 @@ export function completeContentModel(input: unknown): unknown {
     labels: withNewLabels(document.labels?.evidence ? document.labels : { ...document.labels, evidence: defaultEvidenceLabels }),
     sections: withNewSections(document.sections),
     events: Array.isArray(document.events) ? document.events : [],
-    pages: document.pages ?? defaultPages,
+    pages: document.pages ? { events: defaultPages.events, ...document.pages } : defaultPages,
   };
 }

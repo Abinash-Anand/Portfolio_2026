@@ -1262,6 +1262,13 @@
     "legendEvidence": "Written evidence",
     "legendTagged": "Worked on, evidence to come",
     "allEvents": "View all events",
+    "eventKinds": {
+      "hackathon": "Hackathon",
+      "talk": "Talk",
+      "competition": "Competition",
+      "workshop": "Workshop",
+      "other": "Event"
+    },
     "overlay": {
       "close": "Close",
       "closeAria": "Close detail"
@@ -1344,6 +1351,12 @@
   ],
   "events": [],
   "pages": {
+    "events": {
+      "eyebrow": "Field log",
+      "title": "Events",
+      "intro": "Hackathons, talks and competitions, newest first.",
+      "description": "Hackathons, talks and competitions."
+    },
     "links": {
       "label": "Pages",
       "items": [

@@ -46,6 +46,13 @@
       "page": "contact",
       "title": "{content.pages.contact.title} — {content.person.name}",
       "description": "{content.pages.contact.description}"
+    },
+    {
+      "path": "/events",
+      "page": "events",
+      "title": "{content.pages.events.title} — {content.person.name}",
+      "description": "{content.pages.events.description}",
+      "visibleWhen": "content.events"
     }
   ],
   "chrome": {
