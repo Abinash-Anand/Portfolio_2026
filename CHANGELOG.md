@@ -2801,3 +2801,41 @@ risk and test plan were stated to the user before any edit.
 
 - The workspace did not have all dependencies or a browser binary initially. Dependencies were installed from the
   frozen pnpm lockfile and Chromium was provisioned in the temporary directory to run the checks.
+
+## 2026-12-04 — T4.2: Events / Field Log
+
+### Added
+
+- Registered `events_list`; home shows the newest three events and `/events` lists the full dated Field Log, including
+  outcome evidence, external links, and related case studies.
+- Added the generic node and route `visibleWhen` path, hiding the Field Log, `/events`, its navbar/footer links, and its
+  static share page while the event collection is empty.
+- Added the theme-driven hairline width token used by Field Log rules and evidence labels.
+- Added content copy and labels for the section, event kinds, and “View all events”; the fixture retains two sample
+  events while the real portfolio remains empty.
+
+### Changed
+
+- `/events` is now a schema-configured page, and the Playwright server port can be overridden with `E2E_PORT`.
+
+### Fixed
+
+- None.
+
+### Preserved
+
+- Shared project overlay routing, native external links for modified clicks, token-only styling, and reduced-motion
+  behavior.
+
+### Regression Testing
+
+- `pnpm exec tsc --noEmit`: passed.
+- `pnpm test`: 76 passed.
+- `pnpm build`: passed; no `/events` share page was generated for the empty production content.
+- Serial Playwright suite: 49 passed, 3 skipped, including `/events` and the home Field Log at desktop and mobile widths.
+- Browser input was simulated; no physical-device testing was performed.
+
+### Notes
+
+- The `code-review`, frontend design, accessibility review, UX copy, and design critique skills are not installed in
+  this session; the diff was manually reviewed against the task's architecture and accessibility requirements.

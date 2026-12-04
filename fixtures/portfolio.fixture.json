@@ -54,25 +54,31 @@
       "eyebrow": "Experience",
       "title": "Building at the intersection of product and systems."
     },
-    "stack": {
+    "events": {
       "index": "03",
+      "eyebrow": "Field log",
+      "title": "Built in public, against the clock.",
+      "note": "Hackathons, talks and competitions."
+    },
+    "stack": {
+      "index": "04",
       "eyebrow": "Engineering stack",
       "title": "Tools chosen by the shape of the problem.",
       "note": "Hover or focus to reveal where each technology has been applied."
     },
     "engineering": {
-      "index": "04",
+      "index": "05",
       "eyebrow": "How I engineer",
       "title": "Every layer, with evidence.",
       "note": "Each mark opens the project where the work happened."
     },
     "about": {
-      "index": "05",
+      "index": "06",
       "eyebrow": "About / Engineering",
       "title": "What lens do you bring to engineering decisions?"
     },
     "services": {
-      "index": "06",
+      "index": "07",
       "eyebrow": "Capabilities",
       "title": "From product intent to working system."
     }
@@ -1023,7 +1029,15 @@
       "prototype": "Prototype"
     },
     "legendEvidence": "Written evidence",
-    "legendTagged": "Worked on, evidence to come"
+    "legendTagged": "Worked on, evidence to come",
+    "allEvents": "View all events",
+    "eventKinds": {
+      "hackathon": "Hackathon",
+      "talk": "Talk",
+      "competition": "Competition",
+      "workshop": "Workshop",
+      "other": "Event"
+    }
   },
   "disciplines": [
     {
@@ -1155,6 +1169,12 @@
       "message": "There is nothing at this address.",
       "homeLabel": "Go to the home page",
       "description": "Page not found."
+    },
+    "events": {
+      "eyebrow": "Field log",
+      "title": "Events",
+      "intro": "Hackathons, talks and competitions.",
+      "description": "A dated record of work done in public."
     }
   }
 }

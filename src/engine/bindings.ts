@@ -57,6 +57,14 @@ export function resolvePath(path: string, scope: Scope): unknown {
   return current;
 }
 
+/** A conditional node or route is visible only when its path resolves to meaningful data. */
+export function isVisibleValue(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === "string") return value.trim().length > 0;
+  if (typeof value === "object" && value !== null) return Object.keys(value).length > 0;
+  return Boolean(value);
+}
+
 /** Replaces each `{path}` in `text` with the resolved value; a missing value becomes an empty string. */
 export function fillTemplate(text: string, scope: Scope): string {
   return text.replace(/\{([^{}]+)\}/g, (_, path: string) => {

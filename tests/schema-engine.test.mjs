@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { indexTitle, projectTitle } from "../src/projectRoute.ts";
-import { fillTemplate, resolvePath, resolveValue } from "../src/engine/bindings.ts";
+import { fillTemplate, isVisibleValue, resolvePath, resolveValue } from "../src/engine/bindings.ts";
 import { matchPath, resolveRoute } from "../src/engine/router.ts";
 import { NodeSchema } from "../src/schema/node.ts";
 import { parseSiteBundle } from "../src/schema/site.ts";
@@ -50,6 +50,8 @@ test("schemas reject CSS, unknown actions, bad paths, duplicate ids and dangling
   assert.equal(NodeSchema.safeParse(node({ className: "x" })).success, false, "class names");
   assert.equal(NodeSchema.safeParse(node({ actions: [{ trigger: "onClick", type: "eval", code: "alert(1)" }] })).success, false, "unknown action type");
   assert.equal(NodeSchema.safeParse(node({ bind: { title: "window.location" } })).success, false, "a binding outside the data roots");
+  assert.equal(NodeSchema.safeParse(node({ visibleWhen: "content.events" })).success, true, "visibility is a data path");
+  assert.equal(NodeSchema.safeParse(node({ visibleWhen: "window.location" })).success, false, "visibility cannot read outside data roots");
   assert.equal(NodeSchema.safeParse(node({ type: "Hero" })).success, false, "a component type that is not a registry key");
   const duplicate = config();
   duplicate.pages.home.children.push({ id: "hero", type: "hero" });
@@ -82,6 +84,10 @@ test("bindings resolve paths, filters, templates and payload values", () => {
   assert.equal(resolveValue("{$item.id}", scope), "7");
   assert.equal(resolveValue("email", scope), "email");
   assert.throws(() => resolvePath("window.x", scope), /Unknown data root/);
+  assert.equal(isVisibleValue([]), false);
+  assert.equal(isVisibleValue({}), false);
+  assert.equal(isVisibleValue("  "), false);
+  assert.equal(isVisibleValue([{ slug: "event" }]), true);
 });
 
 test("the router matches parameters and falls back for unknown entities and malformed paths", () => {
@@ -98,11 +104,15 @@ test("the router matches parameters and falls back for unknown entities and malf
   assert.equal(project.match.params.project, content.projects[0]);
   assert.equal(project.match.route.overlay, true, "a project opens as an overlay over another page");
   for (const path of ["/projects/not-a-project", "/projects/a/b"]) assert.equal(resolveRoute(site.routes, path, scope).redirect, "/", path);
-  for (const path of ["/projects", "/projects/", "/about", "/experience", "/contact"]) {
+  for (const path of ["/projects", "/projects/", "/about", "/experience", "/contact", "/events"]) {
     const page = resolveRoute(site.routes, path, scope, site.notFound);
     assert.equal(page.redirect, undefined, path);
     assert.equal(page.match.route.page, path.replace(/\/$/, "").slice(1), path);
   }
+  const eventsRoute = site.routes.find((route) => route.path === "/events");
+  assert.equal(eventsRoute.visibleWhen, "content.events");
+  const noEvents = resolveRoute(site.routes, "/events", { content: createPortfolioRepository(realDocument).portfolio }, site.notFound);
+  assert.equal(noEvents.match.route.page, "not-found", "an empty Field log leaves no public route");
   const unknown = resolveRoute(site.routes, "/somewhere-else", scope, site.notFound);
   assert.equal(unknown.redirect, undefined, "paths outside every route keep their URL");
   assert.equal(unknown.match.route.page, "not-found");
@@ -196,6 +206,19 @@ test("the engineering matrix renders accessible project links and separates tagg
   assert.ok(html.indexOf('id="stack"') < html.indexOf('id="engineering"') && html.indexOf('id="engineering"') < html.indexOf('id="about"'));
   const about = config().pages.about.children[0].children.map((node) => node.type);
   assert.deepEqual(about, ["page_header", "principles", "engineering_matrix", "education"]);
+});
+
+test("the Field log renders the fixture and disappears with no events", () => {
+  const bundle = parseSiteBundle(config());
+  const fixtureHtml = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle }));
+  assert.match(fixtureHtml, /id="events"/);
+  assert.match(fixtureHtml, /Stream Hack 2025/);
+  assert.match(fixtureHtml, /Platform Engineering Meetup/);
+  assert.match(fixtureHtml, /View all events/);
+  assert.match(fixtureHtml, /<a[^>]+href="\/events"[^>]*>Field log/);
+  const emptyHtml = renderToStaticMarkup(React.createElement(App, { store: storeFor(realDocument), bundle }));
+  assert.doesNotMatch(emptyHtml, /id="events"|Stream Hack 2025|View all events/);
+  assert.doesNotMatch(emptyHtml, /href="\/events"/, "navbar and page links omit the empty route");
 });
 
 test("motion is a token: style.motion none removes scroll scenes and reveals from a subtree", () => {

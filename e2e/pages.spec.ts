@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 const pages = [
   { path: "/projects", heading: "Projects", contains: "a.project-row" },
   { path: "/experience", heading: "Experience", contains: ".experience-grid, .experience-selector" },
+  { path: "/events", heading: "Events", contains: ".field-log-row" },
   { path: "/about", heading: "About", contains: ".principle-layout" },
   { path: "/contact", heading: "Contact", contains: ".service-row" },
 ];
@@ -17,6 +18,19 @@ function collectErrors(page: Page) {
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   return errors;
 }
+
+test("the home Field log shows its latest three and links to the full event page", async ({ page }) => {
+  await page.goto("/");
+  const rows = page.locator("#events .field-log-row");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Stream Hack 2025");
+  await expect(rows.nth(1)).toContainText("Platform Engineering Meetup");
+  await page.locator("#events .text-link").click();
+  await expect(page).toHaveURL(/\/events$/);
+  await expect(heading(page)).toHaveText("Events");
+  await expect(page.locator("main .field-log-row")).toHaveCount(2);
+  await expect(page.locator("header.nav nav a", { hasText: "Field log" })).toHaveAttribute("href", "/events");
+});
 
 for (const entry of pages) {
   test(`${entry.path} loads directly, has its own title and heading, and survives refresh`, async ({ page }) => {

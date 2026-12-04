@@ -1,4 +1,4 @@
-import { getPathValue, resolvePath, type Scope } from "./bindings.ts";
+import { getPathValue, isVisibleValue, resolvePath, type Scope } from "./bindings.ts";
 import type { Route, Site } from "../schema/site.ts";
 
 // History-API router over `site.routes`. The URL decides which page renders and which entity a parameterised route
@@ -53,6 +53,10 @@ function defaultMatch(routes: readonly Route[]): RouteMatch {
  */
 export function resolveRoute(routes: readonly Route[], path: string, scope: Scope, notFound?: Site["notFound"]): Resolution {
   for (const route of routes) {
+    if (route.visibleWhen) {
+      const visible = resolvePath(route.visibleWhen, scope);
+      if (!isVisibleValue(visible)) continue;
+    }
     const raw = matchPath(route.path, path);
     if (!raw) continue;
     const params: Record<string, unknown> = { ...raw };

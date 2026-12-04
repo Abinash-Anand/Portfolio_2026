@@ -31,7 +31,7 @@ const email = text.refine((value) => /^[^\s@<>?&#]+@[^\s@<>?&#]+\.[^\s@<>?&#]+$/
 const slug = text.refine((value) => /^[a-z0-9][a-z0-9._-]*$/.test(value) && ![".", ".."].includes(value), "must be a lowercase repository slug");
 const labels = (count: number) => z.array(text).length(count, `must contain ${count} labels`);
 const exactly = <T extends z.ZodType>(item: T, count: number) => z.array(item).length(count, `must contain ${count} items`);
-const sectionId = z.enum(["top", "work", "experience", "stack", "engineering", "about", "services", "contact"], "must reference an existing section");
+const sectionId = z.enum(["top", "work", "experience", "events", "stack", "engineering", "about", "services", "contact"], "must reference an existing section");
 
 function uniqueBy<T>(items: readonly T[], key: (item: T) => string, context: z.RefinementCtx, path: PropertyKey[], message = "must contain unique identities"): void {
   const seen = new Set<string>();
@@ -178,7 +178,7 @@ const pageCopy = z.strictObject({ eyebrow: text, title: text, intro: text.option
 const internalPath = z.string().regex(/^\/[a-z0-9/-]*$/, "must be a site path such as /projects");
 export const PagesSchema = z.strictObject({
   links: z.strictObject({ label: text, items: z.array(z.strictObject({ label: text, to: internalPath })).min(1) }),
-  projects: pageCopy, experience: pageCopy, about: pageCopy, contact: pageCopy,
+  projects: pageCopy, experience: pageCopy, events: pageCopy.optional(), about: pageCopy, contact: pageCopy,
   notFound: z.strictObject({ eyebrow: text, title: text, message: text, homeLabel: text, description: text }),
 });
 
@@ -188,7 +188,7 @@ export const PortfolioDocumentSchema = z.strictObject({
   person: z.strictObject({ name: text, role: text, location: text, statement: text, summary: text, portrait: imageUrl }),
   navigation: z.strictObject({ label: text, initialSection: sectionId, links: z.array(z.strictObject({ section: sectionId, label: text })), contact: z.strictObject({ section: sectionId, label: text, cursor: text }) }),
   hero: z.strictObject({ visual: TechnicalVisualSchema, scrollCue: z.strictObject({ label: text, section: sectionId }) }),
-  sections: z.strictObject({ projects: heading, experience: heading, stack: heading, engineering: heading.default({ index: "04", eyebrow: "How I engineer", title: "Every layer, with evidence.", note: "Each mark opens the project where the work happened." }), about: heading, services: heading }),
+  sections: z.strictObject({ projects: heading, experience: heading, events: heading.optional(), stack: heading, engineering: heading.default({ index: "04", eyebrow: "How I engineer", title: "Every layer, with evidence.", note: "Each mark opens the project where the work happened." }), about: heading, services: heading }),
   projects: z.array(z.strictObject({ slug, metadata: ProjectMetadataSchema, repositoryUrl: https.nullable(), liveUrl: https.nullable() })),
   projectDetail: z.strictObject({
     storySteps: labels(4), decisionLabels: labels(4), sectionLabels: labels(4), implementation: ImplementationSchema,
@@ -226,6 +226,8 @@ export const PortfolioDocumentSchema = z.strictObject({
     experienceScrollHint: text, experienceExpand: text, principleSelectorAria: text, educationLabel: text,
     present: text, months: z.array(text).length(12, "must contain 12 month names"),
     evidence: z.strictObject({ verified: text, author_reported: text, prototype: text }),
+    allEvents: text.optional(),
+    eventKinds: z.strictObject({ hackathon: text, talk: text, competition: text, workshop: text, other: text }).optional(),
     legendEvidence: text.default("Written evidence"),
     legendTagged: text.default("Worked on, evidence to come"),
   }),

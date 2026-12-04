@@ -12,7 +12,7 @@ validation with **Zod**.
 
 | Layer | Source | Runtime |
 | --- | --- | --- |
-| Design tokens | `config/theme.json` | Validated, then injected as CSS custom properties on `:root` (`--color-*`, `--font-*`, `--text-*`, `--space-*`, `--radius-*`, `--motion-*`) before first render. Stylesheets only reference variables. |
+| Design tokens | `config/theme.json` | Validated, then injected as CSS custom properties on `:root` (`--color-*`, `--font-*`, `--text-*`, `--space-*`, `--radius-*`, `--line-*`, `--motion-*`) before first render. Stylesheets only reference variables. |
 | Site schema | `config/site.json` | Routes (path, page, title template, parameter sources, fallback), chrome nodes rendered around every page (`before`: progress, cursor, navbar; `after`: footer), analytics switches. |
 | Page schemas | `config/pages/<page>.json` | One component tree per page (nodes, below). |
 | Content collections | `portfolio.json` (→ `content.json` in M5) | Projects, experience, technologies, education, principles, services, person, contact, labels — the entities nodes bind to as `content.*`. Edited in the dashboard. |
@@ -35,6 +35,7 @@ The whole set (`theme`, `site`, `pages`, `content`) is one **site bundle**. The 
   "type": "registered_component_key",
   "layout": { "span": 6, "gap": "md", "align": "center", "columns": 2 },
   "style": { "variant": "elevated", "tone": "dark", "padding": "lg", "motion": "scene" },
+  "visibleWhen": "content.events",
   "props": { "title": "…", "items": [] },
   "bind": { "projects": "content.projects", "...": "content.sections.projects", "$item": "$params.project" },
   "actions": [{ "trigger": "onItemOpen", "type": "navigate", "to": "/projects/{$item.metadata.slug}", "overlay": true }],
@@ -251,6 +252,12 @@ NOV 2025   Angular Meetup Stuttgart                                Talk
   a generic node field `visibleWhen: <data path>` (renders the node only when the path resolves to a non-empty value).
   No public empty state; the dashboard shows the "Add your first event" prompt instead.
 
+**Implementation:** `src/blocks/EventsList.tsx` is registered as `events_list`. The home section binds the newest three
+events and a separate `text_link` points to `/events`; the route and section use `visibleWhen: "content.events"`. The
+router treats a hidden route as unavailable, and share-page generation omits its static page. Normalized content adds
+the navbar and footer links only while events exist. Event kind labels, evidence labels, dates, and the page copy come
+from content; related project links use the shared overlay action.
+
 ### 8.3 Evidence label (`evidence_label`, shared)
 
 A hairline-boxed small label in the existing tracked label style. Text comes from `content.labels.evidence`:
@@ -263,7 +270,7 @@ words carry the meaning.
   Contact.
 - `/about`: principles, **How I engineer**, education, stack. `/events`: the full Field log.
 - New content keys: `sections.engineering`, `sections.events` (section headings), `labels.evidence`,
-  `labels.allEvents`, `labels.legendEvidence`, `labels.legendTagged`.
+  `pages.events`, `labels.allEvents`, `labels.eventKinds`, `labels.legendEvidence`, `labels.legendTagged`.
 
 ### 8.5 Copy (defaults, editable in the dashboard)
 

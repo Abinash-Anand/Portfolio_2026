@@ -23,6 +23,9 @@ function freeze<Value>(value: Value): Value {
   return value;
 }
 export function normalizePortfolio(document: PortfolioDocument): Portfolio {
+  const sections = { ...document.sections, events: document.sections.events ?? { index: "03", eyebrow: "Field log", title: "Built in public, against the clock.", note: "Hackathons, talks and competitions." } };
+  const labels = { ...document.labels, allEvents: document.labels.allEvents ?? "View all events", eventKinds: document.labels.eventKinds ?? { hackathon: "Hackathon", talk: "Talk", competition: "Competition", workshop: "Workshop", other: "Event" } };
+  const pages = { ...document.pages, events: document.pages.events ?? { eyebrow: "Field log", title: "Events", intro: "Hackathons, talks and competitions.", description: "A dated record of work done in public." } };
   const projects: PortfolioProject[] = document.projects.filter(source => !source.metadata.hidden).map(source => ({
     metadata: normalizeProjectMetadata(source),
     narrative: source.metadata.narrative ?? {architecture: []},
@@ -60,5 +63,16 @@ export function normalizePortfolio(document: PortfolioDocument): Portfolio {
   // An uploaded CV is served from /files/<filename> (copied there by the build after its checksum is verified).
   const resume = document.resume && ("asset" in document.resume ? {label: document.resume.label, href: `/files/${document.resume.asset.filename}`} : document.resume);
   const {projects: _projects, experience: _experience, education: _education, technologies: _technologies, events: _events, resume: _resume, ...content} = document;
-  return freeze({...content, projects, experience, education, technologies, events, resume, currentPosition: experience.find(entry => entry.end === null) ?? null});
+  const navigation = events.length ? {
+    ...content.navigation,
+    links: [...content.navigation.links.filter(link => link.section !== "events"), { section: "events" as const, label: sections.events.eyebrow }],
+  } : {
+    ...content.navigation,
+    links: content.navigation.links.filter(link => link.section !== "events"),
+  };
+  const visiblePages = events.length ? {
+    ...pages,
+    links: { ...pages.links, items: [...pages.links.items.filter(item => item.to !== "/events"), { label: sections.events.eyebrow, to: "/events" }] },
+  } : { ...pages, links: { ...pages.links, items: pages.links.items.filter(item => item.to !== "/events") } };
+  return freeze({...content, sections, labels, navigation, pages: visiblePages, projects, experience, education, technologies, events, resume, currentPosition: experience.find(entry => entry.end === null) ?? null});
 }

@@ -124,6 +124,7 @@ export const defaultPages = {
   experience: { eyebrow: "Experience", title: "Experience", intro: "Where I have worked and what I built there.", description: "Work experience." },
   about: { eyebrow: "About", title: "About", intro: "How I work, what I studied and the tools I use.", description: "Engineering principles, education and stack." },
   contact: { eyebrow: "Contact", title: "Contact", intro: "What I can help with and how to reach me.", description: "Services and contact details." },
+  events: { eyebrow: "Field log", title: "Events", intro: "Hackathons, talks and competitions.", description: "A dated record of work done in public." },
   notFound: { eyebrow: "404", title: "Page not found", message: "There is nothing at this address.", homeLabel: "Go to the home page", description: "Page not found." },
 };
 
@@ -132,20 +133,22 @@ export function completeContentModel(input: unknown): unknown {
   if (!document || typeof document !== "object" || document.schemaVersion !== 3) return input;
   const firstTime = !Array.isArray(document.disciplines);
   const textUses = (document.technologies ?? []).some((group: Json) => (group.items ?? []).some((item: Json) => typeof item.usedIn === "string"));
-  if (!firstTime && !textUses && document.labels?.evidence && document.labels?.legendEvidence && document.labels?.legendTagged && document.sections?.engineering && Array.isArray(document.events) && document.pages) return input;
+  if (!firstTime && !textUses && document.labels?.evidence && document.labels?.legendEvidence && document.labels?.legendTagged && document.labels?.allEvents && document.labels?.eventKinds && document.sections?.engineering && document.sections?.events && Array.isArray(document.events) && document.pages?.events) return input;
   return {
     ...document,
     projects: firstTime ? (document.projects ?? []).map((project: Json) => ({ ...project, metadata: project.metadata?.disciplines ? project.metadata : { ...project.metadata, disciplines: suggestDisciplines(project.metadata ?? {}) } })) : document.projects,
     technologies: upgradeTechnologies(document.technologies, document.projects ?? []),
-    sections: { ...document.sections, engineering: document.sections?.engineering ?? defaultEngineeringSection },
+    sections: { ...document.sections, events: document.sections?.events ?? { index: "03", eyebrow: "Field log", title: "Built in public, against the clock.", note: "Hackathons, talks and competitions." }, engineering: document.sections?.engineering ?? defaultEngineeringSection },
     disciplines: firstTime ? defaultDisciplines : document.disciplines,
     labels: {
       ...document.labels,
       evidence: document.labels?.evidence ?? defaultEvidenceLabels,
       legendEvidence: document.labels?.legendEvidence ?? defaultEngineeringMatrixLabels.legendEvidence,
       legendTagged: document.labels?.legendTagged ?? defaultEngineeringMatrixLabels.legendTagged,
+      allEvents: document.labels?.allEvents ?? "View all events",
+      eventKinds: document.labels?.eventKinds ?? { hackathon: "Hackathon", talk: "Talk", competition: "Competition", workshop: "Workshop", other: "Event" },
     },
     events: Array.isArray(document.events) ? document.events : [],
-    pages: document.pages ?? defaultPages,
+    pages: document.pages ? { ...document.pages, events: document.pages.events ?? defaultPages.events } : defaultPages,
   };
 }

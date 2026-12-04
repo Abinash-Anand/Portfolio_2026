@@ -36,6 +36,13 @@
       "description": "{content.pages.experience.description}"
     },
     {
+      "path": "/events",
+      "page": "events",
+      "title": "{content.pages.events.title} — {content.person.name}",
+      "description": "{content.pages.events.description}",
+      "visibleWhen": "content.events"
+    },
+    {
       "path": "/about",
       "page": "about",
       "title": "{content.pages.about.title} — {content.person.name}",
@@ -66,6 +73,7 @@
           "pages": {
             "work": "/projects",
             "experience": "/experience",
+            "events": "/events",
             "about": "/about",
             "contact": "/contact"
           }

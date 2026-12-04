@@ -22,6 +22,7 @@ import { servicesList } from "../blocks/ServicesList.tsx";
 import { serviceDetail } from "../blocks/ServiceDetail.tsx";
 import { contact } from "../blocks/Contact.tsx";
 import { engineeringMatrix } from "../blocks/EngineeringMatrix.tsx";
+import { eventsList } from "../blocks/EventsList.tsx";
 
 /**
  * Every component a schema node may name. Adding UI = one entry here (component + Zod props schema) and a test;
@@ -49,6 +50,7 @@ export const componentRegistry: Readonly<Record<string, RegistryEntry>> = {
   experience_story: experienceStory,
   stack_wall: stackWall,
   engineering_matrix: engineeringMatrix,
+  events_list: eventsList,
   principles,
   education,
   services_list: servicesList,
