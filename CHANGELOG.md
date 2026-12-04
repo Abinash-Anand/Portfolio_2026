@@ -2967,3 +2967,6 @@ risk and test plan were stated to the user before any edit.
   on every page at 1440 and 390 px, page length with and without reduced motion, long tasks while scrolling.
 - Baseline run (headless Chromium): 0 long tasks, JS 125.3 KB of 130 KB, colour-contrast failures on `/`, `/projects`
   and `/about` (task A.0). No site code changed.
+# 2026-12-04
+
+- R0: Normalized repository-relative test paths across platforms and launched the UX-check preview through Node, fixing Windows tooling compatibility without changing the site. Verified with tsc, 88 unit tests, build, 55 public e2e; UX reported the HANDOFF baseline contrast violations only.

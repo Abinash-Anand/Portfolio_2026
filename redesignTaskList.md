@@ -96,6 +96,10 @@ Never invent content (numbers, roles, events, principles) to fill a layout; leav
 
 | ID | Status | Task | Refs | Done when |
 | --- | --- | --- | --- | --- |
+| R0 | done | **Windows compatibility for tests and UX checks** | `tests/helpers/app.mjs`; `scripts/ux-check.mjs` | Test mock paths use POSIX separators and UX preview starts Vite via Node on Windows |
+
+| ID | Status | Task | Refs | Done when |
+| --- | --- | --- | --- | --- |
 | A.0 | todo | **Fix the existing contrast failures** found by the `pnpm ux:check` baseline (see `HANDOFF.md`): inactive principle tabs on `/about` and home (2.26–3.64 : 1), plus every other node it lists. Text that is faded mid-animation counts | `pnpm ux:check` output; `config/theme.json`; component CSS | `pnpm ux:check` reports 0 axe violations on every page at both widths |
 | A.1 | todo | **H5 bug:** the `/projects` page heading sits under the navbar. The `.projects` overlap (`margin-top:-18svh`) is meant for home only | `src/index.css` `.projects`; `config/pages/projects.json` | Heading fully visible at 1440 and 390 on `/projects`; home unchanged; e2e asserts the heading is below the navbar |
 | A.2 | todo | **Copy pass** from the audit's copy table: headings, intros, buttons, contact, footer; one word per idea (no repeated "shipped"); no instructions like "Scroll to explore"/"Hover…" (L1); consistent section numbering or none (L2); education years "2020–2024" (M7) | `AUDIT_FINDINGS.md` copy table; `portfolio.json`; `config/site.json` | Every row of the copy table is applied or recorded as declined; dashboard published copy updated through the same fields |
@@ -176,3 +180,4 @@ part is a registered block with a Zod props schema, fed from content; motion use
 - 2026-12-04: owner chose the combined direction for projects and events; prototype `combined-concepts.html` sent; Phase E planned.
 - 2026-12-04: project section prototype (standard parts + 3 directions, animated) sent; covers most of C.1 (hover) and C.2 (layers) for projects.
 - 2026-12-04: owner chose Cloudflare R2 on their own domain for video, compression in the dashboard (Phase D updated).
+- 2026-12-04: R0: tsc, 88 unit tests, build and 55 public e2e pass; UX is 125.3 KB gzip, 0 long tasks, and contrast counts match HANDOFF §4 (9/6, 3/4, 21/18; other pages 0).

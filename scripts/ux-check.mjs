@@ -79,7 +79,7 @@ async function measure(browser, route, [name, width, height]) {
 }
 
 const js = initialJsKb();
-const server = spawn("pnpm", ["exec", "vite", "preview", "--port", String(PORT), "--strictPort"], { cwd: root, stdio: "ignore" });
+const server = spawn(process.execPath, [resolve(root, "node_modules/vite/bin/vite.js"), "preview", "--port", String(PORT), "--strictPort"], { cwd: root, stdio: "ignore" });
 let failed = js.kb > JS_BUDGET_KB;
 const results = [];
 try {
