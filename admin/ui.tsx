@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ApiError, SignedOut } from "./api";
 
 export function useHashRoute(): string[] {
@@ -66,3 +66,31 @@ export function PageHeader({ eyebrow, title, actions }: { eyebrow: string; title
 }
 
 export const formatTime = (value: string | null) => value ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";
+
+/**
+ * An in-page confirmation (a modal <dialog>: focus stays inside, Escape cancels) in place of the browser's confirm and
+ * prompt boxes, which can be blocked and cannot explain much. `actions` are extra choices, e.g. "Hide instead".
+ */
+export function ConfirmDialog({ open, title, children, confirmLabel, busy, onConfirm, onCancel, actions }: {
+  open: boolean; title: string; children: ReactNode; confirmLabel: string; busy?: boolean; onConfirm: () => void; onCancel: () => void; actions?: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  return (
+    <dialog ref={ref} className="confirm" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); onCancel(); }}>
+      <h2 id={titleId}>{title}</h2>
+      <div className="confirm-body">{children}</div>
+      <div className="confirm-actions">
+        <button type="button" className="button" onClick={onCancel} autoFocus>Cancel</button>
+        {actions}
+        <button type="button" className="button button--danger" onClick={onConfirm} disabled={busy}>{busy ? "Working…" : confirmLabel}</button>
+      </div>
+    </dialog>
+  );
+}

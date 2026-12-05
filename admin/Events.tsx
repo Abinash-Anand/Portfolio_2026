@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { EventSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type Section } from "./api";
-import { Field, Notice, PageHeader, go, message, useLoad, useUnsavedGuard } from "./ui";
+import { ConfirmDialog, Field, Notice, PageHeader, go, message, useLoad, useUnsavedGuard } from "./ui";
 import { FormFields, type FormContext } from "./forms/FormFields";
 import { eventFields, eventKinds } from "./forms/content";
 import { statusLabel } from "./Projects";
@@ -64,6 +64,7 @@ export function EventEditor({ slug, overview, onSignedOut, onChanged }: { slug: 
   ]), [slug], onSignedOut);
   const [value, setValue] = useState<Record<string, unknown> | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [deleting, setDeleting] = useState<{ busy: boolean; error?: string } | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   useEffect(() => { if (data) { setValue(data[0].draft ?? data[0].published); setDirty(false); } }, [data]);
   useUnsavedGuard(dirty);
@@ -97,8 +98,9 @@ export function EventEditor({ slug, overview, onSignedOut, onChanged }: { slug: 
     try { await api("DELETE", `/admin/events/${encodeURIComponent(slug)}/draft`); onChanged(); if (event.published) reload(); else go("events"); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
   }
   async function remove() {
-    if (!confirm(`Delete “${String(value!.title)}”? It leaves the site at the next publish.`)) return;
-    try { await api("DELETE", `/admin/events/${encodeURIComponent(slug)}`); onChanged(); go("events"); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
+    setDeleting({ busy: true });
+    try { await api("DELETE", `/admin/events/${encodeURIComponent(slug)}`); setDeleting(null); setDirty(false); onChanged(); go("events"); }
+    catch (failure) { setDeleting({ busy: false, error: message(failure) }); }
   }
 
   return (
@@ -113,7 +115,11 @@ export function EventEditor({ slug, overview, onSignedOut, onChanged }: { slug: 
       <form className="form" onSubmit={(submit) => { submit.preventDefault(); void save(); }}>
         <FormFields specs={eventFields} value={value} path={[]} ctx={ctx} onChange={(next) => { setValue(next); setDirty(true); setNotice(null); }} />
       </form>
-      <div className="panel-actions"><button className="button button--danger" onClick={remove}>Delete event</button></div>
+      <div className="panel-actions"><button className="button button--danger" onClick={() => setDeleting({ busy: false })}>Delete event</button></div>
+      <ConfirmDialog open={deleting !== null} title={`Delete “${String(value.title || slug)}”?`} confirmLabel="Delete event" busy={deleting?.busy} onConfirm={() => void remove()} onCancel={() => setDeleting(null)}>
+        <p>It is removed from the dashboard now and leaves the site at the next publish. This cannot be undone.</p>
+        {deleting?.error && <Notice tone="error">{deleting.error}</Notice>}
+      </ConfirmDialog>
     </section>
   );
 }

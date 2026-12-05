@@ -4,7 +4,7 @@ import { ProjectMetadataSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type ProjectDetail, type Section } from "./api";
 import { FormField, FormFields, type FormContext } from "./forms/FormFields";
 import { architectureFields, caseStudyFields, projectFields } from "./forms/content";
-import { Field, Notice, PageHeader, go, message, useLoad, useUnsavedGuard } from "./ui";
+import { ConfirmDialog, Field, Notice, PageHeader, go, message, useLoad, useUnsavedGuard } from "./ui";
 import { statusLabel } from "./Projects";
 
 type Link = { kind: "repository" | "demo" | "documentation" | "evidence" | "other"; label: string; href: string };
@@ -65,6 +65,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [deleting, setDeleting] = useState<{ busy: boolean; error?: string } | null>(null);
 
   useEffect(() => {
     if (!data) return;
@@ -124,8 +125,16 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
     try { await api("DELETE", `/admin/projects/${encodeURIComponent(slug)}/draft`); reload(); onChanged(); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
   }
   async function remove() {
-    if (prompt(`Type ${slug} to delete this project. It leaves the site at the next publish.`) !== slug) return;
-    try { await api("DELETE", `/admin/projects/${encodeURIComponent(slug)}`); onChanged(); go("projects"); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
+    setDeleting({ busy: true });
+    try { await api("DELETE", `/admin/projects/${encodeURIComponent(slug)}`); setDeleting(null); setDirty(false); onChanged(); go("projects"); }
+    catch (failure) { setDeleting({ busy: false, error: message(failure) }); }
+  }
+  async function hideInstead() {
+    try {
+      await api("PATCH", `/admin/projects/${encodeURIComponent(slug)}`, { visible: false, repositoryUrl: settings.repositoryUrl.trim() || null, liveUrl: settings.liveUrl.trim() || null });
+      setSettings({ ...settings, visible: false }); setDeleting(null); onChanged();
+      setNotice({ tone: "ok", text: "Hidden. It leaves the site at the next publish; everything is kept, and you can show it again any time." });
+    } catch (failure) { setDeleting({ busy: false, error: message(failure) }); }
   }
 
   return (
@@ -193,8 +202,14 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
           <Field label="Repository URL" hint="Optional link; nothing is read from it."><input value={settings.repositoryUrl} onChange={(event) => setSettings({ ...settings, repositoryUrl: event.target.value })} /></Field>
           <Field label="Live URL"><input value={settings.liveUrl} onChange={(event) => setSettings({ ...settings, liveUrl: event.target.value })} /></Field>
         </div>
-        <div className="panel-actions"><button className="button" onClick={saveSettings}>Save visibility and links</button><button className="button button--danger" onClick={remove}>Delete project</button></div>
+        <div className="panel-actions"><button className="button" onClick={saveSettings}>Save visibility and links</button><button className="button button--danger" onClick={() => setDeleting({ busy: false })}>Delete project</button></div>
       </fieldset>
+      <ConfirmDialog open={deleting !== null} title={`Delete “${form.title || slug}”?`} confirmLabel="Delete project" busy={deleting?.busy} onConfirm={() => void remove()} onCancel={() => setDeleting(null)}
+        actions={settings.visible ? <button type="button" className="button" onClick={() => void hideInstead()}>Hide instead</button> : undefined}>
+        <p>Its text, case study and links are removed from the dashboard now, and the project leaves the site at the next publish. This cannot be undone.</p>
+        <p className="muted">Hiding keeps everything and only takes it off the site.</p>
+        {deleting?.error && <Notice tone="error">{deleting.error}</Notice>}
+      </ConfirmDialog>
     </section>
   );
 }

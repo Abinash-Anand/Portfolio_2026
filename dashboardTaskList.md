@@ -29,7 +29,7 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 | ID | Status | Task | Done when |
 | --- | --- | --- | --- |
 | D0.1 | done | **Video upload "Failed to dynamically import module":** a dashboard opened before a deploy asks for a code chunk that no longer exists. Catch failed lazy imports, tell the owner to reload (button), and make sure the video chunk ships with every deploy | Test: a missing chunk shows the reload message instead of a raw error; video upload e2e still passes |
-| D0.2 | todo | **Delete project / event:** replace the browser `prompt()` with an in-page confirmation; show why a delete is refused (results, events or tools that still point at it) and offer *Hide* instead | e2e: delete works; a referenced project shows the reason and stays |
+| D0.2 | done | **Delete project / event:** replace the browser `prompt()` with an in-page confirmation; show why a delete is refused (results, events or tools that still point at it) and offer *Hide* instead | e2e: delete works; a referenced project shows the reason and stays |
 
 ## Phase 3 — Projects editor
 
@@ -81,3 +81,4 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 
 - 2026-12-05: list created from the owner's request; defaults: JSON hidden under Advanced, editors before AI drafts.
 - 2026-12-05: D0.1 cause: a tab opened before a deploy (the live video chunk loads; the old one is gone). `admin/staleBuild.ts` turns a missing chunk into a reload message + button. Unit 105, dashboard e2e 12 (new stale-chunk test), build.
+- 2026-12-05: D0.2 likely cause: delete had no reference check (a deleted project still named by results breaks every publish) and relied on `prompt()`. Now `ConfirmDialog` (modal, Escape cancels, focus on Cancel), 409 naming the results, *Hide instead*; events use the dialog. API 31, dashboard e2e 13.

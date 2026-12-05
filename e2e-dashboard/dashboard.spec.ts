@@ -413,6 +413,31 @@ test("design and pages: change a colour, reorder and hide a section, preview sho
   expect(presentation.pages.home.children.find((node: { id: string }) => node.id === "services").hidden).toBe(true);
 });
 
+test("delete asks in the page, explains a refusal, offers Hide instead; events delete the same way (D0.2)", async () => {
+  await page.goto("/admin/#/projects/parkrabbit");
+  await page.getByRole("button", { name: "Delete project" }).click();
+  const dialog = page.getByRole("dialog", { name: /Delete “ParkRabbit”\?/i });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Delete project" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("point at this project");
+  await expect(dialog.getByRole("alert")).toContainText("hide the project instead");
+  await dialog.getByRole("button", { name: "Hide instead" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(/^Hidden\. It leaves the site at the next publish/)).toBeVisible();
+  await expect(page.getByLabel("Shown on site")).not.toBeChecked();
+
+  await page.goto("/admin/#/events/hack-days-2026");
+  await page.getByRole("button", { name: "Delete event" }).click();
+  const eventDialog = page.getByRole("dialog");
+  await page.keyboard.press("Escape");
+  await expect(eventDialog).toBeHidden();
+  await page.getByRole("button", { name: "Delete event" }).click();
+  await eventDialog.getByRole("button", { name: "Delete event" }).click();
+  await expect(page).toHaveURL(/#\/events$/);
+  expect((await page.request.get("/api/admin/events/hack-days-2026")).status()).toBe(404);
+});
+
 test("signing out ends the session; the passkey signs back in", async () => {
   await authPage.goto("/admin/#/account");
   await expect(authPage.getByText("E2E laptop")).toBeVisible();

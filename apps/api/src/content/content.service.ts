@@ -280,6 +280,15 @@ export class ContentService {
 
   async deleteProject(slug: string, actorId: string) {
     const project = await this.getProject(slug);
+    // Results must name an existing project, so deleting one they point at would make every later publish fail.
+    // (Events and tool lists simply leave a missing project out.) Refuse, and say exactly what to change.
+    const { document } = await this.compose("preview");
+    const results = ((document.results ?? []) as { value: string; label: string; source: { kind: string; id: string } }[])
+      .filter((result) => result.source.kind === "project" && result.source.id === slug);
+    if (results.length) {
+      const named = results.map((result) => `“${result.value} ${result.label}”`).join(", ");
+      throw new ContractViolation(`${results.length === 1 ? "A result points" : `${results.length} results point`} at this project: ${named}. Remove ${results.length === 1 ? "it" : "them"} under Site content → Results first, or hide the project instead (hiding keeps everything).`, HttpStatus.CONFLICT);
+    }
     await this.db.query(`delete from projects where slug = $1`, [slug]);
     await revision(this.db, "project", slug, "delete", project, null, actorId);
     return { slug, deleted: true };

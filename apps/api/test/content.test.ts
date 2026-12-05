@@ -103,6 +103,10 @@ test("reordering, hiding and deleting projects reach the site on the next publis
   assert.equal((await owner.request("PUT", "/admin/projects-order", { slugs: order })).status, 200);
   assert.equal((await owner.request("PATCH", "/admin/projects/founderx", { visible: false })).status, 200);
   const results = (await owner.request("GET", "/admin/sections/results")).body.published as { source: { id: string } }[];
+  const refused = await owner.request("DELETE", "/admin/projects/parkrabbit");
+  assert.equal(refused.status, 409, "a project that results point at is not deleted");
+  assert.match(refused.body.detail, /^2 results point at this project: .*“500\+ concurrent state updates”.*Site content → Results.*hide the project instead/);
+  assert.equal((await owner.request("GET", "/admin/projects/parkrabbit")).status, 200, "still there");
   assert.equal((await owner.request("PUT", "/admin/sections/results", { content: results.filter((item) => item.source.id !== "parkrabbit") })).status, 200, "remove references before deleting their source");
   assert.equal((await owner.request("DELETE", "/admin/projects/parkrabbit")).status, 200);
   assert.equal((await owner.request("POST", "/admin/publish")).status, 200);

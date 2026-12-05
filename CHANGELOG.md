@@ -3291,3 +3291,10 @@ risk and test plan were stated to the user before any edit.
 - A dashboard tab opened before a deploy asks for code from the previous build, which is gone (the video uploader
   failed this way). It now says "The dashboard was updated after you opened this page…" with a *Reload dashboard*
   button. The current live video chunk loads fine.
+
+## 2026-12-05 — D0.2: Delete that explains itself
+
+- Deleting a project or an event asks in the page (no browser prompt): what happens, that it cannot be undone, and for
+  a shown project a *Hide instead* button that keeps everything.
+- The API refuses to delete a project that results still point at (that would make every later publish fail) and
+  names the results and where to remove them.
