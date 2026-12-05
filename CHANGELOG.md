@@ -3236,3 +3236,14 @@ risk and test plan were stated to the user before any edit.
 - Education is a compact two-column list (years · stage, institution, degree, facts in one line) without the sticky
   scroll track, oversized years or the progress dot (`src/educationMotion.ts` removed).
 - The principle statement fits at 320 px (phone size token `principle-statement-mobile`).
+
+## 2026-12-05 — RF.6: Projects, experience and contact pass
+
+- Project rows follow prototype A: 40 px index column, 44 px titles, the headline result smaller than the title
+  (40 px), category · year, outcome, role, at most four stack chips (`stackLimit` in the page JSON), and a plain
+  "View case study" link; rows no longer overlap the section above (old home-only negative margin removed).
+- Service rows use the same title size and index column as project rows.
+- Contact is a normal block (no sticky 90 svh scene with empty dark space); its booking link keeps its visible text
+  in the accessible name (WCAG 2.5.3), the longer label is read after it.
+- Experience steps are 40 svh (was 55), and the active role is chosen at a line 35 % down the screen so a deep link
+  and a year click land on the right role.

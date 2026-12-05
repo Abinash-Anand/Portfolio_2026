@@ -41,7 +41,10 @@
                 "projectIndex": "$index"
               }
             }
-          ]
+          ],
+          "props": {
+            "stackLimit": 4
+          }
         }
       ]
     }

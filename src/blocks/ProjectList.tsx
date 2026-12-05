@@ -19,11 +19,13 @@ export const hasProjectSummary = (project: Pick<Project, "metadata">) => Boolean
 const props = z.object({
   projects: entities<Project>(),
   labels: entity<Portfolio["labels"]>(),
+  /** How many stack chips a row shows (the first ones in the project's stack). */
+  stackLimit: z.number().int().min(1).max(12).optional(),
 });
 
 type PreviewHandlers = ReturnType<ReturnType<typeof useFloatingPreview>["handlers"]>;
 
-function ProjectRow({ project, index, labels, actions, preview }: { project: Project; index: number; labels: Portfolio["labels"]; actions: NodeActions; preview?: PreviewHandlers }) {
+function ProjectRow({ project, index, labels, actions, preview, stackLimit }: { project: Project; index: number; labels: Portfolio["labels"]; actions: NodeActions; preview?: PreviewHandlers; stackLimit?: number }) {
   const m = useMotion();
   const payload = { item: project, index };
   const { metadata } = project;
@@ -35,7 +37,7 @@ function ProjectRow({ project, index, labels, actions, preview }: { project: Pro
         {categoryYear && <span className="project-meta">{categoryYear}</span>}
         {metadata.outcome && <span className="project-outcome">{metadata.outcome}</span>}
         {metadata.role && <span className="project-role">{metadata.role}</span>}
-        {metadata.stack.length > 0 && <span className="project-stack">{metadata.stack.map((item) => <span className="project-stack-chip" key={item}>{item}</span>)}</span>}
+        {metadata.stack.length > 0 && <span className="project-stack">{metadata.stack.slice(0, stackLimit).map((item) => <span className="project-stack-chip" key={item}>{item}</span>)}</span>}
       </span>
       {metadata.result && <span className="project-result"><b>{metadata.result.value}</b><span>{metadata.result.label}</span><span className="project-cta">{labels.projectCta} ↗</span></span>}
       {!metadata.result && <span className="project-result project-result-link"><span className="project-cta">{labels.projectCta} ↗</span></span>}
@@ -61,7 +63,7 @@ function ProjectPreview({ project, labels }: { project: Project; labels: Portfol
   );
 }
 
-function ProjectList({ projects, labels, actions }: BlockProps<z.infer<typeof props>>) {
+function ProjectList({ projects, labels, stackLimit, actions }: BlockProps<z.infer<typeof props>>) {
   const completeProjects = projects.filter(hasProjectSummary);
   const { open, handlers } = useFloatingPreview();
   const active = open && completeProjects.find((project) => project.metadata.slug === open.key);
@@ -69,7 +71,7 @@ function ProjectList({ projects, labels, actions }: BlockProps<z.infer<typeof pr
     <div className="project-list">
       {completeProjects.map((project, index) => (
         <div className="project-track" key={project.metadata.slug}>
-          <ProjectRow project={project} index={index} labels={labels} actions={actions} preview={project.metadata.tiers?.length || project.metadata.media ? handlers(project.metadata.slug) : undefined} />
+          <ProjectRow project={project} index={index} labels={labels} actions={actions} stackLimit={stackLimit} preview={project.metadata.tiers?.length || project.metadata.media ? handlers(project.metadata.slug) : undefined} />
         </div>
       ))}
       {active && <FloatingPreview open={open}><ProjectPreview project={active} labels={labels} /></FloatingPreview>}

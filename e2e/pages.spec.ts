@@ -180,7 +180,7 @@ test("the shorter experience scene still lets every year select its role", async
   const years = track.locator(".experience-year");
   await expect(years).toHaveCount(3);
   if (await page.evaluate(() => innerWidth > 800)) {
-    expect(await track.evaluate((element) => Math.round(element.clientHeight / innerHeight * 100))).toBe(165);
+    expect(await track.evaluate((element) => Math.round(element.clientHeight / innerHeight * 100))).toBe(120);
   }
   const company = page.locator(".experience-panel-company");
   let previousCompany = await company.textContent();

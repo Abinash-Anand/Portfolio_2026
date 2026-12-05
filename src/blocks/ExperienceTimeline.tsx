@@ -4,7 +4,7 @@ import type { Experience as ExperienceEntry, Portfolio } from "../app/domain/por
 import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { entities, entity } from "../registry/props.ts";
 
-// A sticky, scroll-stepped year selector paired with the active entry. One 55svh marker per entry sets the shorter
+// A sticky, scroll-stepped year selector paired with the active entry. One 40svh marker per entry sets the shorter
 // scroll runway; equal-height step markers are watched by an IntersectionObserver (not a competing scroll
 // loop) to decide which year is active. "Read full story" reports `onOpenStory` with the entry.
 
@@ -13,7 +13,7 @@ const props = z.object({
   labels: entity<Portfolio["labels"]>(),
 });
 
-const EXPERIENCE_STEP_SVH = 55;
+const EXPERIENCE_STEP_SVH = 40;
 
 function experienceStartYear(period: string): string {
   return /\d{4}/.exec(period)?.[0] ?? period;
@@ -55,7 +55,7 @@ function ExperienceTimeline({ entries, labels, actions }: BlockProps<z.infer<typ
       (observed) => observed.forEach((entry) => {
         if (entry.isIntersecting) setActiveIndex(Number((entry.target as HTMLElement).dataset.experienceStep));
       }),
-      { rootMargin: "-50% 0px -50%", threshold: 0 },
+      { rootMargin: "-35% 0px -65%", threshold: 0 }, // a line at 35%: inside a 40svh step jumped to by anchor (top) or centred by a year click
     );
     steps.forEach((step) => observer.observe(step));
     return () => observer.disconnect();
