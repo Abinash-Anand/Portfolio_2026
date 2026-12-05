@@ -8,6 +8,10 @@
     {
       "source": "/projects/:path*",
       "destination": "/index.html"
+    },
+    {
+      "source": "/events/:path*",
+      "destination": "/index.html"
     }
   ],
   "headers": [

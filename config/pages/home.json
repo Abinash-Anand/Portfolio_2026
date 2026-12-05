@@ -206,6 +206,12 @@
           },
           "actions": [
             {
+              "trigger": "onEventOpen",
+              "type": "navigate",
+              "to": "/events/{$item.slug}",
+              "overlay": true
+            },
+            {
               "trigger": "onProjectOpen",
               "type": "navigate",
               "to": "/projects/{$item.metadata.slug}",
@@ -264,7 +270,11 @@
             "groups": "content.technologies"
           },
           "props": {
-            "depthLabels": { "daily": "Use daily", "shipped": "Shipped with", "familiar": "Familiar with" }
+            "depthLabels": {
+              "daily": "Use daily",
+              "shipped": "Shipped with",
+              "familiar": "Familiar with"
+            }
           }
         }
       ]

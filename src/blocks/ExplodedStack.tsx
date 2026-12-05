@@ -6,7 +6,8 @@ import { cx } from "../engine/motion.ts";
 // enclosing scene (CSS only, no own loop). The plane of the chapter being read is active; choosing a plane brings
 // its chapter. Planes are buttons in reading order (top first). With reduced motion they are a flat list.
 
-export type StackPlane = { readonly key: string; readonly label: string; readonly content: ReactNode; readonly infra?: boolean };
+/** `label` names the plane when its visible text is not a good name on its own; otherwise the text is the name. */
+export type StackPlane = { readonly key: string; readonly label?: string; readonly content: ReactNode; readonly infra?: boolean };
 
 export function ExplodedStack({ planes, active, onSelect, hint, variant = "layers" }: {
   planes: readonly StackPlane[];

@@ -324,9 +324,9 @@ test("project rows are real links to their case-study route", () => {
   assert.doesNotMatch(html, /<button class="project-row/);
   assert.match(appSource, /event\.button !== 0 \|\| event\.metaKey \|\| event\.ctrlKey \|\| event\.shiftKey \|\| event\.altKey/, "modified clicks must keep native link behaviour");
   const rewrites = JSON.parse(read("vercel.json")).rewrites;
-  assert.deepEqual(rewrites.at(-1), {source: "/projects/:path*", destination: "/index.html"}, "case-study URLs fall back to the app");
-  // Only the dashboard API is proxied, and only to an https Render service; it comes before the app fallback.
-  for (const rule of rewrites.slice(0, -1)) {
+  assert.deepEqual(rewrites.slice(-2), [{source: "/projects/:path*", destination: "/index.html"}, {source: "/events/:path*", destination: "/index.html"}], "case-study and event URLs fall back to the app");
+  // Only the dashboard API is proxied, and only to an https Render service; it comes before the app fallbacks.
+  for (const rule of rewrites.slice(0, -2)) {
     assert.equal(rule.source, "/api/:path*");
     assert.match(rule.destination, /^https:\/\/[a-z0-9-]+\.onrender\.com\/api\/:path\*$/);
   }

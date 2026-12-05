@@ -4,6 +4,7 @@ import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { entities, entity } from "../registry/props.ts";
 import { cx, useMotion } from "../engine/motion.ts";
 import { FloatingPreview, useFloatingPreview } from "./FloatingPreview.tsx";
+import { rememberSharedTitle } from "../engine/sharedTitle.ts";
 
 // Field log (SCHEMA_DRIVEN_ARCHITECTURE.md §8.2): dated, ruled rows, newest first. Dates are a real sequence, so they
 // are the marker. Only the explicit links are interactive; a related project opens its case study (`onProjectOpen`).
@@ -38,7 +39,12 @@ function EventsList({ events, projects, labels, limit, groupByYear, actions }: B
               {groupByYear && firstOfYear && <span className="event-year">{year}</span>}
             </span>
             <div className="event-body">
-              <h3 className="event-title">{event.title}{event.location && <span className="event-place">{` — ${event.location}`}</span>}</h3>
+              <h3 className="event-title">
+                {actions.href("onEventOpen", { item: event, index: position })
+                  ? <a className="event-title-link" href={actions.href("onEventOpen", { item: event, index: position })} onClick={(click) => { if (click.button === 0 && !click.metaKey && !click.ctrlKey && !click.shiftKey && !click.altKey) rememberSharedTitle(click.currentTarget.querySelector(".event-title-text")); actions.link("onEventOpen", { item: event, index: position })(click); }}><span className="event-title-text">{event.title}</span></a>
+                  : event.title}
+                {event.location && <span className="event-place">{` — ${event.location}`}</span>}
+              </h3>
               {event.built && <p>{event.built}</p>}
               {(event.outcome || project || event.links.length > 0) && (
                 <p className="event-outcome">
@@ -67,4 +73,4 @@ function EventsList({ events, projects, labels, limit, groupByYear, actions }: B
   );
 }
 
-export const eventsList = defineComponent({ props, component: EventsList, triggers: ["onProjectOpen"] });
+export const eventsList = defineComponent({ props, component: EventsList, triggers: ["onProjectOpen", "onEventOpen"] });

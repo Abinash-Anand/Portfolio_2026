@@ -13,6 +13,7 @@ import { hero } from "../blocks/Hero.tsx";
 import { sectionHeader } from "../blocks/SectionHeader.tsx";
 import { projectList } from "../blocks/ProjectList.tsx";
 import { caseStudy } from "../blocks/CaseStudy.tsx";
+import { eventDetail } from "../blocks/EventDetail.tsx";
 import { experienceTimeline } from "../blocks/ExperienceTimeline.tsx";
 import { experienceStory } from "../blocks/ExperienceStory.tsx";
 import { stackWall } from "../blocks/StackWall.tsx";
@@ -47,6 +48,7 @@ export const componentRegistry: Readonly<Record<string, RegistryEntry>> = {
   section_header: sectionHeader,
   project_list: projectList,
   case_study: caseStudy,
+  event_detail: eventDetail,
   experience_timeline: experienceTimeline,
   experience_story: experienceStory,
   stack_wall: stackWall,

@@ -151,6 +151,7 @@ export type PortfolioDocument = {
   readonly pages: PagesCopy;
   readonly labels: {
     readonly overlay: { readonly close: string; readonly closeAria: string };
+    readonly event: { readonly overlay: string; readonly challenge: string; readonly moments: string; readonly momentsHint: string; readonly outcome: string; readonly related: string; readonly openProject: string; readonly next: string; readonly role: string; readonly organizer: string; };
     readonly caseStudy: { readonly contents: string; readonly problem: string; readonly context: string; readonly myRole: string; readonly constraints: string; readonly architecture: string; readonly layerSuffix: string; readonly stackHint: string; readonly decisions: string; readonly why: string; readonly considered: string; readonly principles: string; readonly learnings: string; readonly next: string; readonly role: string; readonly stack: string; };
     readonly projectOverlay: string; readonly experienceOverlay: string; readonly serviceOverlay: string;
     readonly projectCta: string; readonly projectCursor: string; readonly projectVisualPrefix: string; readonly experienceCursor: string; readonly serviceCursor: string;

@@ -1053,6 +1053,7 @@
       "workshop": "Workshop",
       "other": "Event"
     },
+    "event": {"overlay": "Event", "challenge": "The challenge", "moments": "Moments", "momentsHint": "Select a moment, or scroll", "outcome": "Outcome", "related": "Related project", "openProject": "Open case study", "next": "Next event", "role": "My role", "organizer": "Organiser"},
     "caseStudy": {"contents": "Contents", "problem": "The problem", "context": "Context", "myRole": "My role", "constraints": "Constraints", "architecture": "Architecture", "layerSuffix": "layer", "stackHint": "Select a layer, or scroll the chapters", "decisions": "Decisions I made", "why": "Why", "considered": "Considered", "principles": "Principles I followed", "learnings": "What I learned", "next": "Next project", "role": "Role", "stack": "Stack"},
     "overlay": {
       "close": "Close",

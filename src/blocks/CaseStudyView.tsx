@@ -83,7 +83,7 @@ export function architectureChapters(tiers: readonly ProjectTier[], layers: read
 }
 
 /** Scrolls the overlay (the case study's own scroll container) to an element, below the sticky bars. */
-function scrollToPart(element: HTMLElement | null) {
+export function scrollToPart(element: HTMLElement | null) {
   const root = element?.closest<HTMLElement>(".overlay-scroll");
   if (!element || !root) return;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -230,7 +230,7 @@ function Architecture({ project, labels, caseStudy, detail, chapters, active }: 
 }
 
 /** Moves a copy of the clicked row's title into this page's header (SPEC §2.3), with the Web Animations API. */
-function useSharedTitle(article: React.RefObject<HTMLElement | null>) {
+export function useSharedTitle(article: React.RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const from = takeSharedTitle();
     const target = article.current?.querySelector<HTMLElement>(".detail-title");

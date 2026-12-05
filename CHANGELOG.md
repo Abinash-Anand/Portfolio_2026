@@ -3120,3 +3120,9 @@ risk and test plan were stated to the user before any edit.
 
 - Opening a project from its row moves the row's title into the case-study header while the case study fades in.
 - Reduced motion, touch and new-tab clicks open as before.
+
+## 2026-12-05 — RE.6: Event pages
+
+- Each event opens at `/events/<slug>` over the Field log: what it was, the challenge, its moments as a stack beside
+  their chapters, the outcome and the related project, with the same contents index as case studies.
+- Event titles in the Field log link to their page; Vercel and nginx serve `/events/*` from the app.

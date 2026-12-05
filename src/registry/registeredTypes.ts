@@ -3,6 +3,6 @@
 export const registeredTypeNames: readonly string[] = [
   "section", "detail_overlay", "page_header", "page_links", "text_link", "not_found",
   "scroll_progress", "cursor", "navbar", "footer",
-  "hero", "section_header", "project_list", "case_study", "experience_timeline", "experience_story", "stack_wall", "principles",
+  "hero", "section_header", "project_list", "case_study", "event_detail", "experience_timeline", "experience_story", "stack_wall", "principles",
   "education", "services_list", "service_detail", "contact", "engineering_matrix", "events_list", "numbers_first",
 ];

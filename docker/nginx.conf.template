@@ -49,6 +49,13 @@ server {
     try_files $uri $uri/index.html /index.html;
   }
 
+  # Event pages open over the Field log in the app.
+  location /events/ {
+    add_header Cache-Control "no-cache" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    try_files $uri $uri/index.html /index.html;
+  }
+
   # Pages (/about, /contact, …) are files; anything else is the built 404 page with a 404 status.
   location / {
     add_header Cache-Control "no-cache" always;
