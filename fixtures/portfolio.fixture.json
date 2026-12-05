@@ -499,6 +499,7 @@
     {
       "slug": "vc-brain",
       "metadata": {
+        "media": {"kind": "video", "src": "https://media.fixture.test/vc-brain.mp4", "poster": "/images/portrait.jpg", "alt": "Fixture clip of the VC Brain demo", "width": 320, "height": 180},
         "schemaVersion": 1,
         "title": "VC Brain",
         "summary": "A research workspace that connects company knowledge, market context, and sourced analysis.",

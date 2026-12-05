@@ -3260,3 +3260,12 @@ risk and test plan were stated to the user before any edit.
   ParkRabbit's headline result is 35% (as in both prototypes), the projects page intro drops the third "shipped".
 - `docs/redesign/COPY_CHANGES.md` lists every copy change of Phase F for the owner to enter in the dashboard, since
   the live site reads the dashboard's content.
+
+## 2026-12-05 — RF.9: Video on the live site
+
+- Cause found: the live site's published snapshot (14:45 UTC) contains no video at all; it was published before the
+  dashboard fixes of PR #20 that kept uploads from being lost. The owner needs to upload, save and publish again.
+- Fixed: the dashboard's Content-Security-Policy blocked videos from the media domain (`media-src 'self' blob:`), so
+  *Preview drafts* never played an uploaded clip. Now `media-src 'self' blob: https:` (Vercel and nginx).
+- Tests: a unit test on both CSPs; an e2e test that a project's video plays in the row preview and on the
+  case-study cover. Findings in `docs/redesign/MEDIA.md` §6.
