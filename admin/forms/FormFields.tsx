@@ -348,9 +348,18 @@ export async function toWebp(file: Blob, maxWidth = 1600): Promise<{ blob: Blob;
   return { blob, width, height };
 }
 
+let videoStatus: Promise<{ video: boolean }> | null = null;
+
 function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, { kind: "media" }>; value: Json; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
   const [status, setStatus] = useState<string | null>(null);
+  const [video, setVideo] = useState<boolean | null>(null);
+  const [preset, setPreset] = useState<"preview" | "demo">("preview");
+  const [start, setStart] = useState("0");
   const id = `media-${path.join("-")}`;
+  useEffect(() => {
+    videoStatus ??= api<{ video: boolean }>("GET", "/admin/media/status").catch(() => ({ video: false }));
+    void videoStatus.then((answer) => setVideo(answer.video));
+  }, []);
   async function upload(file: File | undefined) {
     if (!file) return;
     try {
@@ -362,7 +371,19 @@ function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, 
       setStatus(`Uploaded (${width} × ${height}, ${Math.round(blob.size / 1024)} KB). Add the alt text below.`);
     } catch (failure) { setStatus(message(failure)); }
   }
-  const preview = value?.asset ? `/api/admin/assets/${value.asset.id}/file` : value?.src;
+  async function uploadVideo(file: File | undefined) {
+    if (!file) return;
+    try {
+      const { compressVideo, uploadToStorage } = await import("./video");
+      setStatus("Compressing… 0%");
+      const result = await compressVideo(file, preset, Number(start) || 0, (share) => setStatus(`Compressing… ${Math.round(share * 100)}%`));
+      setStatus(`Compressed ${Math.round(file.size / 1024 / 1024)} MB to ${(result.video.size / 1024 / 1024).toFixed(1)} MB (${result.width} × ${result.height}, ${result.seconds} s). Uploading…`);
+      const [src, poster] = await Promise.all([uploadToStorage("video", result.video), uploadToStorage("poster", result.poster)]);
+      onChange({ kind: "video", src, poster, alt: value?.alt ?? "", width: result.width, height: result.height });
+      setStatus(`Uploaded ${(result.video.size / 1024 / 1024).toFixed(1)} MB. Add the alt text below.`);
+    } catch (failure) { setStatus(message(failure)); }
+  }
+  const preview = value?.kind === "video" ? value.poster : value?.asset ? `/api/admin/assets/${value.asset.id}/file` : value?.src;
   return (
     <fieldset className="group">
       <legend>{spec.label}</legend>
@@ -370,13 +391,30 @@ function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, 
       {value ? (
         <>
           {preview && <img className="media-thumb" src={preview} alt="" width={value.width} height={value.height} />}
-          <FormField spec={{ kind: "text", key: "alt", label: "Alt text", hint: "What the image shows, for people who cannot see it." }} value={value.alt} path={[...path, "alt"]} ctx={ctx} onChange={(next) => onChange({ ...value, alt: next ?? "" })} />
-          <button type="button" className="button button--small" onClick={() => { onChange(undefined); setStatus(null); }}>Remove image</button>
+          {value.kind === "video" && <p className="field-hint">{`Video, ${value.width} × ${value.height}; the poster is shown above.`}</p>}
+          <FormField spec={{ kind: "text", key: "alt", label: "Alt text", hint: "What it shows, for people who cannot see it." }} value={value.alt} path={[...path, "alt"]} ctx={ctx} onChange={(next) => onChange({ ...value, alt: next ?? "" })} />
+          <button type="button" className="button button--small" onClick={() => { onChange(undefined); setStatus(null); }}>{value.kind === "video" ? "Remove video" : "Remove image"}</button>
         </>
       ) : (
-        <label className="button file-button" htmlFor={id}>Upload image<input id={id} type="file" accept="image/*" onChange={(event) => void upload(event.target.files?.[0])} /></label>
+        <>
+          <label className="button file-button" htmlFor={id}>Upload image<input id={id} type="file" accept="image/*" onChange={(event) => void upload(event.target.files?.[0])} /></label>
+          <p className="field-hint">Resized to WebP (at most 1600 px wide) in this browser before upload; the original never leaves your computer.</p>
+          {video === true && (
+            <div className="field">
+              <label className="field-label" htmlFor={`${id}-preset`}>Or a video</label>
+              <select id={`${id}-preset`} className="input" value={preset} onChange={(event) => setPreset(event.target.value as "preview" | "demo")}>
+                <option value="preview">Preview clip (up to 6 s, 720p, silent)</option>
+                <option value="demo">Demo video (up to 2 min, 1080p, silent)</option>
+              </select>
+              <label className="field-label" htmlFor={`${id}-start`}>Start at (seconds)</label>
+              <input id={`${id}-start`} className="input" type="number" min="0" step="0.5" value={start} onChange={(event) => setStart(event.target.value)} />
+              <label className="button file-button" htmlFor={`${id}-video`}>Upload video<input id={`${id}-video`} type="file" accept="video/*" onChange={(event) => void uploadVideo(event.target.files?.[0])} /></label>
+              <p className="field-hint">Compressed in this browser before upload (use Chrome or Edge on a laptop); the original never leaves your computer.</p>
+            </div>
+          )}
+          {video === false && <p className="field-hint">Video needs the video storage set up first (owner task D.2, docs/redesign/MEDIA.md §5).</p>}
+        </>
       )}
-      {!value && <p className="field-hint">Resized to WebP (at most 1600 px wide) in this browser before upload; the original never leaves your computer.</p>}
       {status && <span className="field-hint" role="status">{status}</span>}
       <ErrorText path={path} ctx={ctx} />
     </fieldset>

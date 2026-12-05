@@ -50,7 +50,8 @@ Where it is used:
   and the browser uploads straight to R2. The API never receives the video.
 - **API configuration** (Render, all secret, owner task D.2): `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
   `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `MEDIA_PUBLIC_BASE` (`https://media.<domain>`). Without them the dashboard
-  hides video upload and says why. The dashboard CSP gains `connect-src https://<account>.r2.cloudflarestorage.com`.
+  hides video upload and says why. The dashboard CSP allows `connect-src https://*.r2.cloudflarestorage.com`, `media-src blob:` (the
+  compressor reads the local file) and `img-src https:` (posters on the media domain).
 - **Compression in the browser** (WebCodecs `VideoEncoder` + an MP4 muxer, dashboard bundle only):
   - preview clip: trim to ≤ 6 s, scale to 720p, 30 fps, no audio, H.264 ~1.5 Mbit/s → about 1–2 MB;
   - demo video: ≤ 2 min, 1080p, H.264 ~4 Mbit/s, audio optional → about 20–40 MB;

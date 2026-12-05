@@ -10,6 +10,7 @@ import { AuthService } from "./auth/auth.service.ts";
 import { AdminGuard } from "./auth/session.ts";
 import { ContentController } from "./content/content.controller.ts";
 import { AssetsService } from "./content/assets.service.ts";
+import { MediaService } from "./content/media.service.ts";
 import { DocumentsService } from "./content/documents.service.ts";
 import { ContentService } from "./content/content.service.ts";
 import { PublicController } from "./publish/public.controller.ts";
@@ -32,6 +33,7 @@ export class AppModule {
         AdminGuard,
         ContentService,
         AssetsService,
+        MediaService,
         DocumentsService,
         PublishService,
         { provide: APP_GUARD, useClass: ThrottlerGuard },

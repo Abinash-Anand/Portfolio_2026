@@ -177,7 +177,7 @@ test("an event and a project's disciplines and case study are forms; both publis
   await page.getByLabel("Discipline for highlight 1").selectOption("backend");
   // A cover image: the browser resizes it to WebP before upload; alt text is required to save.
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGM4kWIERww4OQBHKhBpqqu7qgAAAABJRU5ErkJggg==", "base64");
-  await page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Cover image$/ }) }).locator('input[type="file"]').setInputFiles({ name: "Cover.PNG", mimeType: "image/png", buffer: png });
+  await page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Cover image$/ }) }).locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "Cover.PNG", mimeType: "image/png", buffer: png });
   await expect(page.getByText(/Uploaded \(4 × 3/)).toBeVisible();
   await page.getByLabel("Alt text").fill("The notebook on a desk");
   const architecture = page.locator("fieldset.panel", { has: page.locator("legend", { hasText: /^Architecture and principles$/ }) });
@@ -207,6 +207,74 @@ test("an event and a project's disciplines and case study are forms; both publis
   await preview.goto("/admin/preview.html");
   await expect(preview.locator("#events .event-row")).toContainText("Hack Days 2026");
   await preview.close();
+});
+
+test("a video is compressed in this browser and uploaded straight to storage, never through the API", async () => {
+  const puts: { url: string; type: string | null; body: Buffer }[] = [];
+  await page.route(/^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\//, async (route) => {
+    const request = route.request();
+    puts.push({ url: request.url(), type: request.headers()["content-type"] ?? null, body: request.postDataBuffer() ?? Buffer.alloc(0) });
+    await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, body: "" });
+  });
+  await page.route("https://media.e2e-owner.dev/**", (route) => route.fulfill({ status: 404, body: "" }));
+  await page.goto("/admin/#/events/hack-days-2026");
+  // A two-second 640 × 360 test clip, recorded in the page (a stand-in for a phone video).
+  const clip = await page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement("canvas"), { width: 640, height: 360 });
+    const context = canvas.getContext("2d")!;
+    const recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: "video/webm" });
+    const parts: Blob[] = [];
+    recorder.ondataavailable = (event) => parts.push(event.data);
+    const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
+    recorder.start();
+    const began = performance.now();
+    await new Promise<void>((resolve) => {
+      const draw = () => {
+        const elapsed = performance.now() - began;
+        context.fillStyle = `hsl(${(elapsed / 10) % 360} 60% 50%)`;
+        context.fillRect(0, 0, 640, 360);
+        context.fillStyle = "#fff";
+        context.fillRect((elapsed / 5) % 600, 150, 40, 40);
+        if (elapsed < 2000) requestAnimationFrame(draw); else resolve();
+      };
+      draw();
+    });
+    recorder.stop();
+    await stopped;
+    const bytes = new Uint8Array(await new Blob(parts, { type: "video/webm" }).arrayBuffer());
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary);
+  });
+  const cover = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Cover image$/ }) }).first();
+  await cover.getByLabel("Or a video").selectOption("preview");
+  await cover.locator('input[type="file"][accept="video/*"]').setInputFiles({ name: "clip.webm", mimeType: "video/webm", buffer: Buffer.from(clip, "base64") });
+  await expect(cover.getByText(/^Uploaded [\d.]+ MB\. Add the alt text below\.$/)).toBeVisible({ timeout: 30_000 });
+  await cover.getByLabel("Alt text").fill("Kickoff at the venue");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+
+  // Two signed PUTs (poster and video), each to its content-addressed key; the API never saw the bytes.
+  expect(puts).toHaveLength(2);
+  const video = puts.find((put) => put.url.includes("/portfolio-media/video/"))!;
+  const poster = puts.find((put) => put.url.includes("/portfolio-media/poster/"))!;
+  expect(video.url).toMatch(/\/video\/[0-9a-f]{64}\.mp4\?.*X-Amz-Signature=[0-9a-f]{64}/);
+  expect(video.type).toBe("video/mp4");
+  expect(video.body.subarray(4, 8).toString("latin1")).toBe("ftyp"); // an MP4 file
+  expect(poster.url).toMatch(/\/poster\/[0-9a-f]{64}\.webp\?/);
+  expect(poster.type).toBe("image/webp");
+  expect(poster.body.subarray(8, 12).toString("latin1")).toBe("WEBP");
+
+  await page.goto("/admin/#/publish");
+  await page.getByRole("button", { name: "Publish site" }).click();
+  await expect(page.getByText(/Published\. The site rebuilds/)).toBeVisible();
+  const event = (await snapshot()).document.events.find((entry: { slug: string }) => entry.slug === "hack-days-2026");
+  expect(event.media).toEqual({
+    kind: "video", alt: "Kickoff at the venue", width: 640, height: 360,
+    src: expect.stringMatching(/^https:\/\/media\.e2e-owner\.dev\/video\/[0-9a-f]{64}\.mp4$/),
+    poster: expect.stringMatching(/^https:\/\/media\.e2e-owner\.dev\/poster\/[0-9a-f]{64}\.webp$/),
+  });
+  await page.unrouteAll();
 });
 
 test("preview renders the real site from drafts", async () => {

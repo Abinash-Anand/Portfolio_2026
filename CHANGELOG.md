@@ -3140,3 +3140,12 @@ risk and test plan were stated to the user before any edit.
   refuses to delete an image that is still used. Migration 0012.
 - Build: downloads and checks the images into `public/media/`. Site: images in the hover preview, the case-study and
   event covers, and the moments stack.
+
+## 2026-12-05 — RD.4: Video compression and direct upload to R2
+
+- Dashboard: once video storage is set up, a cover or moment can be a video. The browser trims and compresses it
+  (preview clip up to 6 s at 720p, or demo video up to 2 min at 1080p, silent), shows the result size, makes a poster
+  from the first frame, and uploads both straight to Cloudflare R2. The original never leaves the computer.
+- API: `GET /admin/media/status` and `POST /admin/media/uploads` sign short-lived upload URLs; the API never receives
+  video. Needs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `MEDIA_PUBLIC_BASE`.
+- Dashboard CSP allows uploads to R2 and posters from the media domain.

@@ -17,6 +17,8 @@ export type Config = {
   readonly email: { readonly transport: EmailTransport; readonly from: string; readonly brevoApiKey: string | null; readonly resendApiKey: string | null; readonly outboxFile: string | null };
   readonly buildReadToken: string;
   readonly deployHookUrl: string | null;
+  /** Cloudflare R2 for video (docs/redesign/MEDIA.md §3); null until the owner sets all five R2 variables. */
+  readonly media: { readonly accountId: string; readonly accessKeyId: string; readonly secretAccessKey: string; readonly bucket: string; readonly publicBase: string } | null;
 };
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -54,6 +56,16 @@ export function loadConfig(env: Env = process.env): Config {
   if (transport === "console" && secureCookies) throw new Error("config: EMAIL_TRANSPORT=console is only allowed for a localhost origin");
   const deployHook = env.VERCEL_DEPLOY_HOOK_URL?.trim() || null;
   if (deployHook && !deployHook.startsWith("https://")) throw new Error("config: VERCEL_DEPLOY_HOOK_URL must be https");
+  const r2 = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET", "MEDIA_PUBLIC_BASE"] as const;
+  const r2Set = r2.filter((name) => env[name]?.trim());
+  if (r2Set.length > 0 && r2Set.length < r2.length) throw new Error(`config: video storage needs all of ${r2.join(", ")} (missing ${r2.filter((name) => !r2Set.includes(name)).join(", ")})`);
+  let media: Config["media"] = null;
+  if (r2Set.length === r2.length) {
+    const publicBase = new URL(required(env, "MEDIA_PUBLIC_BASE")).origin;
+    if (!publicBase.startsWith("https://") || publicBase.endsWith(".r2.dev")) throw new Error("config: MEDIA_PUBLIC_BASE must be your own https domain connected to the bucket (not r2.dev)");
+    if (!/^[a-f0-9]{32}$/.test(required(env, "R2_ACCOUNT_ID"))) throw new Error("config: R2_ACCOUNT_ID must be the 32-character Cloudflare account id");
+    media = { accountId: required(env, "R2_ACCOUNT_ID"), accessKeyId: required(env, "R2_ACCESS_KEY_ID"), secretAccessKey: secret(env, "R2_SECRET_ACCESS_KEY", 32), bucket: required(env, "R2_BUCKET"), publicBase };
+  }
   return {
     port: Number(env.PORT ?? 3000),
     databaseUrl: required(env, "DATABASE_URL"),
@@ -72,5 +84,6 @@ export function loadConfig(env: Env = process.env): Config {
     },
     buildReadToken: secret(env, "BUILD_READ_TOKEN"),
     deployHookUrl: deployHook,
+    media,
   };
 }
