@@ -154,6 +154,27 @@ test("api source: reads the published snapshot with the build token and verifies
   await assert.rejects(apiSnapshot({...apiEnv, PORTFOLIO_API_URL: "http://api.example-owner.dev"}, fetch, [0]), /must be https/);
 });
 
+test("api source: a snapshot published before newer labels builds with their defaults; owner values are kept", async () => {
+  // As published before the redesign: no preview-open label, no case-study or event labels, an edited Close label.
+  const older = structuredClone(realDocument);
+  delete older.labels.overlay.previewOpen;
+  delete older.labels.caseStudy;
+  delete older.labels.event;
+  older.labels.overlay.close = "Schließen";
+  const snapshot = await apiSnapshot(apiEnv, async () => publishedResponse(older), [0]);
+  assert.equal(snapshot.document.labels.overlay.previewOpen, "Open");
+  assert.equal(snapshot.document.labels.overlay.close, "Schließen", "an edited label is kept");
+  assert.equal(snapshot.document.labels.caseStudy.contents, "Contents");
+  assert.equal(snapshot.document.labels.event.moments, "Moments");
+  assert.equal(snapshot.source.hash, createHash("sha256").update(canonicalJson(older)).digest("hex"), "the hash is of the snapshot as published");
+  // Content that is wrong (not merely older) fails at once, without waiting through the retries, and says what to do.
+  const broken = structuredClone(realDocument);
+  broken.labels.overlay.previewOpen = "";
+  let attempts = 0;
+  await assert.rejects(apiSnapshot(apiEnv, async () => { attempts++; return publishedResponse(broken); }, [0, 0, 0]), /published snapshot is invalid .*previewOpen.*publish again from the dashboard/);
+  assert.equal(attempts, 1);
+});
+
 test("api source: retries while the API wakes up, then gives up with the reason", async () => {
   let attempts = 0;
   const flaky = async () => (++attempts < 3 ? new Response(null, {status: 503}) : publishedResponse(realDocument));

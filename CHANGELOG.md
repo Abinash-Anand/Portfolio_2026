@@ -3156,3 +3156,11 @@ risk and test plan were stated to the user before any edit.
   chapters, only while on screen. With reduced motion or data saver the poster stays and nothing downloads.
 - No download button or context menu; covers and chapters have controls so a loop can be paused.
 - Moment planes show the poster without repeating its description in the plane's name.
+
+## 2026-12-05 — Builds accept snapshots published before a release
+
+- A deploy from the dashboard's published snapshot no longer fails when that snapshot predates newer labels or lists
+  (for example the redesign's case-study, event and preview labels): after the hash check, the build fills in their
+  defaults exactly as the dashboard import does; values the owner edited are kept.
+- A snapshot that is actually invalid now fails the build at once with "publish again from the dashboard", instead of
+  retrying for two minutes.
