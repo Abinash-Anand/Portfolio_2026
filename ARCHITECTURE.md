@@ -21,6 +21,8 @@ details below where they differ.
 - **Dashboard (`admin/`):** forms for every content section, projects (with disciplines, evidence-tagged highlights
   and case-study chapters), events, the CV file, Design (theme tokens with contrast warnings) and Pages (section order
   and visibility). Drafts stay private until one atomic Publish.
+- **Technology stack:** technology items carry an optional depth (`daily`, `shipped`, `familiar`); missing values
+  render as `shipped` for legacy content. The registered stack block shows usage inline in three responsive tiers.
 - **API (`apps/api`):** NestJS + PostgreSQL; migrations `0001`–`0009`; see `apps/api/README.md`.
 - **Validation:** the same Zod schemas (`src/schema/`) run in the dashboard, the API, the build and before render.
 - **Accessibility (audited 2026-12-04):**

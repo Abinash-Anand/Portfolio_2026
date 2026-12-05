@@ -66,9 +66,8 @@
     },
     "stack": {
       "index": "03",
-      "eyebrow": "Engineering stack",
-      "title": "Tools chosen by the shape of the problem.",
-      "note": "Tools applied across the projects."
+      "eyebrow": "Stack",
+      "title": "What I work with, by depth."
     },
     "about": {
       "index": "04",

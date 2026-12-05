@@ -109,12 +109,13 @@
           }
         },
         {
-          "id": "stack-wall",
+          "id": "stack-depth",
           "type": "stack_wall",
           "bind": {
-            "groups": "content.technologies",
-            "label": "content.sections.stack.eyebrow",
-            "usedInLabel": "content.labels.usedIn"
+            "groups": "content.technologies"
+          },
+          "props": {
+            "depthLabels": { "daily": "Use daily", "shipped": "Shipped with", "familiar": "Familiar with" }
           }
         }
       ]

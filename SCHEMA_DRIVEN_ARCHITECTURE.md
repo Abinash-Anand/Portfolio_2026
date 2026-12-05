@@ -15,7 +15,7 @@ validation with **Zod**.
 | Design tokens | `config/theme.json` (default) or the dashboard's published `theme` document | Validated, then injected as CSS custom properties on `:root` (`--color-*`, `--font-*`, `--text-*`, `--space-*`, `--radius-*`, `--motion-*`) before first render. Stylesheets only reference variables. |
 | Site schema | `config/site.json` (default) or the published `site` document | Routes (path, page, title and share-description templates, parameter sources, fallback, `overlay`, `visibleWhen`), `notFound` page, chrome nodes rendered around every page (`before`: progress, cursor, navbar; `after`: footer), analytics switches. |
 | Page schemas | `config/pages/<page>.json` (default) or the published `page:<id>` documents | One component tree per page (nodes, below): `home`, `projects`, `experience`, `about`, `contact`, `events`, `not-found`. New pages are a code change (`config/presentation.ts`). |
-| Content collections | `portfolio.json` (repository) or the dashboard's published content (schemaVersion 3) | Projects, experience, technologies, disciplines, events, education, principles, services, person, contact, resume, pages copy, labels — the entities nodes bind to as `content.*`. Edited in the dashboard. |
+| Content collections | `portfolio.json` (repository) or the dashboard's published content (schemaVersion 3) | Projects, experience, technologies (items have optional `daily`/`shipped`/`familiar` depth), disciplines, events, education, principles, services, person, contact, resume, pages copy, labels — the entities nodes bind to as `content.*`. Edited in the dashboard. |
 | Component registry | `src/registry/componentRegistry.ts` | Finite map `type → { component, props (Zod), triggers, variants, children }`. |
 | Renderer | `src/engine/SchemaRenderer.tsx` | Recursive; resolves `type`, binds data, validates props, checks triggers/variants, renders `children` in the node's scope. One error boundary per node. |
 | Shell | `src/engine/SiteRenderer.tsx` | One router, one modal state, one scroll-scene engine; chrome + current page (the background page under an overlay route); document title from the route; on a page change: scroll to top, hash target or the Back/Forward position, focus the `<h1>`, announce the title in a polite live region. |
@@ -23,6 +23,9 @@ validation with **Zod**.
 | Router | `src/engine/router.ts` | History-API router over `site.routes`; parameters are resolved to entities (`$params.<as>`); unknown entities and malformed paths fall back; other unknown paths render `site.notFound`; overlay routes keep the page they were opened from (`background` in history state). |
 | Bindings | `src/engine/bindings.ts` | Data paths and `{path}` templates; pure, shared with the build scripts. |
 | Motion | `src/engine/motion.ts` | `style.motion` token → scene/layer/reveal wiring for the shared scroll engine. |
+
+Older content documents without a depth render as `shipped`; the dashboard edits the field using the same shared
+schema.
 
 `theme`, `site` and `pages` are the **presentation**; with `content` they make one site bundle. The build writes
 `src/app/generated/portfolio.json` and `src/app/generated/presentation.json` from the repository files or from the

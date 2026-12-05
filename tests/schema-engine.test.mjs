@@ -205,7 +205,7 @@ test("page composition is data: reordering and removing nodes in JSON changes th
   bundle.pages.home.children = children.filter((node) => node.id !== "stack");
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(bundle) }));
   assert.ok(html.indexOf('id="contact"') < html.indexOf('id="work"'), "contact moved before work");
-  assert.doesNotMatch(html, /stack-field/, "the stack section is gone");
+  assert.doesNotMatch(html, /stack-depths/, "the stack section is gone");
 });
 
 test("motion is a token: style.motion none removes scroll scenes and reveals from a subtree", () => {

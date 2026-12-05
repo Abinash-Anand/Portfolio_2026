@@ -218,10 +218,9 @@ a { text-decoration: none; }
 .not-found p { max-width: 400px; margin: 0 0 var(--space-24); color: var(--color-muted); }
 .reveal .reveal-label,.reveal .reveal-heading,.reveal .reveal-meta,.principle-layout.reveal { --reveal-opacity: 0; --reveal-y: 26px; transition: --reveal-opacity var(--duration-800) var(--ease-default), --reveal-y var(--duration-800) var(--ease-default); }
 .project-row.reveal,.service-row.reveal { opacity: 0; transition: opacity var(--duration-700) var(--ease-default), padding var(--duration-350) var(--ease-default); }
-.stack-tile.reveal { opacity: 0; transition: opacity var(--duration-700) var(--ease-default) calc(min(var(--tile-col, 0), 5) * var(--duration-45)); }
 .reveal .contact-actions { opacity: 0; transition: opacity var(--duration-800) var(--ease-default) var(--duration-180); }
 .reveal.is-visible .reveal-label,.reveal.is-visible.principle-layout { --reveal-opacity: 1; --reveal-y: 0px; }
-.reveal.is-visible.project-row,.reveal.is-visible.service-row,.reveal.is-visible.stack-tile,.reveal.is-visible .contact-actions { opacity:1}
+.reveal.is-visible.project-row,.reveal.is-visible.service-row,.reveal.is-visible .contact-actions { opacity:1}
 .reveal.is-visible .reveal-heading { --reveal-opacity:1;--reveal-y:0px;transition-delay:var(--duration-100)}.reveal.is-visible .reveal-meta{--reveal-opacity:1;--reveal-y:0px;transition-delay:var(--duration-180)}
 
 .projects { position:relative;z-index:2;margin-top:-18svh;background:var(--color-paper); }
@@ -298,42 +297,14 @@ a { text-decoration: none; }
 .experience-panel-expand { display:inline-flex;align-items:center;gap:var(--space-6);margin-top:var(--space-32);border:0;background:transparent;padding:0;font-family:inherit;font-size:var(--text-12);letter-spacing:var(--tracking-40);cursor:pointer;color:var(--color-ink);border-bottom:1px solid var(--color-ink);padding-bottom:var(--space-2); }
 .experience-panel-expand b { font-weight:var(--font-weight-regular); }
 
-/* Engineering stack: a brick wall. Tile widths come from the data (see src/stackLayout.ts); each row fills the grid exactly.
-   Every tile draws its own right and bottom hairline and the field draws the top and left edge, so neighbouring tiles share
-   one thin line and a tile that has not revealed yet takes its borders with it. */
-.stack-field { list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(118px,auto);gap:0;border-top:1px solid var(--color-ink);border-left:1px solid var(--color-line); }
-.stack-tile { grid-column:span var(--span-lg,3);min-width:0;background:var(--color-paper);border-right:1px solid var(--color-line);border-bottom:1px solid var(--color-line); }
-.stack-tile button { width:100%;height:100%;min-height:118px;border:0;background:transparent;color:var(--color-ink);padding:0;text-align:left;transition:background var(--duration-350) var(--ease-default),color var(--duration-350) var(--ease-default),opacity var(--duration-350) var(--ease-default); }
-/* `.stack-tile-motion` is the scroll-driven assembly layer (a `.scroll-layer` with deterministic per-tile x/y/opacity
-   keyframes from `stackTileMotion`, see stackLayout.ts): it owns the grid/padding the button itself used to own, so
-   the button is free to carry hover/focus/category-emphasis opacity independently, with no risk of the two
-   colliding under `prefers-reduced-motion` (which forces every `.scroll-layer`'s opacity to `1!important`, and
-   must not also cancel the muted-category opacity -- keeping them on separate elements keeps them on separate
-   CSS cascades entirely). */
-.stack-tile-motion { display:grid;grid-template-rows:auto 1fr auto;width:100%;height:100%;padding:var(--space-14) var(--space-16); }
-.stack-tile-index { font-size:var(--text-9);letter-spacing:var(--tracking-90);color:var(--color-muted);transition:color var(--duration-350) var(--ease-default); }
-.stack-tile-name { align-self:center;font-size:var(--text-stack-name);line-height:var(--leading-105);letter-spacing:var(--tracking-neg-35);overflow-wrap:anywhere;transition:transform var(--duration-350) var(--ease-default); }
-.stack-tile-foot { position:relative;min-height:10px; }
-.stack-tile-foot small { display:block;font-size:var(--text-8);text-transform:uppercase;letter-spacing:var(--tracking-80);color:var(--color-muted);transition:opacity var(--duration-300) var(--ease-default),transform var(--duration-300) var(--ease-default),color var(--duration-350) var(--ease-default); }
-/* The "Used in" label shares the <small> rule above (specificity 0,1,1), so every rule that hides it must be `.stack-tile-foot .stack-tile-ref`. */
-.stack-tile-ref { position:absolute;left:0;right:0;bottom:0;opacity:0;transform:translateX(-6px); }
-.stack-tile-ref b { font-weight:var(--font-weight-medium);color:var(--color-light); }
-.stack-tile button:hover,.stack-tile button:focus-visible,.stack-tile[data-emphasis="self"] button { background:var(--color-dark);color:var(--color-light); }
-.stack-tile button:focus-visible { outline-offset:-6px; }
-.stack-tile button:hover .stack-tile-index,.stack-tile button:focus-visible .stack-tile-index,.stack-tile[data-emphasis="self"] .stack-tile-index,.stack-tile button:hover .stack-tile-foot small,.stack-tile button:focus-visible .stack-tile-foot small,.stack-tile[data-emphasis="self"] .stack-tile-foot small { color:var(--color-gray-163); }
-.stack-tile button:hover .stack-tile-name,.stack-tile button:focus-visible .stack-tile-name,.stack-tile[data-emphasis="self"] .stack-tile-name { transform:translateX(6px); }
-/* Category highlight on hover/focus (JS-tracked, since CSS cannot compare one tile's data-category to another's):
-   the hovered/focused tile gets the existing dark-inversion treatment above; the rest of its category stays at
-   full presence; every other category mutes. No tile changes size -- opacity/color only, puzzle structure intact. */
-.stack-tile[data-emphasis="muted"] button { opacity:.4; }
-@media (min-width: 801px) {
-  .stack-tile button:hover .stack-tile-category,.stack-tile button:focus-visible .stack-tile-category,.stack-tile[data-emphasis="self"] .stack-tile-category { opacity:0; }
-  .stack-tile button:hover .stack-tile-ref,.stack-tile button:focus-visible .stack-tile-ref,.stack-tile[data-emphasis="self"] .stack-tile-ref { opacity:1;transform:none; }
-}
-@media (max-width: 1100px) {
-  .stack-field { grid-template-columns:repeat(7,minmax(0,1fr)); }
-  .stack-tile { grid-column:span var(--span-md,3); }
-}
+/* Stack by depth: usage stays visible beside every tool at every viewport. */
+.stack-depths { border-top:1px solid var(--color-line); }
+.stack-tier { display:grid;grid-template-columns:minmax(150px,1fr) 3fr;gap:var(--space-32);padding:var(--space-24) 0;border-bottom:1px solid var(--color-line); }
+.stack-tier h3 { margin:0;font-size:var(--text-18);font-weight:var(--font-weight-regular);letter-spacing:var(--tracking-neg-15); }
+.stack-tier-list { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-20) var(--space-24);list-style:none;margin:0;padding:0; }
+.stack-tier-list li { display:flex;flex-direction:column;gap:var(--space-6);min-width:0; }
+.stack-tier-list b { font-size:var(--text-stack-name);font-weight:var(--font-weight-medium);line-height:var(--leading-130);overflow-wrap:anywhere; }
+.stack-tier-list span { color:var(--color-muted);font-size:var(--text-12);line-height:var(--leading-145); }
 
 /* About / Engineering: a decision-lens selector (left, an accessible manual-activation tablist) paired with the
    active principle's statement + evidence (right). Not scroll-driven like Experience -- this section's interaction
@@ -674,7 +645,7 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
   .experience-year[data-distance="0"]{font-size:var(--text-18);opacity:1;font-weight:var(--font-weight-semibold);border-bottom:2px solid var(--color-ink)}
   .experience-selector-hint{display:none}
   .experience-panel{max-width:none}
-  .stack-field{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(96px,auto)}.stack-tile{grid-column:span var(--span-sm,1)}.stack-tile button{min-height:96px}.stack-tile-motion{padding:var(--space-12) var(--space-14)}.stack-tile-name{font-size:var(--text-16)}.stack-tile-foot .stack-tile-ref{display:none}
+  .stack-tier{grid-template-columns:1fr;gap:var(--space-16);padding:var(--space-20) 0}.stack-tier-list{grid-template-columns:1fr;gap:var(--space-16)}.stack-tier-list li{padding-bottom:var(--space-12);border-bottom:1px solid var(--color-line)}.stack-tier-list li:last-child{padding-bottom:0;border-bottom:0}
   .principle-layout{display:block}
   .principle-selector{flex-direction:row;flex-wrap:wrap;gap:var(--space-20) var(--space-28)}
   .principle-tab{border-top:0;padding:0 0 var(--space-10);flex:none}
@@ -704,10 +675,5 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.scroll-layer{transform:none!important;opacity:1!important;filter:none!important}.reveal *,.reveal{opacity:1!important;transform:none!important;--reveal-opacity:1!important;--reveal-y:0px!important}.project-art-layer{transform:none!important}.stack-tile-name,.stack-tile-ref{transform:none!important}.stack-tile-foot .stack-tile-ref{display:none}.hero,.contact{height:auto}.hero-sticky,.contact-sticky{position:relative}.projects{margin-top:0}.project-track{min-height:auto}.project-row{position:relative;top:auto}.experience-track{height:auto!important}.experience-sticky{position:relative;height:auto;border-top:0}.experience-panel{opacity:1!important;transform:none!important}.experience-panel-period,.experience-panel-company,.experience-panel-role,.experience-panel-tech,.experience-panel-description,.experience-panel-highlights,.experience-panel-expand{transform:none!important}.education-track{height:auto!important}.education-sticky{position:relative;min-height:auto}
-}
-
-@media (prefers-reduced-motion: reduce) and (min-width: 801px) {
-  .stack-tile button:hover .stack-tile-ref,.stack-tile button:focus-visible .stack-tile-ref{display:block}
-  .stack-tile button:hover .stack-tile-category,.stack-tile button:focus-visible .stack-tile-category{display:none}
+  html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.scroll-layer{transform:none!important;opacity:1!important;filter:none!important}.reveal *,.reveal{opacity:1!important;transform:none!important;--reveal-opacity:1!important;--reveal-y:0px!important}.project-art-layer{transform:none!important}.hero,.contact{height:auto}.hero-sticky,.contact-sticky{position:relative}.projects{margin-top:0}.project-track{min-height:auto}.project-row{position:relative;top:auto}.experience-track{height:auto!important}.experience-sticky{position:relative;height:auto;border-top:0}.experience-panel{opacity:1!important;transform:none!important}.experience-panel-period,.experience-panel-company,.experience-panel-role,.experience-panel-tech,.experience-panel-description,.experience-panel-highlights,.experience-panel-expand{transform:none!important}.education-track{height:auto!important}.education-sticky{position:relative;min-height:auto}
 }

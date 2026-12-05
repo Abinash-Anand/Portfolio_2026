@@ -13,7 +13,6 @@ import { validatePortfolioMetadata } from "../src/app/application/repositoryCont
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { noAnalytics, analyticsPayload } from "../src/app/application/AnalyticsPort.ts";
-import * as stackLayout from "../src/stackLayout.ts";
 import * as educationMotion from "../src/educationMotion.ts";
 import * as projectRoute from "../src/projectRoute.ts";
 
@@ -53,7 +52,8 @@ test("canonical JSON supplies every fixture narrative, visual and sparse case st
 
 test("the unchanged React components render a structurally different portfolio", () => {
   const html = render(alternateDocument());
-  for (const text of ["person.alternate", "hero.alternate", "hero.second-line", "portrait.alternate", "project-beta.title", "project-alpha.title", "company.alternate", "stack.alternate", "technology.alternate", "service.alternate", "contact@fixture.invalid", "contact.alternate", "social.alternate"]) assert.ok(html.includes(text), text);
+  for (const text of ["person.alternate", "hero.alternate", "hero.second-line", "portrait.alternate", "project-beta.title", "project-alpha.title", "company.alternate", "technology.alternate", "service.alternate", "contact@fixture.invalid", "contact.alternate", "social.alternate"]) assert.ok(html.includes(text), text);
+  assert.ok(!html.includes("stack.alternate"), "technology grouping labels are replaced by the content-driven depth tiers");
   assert.ok(html.indexOf("project-beta.title") < html.indexOf("project-alpha.title"));
   assert.equal((html.match(/class="project-row reveal"/g) ?? []).length, 2);
   assert.ok(!html.includes(fixture.person.name));

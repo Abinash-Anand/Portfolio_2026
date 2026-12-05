@@ -216,6 +216,14 @@ test("every site section is a form: one field edited and saved per section, erro
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByText("Draft saved."), key).toBeVisible();
   }
+  await page.goto("/admin/#/site/technologies");
+  const typescript = page.locator('details.list-item:has(> summary:text-is("TypeScript"))');
+  await typescript.getByLabel("Depth", { exact: true }).selectOption("daily");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await page.goto("/admin/#/site/technologies");
+  const savedTypescript = page.locator('details.list-item:has(> summary:text-is("TypeScript"))');
+  await expect(savedTypescript.getByLabel("Depth", { exact: true })).toHaveValue("daily");
   // The CV: no link → a link, with its text.
   await page.goto("/admin/#/site/resume");
   await page.getByLabel("A link").check();

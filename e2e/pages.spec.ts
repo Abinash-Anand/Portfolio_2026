@@ -81,6 +81,24 @@ test("project outcome rows show complete sourced details without hover at deskto
   }
 });
 
+test("stack tiers and usage remain visible without hover at desktop and phone widths", async ({ page }) => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const stack = page.locator("#stack");
+    await expect(stack.getByRole("heading", { name: "Use daily" })).toBeVisible();
+    await expect(stack.getByRole("heading", { name: "Shipped with" })).toBeVisible();
+    await expect(stack.getByRole("heading", { name: "Familiar with" })).toBeVisible();
+    const tool = stack.locator(".stack-tier-list li", { has: page.getByText("TypeScript", { exact: true }) });
+    await expect(tool.locator("b")).toHaveText("TypeScript");
+    await expect(tool.locator("span")).not.toBeEmpty();
+    await expect(stack.locator("button")).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(tool).toBeVisible();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+});
+
 test("the index hero keeps availability, an action and the first sourced result in view at both widths", async ({ page }) => {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);

@@ -49,6 +49,7 @@ export function normalizePortfolio(document: PortfolioDocument): Portfolio {
       const uses = item.usedIn.filter(use => !("project" in use) || titles.has(use.project));
       return {
         name: item.name,
+        depth: item.depth ?? "shipped",
         usedIn: uses.map(use => "project" in use ? titles.get(use.project)! : use.label).join(" · "),
         projects: uses.flatMap(use => "project" in use ? [use.project] : []),
       };

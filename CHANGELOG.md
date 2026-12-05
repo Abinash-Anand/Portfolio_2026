@@ -3028,3 +3028,14 @@ risk and test plan were stated to the user before any edit.
   0 long tasks), API tests (24), dashboard e2e (9), targeted keyboard/reduced-motion e2e (4), and full serial public e2e
   (67 passed, 3 skipped).
   Browser checks used simulated input in headless Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — B.6: Stack by depth
+
+- Replaced the hover-dependent brick wall with three responsive tiers. Every tool keeps its usage beside its name,
+  visible without hover; the old stack layout helper and wall-specific motion/styles were removed.
+- Added optional `daily`, `shipped`, or `familiar` depth to the shared content schema and dashboard technology form.
+  Legacy items normalize to `shipped`. Production depths remain unset until owner review in O.4; no proficiency levels
+  were inferred. Existing JSONB storage and shared validation need no SQL migration.
+- Verified with TypeScript, 89 unit tests, build, API tests (24), dashboard e2e (9), UX check (0 axe violations,
+  125.7 KB gzip, 0 long tasks), targeted desktop/phone/reduced-motion e2e, and full serial public e2e (69 passed,
+  3 skipped). Browser testing used headless Chromium; no physical-device testing was performed.
