@@ -48,7 +48,7 @@ Windows (PowerShell): set the variables with `Get-Content apps/api/.env | ForEac
 
 | Screen | Data | API |
 | --- | --- | --- |
-| Projects | projects (basics, outcome, headline result, disciplines, highlights with evidence, case-study chapters, links, visibility, order) | `/admin/projects…` |
+| Projects | projects (basics, outcome, headline result, disciplines, highlights with evidence, case-study chapters, architecture tiers, layer chapters, principles, links, visibility, order) | `/admin/projects…` |
 | Events | hackathons, talks, competitions (the Field log) | `/admin/events…` |
 | Site content | every content section as a form (profile, contact, CV link, experience, education, skills, disciplines, principles, services, wording) | `/admin/sections/:key` |
 | CV file | upload a PDF (≤ 5 MB) from the CV link form | `/admin/assets` |

@@ -3084,3 +3084,12 @@ risk and test plan were stated to the user before any edit.
   coverage. Also passed TypeScript, 89 unit tests, build, and the UX audit (0 axe violations, 126 KB gzip, 0 long tasks).
   UX initially could not reach localhost in the restricted process sandbox; it passed when rerun with local-server
   access. Browser checks used headless Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — RE.1: Case-study content model
+
+- Projects: `tiers` (architecture tiers, top first, components that open a layer), `layers` (layer chapters) and
+  `principles` (statement, where applied, evidence). Events: `challenge` and `moments`.
+- Validation: tier components must reference an existing layer; layer ids are unique; principles need evidence.
+- SynthGraph, ParkRabbit and Eber get layers and tiers from their existing case-study text; principles are left for the owner.
+- Dashboard: "Architecture and principles" panel on projects; "The challenge" and "Moments" on events; a newly added
+  list item opens so its fields are reachable.

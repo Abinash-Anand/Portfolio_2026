@@ -155,6 +155,13 @@ test("an event and a project's disciplines and case study are forms; both publis
   await eventForm.getByLabel("Result").fill("Finalist");
   await eventForm.getByLabel("Evidence").selectOption("verified");
   await eventForm.getByLabel("Related project").selectOption("synthgraph");
+  await eventForm.getByLabel("The challenge").fill("Make open data useful in a weekend.");
+  await eventForm.getByRole("button", { name: "Add moment" }).click();
+  const moment = eventForm.locator("details.list-item").last();
+  await expect(moment.getByLabel("When")).toBeVisible();
+  await moment.getByLabel("When").fill("Fri 18:00");
+  await moment.getByLabel("Title").fill("Kickoff");
+  await moment.getByLabel("What happened").fill("Teams formed around the city's data sets.");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
 
@@ -168,6 +175,14 @@ test("an event and a project's disciplines and case study are forms; both publis
   await page.getByLabel("Highlight 1", { exact: true }).fill("Shipped in a weekend");
   await page.getByLabel("Evidence for highlight 1").selectOption("prototype");
   await page.getByLabel("Discipline for highlight 1").selectOption("backend");
+  const architecture = page.locator("fieldset.panel", { has: page.locator("legend", { hasText: /^Architecture and principles$/ }) });
+  await architecture.getByRole("button", { name: "Add layer chapter" }).click();
+  const layer = architecture.locator("details.list-item").last();
+  await expect(layer.getByLabel("Short id")).toBeVisible();
+  await layer.getByLabel("Short id").fill("backend");
+  await layer.getByLabel("Name").fill("Backend");
+  await layer.getByLabel("Heading").fill("Notes API");
+  await layer.getByLabel("What it does").fill("Stores the notes.");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
 
@@ -175,11 +190,12 @@ test("an event and a project's disciplines and case study are forms; both publis
   await page.getByRole("button", { name: "Publish site" }).click();
   await expect(page.getByText(/Published\. The site rebuilds/)).toBeVisible();
   const published = (await snapshot()).document;
-  expect(published.events).toEqual([expect.objectContaining({ slug: "hack-days-2026", location: "Stuttgart", outcome: { text: "Finalist", evidence: "verified" }, project: "synthgraph" })]);
+  expect(published.events).toEqual([expect.objectContaining({ slug: "hack-days-2026", location: "Stuttgart", outcome: { text: "Finalist", evidence: "verified" }, project: "synthgraph", challenge: ["Make open data useful in a weekend."], moments: [{ when: "Fri 18:00", title: "Kickoff", text: "Teams formed around the city's data sets." }] })]);
   const notes = published.projects.find((project: { slug: string }) => project.slug === "field-notes").metadata;
   expect(notes.disciplines).toEqual(["backend"]);
   expect(notes.caseStudyContent).toEqual({ projectSlug: "field-notes", overview: { paragraphs: ["A field notebook for engineers."] } });
   expect(notes.highlights).toEqual([{ text: "Shipped in a weekend", evidence: "prototype", discipline: "backend" }]);
+  expect(notes.layers).toEqual([{ id: "backend", name: "Backend", title: "Notes API", what: "Stores the notes." }]);
 
   const preview = await context.newPage();
   await preview.goto("/admin/preview.html");

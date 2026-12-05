@@ -85,6 +85,131 @@
         "summary": "Traces a misbehaving model back to the data that trained it. NestJS, PostgreSQL, Python SDK · 230+ automated tests in CI.",
         "outcome": "Traces model behaviour back to its training data and records the lineage through evaluation.",
         "result": { "value": "230+", "label": "automated tests gated by CI/CD" },
+        "layers": [
+          {
+            "id": "frontend",
+            "name": "Frontend",
+            "title": "Next.js dashboard",
+            "what": "Browses lineage, comparisons and reports.",
+            "stack": [
+              "Next.js",
+              "ECharts",
+              "@xyflow/react"
+            ],
+            "points": [
+              "Route-based lazy loading keeps the charts and the graph out of the first load",
+              "Lineage graph drawn with @xyflow/react; comparisons charted with ECharts"
+            ]
+          },
+          {
+            "id": "sdk",
+            "name": "SDK & CLI",
+            "title": "Python SDK and CLI",
+            "what": "Captures and queries provenance from a researcher's own scripts.",
+            "stack": [
+              "Python"
+            ],
+            "points": [
+              "A thin client: no hooks into Blender, MuJoCo or Isaac Sim, so it works from any script",
+              "The CLI queries, compares and exports provenance afterwards"
+            ],
+            "code": "log_generation(generator=…, parameters={…})"
+          },
+          {
+            "id": "backend",
+            "name": "Backend",
+            "title": "NestJS modular monolith",
+            "what": "Controllers, application services and repositories behind one modular monolith.",
+            "stack": [
+              "NestJS",
+              "TypeScript"
+            ],
+            "points": [
+              "Feature modules for projects, experiments, generations, datasets, assets, training runs, evaluation results, comparisons, reproduction, reports, search and documentation",
+              "Controllers handle HTTP concerns, application services hold use-case behaviour, repositories isolate persistence",
+              "API keys stored only as hashes; authorization follows the ownership chain from user to project to experiment"
+            ]
+          },
+          {
+            "id": "data",
+            "name": "Data",
+            "title": "PostgreSQL",
+            "what": "Relational source of truth, with JSONB for flexible provenance.",
+            "stack": [
+              "PostgreSQL",
+              "TypeORM",
+              "JSONB"
+            ],
+            "points": [
+              "Lineage as foreign keys and junction tables",
+              "JSONB for generator parameters, so a new parameter never needs a migration",
+              "TypeORM migrations with schema synchronization disabled"
+            ]
+          },
+          {
+            "id": "delivery",
+            "name": "Testing & delivery",
+            "title": "CI/CD and deployment",
+            "what": "More than 230 automated unit and end-to-end tests, run with linting and builds on every pull request.",
+            "stack": [
+              "GitHub Actions",
+              "Docker Compose",
+              "Render",
+              "Supabase"
+            ],
+            "points": [
+              "Multi-tenant isolation is covered by automated tests",
+              "Docker Compose starts PostgreSQL, the backend and the frontend with one command",
+              "Production: backend on Render, PostgreSQL on Supabase"
+            ]
+          }
+        ],
+        "tiers": [
+          {
+            "name": "Presentation",
+            "components": [
+              {
+                "label": "Next.js dashboard",
+                "layer": "frontend"
+              },
+              {
+                "label": "Python SDK / CLI",
+                "layer": "sdk"
+              }
+            ],
+            "link": "REST · HTTPS / JSON"
+          },
+          {
+            "name": "Application",
+            "components": [
+              {
+                "label": "NestJS API",
+                "detail": "controller → service → repository",
+                "layer": "backend"
+              }
+            ],
+            "link": "TypeORM"
+          },
+          {
+            "name": "Data",
+            "components": [
+              {
+                "label": "PostgreSQL",
+                "layer": "data"
+              }
+            ]
+          },
+          {
+            "name": "Delivery",
+            "components": [
+              {
+                "label": "GitHub Actions · Docker Compose · Render · Supabase",
+                "layer": "delivery"
+              }
+            ],
+            "infra": true
+          }
+        ],
         "year": "2026",
         "category": "Data lineage platform",
         "role": "Builder & core maintainer",
@@ -392,6 +517,99 @@
         "summary": "Event-driven parking system: 500+ concurrent updates, 35% less client load after replacing polling with pushed events. RabbitMQ, WebSockets.",
         "outcome": "Replaces polling with pushed events, cutting client-side resource consumption by 35%.",
         "result": { "value": "500+", "label": "concurrent state updates" },
+        "layers": [
+          {
+            "id": "frontend",
+            "name": "Frontend",
+            "title": "React client",
+            "what": "Receives notifications pushed over WebSockets.",
+            "stack": [
+              "React",
+              "WebSockets"
+            ],
+            "points": [
+              "No polling: updates arrive as events",
+              "Handled 500+ concurrent state updates with low-latency UI synchronization"
+            ]
+          },
+          {
+            "id": "backend",
+            "name": "Backend",
+            "title": "Spring Boot services",
+            "what": "Process domain events asynchronously, including scheduler-driven events.",
+            "stack": [
+              "Java 17",
+              "Spring Boot"
+            ],
+            "points": [
+              "Every notification originates in the backend"
+            ]
+          },
+          {
+            "id": "messaging",
+            "name": "Messaging",
+            "title": "RabbitMQ publish–subscribe",
+            "what": "Decouples the services that publish events from the services that react to them.",
+            "stack": [
+              "RabbitMQ"
+            ],
+            "points": [
+              "Services communicate asynchronously"
+            ]
+          },
+          {
+            "id": "delivery",
+            "name": "Delivery",
+            "title": "Containerized stack",
+            "what": "The whole system runs as a containerized stack.",
+            "stack": [
+              "Docker"
+            ]
+          }
+        ],
+        "tiers": [
+          {
+            "name": "Presentation",
+            "components": [
+              {
+                "label": "React client",
+                "layer": "frontend"
+              }
+            ],
+            "link": "WebSocket notifications"
+          },
+          {
+            "name": "Application",
+            "components": [
+              {
+                "label": "Spring Boot services",
+                "layer": "backend"
+              },
+              {
+                "label": "RabbitMQ",
+                "layer": "messaging"
+              }
+            ]
+          },
+          {
+            "name": "Data",
+            "components": [
+              {
+                "label": "PostgreSQL"
+              }
+            ]
+          },
+          {
+            "name": "Delivery",
+            "components": [
+              {
+                "label": "Docker",
+                "layer": "delivery"
+              }
+            ],
+            "infra": true
+          }
+        ],
         "year": "2025",
         "category": "Event-driven system",
         "role": "System design · Full-stack engineering",
@@ -459,6 +677,82 @@
         "summary": "Ride-booking platform built end to end: live tracking, Stripe payments, admin dashboard. Angular, Node.js, Socket.IO.",
         "outcome": "Adds live ride tracking and an admin dashboard with ride history, filtering and CSV export.",
         "result": { "value": "Live", "label": "ride tracking over WebSockets" },
+        "layers": [
+          {
+            "id": "frontend",
+            "name": "Frontend",
+            "title": "Angular PWA",
+            "what": "Rider and admin interfaces, installable as a progressive web app.",
+            "stack": [
+              "Angular",
+              "Service Workers"
+            ],
+            "points": [
+              "Browser push notifications through Service Workers",
+              "Admin dashboard with ride history, filtering, CSV export and Google Maps routes"
+            ]
+          },
+          {
+            "id": "backend",
+            "name": "Backend",
+            "title": "Node.js and Express",
+            "what": "REST APIs for the ride lifecycle; Socket.IO for live events.",
+            "stack": [
+              "Node.js",
+              "Express",
+              "Socket.IO"
+            ],
+            "points": [
+              "Live ride tracking and ride request events over Socket.IO",
+              "Ride lifecycle from driver assignment to invoice"
+            ]
+          },
+          {
+            "id": "integrations",
+            "name": "Integrations",
+            "title": "Payments and notifications",
+            "what": "Third-party services for payments and messages.",
+            "stack": [
+              "Stripe",
+              "Twilio",
+              "Nodemailer",
+              "Google Maps"
+            ]
+          }
+        ],
+        "tiers": [
+          {
+            "name": "Presentation",
+            "components": [
+              {
+                "label": "Angular PWA",
+                "layer": "frontend"
+              }
+            ],
+            "link": "REST · Socket.IO"
+          },
+          {
+            "name": "Application",
+            "components": [
+              {
+                "label": "Express API",
+                "layer": "backend"
+              },
+              {
+                "label": "Stripe · Twilio · Nodemailer",
+                "layer": "integrations"
+              }
+            ]
+          },
+          {
+            "name": "Data",
+            "components": [
+              {
+                "label": "MongoDB"
+              }
+            ]
+          }
+        ],
         "year": "2024",
         "category": "Ride-booking platform",
         "role": "Full-stack engineering",

@@ -21,6 +21,12 @@ export const eventFields: readonly Spec[] = [
   { kind: "list", key: "links", label: "Links", title: "label", empty: () => ({ label: "", href: "" }), fields: [{ kind: "text", key: "label", label: "Label" }, { kind: "url", key: "href", label: "Link" }] },
   { kind: "select", key: "project", label: "Related project", options: [], optional: true },
   { kind: "refs", key: "disciplines", label: "Disciplines", source: "disciplines", optional: true },
+  { kind: "lines", key: "challenge", label: "The challenge", hint: "What the event asked for. One paragraph per line.", optional: true },
+  { kind: "list", key: "moments", label: "Moments", title: "title", empty: () => ({ when: "", title: "", text: "" }), fields: [
+    { kind: "text", key: "when", label: "When", hint: "e.g. Fri 18:00, Week 2, Demo day." },
+    { kind: "text", key: "title", label: "Title" },
+    { kind: "textarea", key: "text", label: "What happened" },
+  ] },
 ];
 
 /** Project list and case-study opening copy, edited with the same shared metadata schema as the API. */
@@ -64,4 +70,32 @@ export const caseStudyFields: readonly Spec[] = [
   { kind: "json", key: "results", label: "Results", optional: true },
   { kind: "json", key: "visuals", label: "Diagrams and visuals", optional: true },
   { kind: "json", key: "links", label: "Links", optional: true },
+];
+
+/** Architecture tiers, layer chapters and principles of the case study (redesign SPEC §2.1, §2.5). */
+export const architectureFields: readonly Spec[] = [
+  { kind: "list", key: "layers", label: "Layer chapters", title: "name", empty: () => ({ id: "", name: "", title: "", what: "" }), fields: [
+    { kind: "text", key: "id", label: "Short id", hint: "Lowercase, e.g. frontend. Tier components open this chapter by its id." },
+    { kind: "text", key: "name", label: "Name", hint: "e.g. Frontend, Backend, Data." },
+    { kind: "text", key: "title", label: "Heading", hint: "e.g. Next.js dashboard." },
+    { kind: "textarea", key: "what", label: "What it does" },
+    { kind: "chips", key: "stack", label: "Stack", optional: true },
+    { kind: "lines", key: "points", label: "Key points", hint: "One per line.", optional: true },
+    { kind: "textarea", key: "code", label: "Code sample", optional: true },
+  ] },
+  { kind: "list", key: "tiers", label: "Architecture tiers", title: "name", empty: () => ({ name: "", components: [{ label: "" }] }), fields: [
+    { kind: "text", key: "name", label: "Tier", hint: "Top first: Presentation, Application, Data, Delivery." },
+    { kind: "list", key: "components", label: "Components", title: "label", empty: () => ({ label: "" }), fields: [
+      { kind: "text", key: "label", label: "Component" },
+      { kind: "text", key: "detail", label: "Detail", hint: "e.g. controller → service → repository.", optional: true },
+      { kind: "text", key: "layer", label: "Opens layer", hint: "The short id of its layer chapter.", optional: true },
+    ] },
+    { kind: "text", key: "link", label: "Connection to the tier below", hint: "e.g. REST · HTTPS / JSON.", optional: true },
+    { kind: "toggle", key: "infra", label: "Infrastructure tier (drawn dashed)" },
+  ] },
+  { kind: "list", key: "principles", label: "Principles", title: "statement", empty: () => ({ statement: "", where: "", evidence: "" }), fields: [
+    { kind: "text", key: "statement", label: "Principle" },
+    { kind: "text", key: "where", label: "Where applied", hint: "e.g. Backend, API." },
+    { kind: "textarea", key: "evidence", label: "Evidence in this project" },
+  ] },
 ];

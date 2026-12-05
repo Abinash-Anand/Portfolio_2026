@@ -83,6 +83,10 @@ export type PortfolioEvent = {
   /** Slug of the related project, if any. */
   readonly project?: string;
   readonly disciplines?: readonly string[];
+  /** What the event asked for, one paragraph per entry. */
+  readonly challenge?: readonly string[];
+  /** Moments in order (kickoff, first demo, pitch …). */
+  readonly moments?: readonly { readonly when: string; readonly title: string; readonly text: string }[];
 };
 export type EngineeringPrincipleEvidence = { readonly label: string; readonly descriptor: string };
 export type EngineeringPrinciple = {

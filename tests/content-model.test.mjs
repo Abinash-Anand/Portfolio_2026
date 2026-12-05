@@ -66,6 +66,29 @@ test("projects may carry an outcome and a structured headline result", () => {
   }
 });
 
+test("projects carry architecture tiers, layer chapters and principles; tier components must point at real layers", () => {
+  const parsed = validatePortfolioDocument(document);
+  const synthgraph = normalizePortfolio(parsed).projects.find((item) => item.metadata.slug === "synthgraph").metadata;
+  assert.deepEqual(synthgraph.tiers.map((tier) => tier.name), ["Presentation", "Application", "Data", "Delivery"]);
+  assert.ok(synthgraph.layers.some((layer) => layer.id === "backend" && layer.title === "NestJS modular monolith"));
+  for (const tier of synthgraph.tiers) for (const component of tier.components) if (component.layer) assert.ok(synthgraph.layers.some((layer) => layer.id === component.layer), component.layer);
+  assert.throws(broken((copy) => { copy.projects[0].metadata.tiers[0].components[0].layer = "missing"; }), /tiers\.0\.components\.0\.layer|unknown layer missing/);
+  assert.throws(broken((copy) => { copy.projects[0].metadata.layers[1].id = copy.projects[0].metadata.layers[0].id; }), /layers/);
+  assert.throws(broken((copy) => { copy.projects[0].metadata.tiers[0].components = []; }), /tiers/);
+  assert.throws(broken((copy) => { copy.projects[0].metadata.principles = [{ statement: "Change additively", where: "API" }]; }), /principles/);
+  const withPrinciple = structuredClone(document);
+  withPrinciple.projects[0].metadata.principles = [{ statement: "Change additively", where: "API", evidence: "New fields are added beside old ones." }];
+  assert.equal(normalizePortfolio(validatePortfolioDocument(withPrinciple)).projects[0].metadata.principles[0].where, "API");
+});
+
+test("events may describe the challenge and their moments in order", async () => {
+  const { EventSchema } = await import("../src/schema/content.ts");
+  const event = { slug: "hack-days", kind: "hackathon", title: "Hack Days", start: "2026-05-10", links: [], challenge: ["Make open data useful."], moments: [{ when: "Fri 18:00", title: "Kickoff", text: "Teams formed." }] };
+  assert.ok(EventSchema.safeParse(event).success);
+  assert.equal(EventSchema.safeParse({ ...event, moments: [{ when: "", title: "Kickoff", text: "Teams formed." }] }).success, false);
+  assert.equal(EventSchema.safeParse({ ...event, moments: [{ when: "Fri", title: "Kickoff" }] }).success, false);
+});
+
 test("the top-level results list resolves project and role sources, and defaults for older documents", () => {
   const parsed = validatePortfolioDocument(document);
   assert.equal(parsed.results.length, 10);

@@ -112,6 +112,15 @@ const evidenceLevel = z.enum(["verified", "author_reported", "prototype"]);
 const disciplineId = text.refine((value) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value), "must be a discipline id (lowercase words joined by hyphens)");
 const highlight = z.union([text, z.strictObject({ text, evidence: evidenceLevel, discipline: disciplineId.optional() })], { error: "must be text or {text, evidence, discipline?}" });
 
+/** A component inside an architecture tier; `layer` opens that layer's chapter. */
+const tierComponent = z.strictObject({ label: text, detail: text.optional(), layer: slug.optional() });
+/** One architecture tier (presentation, application, data, delivery …), top first; `link` names the connection to the tier below. */
+export const TierSchema = z.strictObject({ name: text, components: z.array(tierComponent).min(1, "must list at least one component"), link: text.optional(), infra: z.boolean().optional() });
+/** A layer chapter of the case study (frontend, backend, data …). */
+export const LayerSchema = z.strictObject({ id: slug, name: text, title: text, what: text, stack: z.array(text).optional(), points: z.array(text).optional(), code: text.optional() });
+/** An engineering principle, tied to where it was applied and the fact in this project that shows it. */
+export const ProjectPrincipleSchema = z.strictObject({ statement: text, where: text, evidence: text });
+
 export const ProjectMetadataSchema = z.strictObject({
   schemaVersion: z.literal(1),
   title: text.optional(), summary: text.optional(), category: text.optional(), kicker: text.optional(), role: text.optional(), year: text.optional(),
@@ -129,7 +138,13 @@ export const ProjectMetadataSchema = z.strictObject({
   narrative: NarrativeSchema.optional(),
   implementation: ImplementationSchema.optional(),
   caseStudyContent: CaseStudySchema.optional(),
+  tiers: z.array(TierSchema).optional(), layers: z.array(LayerSchema).optional(), principles: z.array(ProjectPrincipleSchema).optional(),
 }).superRefine((metadata, context) => {
+  uniqueBy(metadata.layers ?? [], (layer) => layer.id, context, ["layers"], "must have unique identifiers");
+  const layerIds = new Set((metadata.layers ?? []).map((layer) => layer.id));
+  (metadata.tiers ?? []).forEach((tier, index) => tier.components.forEach((component, position) => {
+    if (component.layer && !layerIds.has(component.layer)) context.addIssue({ code: "custom", message: `refers to an unknown layer ${component.layer}`, path: ["tiers", index, "components", position, "layer"] });
+  }));
   if (metadata.caseStudy && metadata.caseStudyContent) context.addIssue({ code: "custom", message: "cannot coexist with a caseStudy file reference", path: ["caseStudyContent"] });
   uniqueBy(metadata.technicalVisuals ?? [], (item) => item.id, context, ["technicalVisuals"], "must have unique identifiers");
 });
@@ -164,6 +179,10 @@ export const EventSchema = z.strictObject({
   links: z.array(z.strictObject({ label: text, href: https })),
   project: slug.optional(),
   disciplines: z.array(disciplineId).optional(),
+  /** What the event asked for, one paragraph per entry. */
+  challenge: z.array(text).optional(),
+  /** Moments in order (kickoff, first demo, pitch …); media is added in Phase D. */
+  moments: z.array(z.strictObject({ when: text, title: text, text })).optional(),
 }).refine((event) => !event.end || event.end >= event.start, { message: "must not end before it starts", path: ["end"] });
 
 // --- Site document ------------------------------------------------------------------------------------------------

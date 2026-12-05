@@ -205,7 +205,7 @@ function ListField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, {
       {spec.label && <legend>{spec.label}</legend>}
       <ErrorText path={path} ctx={ctx} />
       {value.map((item, index) => (
-        <details key={index} className="list-item" open={value.length <= 3 || index === 0}>
+        <details key={index} className="list-item" open={value.length <= 3 || index === 0 || index === value.length - 1}>
           <summary>{name(item, index)}</summary>
           {!spec.fixed && (
             <div className="list-actions">

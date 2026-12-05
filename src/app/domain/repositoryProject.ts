@@ -22,6 +22,9 @@ export type RepositoryPortfolioMetadata = {
   readonly year?: string
   readonly outcome?: string
   readonly result?: { readonly value: string; readonly label: string }
+  readonly tiers?: readonly ProjectTier[]
+  readonly layers?: readonly ProjectLayer[]
+  readonly principles?: readonly ProjectPrinciple[]
   readonly stack?: readonly string[]
   readonly highlights?: readonly Highlight[]
   /** Discipline ids (content.disciplines) this project demonstrates. */
@@ -46,3 +49,10 @@ export type RepositoryPortfolioMetadata = {
   readonly implementation?: ProjectImplementation
   readonly caseStudyContent?: CaseStudy
 }
+
+/** Architecture tier of a case study, top first (content.ts TierSchema). */
+export type ProjectTier = { readonly name: string; readonly components: readonly { readonly label: string; readonly detail?: string; readonly layer?: string }[]; readonly link?: string; readonly infra?: boolean }
+/** A layer chapter of a case study (content.ts LayerSchema). */
+export type ProjectLayer = { readonly id: string; readonly name: string; readonly title: string; readonly what: string; readonly stack?: readonly string[]; readonly points?: readonly string[]; readonly code?: string }
+/** A principle with where it was applied and the evidence (content.ts ProjectPrincipleSchema). */
+export type ProjectPrinciple = { readonly statement: string; readonly where: string; readonly evidence: string }
