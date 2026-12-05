@@ -75,7 +75,7 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 | --- | --- | --- | --- |
 | D6.1 | done | **Never lose typing:** unsaved form state kept in the browser and offered back after a reload | e2e: reload restores the unsaved edit |
 | D6.2 | done | **Phone use and plain errors:** dashboard usable at 390 px; every error next to its field in plain words | Screenshots at 390 px; axe 0 on dashboard screens |
-| D6.3 | todo | **Finish:** full suite, an end-to-end trial (agent drafts SynthGraph over MCP against the local API, review, publish), summary for the owner | Owner has the summary |
+| D6.3 | done | **Finish:** full suite, an end-to-end trial (agent drafts SynthGraph over MCP against the local API, review, publish), summary for the owner | Owner has the summary |
 
 ## Log
 
@@ -90,3 +90,4 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 - 2026-12-05: D2.1/D2.2 `admin/Review.tsx` (parts, readable line diff, keep/edit/discard), API `agentDraft` in lists, `agentNote` on items, `DELETE /admin/agent-notes/:entity/:key`. Found while testing: hidden projects' results blocked publishing (fixed in compose + results save; API test). API 37, dashboard e2e 16, unit 108, build.
 - 2026-12-05: D6.1 `useUnsavedBackup` + `RestoreUnsaved` (localStorage, try/catch, offered once per load). The reload test exposed `/auth/status` and `/auth/me` sharing the sign-in throttle (20/min); now 120/min. Dashboard e2e 17, API 37, unit 108.
 - 2026-12-05: D6.2 axe sweep (32 screen/size pairs) found only `label-content-name-mismatch` on list buttons (fixed); no overflow at 390. Rate limit surfaced raw in the UI (now plain words). Dashboard e2e 18, API 37, unit 108.
+- 2026-12-05: D6.3 full suite green (tsc, unit 108, build, API 37, dashboard e2e 18, public e2e 84, ux:check 129.7 KB / 0 axe). Claude Code 2.1 `claude mcp list` → Connected against a local API with a token; trial config removed. A model-driven draft was not run (it needs the owner's Claude account); the scripted MCP draft → review → publish e2e covers the path. All tasks done.

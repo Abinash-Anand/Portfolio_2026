@@ -3386,3 +3386,11 @@ risk and test plan were stated to the user before any edit.
   again; nothing was lost."
 - `RATE_LIMIT_PER_MINUTE` (local origins only; production stays 120 per route) lets the dashboard browser tests run
   a whole editing session in a minute; the sign-in limits are unchanged.
+
+## 2026-12-05 — D6.3: Dashboard workflow finished
+
+- Full run on the branch: tsc, unit 108, build, API 37, dashboard e2e 18, public e2e 84, `pnpm ux:check` (129.7 KB
+  JS of 130, layout guard and axe clean). The public site is unchanged by this work.
+- Real Claude Code 2.1 connected to a local API with an agent token (`claude mcp add … --header`, `claude mcp list`:
+  Connected). The draft → review → publish path is covered end to end by the dashboard e2e test with MCP calls; no
+  model-driven draft was run here.
