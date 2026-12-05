@@ -27,7 +27,7 @@ export class AppModule {
     return {
       module: AppModule,
       // Default limit for every route; stricter per-route limits are set with @Throttle where needed.
-      imports: [ThrottlerModule.forRoot({ throttlers: [{ name: "default", ttl: 60_000, limit: 120 }], skipIf: () => !throttle })],
+      imports: [ThrottlerModule.forRoot({ throttlers: [{ name: "default", ttl: 60_000, limit: config.requestsPerMinute }], skipIf: () => !throttle })],
       controllers: [HealthController, AuthController, ContentController, PublicController, TokensController, McpController],
       providers: [
         { provide: CONFIG, useValue: config },

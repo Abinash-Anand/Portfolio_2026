@@ -295,6 +295,9 @@ test("video uploads: refused until R2 is configured; then a signed PUT for one o
   const { MediaService } = await import("../src/content/media.service.ts");
   const env = { ...process.env, PUBLIC_SITE_ORIGIN: "http://localhost:8443", ADMIN_EMAIL: "owner@example.dev", DATABASE_URL: "postgres://x", MAGIC_LINK_PEPPER: "p".repeat(40), BUILD_READ_TOKEN: "b".repeat(40), EMAIL_TRANSPORT: "console" };
   const r2 = { R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef", R2_ACCESS_KEY_ID: "key", R2_SECRET_ACCESS_KEY: "s".repeat(40), R2_BUCKET: "portfolio", MEDIA_PUBLIC_BASE: "https://media.example.dev" };
+  assert.equal(loadConfig(env).requestsPerMinute, 120, "production default");
+  assert.equal(loadConfig({ ...env, RATE_LIMIT_PER_MINUTE: "1000" }).requestsPerMinute, 1000, "raised for local browser tests");
+  assert.throws(() => loadConfig({ ...env, PUBLIC_SITE_ORIGIN: "https://example.dev", EMAIL_TRANSPORT: "brevo", BREVO_API_KEY: "k", EMAIL_FROM: "a@example.dev", RATE_LIMIT_PER_MINUTE: "1000" }), /local tests only/);
   assert.throws(() => loadConfig({ ...env, R2_BUCKET: "portfolio" }), /needs all of/);
   assert.throws(() => loadConfig({ ...env, ...r2, MEDIA_PUBLIC_BASE: "https://pub-123.r2.dev" }), /not r2\.dev/);
   const media = new MediaService(loadConfig({ ...env, ...r2 }));

@@ -3374,3 +3374,15 @@ risk and test plan were stated to the user before any edit.
 
 - The sign-in status checks that run on every dashboard load shared the 20-per-minute sign-in attempt limit, so quick
   reloads could leave the *Sign in* button disabled. They now use the app-wide limit; sign-in attempts keep theirs.
+
+## 2026-12-05 — D6.2: Phone use, plain errors, accessibility
+
+- New dashboard e2e sweep: every project and event tab, the Projects/Events/Site content lists, three section
+  editors, Account and Publish, at 1440 and 390 px. axe (WCAG 2.0/2.1 A and AA): 0 violations; no sideways scrolling
+  at 390 px.
+- List buttons are named "Move up: Frontend" / "Remove: Frontend" instead of "Move Frontend up", so the visible words
+  are part of the name (WCAG 2.5.3).
+- "ThrottlerException: Too Many Requests" now reads "Too many requests in a short time. Wait a minute, then try
+  again; nothing was lost."
+- `RATE_LIMIT_PER_MINUTE` (local origins only; production stays 120 per route) lets the dashboard browser tests run
+  a whole editing session in a minute; the sign-in limits are unchanged.

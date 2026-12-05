@@ -249,9 +249,9 @@ function ListField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, {
           <summary>{name(item, index)}</summary>
           {!spec.fixed && (
             <div className="list-actions">
-              <button type="button" className="button button--small" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label={`Move ${name(item, index)} up`}>Move up</button>
-              <button type="button" className="button button--small" onClick={() => move(index, index + 1)} disabled={index === value.length - 1} aria-label={`Move ${name(item, index)} down`}>Move down</button>
-              <button type="button" className="button button--small" onClick={() => confirm(`Remove “${name(item, index)}”?`) && onChange(value.filter((_, position) => position !== index))} aria-label={`Remove ${name(item, index)}`}>Remove</button>
+              <button type="button" className="button button--small" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label={`Move up: ${name(item, index)}`}>Move up</button>
+              <button type="button" className="button button--small" onClick={() => move(index, index + 1)} disabled={index === value.length - 1} aria-label={`Move down: ${name(item, index)}`}>Move down</button>
+              <button type="button" className="button button--small" onClick={() => confirm(`Remove “${name(item, index)}”?`) && onChange(value.filter((_, position) => position !== index))} aria-label={`Remove: ${name(item, index)}`}>Remove</button>
             </div>
           )}
           <FormFields specs={spec.fields} value={item} path={[...path, index]} ctx={ctx} onChange={(next) => onChange(value.map((entry, position) => (position === index ? next : entry)))} />
@@ -317,7 +317,7 @@ function HighlightsField({ spec, value, path, ctx, onChange }: { spec: Spec; val
                 <option value="">No discipline</option>
                 {ctx.disciplines.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
               </select>
-              <button type="button" className="button button--small" onClick={() => onChange(value.filter((_, position) => position !== index))} aria-label={`Remove highlight ${index + 1}`}>Remove</button>
+              <button type="button" className="button button--small" onClick={() => onChange(value.filter((_, position) => position !== index))} aria-label={`Remove: highlight ${index + 1}`}>Remove</button>
             </span>
             <ErrorText path={[...path, index]} ctx={ctx} />
           </div>

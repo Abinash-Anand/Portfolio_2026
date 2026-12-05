@@ -74,7 +74,7 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 | ID | Status | Task | Done when |
 | --- | --- | --- | --- |
 | D6.1 | done | **Never lose typing:** unsaved form state kept in the browser and offered back after a reload | e2e: reload restores the unsaved edit |
-| D6.2 | todo | **Phone use and plain errors:** dashboard usable at 390 px; every error next to its field in plain words | Screenshots at 390 px; axe 0 on dashboard screens |
+| D6.2 | done | **Phone use and plain errors:** dashboard usable at 390 px; every error next to its field in plain words | Screenshots at 390 px; axe 0 on dashboard screens |
 | D6.3 | todo | **Finish:** full suite, an end-to-end trial (agent drafts SynthGraph over MCP against the local API, review, publish), summary for the owner | Owner has the summary |
 
 ## Log
@@ -89,3 +89,4 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 - 2026-12-05: D1.1–D1.4 `apps/api/src/agent/` (tokens, guard-free MCP controller with bearer tokens, drafts service, guide built from the dashboard's field specs + `z.toJSONSchema`). Tested with the official MCP SDK client (dev dependency): API 37 (6 new), dashboard e2e 15 (token create/revoke), unit 108, build.
 - 2026-12-05: D2.1/D2.2 `admin/Review.tsx` (parts, readable line diff, keep/edit/discard), API `agentDraft` in lists, `agentNote` on items, `DELETE /admin/agent-notes/:entity/:key`. Found while testing: hidden projects' results blocked publishing (fixed in compose + results save; API test). API 37, dashboard e2e 16, unit 108, build.
 - 2026-12-05: D6.1 `useUnsavedBackup` + `RestoreUnsaved` (localStorage, try/catch, offered once per load). The reload test exposed `/auth/status` and `/auth/me` sharing the sign-in throttle (20/min); now 120/min. Dashboard e2e 17, API 37, unit 108.
+- 2026-12-05: D6.2 axe sweep (32 screen/size pairs) found only `label-content-name-mismatch` on list buttons (fixed); no overflow at 390. Rate limit surfaced raw in the UI (now plain words). Dashboard e2e 18, API 37, unit 108.

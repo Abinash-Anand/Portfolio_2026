@@ -1,3 +1,4 @@
+import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
@@ -91,6 +92,45 @@ test("importing portfolio.json makes every project editable and publishes it onc
   await expect(page.locator(".row-title")).toHaveCount(4);
   await expect(page.locator(".row").filter({ hasText: "FounderX" })).toContainText("Incomplete: not shown on the site");
   expect((await snapshot()).document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx"]);
+});
+
+test("dashboard screens: no axe violations and no sideways scrolling at 1440 and 390 px (D6.2)", async () => {
+  test.setTimeout(120_000);
+  // Runs early, before the editing tests use up the per-minute request limit (it stays on, as in production).
+  await page.goto("/admin/#/events");
+  await page.getByRole("button", { name: "New event" }).click();
+  await page.getByLabel("Title").fill("Axe Meetup");
+  await page.getByLabel("Start date").fill("2026-06-01");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page).toHaveURL(/#\/events\/axe-meetup$/);
+  const screens: [string, string?][] = [
+    ["projects"], ["projects/synthgraph", "Essentials"], ["projects/synthgraph", "Story"], ["projects/synthgraph", "Architecture"], ["projects/synthgraph", "Decisions"],
+    ["projects/synthgraph", "Learnings"], ["projects/synthgraph", "Links & settings"], ["events"], ["events/axe-meetup", "Essentials"], ["events/axe-meetup", "Moments"],
+    ["site"], ["site/experience"], ["site/projectDetail"], ["site/hero"], ["account"], ["publish"],
+  ];
+  const problems: string[] = [];
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    for (const [route, tab] of screens) {
+      // In-app navigation, as the owner moves around (a full reload per screen would also refetch the overview).
+      await page.evaluate((hash) => { location.hash = hash; }, `#/${route}`);
+      await page.waitForLoadState("networkidle");
+      await expect(page.locator("h1").first(), route).toBeVisible();
+      if (tab) await openTab(tab);
+      const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      for (const violation of axe.violations) problems.push(`${width} ${route}${tab ? ` [${tab}]` : ""}: ${violation.id} — ${violation.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(" | ")}`);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (overflow > 0) problems.push(`${width} ${route}${tab ? ` [${tab}]` : ""}: scrolls sideways by ${overflow}px`);
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/admin/#/events/axe-meetup");
+  await openTab("Links & related project");
+  await page.getByRole("button", { name: "Delete event" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete event" }).click();
+  await expect(page).toHaveURL(/#\/events$/);
+  await page.goto("/admin/#/projects");   // where the next test starts
+  expect(problems).toEqual([]);
 });
 
 test("editing a project saves a private draft; invalid JSON blocks saving with the reason", async () => {
@@ -450,7 +490,7 @@ test("design and pages: change a colour, reorder and hide a section, preview sho
 
   await page.goto("/admin/#/pages");
   await page.locator(".row-title", { hasText: "Home" }).click();
-  await page.getByRole("button", { name: "Move Experience up" }).click();
+  await page.getByRole("button", { name: "Move up: Experience" }).click();
   await page.locator(".page-sections li", { hasText: "Services" }).getByLabel("Shown").uncheck();
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();

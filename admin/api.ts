@@ -31,6 +31,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   const data = await response.json().catch(() => undefined);
   if ([502, 503, 504].includes(response.status) || (response.status === 404 && data === undefined)) throw new ApiError(response.status, UNREACHABLE);
   if (response.status === 401 && !path.startsWith("/auth/")) throw new SignedOut();
+  if (response.status === 429) throw new ApiError(429, "Too many requests in a short time. Wait a minute, then try again; nothing was lost.");
   if (!response.ok) throw new ApiError(response.status, data?.detail ?? data?.title ?? `request failed (${response.status})`);
   return data as T;
 }
