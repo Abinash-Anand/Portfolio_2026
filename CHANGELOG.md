@@ -3394,3 +3394,11 @@ risk and test plan were stated to the user before any edit.
 - Real Claude Code 2.1 connected to a local API with an agent token (`claude mcp add … --header`, `claude mcp list`:
   Connected). The draft → review → publish path is covered end to end by the dashboard e2e test with MCP calls; no
   model-driven draft was run here.
+
+## 2026-12-06 — API image includes the dashboard's form specs
+
+### Fixed
+
+- The Render deploy after the dashboard-workflow merge failed: `apps/api/Dockerfile` did not copy `admin/forms/`,
+  which the agent guide (`apps/api/src/agent/guide.ts`) imports, so `tsc` stopped with "Cannot find module". The
+  image now copies it. Checked by building from only the files the Dockerfile copies.
