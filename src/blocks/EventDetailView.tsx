@@ -6,6 +6,7 @@ import { cx, useMotion } from "../engine/motion.ts";
 import { ExplodedStack } from "./ExplodedStack.tsx";
 import { Media } from "./Media.tsx";
 import { ContentsIndex, PartSection, scrollToPart, useActivePart, useSharedTitle } from "./CaseStudyView.tsx";
+import { titleFit } from "./titleFit.ts";
 
 // An event's page (redesign SPEC §2.1 events, §2.5): cover, the challenge, the moments as an exploded stack beside
 // their chapters, the outcome and the related project, each listed in the contents index. Empty parts are left out.
@@ -53,7 +54,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
       <header className={cx("cs-cover", event.media && "cs-cover-media")}>
         <div>
         <p className="cs-label">{label}</p>
-        <h2 className="detail-title cs-event-title">{event.title}</h2>
+        <h2 className="detail-title cs-event-title" style={titleFit(event.title)}>{event.title}</h2>
         {event.built && <p className="cs-outcome">{event.built}</p>}
         <dl className="cs-meta">
           {event.role && <><dt>{l.role}</dt><dd>{event.role}</dd></>}

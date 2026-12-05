@@ -15,7 +15,8 @@
     "test:api": "pnpm --filter @portfolio/api test",
     "preview": "vite preview",
     "format": "oxfmt",
-    "ux:check": "node scripts/ux-check.mjs"
+    "ux:check": "node scripts/ux-check.mjs",
+    "ux:sheets": "node scripts/ux-sheets.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

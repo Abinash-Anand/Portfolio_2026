@@ -4,6 +4,7 @@ import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { entities, entity, text } from "../registry/props.ts";
 import type { NodeActions } from "../engine/actions.ts";
 import { useMotion } from "../engine/motion.ts";
+import { featuredHeroProjects } from "./featuredProjects.ts";
 
 type Project = Portfolio["projects"][number];
 
@@ -22,13 +23,12 @@ const indexProps = z.strictObject({
   resume: z.union([z.strictObject({ label: text, href: text }), z.null()]),
   selectedWorkLabel: text,
   seeProjectsLabel: text,
-  openProjectLabel: text,
+  /** Accepted for home pages stored before F.2 (dashboard documents); rows no longer carry a separate link label. */
+  openProjectLabel: text.optional(),
 });
 const heroProps = z.union([indexProps, editorialProps]);
 
-export function featuredHeroProjects(projects: readonly Project[]): readonly Project[] {
-  return projects.filter((project) => project.metadata.featured && project.metadata.description?.trim() && project.metadata.outcome?.trim() && project.metadata.result).slice(0, 3);
-}
+export { featuredHeroProjects } from "./featuredProjects.ts";
 
 function EditorialHero({ anchor, person: profile, scrollCue }: BlockProps<z.infer<typeof editorialProps>>) {
   const m = useMotion();
@@ -63,7 +63,7 @@ function EditorialHero({ anchor, person: profile, scrollCue }: BlockProps<z.infe
   );
 }
 
-function IndexHero({ anchor, person: profile, contact, projects, resume, selectedWorkLabel, seeProjectsLabel, openProjectLabel, actions }: BlockProps<z.infer<typeof indexProps>>) {
+function IndexHero({ anchor, person: profile, contact, projects, resume, selectedWorkLabel, seeProjectsLabel, actions }: BlockProps<z.infer<typeof indexProps>>) {
   const featured = featuredHeroProjects(projects);
   return (
     <section className="hero-index" id={anchor}>
@@ -71,30 +71,30 @@ function IndexHero({ anchor, person: profile, contact, projects, resume, selecte
         <div className="hero-index-main">
           <p className="hero-index-eyebrow">{[profile.name, profile.role, profile.location].filter(Boolean).join(" · ")}</p>
           <h1 className="hero-index-title">{profile.statement}</h1>
-          <p className="hero-index-facts">{profile.summary}</p>
-          <p className="hero-index-availability">{contact.availability}</p>
+          <p className="hero-index-facts">{profile.summary} <span className="hero-index-availability">{contact.availability}</span></p>
           <div className="hero-index-actions">
-            <a className="hero-index-action hero-index-action-primary" href={actions.href("onProjects")} onClick={actions.link("onProjects")}>{seeProjectsLabel}<span aria-hidden="true">↗</span></a>
-            {resume && <a className="hero-index-action" href={resume.href} download>{resume.label}<span aria-hidden="true">↓</span></a>}
+            <a className="hero-index-action hero-index-action-primary" href={actions.href("onProjects")} onClick={actions.link("onProjects")}>{seeProjectsLabel}</a>
+            {resume && <a className="hero-index-action" href={resume.href} download>{resume.label}</a>}
           </div>
         </div>
         <aside className="hero-index-aside" aria-label={selectedWorkLabel}>
           <img className="hero-index-portrait" src={profile.portrait} alt={profile.name} />
           <h2 className="hero-index-work-label">{selectedWorkLabel}</h2>
-          <ul className="hero-index-projects">
+          <ol className="hero-index-projects">
             {featured.map((project, index) => {
               const payload = { item: project, index };
               const result = project.metadata.result!;
               return (
                 <li key={project.metadata.slug}>
                   <a className="hero-index-project" href={actions.href("onProjectOpen", payload)} onClick={actions.link("onProjectOpen", payload)}>
+                    <span className="hero-index-project-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                     <span className="hero-index-project-copy"><b>{project.metadata.title}</b><span>{project.metadata.outcome}</span></span>
-                    <span className="hero-index-project-result"><b>{result.value}</b><span>{result.label}</span><small>{openProjectLabel}<span aria-hidden="true"> ↗</span></small></span>
+                    <span className="hero-index-project-result"><b>{result.value}</b><span>{result.label}</span></span>
                   </a>
                 </li>
               );
             })}
-          </ul>
+          </ol>
         </aside>
       </div>
     </section>

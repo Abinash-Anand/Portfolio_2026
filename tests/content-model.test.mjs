@@ -109,7 +109,7 @@ test("the top-level results list resolves project and role sources, and defaults
   assert.ok(parsed.results.some((item) => item.source.kind === "project" && item.source.id === "synthgraph"));
   assert.ok(parsed.results.some((item) => item.source.kind === "experience" && item.source.id === "letstream"));
   assert.deepEqual(completeContentModel({ ...document, results: undefined }).results, [], "older documents upgrade with an empty results list");
-  assert.throws(broken((copy) => { copy.results[0].source.id = "missing-project"; }), /results\[0\]\.source\.id: unknown project missing-project/);
+  assert.throws(broken((copy) => { copy.results[0].source = { kind: "project", id: "missing-project" }; }), /results\[0\]\.source\.id: unknown project missing-project/);
   assert.throws(broken((copy) => { copy.results[0].source = { kind: "experience", id: "missing-role" }; }), /results\[0\]\.source\.id: unknown experience missing-role/);
 });
 

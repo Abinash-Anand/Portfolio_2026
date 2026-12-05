@@ -9,6 +9,7 @@ import { cx, useMotion } from "../engine/motion.ts";
 import { ExplodedStack } from "./ExplodedStack.tsx";
 import { Media } from "./Media.tsx";
 import { hasProjectSummary } from "./ProjectList.tsx";
+import { titleFit } from "./titleFit.ts";
 
 // A project's case study in the standard parts (redesign SPEC §2.1): cover, results, then brief, architecture with
 // its layer chapters, decisions, principles and learnings, each listed in a sticky contents index that follows the
@@ -285,7 +286,7 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
       <header className={cx("cs-cover", metadata.media && "cs-cover-media")}>
         <div>
         <p className="cs-label">{[metadata.kicker ?? metadata.category, metadata.year].filter(Boolean).join(" · ")}</p>
-        <h2 className="detail-title">{metadata.title}</h2>
+        <h2 className="detail-title" style={titleFit(metadata.title)}>{metadata.title}</h2>
         {(metadata.outcome ?? metadata.description) && <p className="cs-outcome">{metadata.outcome ?? metadata.description}</p>}
         <dl className="cs-meta">
           {metadata.role && <><dt>{l.role}</dt><dd>{metadata.role}</dd></>}

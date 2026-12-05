@@ -75,3 +75,24 @@ Where it is used:
 2. An R2 API token with Object Read & Write on that bucket only.
 3. The five variables above in Render.
 4. CORS on the bucket: allow `PUT` from the site origin with `Content-Type` and `Content-Length` headers.
+
+## 6. Troubleshooting: "the uploaded video does not show" (F.9, 2026-12-05)
+
+Checked from outside (no dashboard sign-in, no build token):
+
+- The live bundle on `abinashanand.de` was built from the snapshot published at 2026-12-05 14:45 UTC (job
+  `e1aeadbd…`). That snapshot has **no `media` on any project or event**: the video never reached a published snapshot,
+  so the site had nothing to play.
+- That publish predates PR #20 (merged 15:01 UTC), which fixed the two dashboard faults that lose a video: compression
+  failing with "addVideoChunkRaw's fourth argument (duration)…", and *Save visibility and links* reloading the form
+  and dropping a just-uploaded, unsaved cover.
+- The dashboard's CSP (`/admin/*`, which includes *Preview drafts*) allowed `media-src 'self' blob:` only, so a video on
+  `media.<domain>` could never play in the dashboard preview while its poster (`img-src https:`) did show. Fixed:
+  `media-src 'self' blob: https:` in `vercel.json` and the nginx template (unit test).
+- The public site has no CSP; with a video in the snapshot it plays on the case-study cover and in the row preview
+  (e2e with a fixture project video).
+- Cloudflare caches the media domain's 404 answers for 4 hours (`cache-control: max-age=14400`), so a URL requested
+  before its upload finished can keep answering 404 for a while.
+
+What the owner does: upload the clip again in the project's *Cover image* (video), add the alt text, **Save draft**,
+check *Preview drafts* (the clip now plays there), then **Publish site** and wait for the Vercel build.

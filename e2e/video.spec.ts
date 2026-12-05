@@ -43,3 +43,22 @@ test("with reduced motion a video keeps its poster and does not load", async ({ 
   await page.waitForTimeout(600);
   expect(await cover.evaluate((video: HTMLVideoElement) => ({ paused: video.paused, state: video.readyState }))).toEqual({ paused: true, state: 0 });
 });
+
+test("a project's uploaded video plays in the row preview and on the case-study cover (F.9)", async ({ page }, info) => {
+  await serveClip(page);
+  if (info.project.name === "desktop") {
+    await page.goto("/projects");
+    const row = page.locator("a.project-row", { hasText: "VC Brain" });
+    await row.scrollIntoViewIfNeeded();
+    const box = (await row.boundingBox())!;
+    await page.mouse.move(box.x + 200, box.y + 20);
+    await page.mouse.move(box.x + 210, box.y + 25);
+    const preview = page.locator(".preview-card video.preview-media");
+    await expect(preview).toHaveAttribute("src", "https://media.fixture.test/vc-brain.mp4");
+    await expect.poll(() => playing(preview)).toBe(true);
+  }
+  await page.goto("/projects/vc-brain");
+  const cover = overlay(page).locator("video.cs-cover-image");
+  await expect(cover).toHaveAccessibleName("Fixture clip of the VC Brain demo");
+  await expect.poll(() => playing(cover)).toBe(true);
+});

@@ -72,3 +72,12 @@ test("themes cannot inject CSS", () => {
   assert.match(output, /^:root\{[^{}]*\}$/);
   assert.match(output, /--color-paper:#f4f4f0/);
 });
+
+test("the dashboard's CSP lets its draft preview play videos from the media domain (F.9)", () => {
+  // The preview (/admin/preview.html) renders the site with drafts under the dashboard's CSP; `media-src 'self' blob:`
+  // blocked every uploaded video there while its poster (img-src https:) still showed.
+  const vercel = JSON.parse(readFileSync(resolve(root, "vercel.json"), "utf8"));
+  const admin = vercel.headers.find((rule) => rule.source === "/admin/:path*").headers.find((header) => header.key === "Content-Security-Policy").value;
+  const nginx = readFileSync(resolve(root, "docker/nginx.conf.template"), "utf8");
+  for (const policy of [admin, nginx]) assert.match(policy, /media-src 'self' blob: https:;/);
+});

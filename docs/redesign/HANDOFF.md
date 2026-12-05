@@ -1,5 +1,7 @@
 # Redesign handoff: start here
 
+> **2026-12-05: Phase F (fix and redo) is the active work.** Start with `docs/redesign/NEXT_SESSION.md`.
+
 You are continuing the recruiter-focused redesign of Abinash Anand's portfolio. Planning, design and prototypes are
 finished and approved by the owner. Your job is to build it, one task at a time, from `redesignTaskList.md`.
 
@@ -47,7 +49,8 @@ Checks (the loop protocol says when):
 | `pnpm build` | Content build + Vite build + share pages |
 | `pnpm test:e2e` | Public site e2e (fixture content) |
 | `pnpm test:api`, `pnpm test:e2e:dashboard` | API and dashboard (need PostgreSQL) |
-| `pnpm ux:check` | After `pnpm build`: JS budget, axe (WCAG 2.1 AA) on every page at 1440 and 390 px, page length with and without reduced motion, long tasks while scrolling. Details in `test-results/ux-check.json` |
+| `pnpm ux:check` | After `pnpm build`: JS budget, axe (WCAG 2.1 AA) on every page at 1440 and 390 px, page length with and without reduced motion, long tasks while scrolling; layout guard (overflow and overlap at 320/360/390/1440, case-study pages included; home ≤ 8 / 9 screens). Details in `test-results/ux-check.json` |
+| `pnpm ux:sheets <label>` | After `pnpm build`: screen-by-screen screenshots of every page at 1440×900 and 390×844; `test-results/sheets/index.html` shows all labels side by side |
 
 ## 4. Baseline (2026-12-04, before any redesign task)
 

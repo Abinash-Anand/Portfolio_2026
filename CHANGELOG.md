@@ -3174,3 +3174,104 @@ risk and test plan were stated to the user before any edit.
   with Save draft stays visible while scrolling.
 - Video compression no longer fails with "addVideoChunkRaw's fourth argument (duration)…" in browsers whose encoder
   reports no frame duration.
+
+## 2026-12-05 — RF.0: Layout guard and screenshot sheets
+
+- `pnpm ux:check` now also fails on layout faults at 320, 360, 390 and 1440 px, with and without reduced motion, while
+  scrolling every page and every case-study and event page: text or boxes past the screen edge, text cut off by a
+  clipping box or wider than its own column, and text of one block overlapping text of another. Home must fit in 8
+  screens at 1440 and 9 at 390. Page length is printed for case-study pages too.
+- `pnpm ux:sheets <label>` captures every page screen by screen at 1440×900 and 390×844 and writes a side-by-side
+  sheet of all labels (`test-results/sheets/index.html`) for before/after reviews.
+
+## 2026-12-05 — RF.1: One menu, one name per page
+
+- The menu repeated under every page title (HOME · PROJECTS · …) is gone; the navbar and the footer are the menus.
+- Phones (≤ 800 px), whose navbar had no page links and relied on that in-page menu, get a *Menu* button in the
+  navbar that opens the same links (current page marked, 44 px rows; Escape, a tap outside or choosing a page closes
+  it). Its labels live in `config/site.json`.
+- The projects page is called *Projects* everywhere: navbar, page eyebrow, dashboard section list. API migration 0013
+  renames the stored default "Work" (draft and published) and keeps any other wording; the live site shows it after
+  the next publish.
+
+## 2026-12-05 — RF.2: Home hero as concept B
+
+- The first screen follows prototype B: a short statement ("I build web products end to end."; 3 lines at 1440), one
+  facts line ending with the availability, *See all projects* and *Download CV* (when a CV is published) as plain
+  buttons, and on the right the portrait with *Selected work* under it and three numbered rows (01–03) with outcome
+  and a right-aligned result. Rows no longer carry a separate "Case study" label; the whole row opens the case study.
+- Phones keep the prototype's three-column rows; below 360 px the result moves under the outcome.
+- Repository copy: statement, facts line and availability shortened to the prototype's wording (the dashboard content
+  is the owner's to change; see the F.8 copy list).
+- API: a theme customised in the dashboard now picks up tokens added to `config/theme.json` later (new
+  `hero-index` sizes), instead of rendering without them.
+
+## 2026-12-05 — RF.3: Results as one ruled row
+
+- The home results are no longer a boxed grid of ten: the first six results in content order (the dashboard says
+  "put the strongest first") as one ruled row on desktop and a compact ruled list on phones (value, result, source).
+- A project's number that its hero row already shows is left out (`skipHeroNumbers`, page JSON), so the first two
+  screens never repeat a number. The count is `limit` in the page JSON.
+- Repository results reordered to the prototype's order (40%, 35%, …); "100% test suite passing" is no longer shown.
+- Header as in the prototype: eyebrow over a left-aligned title.
+
+## 2026-12-05 — RF.4: Home flow and length
+
+- Home is hero → results → experience → (events) → stack → services → contact: 6.8 screens at 1440 (was 11.8) and
+  7.5 at 390 (was 14.1). The three projects appear once, as the hero rows (*See all projects* opens `/projects`); the
+  full project list and the principles/education block live on `/projects` and `/about` only.
+- Navbar items open their pages from home as well (the sections they pointed to are no longer on home).
+- Section headers follow the prototype: eyebrow over a left-aligned, smaller title, no right-pushed heading; section
+  padding is 100 px (64 on phones) instead of 11vw, which removes the near-empty screens.
+- The experience panel sticks under the navbar at its own height instead of a full, mostly empty screen; the hero
+  ends with its content; stack tiers show two tools per row on phones.
+
+## 2026-12-05 — RF.5: About redo
+
+- `/about` uses the same paper background as every page; the principles and *How I engineer* no longer touch
+  (the 1440 overlap is gone; the guard checks it).
+- *How I engineer* is the Evidence → A list: one ruled row per piece of written evidence (discipline, evidence,
+  project link, evidence level); disciplines that are only tagged share one "Also worked on" line. The table, its
+  empty marks and the blank FounderX column are gone. Repository copy: the "Each mark opens…" note is removed.
+- Education is a compact two-column list (years · stage, institution, degree, facts in one line) without the sticky
+  scroll track, oversized years or the progress dot (`src/educationMotion.ts` removed).
+- The principle statement fits at 320 px (phone size token `principle-statement-mobile`).
+
+## 2026-12-05 — RF.6: Projects, experience and contact pass
+
+- Project rows follow prototype A: 40 px index column, 44 px titles, the headline result smaller than the title
+  (40 px), category · year, outcome, role, at most four stack chips (`stackLimit` in the page JSON), and a plain
+  "View case study" link; rows no longer overlap the section above (old home-only negative margin removed).
+- Service rows use the same title size and index column as project rows.
+- Contact is a normal block (no sticky 90 svh scene with empty dark space); its booking link keeps its visible text
+  in the accessible name (WCAG 2.5.3), the longer label is read after it.
+- Experience steps are 40 svh (was 55), and the active role is chosen at a line 35 % down the screen so a deep link
+  and a year click land on the right role.
+
+## 2026-12-05 — RF.7: Case-study and event titles on phones
+
+- On phones a case-study or event cover title shrinks until its longest word fits the column (container units and
+  the longest word's length), so SYNTHGRAPH no longer runs 8 px (390) to 17 px (320) into the gutter; words never
+  break. Desktop sizes are unchanged.
+
+## 2026-12-05 — RF.8: Copy re-check
+
+- Repository copy follows the prototypes and the audit's copy table: project outcomes in the prototype wording,
+  ParkRabbit's headline result is 35% (as in both prototypes), the projects page intro drops the third "shipped".
+- `docs/redesign/COPY_CHANGES.md` lists every copy change of Phase F for the owner to enter in the dashboard, since
+  the live site reads the dashboard's content.
+
+## 2026-12-05 — RF.9: Video on the live site
+
+- Cause found: the live site's published snapshot (14:45 UTC) contains no video at all; it was published before the
+  dashboard fixes of PR #20 that kept uploads from being lost. The owner needs to upload, save and publish again.
+- Fixed: the dashboard's Content-Security-Policy blocked videos from the media domain (`media-src 'self' blob:`), so
+  *Preview drafts* never played an uploaded clip. Now `media-src 'self' blob: https:` (Vercel and nginx).
+- Tests: a unit test on both CSPs; an e2e test that a project's video plays in the row preview and on the
+  case-study cover. Findings in `docs/redesign/MEDIA.md` §6.
+
+## 2026-12-05 — RF.12: Phase F wrap-up
+
+- Full suite green on the branch; dashboard e2e follows the new home (featured projects in the hero, results as
+  the second section). Before/after screenshot sheets of every page were produced with `pnpm ux:sheets`.
+- Waiting on access: F.10 (Cloudflare analytics permissions) and F.11 (test bucket variables).

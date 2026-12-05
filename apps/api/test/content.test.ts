@@ -197,6 +197,29 @@ test("migration 0011 adds the case-study and event labels to stored labels, keep
   assert.equal((await owner.request("GET", "/admin/preview")).status, 200, "the migrated content composes and validates");
 });
 
+test("a stored theme gets tokens added to config/theme.json after it was saved; its own values win", async () => {
+  const { withDefaults } = await import("../src/content/documents.service.ts");
+  const defaults = { color: { ink: "#111", paper: "#fff" }, text: { "11": "11px", "hero-index": "clamp(34px,6.3vw,92px)" }, list: [1, 2] };
+  const stored = { color: { ink: "#121212" }, text: { "11": "12px" }, list: [3] };
+  assert.deepEqual(withDefaults(defaults, stored), { color: { ink: "#121212", paper: "#fff" }, text: { "11": "12px", "hero-index": "clamp(34px,6.3vw,92px)" }, list: [3] });
+});
+
+test("migration 0013 renames the untouched default 'Work' to 'Projects', keeping other wording", async () => {
+  const { ProjectsName1765756800000 } = await import("../src/database/migrations/0013-projects-name.ts");
+  const { DATA_SOURCE } = await import("../src/common/tokens.ts");
+  const db = server.app.get(DATA_SOURCE) as import("typeorm").DataSource;
+  const navigation = { ...realDocument.navigation, links: realDocument.navigation.links.map((link: any) => (link.section === "work" ? { ...link, label: "Work" } : link)) };
+  await db.query(`update site_sections set content = $1 where key = 'navigation'`, [JSON.stringify(navigation)]);
+  await db.query(`update site_sections set content = $1 where key = 'pages' and status = 'published'`, [JSON.stringify({ ...realDocument.pages, projects: { ...realDocument.pages.projects, eyebrow: "Work" } })]);
+  await db.query(`update site_sections set content = $1 where key = 'pages' and status <> 'published'`, [JSON.stringify({ ...realDocument.pages, projects: { ...realDocument.pages.projects, eyebrow: "Selected builds" } })]);
+  const runner = db.createQueryRunner();
+  try { await new ProjectsName1765756800000().up(runner); } finally { await runner.release(); }
+  for (const row of await db.query(`select content from site_sections where key = 'navigation'`)) assert.equal(row.content.links.find((link: any) => link.section === "work").label, "Projects");
+  assert.equal((await db.query(`select content from site_sections where key = 'pages' and status = 'published'`))[0].content.projects.eyebrow, "Projects");
+  for (const row of await db.query(`select content from site_sections where key = 'pages' and status <> 'published'`)) assert.equal(row.content.projects.eyebrow, "Selected builds", "owner wording is kept");
+  assert.equal((await owner.request("GET", "/admin/preview")).status, 200, "the migrated content composes and validates");
+});
+
 test("events: drafts are private until publish, are validated with the whole site, and deletions reach the site on the next publish", async () => {
   const hackathon = { slug: "spring-hack", kind: "hackathon", title: "Spring Hack", location: "Stuttgart", start: "2026-04-10", end: "2026-04-12", built: "A parking map.", outcome: { text: "2nd place", evidence: "verified" }, links: [], project: "synthgraph", disciplines: ["backend"] };
   assert.equal((await owner.request("POST", "/admin/events", { ...hackathon, start: "2026-02-30" })).status, 400, "not a real date");

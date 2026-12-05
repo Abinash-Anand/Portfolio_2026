@@ -5,8 +5,8 @@
     "name": "Abinash Anand",
     "role": "Full-Stack Software Engineer",
     "location": "Stuttgart / Germany",
-    "statement": "Full-stack engineer. I build web products end to end: interface, API, data and deployment.",
-    "summary": "3 engineering roles since 2023 · Angular, React, NestJS, PostgreSQL · M.Sc. Software Technology, HFT Stuttgart (2027). Open to full-stack roles in Germany.",
+    "statement": "I build web products end to end.",
+    "summary": "Angular, React, NestJS, PostgreSQL. 3 roles since 2023. M.Sc. at HFT Stuttgart.",
     "portrait": "/images/portrait.jpg"
   },
   "navigation": {
@@ -15,7 +15,7 @@
     "links": [
       {
         "section": "work",
-        "label": "Work"
+        "label": "Projects"
       },
       {
         "section": "about",
@@ -45,8 +45,7 @@
   "sections": {
     "engineering": {
       "eyebrow": "How I engineer",
-      "title": "Every layer, with evidence.",
-      "note": "Each mark opens the project where the work happened."
+      "title": "Every layer, with evidence."
     },
     "events": {
       "eyebrow": "Field log",
@@ -83,7 +82,7 @@
         "title": "SynthGraph",
         "featured": true,
         "summary": "Traces a misbehaving model back to the data that trained it. NestJS, PostgreSQL, Python SDK · 230+ automated tests in CI.",
-        "outcome": "Traces model behaviour back to its training data and records the lineage through evaluation.",
+        "outcome": "Traces a misbehaving model back to the data that trained it.",
         "result": { "value": "230+", "label": "automated tests gated by CI/CD" },
         "layers": [
           {
@@ -515,8 +514,8 @@
         "title": "ParkRabbit",
         "featured": true,
         "summary": "Event-driven parking system: 500+ concurrent updates, 35% less client load after replacing polling with pushed events. RabbitMQ, WebSockets.",
-        "outcome": "Replaces polling with pushed events, cutting client-side resource consumption by 35%.",
-        "result": { "value": "500+", "label": "concurrent state updates" },
+        "outcome": "Parking management where services talk through events, not polling.",
+        "result": { "value": "35%", "label": "less client-side load after replacing polling" },
         "layers": [
           {
             "id": "frontend",
@@ -675,7 +674,7 @@
         "title": "Eber",
         "featured": true,
         "summary": "Ride-booking platform built end to end: live tracking, Stripe payments, admin dashboard. Angular, Node.js, Socket.IO.",
-        "outcome": "Adds live ride tracking and an admin dashboard with ride history, filtering and CSV export.",
+        "outcome": "Ride booking with live trip tracking, Stripe payments and an admin dashboard.",
         "result": { "value": "Live", "label": "ride tracking over WebSockets" },
         "layers": [
           {
@@ -829,14 +828,14 @@
     }
   ],
   "results": [
+    { "value": "40%", "label": "faster initial load", "source": { "kind": "experience", "id": "letstream" } },
+    { "value": "35%", "label": "less client-side resource consumption", "source": { "kind": "project", "id": "parkrabbit" } },
     { "value": "230+", "label": "automated tests gated by CI/CD", "source": { "kind": "project", "id": "synthgraph" } },
     { "value": "500+", "label": "concurrent state updates", "source": { "kind": "project", "id": "parkrabbit" } },
-    { "value": "35%", "label": "less client-side resource consumption", "source": { "kind": "project", "id": "parkrabbit" } },
-    { "value": "40%", "label": "faster initial load", "source": { "kind": "experience", "id": "letstream" } },
     { "value": "25%", "label": "faster real-time sync", "source": { "kind": "experience", "id": "letstream" } },
+    { "value": "200+", "label": "records processed", "source": { "kind": "experience", "id": "hft-stuttgart" } },
     { "value": "30%", "label": "less server overhead", "source": { "kind": "experience", "id": "letstream" } },
     { "value": "15%", "label": "faster code-review cycle", "source": { "kind": "experience", "id": "letstream" } },
-    { "value": "200+", "label": "records processed", "source": { "kind": "experience", "id": "hft-stuttgart" } },
     { "value": "10+", "label": "buildings covered", "source": { "kind": "experience", "id": "hft-stuttgart" } },
     { "value": "100%", "label": "test suite passing", "source": { "kind": "experience", "id": "hft-stuttgart" } }
   ],
@@ -1544,7 +1543,7 @@
       "detail": "15 MIN · CALENDLY",
       "accessibleLabel": "Book a 15-minute conversation (opens in a new tab)"
     },
-    "availability": "Open to new opportunities",
+    "availability": "Open to full-stack roles in Germany.",
     "location": "Stuttgart · CET",
     "headingLines": [
       "Let’s build",
@@ -1695,9 +1694,9 @@
       ]
     },
     "projects": {
-      "eyebrow": "Work",
+      "eyebrow": "Projects",
       "title": "Projects",
-      "intro": "Every project, with the problem, the decisions and what shipped.",
+      "intro": "Every project: the problem, the decisions, the result.",
       "description": "Projects and case studies."
     },
     "experience": {
