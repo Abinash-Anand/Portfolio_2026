@@ -13,6 +13,8 @@ COPY apps/api apps/api
 COPY src src
 COPY config config
 COPY scripts/build-content.ts scripts/
+# The agent guide (MCP) describes fields with the dashboard's own form specs.
+COPY admin/forms admin/forms
 RUN pnpm --filter @portfolio/api build \
  && pnpm --filter @portfolio/api deploy --prod --legacy /out
 
