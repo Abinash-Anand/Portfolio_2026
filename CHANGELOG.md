@@ -3039,3 +3039,12 @@ risk and test plan were stated to the user before any edit.
 - Verified with TypeScript, 89 unit tests, build, API tests (24), dashboard e2e (9), UX check (0 axe violations,
   125.7 KB gzip, 0 long tasks), targeted desktop/phone/reduced-motion e2e, and full serial public e2e (69 passed,
   3 skipped). Browser testing used headless Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — B.7: Evidence matrix on About
+
+- Removed the engineering matrix from home and kept it on `/about`. Desktop retains the full discipline/project table;
+  mobile shows only evidence-backed project links and collapses tag-only disciplines into one “Also worked on” line.
+- Kept the summary label in the about page JSON and left the existing shared highlight/evidence model unchanged.
+- Verified with TypeScript, 89 unit tests, build, UX check (0 axe violations, 125.8 KB gzip, 0 long tasks), focused
+  engineering e2e (8/8) and full serial public e2e (71 passed, 3 skipped). Home measures 14.6 screens at desktop and
+  14.1 on phone; browser checks used headless Chromium, with no physical-device testing performed.

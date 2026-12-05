@@ -64,6 +64,9 @@
             "labels": "content.labels",
             "caption": "content.sections.engineering.title"
           },
+          "props": {
+            "alsoWorkedOnLabel": "Also worked on:"
+          },
           "actions": [
             {
               "trigger": "onItemOpen",

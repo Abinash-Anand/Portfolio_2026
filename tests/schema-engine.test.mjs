@@ -267,9 +267,11 @@ test("engineering matrix: filled marks need discipline-tagged evidence, outlined
     else assert.equal(mark, null);
   }));
   assert.ok(matrix.flat().some((mark) => mark?.level === "evidence"), "the fixture exercises filled marks");
+  const pages = config().pages;
+  assert.equal([...nodes(pages.home.children)].filter((node) => node.type === "engineering_matrix").length, 0, "home no longer contains the matrix");
+  assert.equal([...nodes(pages.about.children)].filter((node) => node.type === "engineering_matrix").length, 1, "about contains one matrix");
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture) }));
-  assert.match(html, /<table class="engineering-table"><caption class="visually-hidden">/);
-  assert.match(html, /<th scope="row">/);
+  assert.doesNotMatch(html, /engineering-table/, "the default home page has no matrix markup");
 });
 
 test("visibleWhen: empty events hide the Field log section and the /events route; events show both", () => {

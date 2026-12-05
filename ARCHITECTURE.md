@@ -23,6 +23,8 @@ details below where they differ.
   and visibility). Drafts stay private until one atomic Publish.
 - **Technology stack:** technology items carry an optional depth (`daily`, `shipped`, `familiar`); missing values
   render as `shipped` for legacy content. The registered stack block shows usage inline in three responsive tiers.
+- **Evidence matrix:** the registered matrix appears on `/about`. Desktop retains the project-by-discipline table;
+  mobile lists written evidence and combines tag-only disciplines into one “Also worked on” line. Home omits the matrix.
 - **API (`apps/api`):** NestJS + PostgreSQL; migrations `0001`–`0009`; see `apps/api/README.md`.
 - **Validation:** the same Zod schemas (`src/schema/`) run in the dashboard, the API, the build and before render.
 - **Accessibility (audited 2026-12-04):**
