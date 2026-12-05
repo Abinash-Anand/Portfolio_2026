@@ -3174,3 +3174,12 @@ risk and test plan were stated to the user before any edit.
   with Save draft stays visible while scrolling.
 - Video compression no longer fails with "addVideoChunkRaw's fourth argument (duration)…" in browsers whose encoder
   reports no frame duration.
+
+## 2026-12-05 — RF.0: Layout guard and screenshot sheets
+
+- `pnpm ux:check` now also fails on layout faults at 320, 360, 390 and 1440 px, with and without reduced motion, while
+  scrolling every page and every case-study and event page: text or boxes past the screen edge, text cut off by a
+  clipping box or wider than its own column, and text of one block overlapping text of another. Home must fit in 8
+  screens at 1440 and 9 at 390. Page length is printed for case-study pages too.
+- `pnpm ux:sheets <label>` captures every page screen by screen at 1440×900 and 390×844 and writes a side-by-side
+  sheet of all labels (`test-results/sheets/index.html`) for before/after reviews.
