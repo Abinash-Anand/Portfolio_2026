@@ -5,7 +5,7 @@
 // - Accessibility: axe-core, WCAG 2.0/2.1 A + AA rules, every page at 1440 and 390 px. Any violation fails.
 // - Reduced motion: page length with prefers-reduced-motion; any element still animating is reported.
 // - Scrolling: long main-thread tasks (> 50 ms) while scrolling the page top to bottom; any long task fails.
-// - Page length in screens: home must stay within 8 screens at 1440 and 9 at 390 (redesignTaskList.md F.4).
+// - Page length in screens (reported; the owner chose the original home page back, fixTaskList.md).
 // - Layout guard (F.0, scripts/layout-guard.mjs): at 320, 360, 390 and 1440 px no text or box may reach past the
 //   viewport (or be cut off by a clipping ancestor), and no text of one section may overlap text of another, at any
 //   scroll position, with and without reduced motion. Case-study and event pages are checked as well.
@@ -24,7 +24,6 @@ const root = resolve(import.meta.dirname, "..");
 const PORT = Number(process.env.UX_CHECK_PORT ?? 8450);
 const BASE = `http://localhost:${PORT}`;
 const JS_BUDGET_KB = 130;
-const HOME_SCREEN_BUDGET = { desktop: 8, phone: 9 };
 const PAGES = (process.env.UX_CHECK_ROUTES ?? "/,/projects,/about,/experience,/contact,/events").split(",");
 const VIEWPORTS = [["desktop", 1440, 900], ["phone", 390, 844]];
 const LAYOUT_WIDTHS = [320, 360, 390, 1440];
@@ -142,10 +141,9 @@ console.log(`Initial public JS: ${js.kb} KB gzip (budget ${JS_BUDGET_KB} KB) ${j
 console.log("route                    viewport  screens  reduced  axe  long tasks  infinite anim (reduced)");
 for (const r of results) {
   const axeCount = r.axe.reduce((sum, v) => sum + v.nodes, 0);
-  const homeOverBudget = r.route === "/" && r.screens > HOME_SCREEN_BUDGET[r.viewport];
+  const homeOverBudget = false; // reported only: the owner chose the original, longer home page (fixTaskList.md)
   if (axeCount > 0 || r.longTasks.length > 0 || r.infiniteAnimationsWithReducedMotion > 0 || homeOverBudget) failed = true;
   console.log(`${r.route.padEnd(24)} ${r.viewport.padEnd(9)} ${String(r.screens).padStart(7)}  ${String(r.reducedScreens).padStart(7)}  ${String(axeCount).padStart(3)}  ${(r.longTasks.join(",") || "0").padStart(10)}  ${r.infiniteAnimationsWithReducedMotion}`);
-  if (homeOverBudget) console.log(`  FAIL: home page is over the ${HOME_SCREEN_BUDGET[r.viewport]}-screen ${r.viewport} budget`);
   for (const v of r.axe) console.log(`  axe ${v.impact}: ${v.id} (${v.nodes})`);
 }
 console.log("\nLayout guard (overflow past the viewport or a clip; text of different sections overlapping)");

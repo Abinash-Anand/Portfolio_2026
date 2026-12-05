@@ -1,52 +1,46 @@
 import { expect, test } from "@playwright/test";
 
-// "How I engineer" on /about (redesign F.5, Evidence → A): one ruled row per piece of written evidence, each linking to
-// the case study it names; disciplines that are only tagged share one "Also worked on" line. No table, no empty marks.
+// "How I engineer" (SCHEMA_DRIVEN_ARCHITECTURE.md §8.1): each mark opens the case study it names; hover/focus fills the
+// detail line; below 800 px the same marks are a list.
 
-test("each evidence row names a discipline, the evidence, its project link and level, and opens the case study", async ({ page }) => {
-  await page.goto("/about");
-  const rows = page.locator(".engineering-rows li");
-  await expect(rows.first()).toBeVisible();
-  const first = rows.first();
-  await expect(first.locator(".engineering-proof")).not.toBeEmpty();
-  await expect(first.locator(".evidence-label")).toBeVisible();
-  const link = first.locator("a.engineering-source");
-  const href = await link.getAttribute("href");
+const wide = (width: number | undefined) => (width ?? 0) > 800;
+
+test("each mark opens its project's case study, and focus describes it in the detail line", async ({ page }) => {
+  await page.goto("/");
+  const desktop = wide(page.viewportSize()?.width);
+  const marks = page.locator(desktop ? ".engineering-table a.engineering-mark" : ".engineering-list a.engineering-line");
+  await expect(marks.first()).toBeAttached();
+  const first = marks.first();
+  const href = await first.getAttribute("href");
   expect(href).toMatch(/^\/projects\/[a-z0-9-]+$/);
-  await link.focus();
-  await expect(link).toBeFocused();
-  await page.keyboard.press("Enter");
+  if (desktop) {
+    await first.focus();
+    await expect(page.locator(".engineering-detail")).toContainText(" · ");
+    await expect(page.locator(".engineering-detail .evidence-label")).toBeVisible();
+  }
+  await first.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  await first.click();
   await expect(page.locator(".overlay.open")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`${href}$`));
   await page.keyboard.press("Escape");
   await expect(page.locator(".overlay.open")).toHaveCount(0);
 });
 
-test("no matrix: no table, no empty marks, tag-only disciplines in one line; home has none of it", async ({ page }) => {
+test("the matrix is a labelled table on desktop and a list on mobile, never both", async ({ page }) => {
   await page.goto("/about");
-  await expect(page.locator(".engineering table, .engineering-mark")).toHaveCount(0);
-  const summary = page.locator(".engineering-also-worked");
-  await expect(summary).toHaveCount(1);
-  await expect(summary).toContainText("Also worked on: Software design, Architecture, System design");
-  for (const discipline of ["Software design", "Architecture", "System design"]) await expect(page.locator(".engineering-rows h3", { hasText: discipline })).toHaveCount(0);
-  await page.goto("/");
-  await expect(page.locator(".engineering")).toHaveCount(0);
+  const desktop = wide(page.viewportSize()?.width);
+  await expect(page.locator(".engineering-table")).toBeVisible({ visible: desktop });
+  await expect(page.locator(".engineering-list")).toBeVisible({ visible: !desktop });
+  await expect(page.locator(".engineering-table caption")).toHaveText("Every layer, with evidence.");
+  expect(await page.locator(".engineering-table th[scope=row]").count()).toBeGreaterThan(0);
+  for (const label of await page.locator(".engineering-table a.engineering-mark").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label")))) expect(label).toMatch(/ · .+ — /);
 });
 
-test("About uses the same paper background as every page", async ({ page }) => {
-  await page.goto("/about");
-  const about = await page.locator("section.about").evaluate((element) => getComputedStyle(element).backgroundColor);
-  await page.goto("/projects");
-  const projects = await page.locator("body").evaluate((element) => getComputedStyle(element).backgroundColor);
-  expect(about).toBe(projects);
-});
-
-test("reduced motion: the evidence list is fully visible", async ({ browser }) => {
+test("reduced motion: the matrix is fully visible", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.goto("/about");
-  const list = page.locator(".engineering");
-  await list.scrollIntoViewIfNeeded();
-  await expect(list).toBeVisible();
+  await page.goto("/");
+  await page.evaluate(() => document.getElementById("engineering")?.scrollIntoView({ behavior: "instant" }));
+  await expect(page.locator("#engineering h2")).toBeVisible();
   await context.close();
 });

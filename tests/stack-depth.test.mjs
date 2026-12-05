@@ -7,7 +7,7 @@ import test from "node:test";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { homeWithPages, loadApp, presentationFiles } from "./helpers/app.mjs";
+import { loadApp, presentationFiles } from "./helpers/app.mjs";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { validatePortfolioDocument } from "../src/app/application/portfolioContract.ts";
@@ -48,18 +48,6 @@ test("stack tools default to shipped and preserve explicitly selected depth", ()
   assert.equal(rendered[2].depth, "familiar");
   copy.technologies[0].items[1].depth = "expert";
   assert.throws(() => validatePortfolioDocument(copy), /depth/);
-});
-
-test("the stack shows three depth tiers and each tool's usage inline without hover controls", () => {
-  const html = render(realDocument);
-  assert.match(html, /What I work with, by depth\./);
-  for (const label of ["Use daily", "Shipped with", "Familiar with"]) assert.ok(html.includes(`<h3 id="stack-tier-${label === "Use daily" ? "daily" : label === "Shipped with" ? "shipped" : "familiar"}">${label}</h3>`), label);
-  for (const item of storeFor(realDocument).portfolio.technologies.flatMap(group => group.items)) {
-    assert.ok(html.includes(`<b>${item.name}</b>`), item.name);
-    if (item.usedIn) assert.ok(html.includes(`<span>${item.usedIn}</span>`), item.usedIn);
-  }
-  const stackMarkup = html.match(/<div class="stack-depths">([\s\S]*?)<\/div>/)?.[1] ?? "";
-  assert.doesNotMatch(stackMarkup, /<button/);
 });
 
 test("technology depth is editable through a declarative optional dashboard select", async () => {
@@ -148,28 +136,6 @@ test("structural parallax travel is small, and no content layer scales or rotate
   }
   assert.ok(travel.length > 15, "expected the structural layers to be found");
   for (const [layer, axis, amount] of travel) assert.ok(amount <= 60, `${layer} ${axis} travels ${amount}px`);
-});
-
-test("reveals are enter-triggered once; reduced motion and the capability hold state are covered by the stylesheet", () => {
-  const engine = engineSource;
-  assert.match(engine, /reveals\.unobserve\(entry\.target\)/);
-  assert.ok(!/classList\.remove\(["']is-visible["']\)/.test(engine + appSource), "a reveal must never be reversed");
-  // Experience no longer participates in the shared enter-once `.reveal` system: it's a discrete, scroll-stepped
-  // sequence (IntersectionObserver-driven active index, same technique as ProjectDetail's chapter progress) with
-  // its own transition classes, not a one-time fade-in.
-  for (const selector of [".stack-tier-list", ".reveal .contact-actions"]) assert.ok(css.includes(selector), selector);
-  assert.ok(css.includes(".experience-panel.is-entered"), "experience panel uses its own enter transition, not .reveal");
-  assert.match(css, /\.service-row\[data-selected\]::before/);
-  // The restrained expo-out curve is a motion token (config/theme.json) that the stylesheet references.
-  assert.match(css, /var\(--ease-default\)/);
-  assert.equal(JSON.parse(readFileSync(resolve(root, "config/theme.json"), "utf8")).motion.ease.default, "cubic-bezier(0.16, 1, 0.3, 1)");
-  const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
-  assert.match(reduced, /\.reveal \*,\.reveal\{opacity:1!important/);
-  for (const forbidden of [/bounce|elastic|overshoot/i, /box-shadow/i, /border-radius:\s*(?!50%)\d/, /linear-gradient\([^)]*#[0-9a-f]{3,6}[^)]*(red|blue)/i]) assert.ok(!forbidden.test(css.slice(css.indexOf(".stack-depths"), css.indexOf(".about {"))), `stack styles contain ${forbidden}`);
-  // `wheel` itself is deliberately no longer in this prohibition: the engine now carries one narrow, pass-through-
-  // by-default wheel listener for extreme-input dampening (see "extreme wheel input is dampened, not hijacked"
-  // below for the invariants that replace this blanket ban). No scroll-jacking library or CSS scroll-snap exists.
-  assert.ok(!/lenis|locomotive|scroll-snap/i.test(css + engine + appSource), "no scroll-jacking library or CSS scroll-snap must be introduced");
 });
 
 test("extreme wheel input is dampened, not hijacked: pass-through below threshold, bounded and progressive above it", () => {
@@ -282,7 +248,7 @@ test("project routes round-trip slugs under any base and reject everything else"
 });
 
 test("project rows are real links to their case-study route", () => {
-  const html = renderToStaticMarkup(React.createElement(App, {store: storeFor(fixture), bundle: homeWithPages(load, "projects")}));
+  const html = render(fixture);
   const rows = [...html.matchAll(/<a class="project-row reveal" href="([^"]+)"/g)].map(([, href]) => href);
   const slugs = storeFor(fixture).portfolio.projects.map((project) => project.metadata.slug);
   assert.deepEqual(rows, slugs.map((slug) => projectRoute.projectPath("/", slug)));

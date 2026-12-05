@@ -78,19 +78,14 @@
     "evidence-value": "clamp(22px,2vw,32px)",
     "experience-company": "clamp(34px,4vw,56px)",
     "hero": "clamp(40px,5.3vw,82px)",
-    "hero-index": "clamp(34px,6.3vw,92px)",
     "hero-summary": "clamp(15px,1.1vw,17px)",
     "metric-value": "clamp(22px,2.4vw,34px)",
     "principle-evidence": "clamp(14px,1.2vw,18px)",
     "principle-statement": "clamp(40px,5.5vw,72px)",
-    "principle-statement-mobile": "clamp(30px,9vw,40px)",
-    "project-row-metric": "clamp(26px,2.8vw,40px)",
-    "project-row-title": "clamp(26px,3.1vw,44px)",
+    "project-title": "clamp(30px,4vw,65px)",
     "result-statement": "clamp(38px,5.5vw,84px)",
-    "result-value": "clamp(40px,4.4vw,64px)",
-    "result-tile-value-mobile": "clamp(28px,8vw,40px)",
-    "section-heading": "clamp(28px,3.9vw,56px)",
     "section-title": "clamp(45px,5.8vw,94px)",
+    "service-title": "clamp(27px,3.4vw,55px)",
     "simple-detail-lead": "clamp(20px,2.5vw,38px)",
     "simple-detail-title": "clamp(60px,9vw,150px)",
     "stack-name": "clamp(17px,1.7vw,26px)",
@@ -100,7 +95,14 @@
     "vw-14": "14vw",
     "vw-14-5": "14.5vw",
     "vw-15": "15vw",
-    "vw-6-5": "6.5vw"
+    "vw-6-5": "6.5vw",
+    "hero-index": "clamp(34px,6.3vw,92px)",
+    "principle-statement-mobile": "clamp(30px,9vw,40px)",
+    "project-row-metric": "clamp(26px,2.8vw,40px)",
+    "project-row-title": "clamp(26px,3.1vw,44px)",
+    "result-value": "clamp(40px,4.4vw,64px)",
+    "result-tile-value-mobile": "clamp(28px,8vw,40px)",
+    "section-heading": "clamp(28px,3.9vw,56px)"
   },
   "tracking": {
     "neg-75": "-.075em",
@@ -196,9 +198,6 @@
     "sm": "6px",
     "round": "50%"
   },
-  "shadow": {
-    "preview": "0 24px 48px -24px color-mix(in srgb, var(--color-ink) 45%, transparent)"
-  },
   "z": {
     "nav": 50,
     "overlay": 80,
@@ -235,5 +234,8 @@
       "700": "700ms",
       "800": "800ms"
     }
+  },
+  "shadow": {
+    "preview": "0 24px 48px -24px color-mix(in srgb, var(--color-ink) 45%, transparent)"
   }
 }

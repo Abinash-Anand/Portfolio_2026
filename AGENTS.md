@@ -8,8 +8,10 @@ composition) are **retired**. What is protected now is the schema-driven archite
 
 ## Active work
 
-The recruiter-focused redesign: **`redesignTaskList.md`** (loop protocol + tasks). New to it? Start with
-`docs/redesign/HANDOFF.md`. `taskList.md` is the finished rebuild, kept as a record.
+**2026-12-05: the owner asked for the original look back.** The public site's layout and styling are the pre-redesign
+version (`35535e2`); see **`fixTaskList.md`**. Do not reintroduce the redesign's layouts (index hero, results row,
+outcome rows, stack tiers, evidence list) without the owner's request. The case-study and event pages, media and the
+dashboard from the redesign stay. `redesignTaskList.md` and `docs/redesign/` are kept as a record.
 
 ## Required reading before any code change
 

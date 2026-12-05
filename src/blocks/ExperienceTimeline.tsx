@@ -4,16 +4,14 @@ import type { Experience as ExperienceEntry, Portfolio } from "../app/domain/por
 import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { entities, entity } from "../registry/props.ts";
 
-// A sticky, scroll-stepped year selector paired with the active entry. One 40svh marker per entry sets the shorter
-// scroll runway; equal-height step markers are watched by an IntersectionObserver (not a competing scroll
+// A sticky, scroll-stepped year selector paired with the active entry. One tall track per entry gives the sticky
+// panel its scroll runway; equal-height step markers are watched by an IntersectionObserver (not a competing scroll
 // loop) to decide which year is active. "Read full story" reports `onOpenStory` with the entry.
 
 const props = z.object({
   entries: entities<ExperienceEntry>(),
   labels: entity<Portfolio["labels"]>(),
 });
-
-const EXPERIENCE_STEP_SVH = 40;
 
 function experienceStartYear(period: string): string {
   return /\d{4}/.exec(period)?.[0] ?? period;
@@ -55,7 +53,7 @@ function ExperienceTimeline({ entries, labels, actions }: BlockProps<z.infer<typ
       (observed) => observed.forEach((entry) => {
         if (entry.isIntersecting) setActiveIndex(Number((entry.target as HTMLElement).dataset.experienceStep));
       }),
-      { rootMargin: "-35% 0px -65%", threshold: 0 }, // a line at 35%: inside a 40svh step jumped to by anchor (top) or centred by a year click
+      { rootMargin: "-50% 0px -50%", threshold: 0 },
     );
     steps.forEach((step) => observer.observe(step));
     return () => observer.disconnect();
@@ -71,9 +69,9 @@ function ExperienceTimeline({ entries, labels, actions }: BlockProps<z.infer<typ
     }
   };
   return (
-    <div className="experience-track" ref={trackRef} style={{ height: `${total * EXPERIENCE_STEP_SVH}svh` }}>
+    <div className="experience-track" ref={trackRef} style={{ height: `${total * 100}svh` }}>
       <div className="experience-steps" aria-hidden="true">
-        {entries.map((item, index) => <div key={item.id} id={item.id} data-experience-step={index} style={{ height: `${100 / total}%` }} />)}
+        {entries.map((item, index) => <div key={item.id} data-experience-step={index} style={{ height: `${100 / total}%` }} />)}
       </div>
       <div className="experience-sticky">
         <div className="experience-grid">

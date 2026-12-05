@@ -6,66 +6,59 @@
       "id": "hero",
       "type": "hero",
       "props": {
-        "variant": "index",
-        "anchor": "top",
-        "selectedWorkLabel": "Selected work",
-        "seeProjectsLabel": "See all projects"
+        "anchor": "top"
       },
       "bind": {
         "person": "content.person",
-        "contact": "content.contact",
-        "projects": "content.projects",
-        "resume": "content.resume"
-      },
-      "actions": [
-        {
-          "trigger": "onProjects",
-          "type": "navigate",
-          "to": "/projects"
-        },
-        {
-          "trigger": "onProjectOpen",
-          "type": "navigate",
-          "to": "/projects/{$item.metadata.slug}",
-          "overlay": true
-        }
-      ]
+        "scrollCue": "content.hero.scrollCue"
+      }
     },
     {
-      "id": "results",
+      "id": "work",
       "type": "section",
       "style": {
-        "variant": "results"
+        "variant": "projects"
       },
       "props": {
-        "anchor": "results"
+        "anchor": "work"
       },
       "children": [
         {
-          "id": "numbers-first",
-          "type": "numbers_first",
+          "id": "work-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.projects"
+          }
+        },
+        {
+          "id": "project-list",
+          "type": "project_list",
           "props": {
-            "eyebrow": "Results",
-            "title": "Numbers from real work.",
-            "limit": 6,
-            "skipHeroNumbers": true
+            "visualTravel": [
+              44,
+              52,
+              48,
+              58
+            ]
           },
           "bind": {
-            "results": "content.results",
             "projects": "content.projects",
-            "experience": "content.experience"
+            "labels": "content.labels"
           },
           "actions": [
             {
-              "trigger": "onProjectOpen",
+              "trigger": "onItemOpen",
               "type": "navigate",
               "to": "/projects/{$item.metadata.slug}",
               "overlay": true
             },
             {
-              "trigger": "onExperienceOpen",
-              "type": "navigate",
-              "to": "/experience#{$item.id}"
+              "trigger": "onItemOpen",
+              "type": "track",
+              "event": {
+                "name": "project_open",
+                "projectIndex": "$index"
+              }
             }
           ]
         }
@@ -164,12 +157,6 @@
           },
           "actions": [
             {
-              "trigger": "onEventOpen",
-              "type": "navigate",
-              "to": "/events/{$item.slug}",
-              "overlay": true
-            },
-            {
               "trigger": "onProjectOpen",
               "type": "navigate",
               "to": "/projects/{$item.metadata.slug}",
@@ -222,17 +209,95 @@
           }
         },
         {
-          "id": "stack-depth",
+          "id": "stack-wall",
           "type": "stack_wall",
           "bind": {
-            "groups": "content.technologies"
+            "groups": "content.technologies",
+            "label": "content.sections.stack.eyebrow",
+            "usedInLabel": "content.labels.usedIn"
+          }
+        }
+      ]
+    },
+    {
+      "id": "engineering",
+      "type": "section",
+      "style": {
+        "variant": "engineering"
+      },
+      "props": {
+        "anchor": "engineering"
+      },
+      "children": [
+        {
+          "id": "engineering-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.engineering"
+          }
+        },
+        {
+          "id": "engineering-matrix",
+          "type": "engineering_matrix",
+          "bind": {
+            "disciplines": "content.disciplines",
+            "projects": "content.projects",
+            "labels": "content.labels",
+            "caption": "content.sections.engineering.title"
           },
-          "props": {
-            "depthLabels": {
-              "daily": "Use daily",
-              "shipped": "Shipped with",
-              "familiar": "Familiar with"
+          "actions": [
+            {
+              "trigger": "onItemOpen",
+              "type": "navigate",
+              "to": "/projects/{$item.metadata.slug}",
+              "overlay": true
+            },
+            {
+              "trigger": "onItemOpen",
+              "type": "track",
+              "event": {
+                "name": "project_open",
+                "projectIndex": "$index"
+              }
             }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "type": "section",
+      "style": {
+        "variant": "about"
+      },
+      "props": {
+        "anchor": "about"
+      },
+      "children": [
+        {
+          "id": "about-header",
+          "type": "section_header",
+          "bind": {
+            "...": "content.sections.about"
+          }
+        },
+        {
+          "id": "principles",
+          "type": "principles",
+          "props": {
+            "initialIndex": 1
+          },
+          "bind": {
+            "principles": "content.engineeringPrinciples",
+            "label": "content.labels.principleSelectorAria"
+          }
+        },
+        {
+          "id": "education",
+          "type": "education",
+          "bind": {
+            "label": "content.labels.educationLabel",
+            "chapters": "content.education"
           }
         }
       ]

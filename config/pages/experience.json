@@ -17,7 +17,25 @@
           "type": "page_header",
           "bind": {
             "...": "content.pages.experience"
-          }
+          },
+          "children": [
+            {
+              "id": "experience-page-links",
+              "type": "page_links",
+              "bind": {
+                "label": "content.pages.links.label",
+                "items": "content.pages.links.items",
+                "current": "$route.path"
+              },
+              "actions": [
+                {
+                  "trigger": "onNavigate",
+                  "type": "navigate",
+                  "to": "{$item.to}"
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "experience-timeline",

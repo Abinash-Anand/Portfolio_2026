@@ -17,7 +17,25 @@
           "type": "page_header",
           "bind": {
             "...": "content.pages.about"
-          }
+          },
+          "children": [
+            {
+              "id": "about-page-links",
+              "type": "page_links",
+              "bind": {
+                "label": "content.pages.links.label",
+                "items": "content.pages.links.items",
+                "current": "$route.path"
+              },
+              "actions": [
+                {
+                  "trigger": "onNavigate",
+                  "type": "navigate",
+                  "to": "{$item.to}"
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "principles",
@@ -45,9 +63,6 @@
             "projects": "content.projects",
             "labels": "content.labels",
             "caption": "content.sections.engineering.title"
-          },
-          "props": {
-            "alsoWorkedOnLabel": "Also worked on:"
           },
           "actions": [
             {
@@ -94,17 +109,12 @@
           }
         },
         {
-          "id": "stack-depth",
+          "id": "stack-wall",
           "type": "stack_wall",
           "bind": {
-            "groups": "content.technologies"
-          },
-          "props": {
-            "depthLabels": {
-              "daily": "Use daily",
-              "shipped": "Shipped with",
-              "familiar": "Familiar with"
-            }
+            "groups": "content.technologies",
+            "label": "content.sections.stack.eyebrow",
+            "usedInLabel": "content.labels.usedIn"
           }
         }
       ]

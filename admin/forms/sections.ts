@@ -2,7 +2,7 @@ import type { SectionForm, Spec } from "./spec";
 
 // One form per site section. Labels use the owner's words, not keys. Rare structured values stay JSON.
 
-const SECTIONS = [["top", "Top of page"], ["work", "Projects"], ["experience", "Experience"], ["stack", "Stack"], ["about", "About"], ["services", "Services"], ["contact", "Contact"]] as const;
+const SECTIONS = [["top", "Top of page"], ["work", "Work"], ["experience", "Experience"], ["stack", "Stack"], ["about", "About"], ["services", "Services"], ["contact", "Contact"]] as const;
 const EVIDENCE = [["verified", "Verified"], ["author_reported", "Self-reported"], ["prototype", "Prototype"]] as const;
 
 const heading = (key: string, label: string): Spec => ({
@@ -25,7 +25,7 @@ const story: Spec = { kind: "group", key: "story", label: "Longer story", option
 
 export const sectionForms: readonly SectionForm[] = [
   {
-    key: "results", area: "Evidence", title: "Results", intro: "Measured results and the project or role they came from. The home page shows the first six in this order, leaving out a project's number that its hero row already shows; put the strongest first.", root: {
+    key: "results", area: "Evidence", title: "Results", intro: "Measured results and the project or role they came from.", root: {
       kind: "list", key: "", label: "Results", title: "label", empty: () => ({ value: "", label: "", source: { kind: "project", id: "" } }), fields: [
         { kind: "text", key: "value", label: "Value" }, { kind: "text", key: "label", label: "Result" }, { kind: "resultSource", key: "source", label: "Source" },
       ],
@@ -146,7 +146,7 @@ export const sectionForms: readonly SectionForm[] = [
   {
     key: "sections", area: "Wording", title: "Section headings", root: {
       kind: "group", key: "", label: "", fields: [
-        heading("projects", "Projects"), heading("experience", "Experience"), heading("events", "Field log"), heading("stack", "Stack"),
+        heading("projects", "Work"), heading("experience", "Experience"), heading("events", "Field log"), heading("stack", "Stack"),
         heading("engineering", "How I engineer"), heading("about", "About"), heading("services", "Services"),
       ],
     },

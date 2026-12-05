@@ -5,7 +5,7 @@ import { entities, text } from "../registry/props.ts";
 import { cx, useMotion } from "../engine/motion.ts";
 
 // Capability rows; activating one reports `onItemClick` with the service. The selected row stays inverted through
-// `data-selected`, never through its className (see the regression test in stack-depth.test.mjs).
+// `data-selected`, never through its className (see the regression test in stack-bricks.test.mjs).
 
 const props = z.object({
   services: entities<Capability>(),
