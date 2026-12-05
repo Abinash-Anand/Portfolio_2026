@@ -225,6 +225,29 @@ test("events: drafts are private until publish, are validated with the whole sit
   assert.deepEqual((await build()).body.document.events.map((event: any) => event.slug), ["spring-hack"]);
 });
 
+test("image upload: WebP by signature, named by content, served to the build only once a publish shows it", async () => {
+  const webp = Buffer.concat([Buffer.from("RIFF"), Buffer.from([20, 0, 0, 0]), Buffer.from("WEBPVP8L"), Buffer.alloc(12, 1)]);
+  const upload = (bytes: Uint8Array, type = "image/webp") => owner.request("POST", "/admin/assets", bytes, { "content-type": type, "x-filename": encodeURIComponent("Team Photo.HEIC") });
+  assert.equal((await upload(Buffer.from("RIFF....AVI LIST"))).status, 415, "a RIFF file that is not WebP is refused");
+  const uploaded = await upload(webp);
+  assert.equal(uploaded.status, 201, JSON.stringify(uploaded.body));
+  assert.match(uploaded.body.filename, /^team-photo-[0-9a-f]{8}\.webp$/);
+  const file = await owner.request("GET", `/admin/assets/${uploaded.body.id}/file`);
+  assert.equal(file.status, 200);
+  const download = () => fetch(`${server.url}/public/assets/${uploaded.body.id}`, { headers: { authorization: `Bearer ${"b".repeat(40)}` } });
+  assert.equal((await download()).status, 404, "not shown by a publish yet");
+  const project = await owner.request("GET", "/admin/projects/synthgraph");
+  const metadata = { ...(project.body.draft ?? project.body.published), media: { kind: "image", asset: uploaded.body, alt: "The team at the demo", width: 1600, height: 900 } };
+  const saved = await owner.request("PUT", "/admin/projects/synthgraph/draft", { metadata }, { "if-match": String(project.body.version) });
+  assert.ok(saved.status < 300, JSON.stringify(saved.body));
+  assert.equal((await owner.request("DELETE", `/admin/assets/${uploaded.body.id}`)).status, 409, "a project draft shows it");
+  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
+  const served = await download();
+  assert.equal(served.status, 200);
+  assert.equal(served.headers.get("content-type"), "image/webp");
+  assert.deepEqual(Buffer.from(await served.arrayBuffer()), webp);
+});
+
 test("CV upload: PDFs only, the build downloads only the published file, and a linked file cannot be deleted", async () => {
   const pdf = Buffer.from("%PDF-1.7\nfake cv\n%%EOF\n");
   const upload = (bytes: Uint8Array, name = "My CV (2026).PDF") => owner.request("POST", "/admin/assets", bytes, { "content-type": "application/pdf", "x-filename": encodeURIComponent(name) });

@@ -7,6 +7,7 @@ import type { NodeActions } from "../engine/actions.ts";
 import { cx, useMotion } from "../engine/motion.ts";
 import { FloatingPreview, useFloatingPreview } from "./FloatingPreview.tsx";
 import { rememberSharedTitle } from "../engine/sharedTitle.ts";
+import { Media } from "./Media.tsx";
 
 // Project rows. Each row is a real link built from the node's `onItemOpen` navigate action; a plain click opens it in
 // place, modified clicks open a new tab.
@@ -42,18 +43,19 @@ function ProjectRow({ project, index, labels, actions, preview }: { project: Pro
   );
 }
 
-/** The preview shows what the row does not: the project's architecture tiers (media joins in Phase D). */
+/** The preview shows what the row does not: the project's cover image and architecture tiers. */
 function ProjectPreview({ project, labels }: { project: Project; labels: Portfolio["labels"] }) {
   return (
     <>
-      <ol className="preview-tiers">
-        {project.metadata.tiers?.map((tier) => (
+      {project.metadata.media && <Media media={project.metadata.media} eager className="preview-media" />}
+      {project.metadata.tiers && project.metadata.tiers.length > 0 && <ol className="preview-tiers">
+        {project.metadata.tiers.map((tier) => (
           <li key={tier.name} className={cx("preview-tier", tier.infra && "preview-tier-infra")}>
             <span className="preview-tier-name">{tier.name}</span>
             <span className="preview-tier-parts">{tier.components.map((component) => component.label).join(" · ")}</span>
           </li>
         ))}
-      </ol>
+      </ol>}
       <p className="preview-foot"><span>{project.metadata.title}</span><span>{labels.projectCta} ↗</span></p>
     </>
   );
@@ -67,7 +69,7 @@ function ProjectList({ projects, labels, actions }: BlockProps<z.infer<typeof pr
     <div className="project-list">
       {completeProjects.map((project, index) => (
         <div className="project-track" key={project.metadata.slug}>
-          <ProjectRow project={project} index={index} labels={labels} actions={actions} preview={project.metadata.tiers?.length ? handlers(project.metadata.slug) : undefined} />
+          <ProjectRow project={project} index={index} labels={labels} actions={actions} preview={project.metadata.tiers?.length || project.metadata.media ? handlers(project.metadata.slug) : undefined} />
         </div>
       ))}
       {active && <FloatingPreview open={open}><ProjectPreview project={active} labels={labels} /></FloatingPreview>}

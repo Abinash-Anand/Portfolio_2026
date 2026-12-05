@@ -89,6 +89,7 @@
         "summary": "A review environment that turns repository context into precise, traceable engineering feedback.",
         "outcome": "Turns repository context into precise, traceable engineering feedback.",
         "result": { "value": "Under a minute", "label": "static analysis on every pull request" },
+        "media": {"kind": "image", "src": "/images/portrait.jpg", "alt": "Fixture cover image", "width": 800, "height": 800},
         "layers": [
           {
             "id": "frontend",

@@ -78,3 +78,18 @@ test("reduced motion and touch open without the travelling title", async ({ page
   await expect(overlay(page).locator(".detail-title")).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { seen: number }).seen)).toBe(0);
 });
+
+test("a cover image shows in the hover preview and at the top of the case study, with its alt text", async ({ page }, info) => {
+  await page.goto("/projects");
+  if (info.project.name === "desktop") {
+    const box = (await page.locator("a.project-row", { hasText: "Code Sentinel" }).boundingBox())!;
+    await page.mouse.move(box.x + 300, box.y + 20);
+    await page.mouse.move(box.x + 310, box.y + 24);
+    await expect(page.locator(".preview-card .preview-media")).toHaveAttribute("src", "/images/portrait.jpg");
+  }
+  await page.goto("/projects/code-sentinel");
+  const cover = overlay(page).locator(".cs-cover-image");
+  await expect(cover).toHaveAttribute("alt", "Fixture cover image");
+  await expect(cover).toHaveAttribute("width", "800");
+  await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+});

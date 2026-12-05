@@ -3131,3 +3131,12 @@ risk and test plan were stated to the user before any edit.
 
 - API migration 0011 adds the new case-study and event labels to label documents already stored in the database,
   so publishing keeps working for content created before the redesign. Edited labels are kept.
+
+## 2026-12-05 — RD.3: Images for projects, events and moments
+
+- Dashboard: a cover image for projects and events and a photo per moment. The browser resizes the file to WebP (at
+  most 1600 px wide) before upload; alt text is required.
+- API: accepts WebP images (checked by their bytes), serves the build only images the published site shows, and
+  refuses to delete an image that is still used. Migration 0012.
+- Build: downloads and checks the images into `public/media/`. Site: images in the hover preview, the case-study and
+  event covers, and the moments stack.

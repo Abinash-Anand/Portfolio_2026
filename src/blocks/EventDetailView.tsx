@@ -4,6 +4,7 @@ import type { PortfolioProjectView } from "../app/application/portfolioProjects.
 import type { NodeActions } from "../engine/actions.ts";
 import { cx, useMotion } from "../engine/motion.ts";
 import { ExplodedStack } from "./ExplodedStack.tsx";
+import { Media } from "./Media.tsx";
 import { ContentsIndex, PartSection, scrollToPart, useActivePart, useSharedTitle } from "./CaseStudyView.tsx";
 
 // An event's page (redesign SPEC §2.1 events, §2.5): cover, the challenge, the moments as an exploded stack beside
@@ -49,7 +50,8 @@ export default function EventDetailView({ event, events = [], projects = [], lab
   const label = [labels.eventKinds[event.kind], eventDate(event, labels.months), event.location].filter(Boolean).join(" · ");
   return (
     <article className="project-detail cs cs-event" ref={article}>
-      <header className="cs-cover">
+      <header className={cx("cs-cover", event.media && "cs-cover-media")}>
+        <div>
         <p className="cs-label">{label}</p>
         <h2 className="detail-title cs-event-title">{event.title}</h2>
         {event.built && <p className="cs-outcome">{event.built}</p>}
@@ -58,6 +60,8 @@ export default function EventDetailView({ event, events = [], projects = [], lab
           {event.organizer && <><dt>{l.organizer}</dt><dd>{event.organizer}</dd></>}
         </dl>
         {event.links.length > 0 && <ul className="cs-cover-links">{event.links.map((link) => <li key={link.href}><a href={link.href} target="_blank" rel="noopener noreferrer">{`${link.label} ↗`}</a></li>)}</ul>}
+        </div>
+        {event.media && <Media media={event.media} eager className="cs-cover-image" />}
       </header>
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>
         {parts.length > 0 && <ContentsIndex parts={parts} active={active ?? ids[0]!} label={labels.caseStudy.contents} />}
@@ -70,12 +74,13 @@ export default function EventDetailView({ event, events = [], projects = [], lab
               <div className="cs-stage" ref={stage} {...m.scene()}>
                 <div className="cs-stage-visual">
                   <ExplodedStack
+                    variant={moments.some((moment) => moment.media) ? "photos" : "layers"}
                     hint={l.momentsHint}
                     active={activeMoment}
                     onSelect={(index) => scrollToPart(stage.current?.querySelector<HTMLElement>(`[data-part="moment-${index}"]`) ?? null)}
                     planes={moments.map((moment, index) => ({
                       key: `${index}-${moment.when}`,
-                      content: <><span className="cs-plane-name">{moment.when}</span>{" "}<span className="cs-plane-title">{moment.title}</span></>,
+                      content: <>{moment.media && <Media media={moment.media} className="cs-plane-photo" />}<span className="cs-plane-name">{moment.when}</span>{" "}<span className="cs-plane-title">{moment.title}</span></>,
                     }))}
                   />
                 </div>
@@ -85,6 +90,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
                       <p className="cs-chapter-tier">{moment.when}</p>
                       <h4 className="cs-layer-title">{moment.title}</h4>
                       <div className="cs-prose"><p>{moment.text}</p></div>
+                      {moment.media && <Media media={moment.media} className="cs-chapter-image" />}
                     </div>
                   ))}
                 </div>

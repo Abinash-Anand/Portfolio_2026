@@ -146,3 +146,4 @@ textarea.json-field { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monosp
 .page-sections .section-name { flex: 1 1 200px; }
 .page-sections .section-name small { display: block; color: var(--muted); font-size: 12px; }
 .page-sections li[data-hidden] .section-name { color: var(--muted); text-decoration: line-through; }
+.media-thumb { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 0 12px; border: 1px solid var(--line); }

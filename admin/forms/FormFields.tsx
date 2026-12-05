@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { api, uploadPdf } from "../api";
+import { api, uploadAsset, uploadPdf } from "../api";
 import { message } from "../ui";
 import { humanize, type Spec } from "./spec";
 
@@ -190,6 +190,8 @@ export function FormField({ spec, value, path, ctx, onChange }: { spec: Spec; va
       return <HighlightsField spec={spec} value={value ?? []} path={path} ctx={ctx} onChange={onChange} />;
     case "resume":
       return <ResumeField value={value} path={path} ctx={ctx} onChange={onChange} />;
+    case "media":
+      return <MediaField spec={spec} value={value} path={path} ctx={ctx} onChange={onChange} />;
     case "auto":
       return <AutoField label={spec.label} value={value ?? {}} path={path} ctx={ctx} onChange={onChange} />;
     case "json":
@@ -327,6 +329,55 @@ function ResumeField({ value, path, ctx, onChange }: { value: Json; path: readon
           <ErrorText path={[...path, "asset"]} ctx={ctx} />
         </div>
       )}
+      <ErrorText path={path} ctx={ctx} />
+    </fieldset>
+  );
+}
+
+/** Decodes an image in the browser and re-encodes it as WebP, at most 1600 px wide (docs/redesign/MEDIA.md §2). */
+export async function toWebp(file: Blob, maxWidth = 1600): Promise<{ blob: Blob; width: number; height: number }> {
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error("This browser cannot read that image. Export it as JPEG or PNG and try again."); });
+  const scale = Math.min(1, maxWidth / bitmap.width);
+  const width = Math.round(bitmap.width * scale), height = Math.round(bitmap.height * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = width; canvas.height = height;
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+  if (!blob || blob.type !== "image/webp") throw new Error("This browser cannot save WebP images. Use Chrome, Edge or Firefox.");
+  return { blob, width, height };
+}
+
+function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, { kind: "media" }>; value: Json; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
+  const [status, setStatus] = useState<string | null>(null);
+  const id = `media-${path.join("-")}`;
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    try {
+      setStatus("Resizing…");
+      const { blob, width, height } = await toWebp(file);
+      setStatus(`Uploading ${Math.round(blob.size / 1024)} KB…`);
+      const asset = await uploadAsset(blob, "image/webp", file.name);
+      onChange({ kind: "image", asset, alt: value?.alt ?? "", width, height });
+      setStatus(`Uploaded (${width} × ${height}, ${Math.round(blob.size / 1024)} KB). Add the alt text below.`);
+    } catch (failure) { setStatus(message(failure)); }
+  }
+  const preview = value?.asset ? `/api/admin/assets/${value.asset.id}/file` : value?.src;
+  return (
+    <fieldset className="group">
+      <legend>{spec.label}</legend>
+      {spec.hint && <p className="field-hint">{spec.hint}</p>}
+      {value ? (
+        <>
+          {preview && <img className="media-thumb" src={preview} alt="" width={value.width} height={value.height} />}
+          <FormField spec={{ kind: "text", key: "alt", label: "Alt text", hint: "What the image shows, for people who cannot see it." }} value={value.alt} path={[...path, "alt"]} ctx={ctx} onChange={(next) => onChange({ ...value, alt: next ?? "" })} />
+          <button type="button" className="button button--small" onClick={() => { onChange(undefined); setStatus(null); }}>Remove image</button>
+        </>
+      ) : (
+        <label className="button file-button" htmlFor={id}>Upload image<input id={id} type="file" accept="image/*" onChange={(event) => void upload(event.target.files?.[0])} /></label>
+      )}
+      {!value && <p className="field-hint">Resized to WebP (at most 1600 px wide) in this browser before upload; the original never leaves your computer.</p>}
+      {status && <span className="field-hint" role="status">{status}</span>}
       <ErrorText path={path} ctx={ctx} />
     </fieldset>
   );

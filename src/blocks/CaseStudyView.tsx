@@ -7,6 +7,7 @@ import type { PortfolioProjectView } from "../app/application/portfolioProjects.
 import type { NodeActions } from "../engine/actions.ts";
 import { cx, useMotion } from "../engine/motion.ts";
 import { ExplodedStack } from "./ExplodedStack.tsx";
+import { Media } from "./Media.tsx";
 import { hasProjectSummary } from "./ProjectList.tsx";
 
 // A project's case study in the standard parts (redesign SPEC §2.1): cover, results, then brief, architecture with
@@ -281,7 +282,8 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
   const links = caseStudy?.links ?? metadata.links ?? [];
   return (
     <article className="project-detail cs" ref={article}>
-      <header className="cs-cover">
+      <header className={cx("cs-cover", metadata.media && "cs-cover-media")}>
+        <div>
         <p className="cs-label">{[metadata.kicker ?? metadata.category, metadata.year].filter(Boolean).join(" · ")}</p>
         <h2 className="detail-title">{metadata.title}</h2>
         {(metadata.outcome ?? metadata.description) && <p className="cs-outcome">{metadata.outcome ?? metadata.description}</p>}
@@ -290,6 +292,8 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
           {metadata.stack.length > 0 && <><dt>{l.stack}</dt><dd>{metadata.stack.join(", ")}</dd></>}
         </dl>
         {links.length > 0 && <ul className="cs-cover-links">{links.map((link) => <li key={link.href}><a href={link.href} target="_blank" rel="noopener noreferrer">{`${link.label} ↗`}</a></li>)}</ul>}
+        </div>
+        {metadata.media && <Media media={metadata.media} eager className="cs-cover-image" />}
       </header>
       {headline.length > 0 && <ul className="cs-results">{headline.map((result) => <li key={`${result.value}-${result.label}`}><b>{result.value}</b><span>{result.label}</span></li>)}</ul>}
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>

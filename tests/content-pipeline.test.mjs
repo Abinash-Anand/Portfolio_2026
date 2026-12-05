@@ -13,7 +13,7 @@ import { validatePortfolioDocument, validateGeneratedPortfolio } from "../src/ap
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
-import { apiSnapshot, contentSnapshot, downloadResumeAsset, firstDifference } from "../scripts/build-content.ts";
+import { apiSnapshot, contentSnapshot, downloadMediaAssets, downloadResumeAsset, firstDifference } from "../scripts/build-content.ts";
 import { canonicalJson } from "../src/app/application/canonicalJson.ts";
 import { createHash } from "node:crypto";
 import * as educationMotion from "../src/educationMotion.ts";
@@ -168,6 +168,30 @@ test("shadow comparison names the first differing field", () => {
   const rendered = (document) => JSON.parse(JSON.stringify(storeFor(document).portfolio));
   assert.equal(firstDifference(rendered(realDocument), rendered(realDocument)), null);
   assert.equal(firstDifference(rendered(realDocument), rendered(edited)), "portfolio.projects.1.metadata.description");
+});
+
+test("api source: uploaded images are downloaded into public/media once each, checked, and rendered from /media/", async () => {
+  const {mkdtemp, readFile: read, readdir} = await import("node:fs/promises");
+  const {tmpdir} = await import("node:os");
+  const {join} = await import("node:path");
+  const dir = join(await mkdtemp(join(tmpdir(), "media-")), "media");
+  const webp = Buffer.from("RIFF\x00\x00\x00\x00WEBPVP8L");
+  const asset = {id: "7a1c1a52-9a43-4c6c-9a4b-2f0f5f0f5f0f", filename: "demo-1a2b3c4d.webp", sha256: createHash("sha256").update(webp).digest("hex"), size: webp.length};
+  const media = {kind: "image", asset, alt: "The demo", width: 1600, height: 900};
+  const document = structuredClone(realDocument);
+  document.projects[0].metadata.media = media;
+  document.projects[1].metadata.media = media;
+  const urls = [];
+  await downloadMediaAssets({document}, apiEnv, async (url) => { urls.push(url); return new Response(webp); }, dir);
+  assert.deepEqual(urls, [`https://api.example-owner.dev/api/public/assets/${asset.id}`], "one download per image, even when shown twice");
+  assert.deepEqual(await read(join(dir, asset.filename)), webp);
+  await assert.rejects(downloadMediaAssets({document}, apiEnv, async () => new Response("tampered"), dir), /does not match/);
+  await downloadMediaAssets({document: realDocument}, apiEnv, fetch, dir);
+  await assert.rejects(readdir(dir), "stale images are cleared");
+  await assert.rejects(contentSnapshot(JSON.stringify(document), "repository", "portfolio.json"), /uploaded images are only available when building from the dashboard/);
+  const {normalizePortfolio} = await import("../src/app/application/normalizePortfolio.ts");
+  const {validatePortfolioDocument} = await import("../src/app/application/portfolioContract.ts");
+  assert.equal(normalizePortfolio(validatePortfolioDocument(document)).projects[0].metadata.media.src, `/media/${asset.filename}`);
 });
 
 test("api source: the uploaded CV is downloaded into public/files and checked against its hash", async () => {

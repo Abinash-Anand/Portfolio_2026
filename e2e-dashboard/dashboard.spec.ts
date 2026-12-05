@@ -175,6 +175,11 @@ test("an event and a project's disciplines and case study are forms; both publis
   await page.getByLabel("Highlight 1", { exact: true }).fill("Shipped in a weekend");
   await page.getByLabel("Evidence for highlight 1").selectOption("prototype");
   await page.getByLabel("Discipline for highlight 1").selectOption("backend");
+  // A cover image: the browser resizes it to WebP before upload; alt text is required to save.
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGM4kWIERww4OQBHKhBpqqu7qgAAAABJRU5ErkJggg==", "base64");
+  await page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Cover image$/ }) }).locator('input[type="file"]').setInputFiles({ name: "Cover.PNG", mimeType: "image/png", buffer: png });
+  await expect(page.getByText(/Uploaded \(4 × 3/)).toBeVisible();
+  await page.getByLabel("Alt text").fill("The notebook on a desk");
   const architecture = page.locator("fieldset.panel", { has: page.locator("legend", { hasText: /^Architecture and principles$/ }) });
   await architecture.getByRole("button", { name: "Add layer chapter" }).click();
   const layer = architecture.locator("details.list-item").last();
@@ -196,6 +201,7 @@ test("an event and a project's disciplines and case study are forms; both publis
   expect(notes.caseStudyContent).toEqual({ projectSlug: "field-notes", overview: { paragraphs: ["A field notebook for engineers."] } });
   expect(notes.highlights).toEqual([{ text: "Shipped in a weekend", evidence: "prototype", discipline: "backend" }]);
   expect(notes.layers).toEqual([{ id: "backend", name: "Backend", title: "Notes API", what: "Stores the notes." }]);
+  expect(notes.media).toEqual(expect.objectContaining({ kind: "image", alt: "The notebook on a desk", width: 4, height: 3, asset: expect.objectContaining({ filename: expect.stringMatching(/^cover-[0-9a-f]{8}\.webp$/) }) }));
 
   const preview = await context.newPage();
   await preview.goto("/admin/preview.html");

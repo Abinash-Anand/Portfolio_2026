@@ -81,6 +81,20 @@ test("projects carry architecture tiers, layer chapters and principles; tier com
   assert.equal(normalizePortfolio(validatePortfolioDocument(withPrinciple)).projects[0].metadata.principles[0].where, "API");
 });
 
+test("media references need alt text and either an uploaded WebP or a src, never both", async () => {
+  const { MediaRefSchema } = await import("../src/schema/content.ts");
+  const asset = { id: "7a1c1a52-9a43-4c6c-9a4b-2f0f5f0f5f0f", filename: "demo-1a2b3c4d.webp", sha256: "a".repeat(64), size: 10 };
+  const ok = (value) => MediaRefSchema.safeParse(value).success;
+  assert.ok(ok({ kind: "image", src: "/images/portrait.jpg", alt: "Portrait", width: 800, height: 1000 }));
+  assert.ok(ok({ kind: "image", asset, alt: "Demo", width: 1600, height: 900 }));
+  assert.equal(ok({ kind: "image", src: "/images/portrait.jpg", alt: "", width: 800, height: 1000 }), false, "alt is required");
+  assert.equal(ok({ kind: "image", asset, src: "/images/portrait.jpg", alt: "Demo", width: 1600, height: 900 }), false, "not both");
+  assert.equal(ok({ kind: "image", alt: "Demo", width: 1600, height: 900 }), false, "one of them");
+  assert.equal(ok({ kind: "image", asset: { ...asset, filename: "cv.pdf" }, alt: "Demo", width: 1600, height: 900 }), false, "an uploaded image is WebP");
+  assert.ok(ok({ kind: "video", src: "https://media.example.dev/video/abc.mp4", poster: "https://media.example.dev/poster/abc.webp", alt: "The demo", width: 1280, height: 720 }));
+  assert.equal(ok({ kind: "video", src: "https://media.example.dev/video/abc.mp4", alt: "The demo", width: 1280, height: 720 }), false, "a video needs a poster");
+});
+
 test("events may describe the challenge and their moments in order", async () => {
   const { EventSchema } = await import("../src/schema/content.ts");
   const event = { slug: "hack-days", kind: "hackathon", title: "Hack Days", start: "2026-05-10", links: [], challenge: ["Make open data useful."], moments: [{ when: "Fri 18:00", title: "Kickoff", text: "Teams formed." }] };

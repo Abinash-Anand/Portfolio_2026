@@ -65,6 +65,14 @@ export type TechnologyGroupSource = { readonly label: string; readonly items: re
 export type TechnologyGroup = { readonly label: string; readonly items: readonly { readonly name: string; readonly depth: TechnologyDepth; readonly usedIn: string; readonly projects: readonly string[] }[] };
 /** A file uploaded in the dashboard; the build copies it to `/files/<filename>` after checking `sha256`. */
 export type AssetRef = { readonly id: string; readonly filename: string; readonly sha256: string; readonly size: number };
+/** An image or video as stored (an uploaded image is an asset until the build copies it to /media/). */
+export type MediaRef =
+  | { readonly kind: "image"; readonly src?: string; readonly asset?: AssetRef; readonly alt: string; readonly width: number; readonly height: number }
+  | { readonly kind: "video"; readonly src: string; readonly poster: string; readonly alt: string; readonly width: number; readonly height: number; readonly captions?: string };
+/** As rendered: every image has a path or URL. */
+export type MediaView =
+  | { readonly kind: "image"; readonly src: string; readonly alt: string; readonly width: number; readonly height: number }
+  | { readonly kind: "video"; readonly src: string; readonly poster: string; readonly alt: string; readonly width: number; readonly height: number; readonly captions?: string };
 /** A hackathon, talk, competition or workshop (the Field log). Dates are full ISO dates. */
 export type PortfolioEvent = {
   readonly slug: string;
@@ -86,7 +94,8 @@ export type PortfolioEvent = {
   /** What the event asked for, one paragraph per entry. */
   readonly challenge?: readonly string[];
   /** Moments in order (kickoff, first demo, pitch …). */
-  readonly moments?: readonly { readonly when: string; readonly title: string; readonly text: string }[];
+  readonly moments?: readonly { readonly when: string; readonly title: string; readonly text: string; readonly media?: MediaRef }[];
+  readonly media?: MediaRef;
 };
 export type EngineeringPrincipleEvidence = { readonly label: string; readonly descriptor: string };
 export type EngineeringPrinciple = {

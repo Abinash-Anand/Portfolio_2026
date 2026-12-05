@@ -21,16 +21,19 @@ export const eventFields: readonly Spec[] = [
   { kind: "list", key: "links", label: "Links", title: "label", empty: () => ({ label: "", href: "" }), fields: [{ kind: "text", key: "label", label: "Label" }, { kind: "url", key: "href", label: "Link" }] },
   { kind: "select", key: "project", label: "Related project", options: [], optional: true },
   { kind: "refs", key: "disciplines", label: "Disciplines", source: "disciplines", optional: true },
+  { kind: "media", key: "media", label: "Cover image", hint: "Shown in the hover preview and at the top of the event page.", optional: true },
   { kind: "lines", key: "challenge", label: "The challenge", hint: "What the event asked for. One paragraph per line.", optional: true },
   { kind: "list", key: "moments", label: "Moments", title: "title", empty: () => ({ when: "", title: "", text: "" }), fields: [
     { kind: "text", key: "when", label: "When", hint: "e.g. Fri 18:00, Week 2, Demo day." },
     { kind: "text", key: "title", label: "Title" },
     { kind: "textarea", key: "text", label: "What happened" },
+    { kind: "media", key: "media", label: "Photo", optional: true },
   ] },
 ];
 
 /** Project list and case-study opening copy, edited with the same shared metadata schema as the API. */
 export const projectFields: readonly Spec[] = [
+  { kind: "media", key: "media", label: "Cover image", hint: "Shown in the hover preview and at the top of the case study.", optional: true },
   { kind: "textarea", key: "outcome", label: "Outcome", hint: "One sentence describing what this project achieves.", optional: true },
   { kind: "group", key: "result", label: "Headline result", hint: "A measured result from this project's existing evidence.", optional: () => ({ value: "", label: "" }), fields: [
     { kind: "text", key: "value", label: "Value" },

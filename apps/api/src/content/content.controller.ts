@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, Headers, HttpCode, Param, Patch, Post, Put, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, HttpCode, HttpStatus, Param, Patch, Post, Put, Query, Res, UseGuards } from "@nestjs/common";
+import type { Response } from "express";
 import { ContractViolation } from "../common/problem.filter.ts";
 import { Admin, AdminGuard } from "../auth/session.ts";
 import type { AdminSession } from "../auth/auth.service.ts";
@@ -66,6 +67,15 @@ export class ContentController {
 
   @Get("assets") assets() { return this.files.list(); }
   @Post("assets") upload(@Body() body: unknown, @Headers("x-filename") filename: string | undefined, @Admin() admin: AdminSession) { return this.files.upload(body, filename, admin.userId); }
+  /** The file itself, for the dashboard (thumbnails, preview). Signed-in only, never cached. */
+  @Get("assets/:id/file") async assetFile(@Param("id") id: string, @Res() response: Response) {
+    const file = await this.files.bytes(id);
+    if (!file) throw new ContractViolation("unknown file", HttpStatus.NOT_FOUND);
+    response.setHeader("content-type", file.contentType);
+    response.setHeader("cache-control", "private, no-store");
+    response.setHeader("x-content-type-options", "nosniff");
+    response.end(file.bytes);
+  }
   @Delete("assets/:id") deleteAsset(@Param("id") id: string, @Admin() admin: AdminSession) { return this.files.remove(id, admin.userId); }
 
   @Get("revisions") revisions(@Query("entity") entity?: string, @Query("key") key?: string) { return this.content.revisions(entity, key); }

@@ -460,6 +460,11 @@ html[data-shared-open] .overlay.open { opacity:1; }
 .shared-title.is-on-overlay { color:var(--color-light) !important; }
 /* Case study: standard parts with a contents index (redesign SPEC §2.1, §2.4) */
 .cs .cs-cover { padding-bottom:var(--space-40); }
+.cs-cover-media { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-48);align-items:end; }
+.cs-cover-image,.cs-chapter-image { display:block;width:100%;height:auto;border:var(--space-hairline) solid var(--color-gray-63); }
+.cs-chapter-image { margin-top:var(--space-16); }
+.cs-plane-photo { position:absolute;inset:0;width:100%;height:100%;object-fit:cover; }
+.preview-media { display:block;width:100%;height:auto;margin-bottom:var(--space-12);border:var(--space-hairline) solid var(--color-line); }
 .cs-label,.cs-kicker,.cs-index-label,.cs-chapter-tier,.cs-layer-name { margin:0;font-size:var(--text-11);letter-spacing:var(--tracking-120);text-transform:uppercase;color:var(--color-gray-142); }
 .cs-outcome { margin:var(--space-24) 0 var(--space-20);max-width:34ch;font-size:var(--text-hero-summary);line-height:var(--leading-130);color:var(--color-light); }
 .cs-meta { display:grid;grid-template-columns:auto 1fr;gap:var(--space-4) var(--space-16);margin:0 0 var(--space-20);font-size:var(--text-14); }
@@ -554,7 +559,7 @@ html[data-shared-open] .overlay.open { opacity:1; }
   .cs-index ol { display:flex;overflow-x:auto;border:0;padding:0 var(--space-20);gap:var(--space-4);scrollbar-width:none; }
   .cs-index a { white-space:nowrap;margin:0;padding:var(--space-12) var(--space-10);min-height:44px;border-left:0;border-bottom:2px solid transparent; }
   .cs-index a[aria-current],.cs-index a[data-parent-current] { border-bottom-color:var(--color-light);color:var(--color-light); }
-  .cs-two,.cs-stage,.cs-decision { grid-template-columns:1fr; }
+  .cs-two,.cs-stage,.cs-decision,.cs-cover-media { grid-template-columns:1fr; }
   .cs-stage-visual { position:static; }
   .cs-stack { height:300px; }
   .cs-planes { width:220px;height:138px;margin-top:var(--space-40); }
