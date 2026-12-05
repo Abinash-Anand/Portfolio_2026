@@ -3004,3 +3004,14 @@ risk and test plan were stated to the user before any edit.
   dashboard editing tests. The sign-in and sign-out/passkey tests still exercise the real authentication flows.
 - Production throttles remain unchanged. The API tests continue to cover the magic-link request limit.
 - Verified with two consecutive dashboard e2e runs (9/9 each) and the API suite (24/24, including HTTP rate-limit coverage).
+
+## 2026-12-05 — B.2: Index hero
+
+- Added the schema-validated index hero variant with concise profile facts, conditional CV action, portrait, and rows for
+  featured projects with their existing outcomes and results. Added an editor control for the existing featured flag.
+- Kept copy and results sourced from repository content; the CV action stays hidden while no resume is published. Added
+  the two portrait spacing tokens and ignored the local `.pw-cache/` browser installation.
+- Verified with TypeScript, 93 unit tests, build, UX audit (0 axe violations across routes and widths, 126.2 KB gzip,
+  0 long tasks), API tests (24), dashboard e2e (9), focused hero e2e (2 viewport runs), and full serial public e2e
+  (63 passed, 3 skipped).
+  Browser checks used simulated input in headless Chromium; no physical-device testing was performed.

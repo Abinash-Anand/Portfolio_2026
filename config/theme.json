@@ -178,7 +178,9 @@
     "90": "90px",
     "100": "100px",
     "120": "120px",
-    "gutter": "3.2vw"
+    "gutter": "3.2vw",
+    "hero-portrait": "140px",
+    "hero-portrait-mobile": "104px"
   },
   "radius": {
     "sm": "6px",

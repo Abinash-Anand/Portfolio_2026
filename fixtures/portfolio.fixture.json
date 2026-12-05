@@ -100,7 +100,7 @@
           "PostgreSQL"
         ],
         "order": 0,
-        "featured": false,
+        "featured": true,
         "hidden": false,
         "visual": {
           "kind": "nodes",

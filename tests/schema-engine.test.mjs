@@ -43,6 +43,19 @@ test("the repository's site bundle is valid and every node is renderable by the 
   assert.ok(bundle.site.routes.some((route) => route.path === "/"), "a root route exists");
 });
 
+test("the index hero shows sourced featured work and hides the CV action until a CV exists", () => {
+  const portfolio = storeFor(fixture).portfolio;
+  const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(config(), registeredTypes) }));
+  const hero = html.slice(html.indexOf('<section class="hero-index"'), html.indexOf('<section class="hero-index"') + 7000);
+  assert.match(hero, /Full-stack engineer/);
+  assert.match(hero, /Available for selected projects/);
+  assert.match(hero, /href="\/projects"[^>]*>See all projects/);
+  assert.match(hero, /href="\/projects\/code-sentinel"/);
+  assert.match(hero, /Under a minute/);
+  assert.doesNotMatch(hero, /Download CV/);
+  assert.equal(portfolio.projects.filter((project) => project.metadata.featured).length, 1);
+});
+
 test("schemas reject CSS, unknown actions, bad paths, duplicate ids and dangling routes", () => {
   const node = (extra) => ({ id: "n", type: "hero", ...extra });
   assert.equal(NodeSchema.safeParse(node({ style: { color: "red" } })).success, false, "raw CSS in style");
@@ -163,10 +176,10 @@ test("a node that cannot render degrades to nothing in production while the rest
   console.error = (message) => errors.push(String(message));
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(bundle) }));
   console.error = error;
-  assert.match(html, /class="hero"/);
+  assert.match(html, /class="hero-index"/);
   assert.match(html, /id="work"/);
   assert.match(html, /<footer>/);
-  assert.equal((html.match(/class="hero"/g) ?? []).length, 1, "the hero with an unsupported trigger is skipped");
+  assert.equal((html.match(/class="hero-index"/g) ?? []).length, 1, "the hero with an unsupported trigger is skipped");
   assert.doesNotMatch(html, /schema-diagnostic/, "no diagnostics in production");
   assert.ok(errors.some((message) => /mystery.*unregistered/.test(message)));
   assert.ok(errors.some((message) => /broken-header.*(index|eyebrow|title)/.test(message)));

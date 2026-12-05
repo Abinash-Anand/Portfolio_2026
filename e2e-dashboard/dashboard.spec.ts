@@ -92,6 +92,7 @@ test("importing portfolio.json makes every project editable and publishes it onc
 
 test("editing a project saves a private draft; invalid JSON blocks saving with the reason", async () => {
   await page.locator(".row-title", { hasText: "ParkRabbit" }).click();
+  await expect(page.getByLabel("Featured in home hero")).toBeChecked();
   await page.getByLabel("Summary").fill("Edited in the dashboard e2e test.");
   await page.getByLabel("Outcome").fill("Pushes parking updates in real time.");
   const result = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Headline result$/ }) });

@@ -8,11 +8,11 @@ import { Field, Notice, PageHeader, go, message, useLoad } from "./ui";
 import { statusLabel } from "./Projects";
 
 type Link = { kind: "repository" | "demo" | "documentation" | "evidence" | "other"; label: string; href: string };
-const BASIC = ["title", "summary", "category", "kicker", "role", "year", "outcome", "result", "stack", "highlights", "links", "disciplines", "caseStudyContent"] as const;
+const BASIC = ["title", "summary", "category", "kicker", "role", "year", "outcome", "result", "stack", "highlights", "links", "disciplines", "featured", "caseStudyContent"] as const;
 const LINK_KINDS: Link["kind"][] = ["repository", "demo", "documentation", "evidence", "other"];
 
 type Highlight = string | { text: string; evidence: string; discipline?: string };
-type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; outcome: string; result: { value: string; label: string } | undefined; stack: string; highlights: Highlight[]; disciplines: string[]; caseStudy: Record<string, unknown> | undefined; links: Link[]; advanced: string };
+type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; outcome: string; result: { value: string; label: string } | undefined; stack: string; highlights: Highlight[]; disciplines: string[]; featured: boolean; caseStudy: Record<string, unknown> | undefined; links: Link[]; advanced: string };
 
 function toForm(metadata: Record<string, unknown>): Form {
   const advanced = Object.fromEntries(Object.entries(metadata).filter(([key]) => !(BASIC as readonly string[]).includes(key) && key !== "schemaVersion" && key !== "order"));
@@ -21,7 +21,7 @@ function toForm(metadata: Record<string, unknown>): Form {
     title: text("title"), summary: text("summary"), category: text("category"), kicker: text("kicker"), role: text("role"), year: text("year"), outcome: text("outcome"),
     result: metadata.result as Form["result"],
     stack: ((metadata.stack as string[] | undefined) ?? []).join(", "), highlights: [...((metadata.highlights as Highlight[] | undefined) ?? [])],
-    disciplines: [...((metadata.disciplines as string[] | undefined) ?? [])], caseStudy: metadata.caseStudyContent as Record<string, unknown> | undefined,
+    disciplines: [...((metadata.disciplines as string[] | undefined) ?? [])], featured: metadata.featured === true, caseStudy: metadata.caseStudyContent as Record<string, unknown> | undefined,
     links: ((metadata.links as Link[] | undefined) ?? []).map((link) => ({ ...link })), advanced: JSON.stringify(advanced, null, 2),
   };
 }
@@ -38,6 +38,7 @@ function toMetadata(form: Form): { metadata?: Record<string, unknown>; error?: s
   const metadata: Record<string, unknown> = { schemaVersion: 1, ...advanced, title: form.title.trim() };
   for (const key of ["summary", "category", "kicker", "role", "year", "outcome"] as const) if (form[key].trim()) metadata[key] = form[key].trim();
   if (form.result?.value.trim() && form.result.label.trim()) metadata.result = { value: form.result.value.trim(), label: form.result.label.trim() };
+  metadata.featured = form.featured;
   const stack = form.stack.split(",").map((item) => item.trim()).filter(Boolean);
   if (stack.length) metadata.stack = stack;
   const highlights = form.highlights.filter((item) => (typeof item === "string" ? item.trim() : item.text.trim()));
@@ -142,6 +143,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
           <Field label="Year"><input value={form.year} onChange={(event) => update({ year: event.target.value })} /></Field>
         </div>
         <Field label="Kicker" hint="Optional short label above the case-study title; defaults to the category."><input value={form.kicker} onChange={(event) => update({ kicker: event.target.value })} /></Field>
+        <label className="check"><input type="checkbox" aria-label="Featured in home hero" checked={form.featured} onChange={(event) => update({ featured: event.target.checked })} />Show in the home hero</label>
         <Field label="Stack" hint="Comma-separated."><input value={form.stack} onChange={(event) => update({ stack: event.target.value })} /></Field>
         <FormField spec={{ kind: "refs", key: "disciplines", label: "Disciplines", source: "disciplines", hint: "The rows of “How I engineer” this project shows up in." }} value={form.disciplines} path={["disciplines"]} ctx={ctx} onChange={(next) => update({ disciplines: next ?? [] })} />
         <FormField spec={{ kind: "highlights", key: "highlights", label: "Highlights", hint: "A leading number (e.g. “230+ automated tests”) is shown large. Give a highlight an evidence level and discipline to fill its mark in “How I engineer”." }} value={form.highlights} path={["highlights"]} ctx={ctx} onChange={(next) => update({ highlights: next })} />

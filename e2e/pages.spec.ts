@@ -81,6 +81,35 @@ test("project outcome rows show complete sourced details without hover at deskto
   }
 });
 
+test("the index hero keeps availability, an action and the first sourced result in view at both widths", async ({ page }) => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const hero = page.locator(".hero-index");
+    await expect(hero.locator("h1")).toContainText("Building software");
+    await expect(hero.locator(".hero-index-availability")).toHaveText("Available for selected projects");
+    const action = hero.getByRole("link", { name: /See all projects/ });
+    await expect(action).toBeVisible();
+    await expect(action).toHaveAttribute("href", "/projects");
+    const project = hero.locator("a.hero-index-project").first();
+    await expect(project).toContainText("Code Sentinel");
+    await expect(project).toContainText("Under a minute");
+    await expect(project).toBeInViewport();
+    await expect(hero.locator(".hero-index-action")).toHaveCount(1);
+    expect(await hero.locator(".hero-index-portrait").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(project).toBeVisible();
+    await project.focus();
+    await expect(project).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/projects\/code-sentinel$/);
+    await expect(page.locator(".overlay.open")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".overlay.open")).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+});
+
 test("About shows complete education ranges and the home copy avoids interaction instructions", async ({ page }) => {
   await page.goto("/about");
   await expect(page.locator(".education-year")).toHaveText(["2016–2019", "2019–2021"]);

@@ -6,12 +6,31 @@
       "id": "hero",
       "type": "hero",
       "props": {
-        "anchor": "top"
+        "variant": "index",
+        "anchor": "top",
+        "selectedWorkLabel": "Selected work",
+        "seeProjectsLabel": "See all projects",
+        "openProjectLabel": "Case study"
       },
       "bind": {
         "person": "content.person",
-        "scrollCue": "content.hero.scrollCue"
-      }
+        "contact": "content.contact",
+        "projects": "content.projects",
+        "resume": "content.resume"
+      },
+      "actions": [
+        {
+          "trigger": "onProjects",
+          "type": "navigate",
+          "to": "/projects"
+        },
+        {
+          "trigger": "onProjectOpen",
+          "type": "navigate",
+          "to": "/projects/{$item.metadata.slug}",
+          "overlay": true
+        }
+      ]
     },
     {
       "id": "work",

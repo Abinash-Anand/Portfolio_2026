@@ -81,6 +81,7 @@
       "metadata": {
         "schemaVersion": 1,
         "title": "SynthGraph",
+        "featured": true,
         "summary": "Traces a misbehaving model back to the data that trained it. NestJS, PostgreSQL, Python SDK · 230+ automated tests in CI.",
         "outcome": "Traces model behaviour back to its training data and records the lineage through evaluation.",
         "result": { "value": "230+", "label": "automated tests gated by CI/CD" },
@@ -387,6 +388,7 @@
       "metadata": {
         "schemaVersion": 1,
         "title": "ParkRabbit",
+        "featured": true,
         "summary": "Event-driven parking system: 500+ concurrent updates, 35% less client load after replacing polling with pushed events. RabbitMQ, WebSockets.",
         "outcome": "Replaces polling with pushed events, cutting client-side resource consumption by 35%.",
         "result": { "value": "500+", "label": "concurrent state updates" },
@@ -453,6 +455,7 @@
       "metadata": {
         "schemaVersion": 1,
         "title": "Eber",
+        "featured": true,
         "summary": "Ride-booking platform built end to end: live tracking, Stripe payments, admin dashboard. Angular, Node.js, Socket.IO.",
         "outcome": "Adds live ride tracking and an admin dashboard with ride history, filtering and CSV export.",
         "result": { "value": "Live", "label": "ride tracking over WebSockets" },
