@@ -3037,6 +3037,11 @@ risk and test plan were stated to the user before any edit.
   tests, build, focused Experience e2e, and full serial e2e (73 passed, 3 skipped) pass. Browser checks used simulated
   input in headless Chromium; no physical-device testing was performed.
 
+## 2026-12-05 — B.9: Superseded by E.4
+
+- No separate case-study opening implementation was added; E.4 owns the cover, results and full case-study layout, so
+  B.9's summary/role/result/stack opening is handled as part of that task.
+
 ## 2026-12-05 — B.5: Numbers first
 
 - Added a registered, Zod-validated results block after the home hero. It renders all values from the validated results
