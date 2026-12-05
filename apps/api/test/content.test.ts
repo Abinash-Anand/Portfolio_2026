@@ -182,6 +182,21 @@ test("content model v2 part 2: migration 0004 adds disciplines, project referenc
   assert.equal((await owner.request("GET", "/admin/preview")).status, 200, "the migrated content composes and validates");
 });
 
+test("migration 0011 adds the case-study and event labels to stored labels, keeping edited values", async () => {
+  const { CaseStudyLabels1765584000000 } = await import("../src/database/migrations/0011-case-study-labels.ts");
+  const { DATA_SOURCE } = await import("../src/common/tokens.ts");
+  const db = server.app.get(DATA_SOURCE) as import("typeorm").DataSource;
+  const { caseStudy, event, ...older } = realDocument.labels;
+  await db.query(`update site_sections set content = $1 where key = 'labels'`, [JSON.stringify({ ...older, caseStudy: { contents: "On this page" } })]);
+  const runner = db.createQueryRunner();
+  try { await new CaseStudyLabels1765584000000().up(runner); } finally { await runner.release(); }
+  const labels = (await db.query(`select content from site_sections where key = 'labels' and status = 'published'`))[0].content;
+  assert.equal(labels.caseStudy.contents, "On this page", "an edited label is kept");
+  assert.equal(labels.caseStudy.architecture, caseStudy.architecture);
+  assert.deepEqual(labels.event, event);
+  assert.equal((await owner.request("GET", "/admin/preview")).status, 200, "the migrated content composes and validates");
+});
+
 test("events: drafts are private until publish, are validated with the whole site, and deletions reach the site on the next publish", async () => {
   const hackathon = { slug: "spring-hack", kind: "hackathon", title: "Spring Hack", location: "Stuttgart", start: "2026-04-10", end: "2026-04-12", built: "A parking map.", outcome: { text: "2nd place", evidence: "verified" }, links: [], project: "synthgraph", disciplines: ["backend"] };
   assert.equal((await owner.request("POST", "/admin/events", { ...hackathon, start: "2026-02-30" })).status, 400, "not a real date");

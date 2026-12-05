@@ -3126,3 +3126,8 @@ risk and test plan were stated to the user before any edit.
 - Each event opens at `/events/<slug>` over the Field log: what it was, the challenge, its moments as a stack beside
   their chapters, the outcome and the related project, with the same contents index as case studies.
 - Event titles in the Field log link to their page; Vercel and nginx serve `/events/*` from the app.
+
+## 2026-12-05 — Label backfill for existing dashboard content
+
+- API migration 0011 adds the new case-study and event labels to label documents already stored in the database,
+  so publishing keeps working for content created before the redesign. Edited labels are kept.
