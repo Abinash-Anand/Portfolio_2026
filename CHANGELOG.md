@@ -3253,3 +3253,10 @@ risk and test plan were stated to the user before any edit.
 - On phones a case-study or event cover title shrinks until its longest word fits the column (container units and
   the longest word's length), so SYNTHGRAPH no longer runs 8 px (390) to 17 px (320) into the gutter; words never
   break. Desktop sizes are unchanged.
+
+## 2026-12-05 — RF.8: Copy re-check
+
+- Repository copy follows the prototypes and the audit's copy table: project outcomes in the prototype wording,
+  ParkRabbit's headline result is 35% (as in both prototypes), the projects page intro drops the third "shipped".
+- `docs/redesign/COPY_CHANGES.md` lists every copy change of Phase F for the owner to enter in the dashboard, since
+  the live site reads the dashboard's content.

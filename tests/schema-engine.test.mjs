@@ -68,13 +68,13 @@ test("numbers first renders repository results with case-study and role links", 
   const store = storeFor(realDocument);
   const html = renderToStaticMarkup(React.createElement(App, { store, bundle: parseSiteBundle(config(), registeredTypes) }));
   assert.match(html, /class="results page-section" id="results"/);
-  assert.match(html, /href="\/projects\/parkrabbit"[^>]*><b>35%<\/b>/);
+  assert.match(html, /href="\/projects\/parkrabbit"[^>]*><b>500\+<\/b>/);
   assert.match(html, /href="\/experience#letstream"[^>]*><b>40%<\/b>/);
   assert.match(html, /Letstream · Software Development Engineer I/);
-  // Six at most, in content order, without SynthGraph's 230+ and ParkRabbit's 500+ (already in the hero rows).
+  // Six at most, in content order, without SynthGraph's 230+ and ParkRabbit's 35% (already in the hero rows).
   assert.equal((html.match(/class="result-item/g) ?? []).length, 6);
   const results = html.slice(html.indexOf('class="results-row"'));
-  assert.doesNotMatch(results.slice(0, results.indexOf("</ul>")), /<b>230\+<\/b>|<b>500\+<\/b>/);
+  assert.doesNotMatch(results.slice(0, results.indexOf("</ul>")), /<b>230\+<\/b>|<b>35%<\/b>/);
 });
 
 test("schemas reject CSS, unknown actions, bad paths, duplicate ids and dangling routes", () => {
