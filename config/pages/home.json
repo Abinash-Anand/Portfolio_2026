@@ -46,7 +46,9 @@
           "type": "numbers_first",
           "props": {
             "eyebrow": "Results",
-            "title": "Numbers from real work."
+            "title": "Numbers from real work.",
+            "limit": 6,
+            "skipHeroNumbers": true
           },
           "bind": {
             "results": "content.results",

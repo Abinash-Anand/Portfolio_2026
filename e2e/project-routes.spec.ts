@@ -89,7 +89,7 @@ test("a direct link loads the project, survives refresh, and closing returns to 
   await expect(page).toHaveTitle(/ · /, { timeout: 2_000 });
   expect(await page.title()).not.toMatch(/Northstar/);
   const target = page.locator('a[href="/projects/northstar"]').first();
-  await expect(target).toHaveClass(/result-tile/);
+  await expect(target).toHaveClass(/result-item/);
   await expect(target).toBeInViewport();
   await expect(target).toBeFocused();
   expect(errors).toEqual([]);

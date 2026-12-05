@@ -25,7 +25,7 @@ const story: Spec = { kind: "group", key: "story", label: "Longer story", option
 
 export const sectionForms: readonly SectionForm[] = [
   {
-    key: "results", area: "Evidence", title: "Results", intro: "Measured results and the project or role they came from.", root: {
+    key: "results", area: "Evidence", title: "Results", intro: "Measured results and the project or role they came from. The home page shows the first six in this order, leaving out a project's number that its hero row already shows; put the strongest first.", root: {
       kind: "list", key: "", label: "Results", title: "label", empty: () => ({ value: "", label: "", source: { kind: "project", id: "" } }), fields: [
         { kind: "text", key: "value", label: "Value" }, { kind: "text", key: "label", label: "Result" }, { kind: "resultSource", key: "source", label: "Source" },
       ],

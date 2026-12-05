@@ -3205,3 +3205,12 @@ risk and test plan were stated to the user before any edit.
   is the owner's to change; see the F.8 copy list).
 - API: a theme customised in the dashboard now picks up tokens added to `config/theme.json` later (new
   `hero-index` sizes), instead of rendering without them.
+
+## 2026-12-05 — RF.3: Results as one ruled row
+
+- The home results are no longer a boxed grid of ten: the first six results in content order (the dashboard says
+  "put the strongest first") as one ruled row on desktop and a compact ruled list on phones (value, result, source).
+- A project's number that its hero row already shows is left out (`skipHeroNumbers`, page JSON), so the first two
+  screens never repeat a number. The count is `limit` in the page JSON.
+- Repository results reordered to the prototype's order (40%, 35%, …); "100% test suite passing" is no longer shown.
+- Header as in the prototype: eyebrow over a left-aligned title.

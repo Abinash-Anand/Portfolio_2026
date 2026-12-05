@@ -4,6 +4,7 @@ import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { entities, entity, text } from "../registry/props.ts";
 import type { NodeActions } from "../engine/actions.ts";
 import { useMotion } from "../engine/motion.ts";
+import { featuredHeroProjects } from "./featuredProjects.ts";
 
 type Project = Portfolio["projects"][number];
 
@@ -27,9 +28,7 @@ const indexProps = z.strictObject({
 });
 const heroProps = z.union([indexProps, editorialProps]);
 
-export function featuredHeroProjects(projects: readonly Project[]): readonly Project[] {
-  return projects.filter((project) => project.metadata.featured && project.metadata.description?.trim() && project.metadata.outcome?.trim() && project.metadata.result).slice(0, 3);
-}
+export { featuredHeroProjects } from "./featuredProjects.ts";
 
 function EditorialHero({ anchor, person: profile, scrollCue }: BlockProps<z.infer<typeof editorialProps>>) {
   const m = useMotion();

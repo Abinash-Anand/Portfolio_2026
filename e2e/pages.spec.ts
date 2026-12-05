@@ -137,22 +137,27 @@ test("the index hero keeps availability, an action and the first sourced result 
   }
 });
 
-test("numbers first uses a responsive two-column mobile grid and keyboard links to sourced work", async ({ page }) => {
+test("results: one ruled row on desktop, a list on phones, no number repeated from the hero, keyboard links to sourced work", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("#results");
-  const grid = section.locator(".results-grid");
-  await expect(grid.locator("li")).toHaveCount(3);
-  const columns = await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
-  expect(columns).toBe(page.viewportSize()!.width <= 800 ? 2 : 3);
+  const row = section.locator(".results-row");
+  // The hero already shows Code Sentinel's "Under a minute"; the results leave it out.
+  await expect(page.locator(".hero-index")).toContainText("Under a minute");
+  await expect(row).not.toContainText("Under a minute");
+  await expect(row.locator("li")).toHaveCount(2);
+  const tops = await row.locator("li").evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+  if (page.viewportSize()!.width <= 800) expect(tops[1]).toBeGreaterThan(tops[0]);
+  else expect(new Set(tops).size).toBe(1);
+  expect(await row.evaluate((element) => getComputedStyle(element).borderLeftWidth)).toBe("0px"); // no boxed grid
 
-  const project = grid.getByRole("link", { name: /Code Sentinel/ });
-  await expect(project).toContainText("Under a minute");
-  await expect(project).toHaveAttribute("href", "/projects/code-sentinel");
+  const project = row.getByRole("link", { name: /Northstar/ });
+  await expect(project).toContainText("4,200");
+  await expect(project).toHaveAttribute("href", "/projects/northstar");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await project.focus();
   await expect(project).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/projects\/code-sentinel$/);
+  await expect(page).toHaveURL(/\/projects\/northstar$/);
   await expect(page.locator(".overlay.open")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".overlay.open")).toHaveCount(0);
@@ -160,7 +165,7 @@ test("numbers first uses a responsive two-column mobile grid and keyboard links 
 
 test("numbers first role results deep-link to the matching experience entry", async ({ page }) => {
   await page.goto("/");
-  const role = page.locator("#results .results-grid").getByRole("link", { name: /Aperture Systems/ });
+  const role = page.locator("#results .results-row").getByRole("link", { name: /Aperture Systems/ });
   await expect(role).toHaveAttribute("href", "/experience#aperture-systems");
   await role.focus();
   await page.keyboard.press("Enter");
