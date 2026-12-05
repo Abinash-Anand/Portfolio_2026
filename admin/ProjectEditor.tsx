@@ -9,7 +9,7 @@ import { statusLabel } from "./Projects";
 import { completeness, score, type Completeness } from "./completeness";
 
 type Link = { kind: "repository" | "demo" | "documentation" | "evidence" | "other"; label: string; href: string };
-const BASIC = ["title", "summary", "category", "kicker", "role", "year", "outcome", "result", "stack", "highlights", "links", "disciplines", "featured", "caseStudyContent", "tiers", "layers", "principles", "media"] as const;
+const BASIC = ["title", "summary", "category", "kicker", "role", "year", "outcome", "result", "stack", "highlights", "links", "disciplines", "featured", "caseStudyContent", "tiers", "layers", "principles", "media", "visual"] as const;
 const LINK_KINDS: Link["kind"][] = ["repository", "demo", "documentation", "evidence", "other"];
 type TabId = "essentials" | "story" | "architecture" | "decisions" | "learnings" | "settings";
 // The tabs follow the parts of the case-study page, so what you fill in reads in the order a visitor sees it.
@@ -19,14 +19,14 @@ const TABS: readonly { id: TabId; title: string }[] = [
 ];
 
 type Highlight = string | { text: string; evidence: string; discipline?: string };
-type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; outcome: string; result: { value: string; label: string } | undefined; media: Record<string, unknown> | undefined; stack: string; highlights: Highlight[]; disciplines: string[]; featured: boolean; caseStudy: Record<string, unknown> | undefined; architecture: Record<string, unknown[]>; links: Link[]; advanced: string };
+type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; outcome: string; result: { value: string; label: string } | undefined; media: Record<string, unknown> | undefined; visual: Record<string, unknown> | undefined; stack: string; highlights: Highlight[]; disciplines: string[]; featured: boolean; caseStudy: Record<string, unknown> | undefined; architecture: Record<string, unknown[]>; links: Link[]; advanced: string };
 
 function toForm(metadata: Record<string, unknown>): Form {
   const advanced = Object.fromEntries(Object.entries(metadata).filter(([key]) => !(BASIC as readonly string[]).includes(key) && key !== "schemaVersion" && key !== "order"));
   const text = (key: string) => (typeof metadata[key] === "string" ? (metadata[key] as string) : "");
   return {
     title: text("title"), summary: text("summary"), category: text("category"), kicker: text("kicker"), role: text("role"), year: text("year"), outcome: text("outcome"),
-    result: metadata.result as Form["result"], media: metadata.media as Form["media"],
+    result: metadata.result as Form["result"], media: metadata.media as Form["media"], visual: metadata.visual as Form["visual"],
     stack: ((metadata.stack as string[] | undefined) ?? []).join(", "), highlights: [...((metadata.highlights as Highlight[] | undefined) ?? [])],
     disciplines: [...((metadata.disciplines as string[] | undefined) ?? [])], featured: metadata.featured === true, caseStudy: metadata.caseStudyContent as Record<string, unknown> | undefined,
     architecture: { tiers: (metadata.tiers as unknown[] | undefined) ?? [], layers: (metadata.layers as unknown[] | undefined) ?? [], principles: (metadata.principles as unknown[] | undefined) ?? [] },
@@ -47,6 +47,7 @@ function toMetadata(form: Form): { metadata?: Record<string, unknown>; error?: s
   for (const key of ["summary", "category", "kicker", "role", "year", "outcome"] as const) if (form[key].trim()) metadata[key] = form[key].trim();
   if (form.result?.value.trim() && form.result.label.trim()) metadata.result = { value: form.result.value.trim(), label: form.result.label.trim() };
   if (form.media) metadata.media = form.media;
+  if (form.visual) metadata.visual = form.visual;
   metadata.featured = form.featured;
   const stack = form.stack.split(",").map((item) => item.trim()).filter(Boolean);
   if (stack.length) metadata.stack = stack;
@@ -191,7 +192,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
           </div>
           <Field label="Kicker" hint="The small label above the case-study title, e.g. “Open-source research tool”. Leave empty to use the category."><input value={form.kicker} onChange={(event) => update({ kicker: event.target.value })} /></Field>
           <Field label="Stack" hint="Comma-separated, e.g. TypeScript, NestJS, PostgreSQL. Shown on: the case-study cover."><input value={form.stack} onChange={(event) => update({ stack: event.target.value })} /></Field>
-          <FormFields specs={projectFields} value={form} path={[]} ctx={ctx} onChange={(next) => update({ outcome: next.outcome ?? "", result: next.result, media: next.media })} />
+          <FormFields specs={projectFields} value={form} path={[]} ctx={ctx} onChange={(next) => update({ outcome: next.outcome ?? "", result: next.result, media: next.media, visual: next.visual })} />
           <FormField spec={{ kind: "refs", key: "disciplines", label: "Disciplines", source: "disciplines", hint: "Shown on: About → “How I engineer”, the rows this project appears in." }} value={form.disciplines} path={["disciplines"]} ctx={ctx} onChange={(next) => update({ disciplines: next ?? [] })} />
           <FormField spec={{ kind: "highlights", key: "highlights", label: "Highlights", hint: "Short proof points, e.g. “230+ automated tests”. Give one an evidence level and a discipline to fill its mark in About → “How I engineer”." }} value={form.highlights} path={["highlights"]} ctx={ctx} onChange={(next) => update({ highlights: next })} />
           <details className="panel">
@@ -248,7 +249,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
 
           <details className="panel">
             <summary>Advanced (JSON)</summary>
-            <p className="muted">Rarely needed: older fields such as the row diagram and narrative. Checked against the same rules the site uses as you type.</p>
+            <p className="muted">Rarely needed: older fields such as the narrative. Checked against the same rules the site uses as you type.</p>
             <textarea className="code" rows={18} spellCheck={false} aria-label="Advanced settings as JSON" value={form.advanced} onChange={(event) => update({ advanced: event.target.value })} />
           </details>
         </>}

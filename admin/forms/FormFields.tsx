@@ -204,6 +204,13 @@ export function FormField({ spec, value, path, ctx, onChange }: { spec: Spec; va
     }
     case "group": {
       const included = value !== undefined && value !== null;
+      if (spec.collapsed) return (
+        <details className="group group--collapsed">
+          <summary>{spec.label}</summary>
+          {spec.hint && <p className="field-hint">{spec.hint}</p>}
+          <FormFields specs={spec.fields} value={value ?? {}} path={path} ctx={ctx} onChange={onChange} />
+        </details>
+      );
       return (
         <fieldset className="group">
           {spec.label && <legend>{spec.label}</legend>}

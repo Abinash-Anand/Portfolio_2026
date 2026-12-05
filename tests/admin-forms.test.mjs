@@ -24,7 +24,7 @@ function check(spec, value, path) {
     case "lines": case "chips": case "refs": assert.ok(Array.isArray(value) && value.every((item) => typeof item === "string"), where); if (spec.count) assert.equal(value.length, spec.count, where); break;
     case "usedIn": assert.ok(Array.isArray(value), where); break;
     case "number": assert.equal(typeof value, "number", where); break;
-    case "group": if (value !== null) for (const field of spec.fields) check(field, value[field.key], [...path, field.key]); break;
+    case "group": if (value !== null) for (const field of spec.fields) check(field, field.key === "" ? value : value[field.key], field.key === "" ? path : [...path, field.key]); break;
     case "list": assert.ok(Array.isArray(value), where); value.forEach((item, index) => spec.fields.forEach((field) => check(field, field.key === "" ? item : item[field.key], field.key === "" ? [...path, index] : [...path, index, field.key]))); break;
     case "variant": {
       const variant = spec.variants.find((entry) => entry.value === value[spec.discriminant]);
@@ -53,8 +53,16 @@ test("no form uses raw JSON for a whole section; JSON is limited to rare structu
     for (const field of spec.fields ?? []) walk(field, [...path, spec.key].filter(Boolean));
   };
   for (const form of sectionForms) { assert.notEqual(form.root.kind, "json", form.key); walk(form.root, [form.key]); }
-  const allowed = new Set(["hero.visual", "projectDetail.implementation", "projectDetail.caseStudyLabels"]);
-  assert.deepEqual(json.filter((path) => !allowed.has(path)), [], "only the hero diagram and two case-study panels are JSON");
+  assert.deepEqual(json, [], "no site section uses a JSON box (D5.2)");
+});
+
+test("site content is grouped like the website and every section says where it is shown (D5.1, D5.3)", async () => {
+  const { siteAreas } = await import("../admin/forms/sections.ts");
+  for (const form of sectionForms) {
+    assert.ok(siteAreas.includes(form.area), `${form.key}: unknown area ${form.area}`);
+    assert.match(form.shownOn, form.area === "Not shown on the current site" ? /^Not shown/ : /^Shown on: /, form.key);
+  }
+  assert.deepEqual(sectionForms.filter((form) => form.area.startsWith("Not shown")).map((form) => form.key), ["about"]);
 });
 
 test("labels read as words", () => {
@@ -124,7 +132,7 @@ test("project completeness counts only what the site shows, per editor tab (D3.3
   assert.equal(filled(["", "  "]), false);
   assert.equal(filled({ paragraphs: ["", "x"] }), true);
   const empty = completeness({ title: "X" });
-  assert.equal(score(empty.essentials), "1/8");
+  assert.equal(score(empty.essentials), "1/9");
   assert.equal(score(empty.story), "0/4");
   const synth = document.projects.find((project) => project.slug === "synthgraph").metadata;
   const parts = completeness(synth);

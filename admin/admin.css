@@ -163,3 +163,5 @@ dialog.confirm h2 { margin: 0 0 12px; font-size: 18px; }
 .tab-badge { margin-left: 6px; font-size: 12px; color: var(--muted); }
 .tab-note { margin: 0 0 16px; color: var(--muted); }
 .preview-row { margin: 0 0 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.group--collapsed > summary { cursor: pointer; font-size: 13px; font-weight: 500; padding: 4px 0 12px; }
+.group--collapsed[open] > summary { color: var(--muted); }

@@ -19,7 +19,7 @@ export function completeness(metadata: Record<string, unknown>): Completeness {
   return {
     essentials: [
       part("Title", metadata.title), part("Summary", metadata.summary), part("Category", metadata.category), part("Role", metadata.role),
-      part("Year", metadata.year), part("Stack", metadata.stack), part("Cover image or video", metadata.media), part("Outcome", metadata.outcome),
+      part("Year", metadata.year), part("Stack", metadata.stack), part("Cover image or video", metadata.media), part("Outcome", metadata.outcome), part("Row drawing", metadata.visual),
     ],
     story: [part("Problem", study.problem), part("Context", study.context), part("Your role", study.role), part("Constraints", study.constraints)],
     architecture: [

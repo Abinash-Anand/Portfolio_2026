@@ -16,7 +16,7 @@ export type Spec =
   /** Ids chosen from the site's projects or disciplines. */
   | (Base & { readonly kind: "refs"; readonly source: "projects" | "disciplines"; readonly optional?: boolean })
   /** A nested object. `optional`: an "Include" checkbox adds or removes it, starting from `empty()`. */
-  | (Base & { readonly kind: "group"; readonly fields: readonly Spec[]; readonly optional?: () => Record<string, unknown> })
+  | (Base & { readonly kind: "group"; readonly fields: readonly Spec[]; readonly optional?: () => Record<string, unknown>; /** Folded away by default (e.g. fields the site does not show). */ readonly collapsed?: boolean })
   /** A repeatable group. `fixed`: the number of items cannot change (they can still be edited). */
   | (Base & { readonly kind: "list"; readonly fields: readonly Spec[]; readonly empty: () => Record<string, unknown>; readonly title?: string; readonly fixed?: boolean })
   /** Where a technology was used: projects (by title) plus free-text places. */
@@ -43,7 +43,7 @@ export type Spec =
   | (Base & { readonly kind: "json"; readonly optional?: boolean });
 
 /** One dashboard screen = one site section. `root` edits the section value itself (an object, or a list). */
-export type SectionForm = { readonly key: string; readonly title: string; readonly area: string; readonly intro?: string; readonly root: Spec };
+export type SectionForm = { readonly key: string; readonly title: string; readonly area: string; /** Where the section appears on the current site. */ readonly shownOn: string; readonly intro?: string; readonly root: Spec };
 
 /** "backToTop" → "Back to top". */
 export function humanize(key: string): string {

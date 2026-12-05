@@ -4,7 +4,7 @@ import { PortfolioDocumentSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type Section } from "./api";
 import { Notice, PageHeader, message, useLoad, useUnsavedGuard } from "./ui";
 import { FormField, type FormContext } from "./forms/FormFields";
-import { sectionForms } from "./forms/sections";
+import { sectionForms, siteAreas } from "./forms/sections";
 
 const LABELS: Record<string, string> = {
   person: "Person & hero", navigation: "Navigation", hero: "Hero details", sections: "Section headings", projectDetail: "Case-study labels",
@@ -14,7 +14,7 @@ const LABELS: Record<string, string> = {
 
 export function SitePage({ overview }: { overview: Overview }) {
   const status = new Map(overview.sections.map((section) => [section.key, section.hasDraft]));
-  const areas = [...new Set(sectionForms.map((form) => form.area))];
+  const areas = siteAreas.filter((area) => sectionForms.some((form) => form.area === area));
   return (
     <section>
       <PageHeader eyebrow="Content" title="Site content" />
@@ -24,7 +24,7 @@ export function SitePage({ overview }: { overview: Overview }) {
           <ol className="rows">
             {sectionForms.filter((form) => form.area === area && status.has(form.key)).map((form) => (
               <li key={form.key} className="row">
-                <a className="row-title" href={`#/site/${form.key}`}>{form.title}</a>
+                <a className="row-title" href={`#/site/${form.key}`}>{form.title}<small>{form.shownOn}</small></a>
                 <span className={`status status--${status.get(form.key) ? "draft" : "live"}`}>{status.get(form.key) ? "Unpublished changes" : "Published"}</span>
               </li>
             ))}
@@ -92,12 +92,13 @@ export function SectionEditor({ sectionKey, overview, onSignedOut, onChanged }: 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {errors.size > 0 && <Notice tone="error">{`${errors.size === 1 ? "One field needs" : `${errors.size} fields need`} attention before saving.`}</Notice>}
       {dirty && <p className="muted" role="status">Unsaved changes</p>}
-      {form?.intro && <p className="muted">{form.intro}</p>}
+      {form && <p className="muted">{form.shownOn}{form.intro ? ` ${form.intro}` : ""}</p>}
       <form className="form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
         {form ? <FormField spec={form.root} value={value} path={[]} ctx={ctx} onChange={edit} /> : null}
       </form>
       <details className="advanced" onToggle={(event) => { if ((event.target as HTMLDetailsElement).open) setAdvanced(JSON.stringify(value, null, 2)); }} open={!form}>
         <summary>Advanced: edit as JSON</summary>
+        <p className="muted">Rarely needed: every field above has a form. Applying replaces the form with this JSON; nothing is saved until Save draft.</p>
         <textarea className="code code--tall" spellCheck={false} value={advanced} onChange={(event) => setAdvanced(event.target.value)} aria-label={`${title} as JSON`} />
         <button type="button" className="button" onClick={applyJson}>Apply JSON to the form</button>
       </details>

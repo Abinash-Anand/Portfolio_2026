@@ -365,7 +365,7 @@ test("every site section is a form: one field edited and saved per section, erro
     ["disciplines", "One-line summary", "Clear interfaces that stay fast."], ["engineeringPrinciples", "Tab label", "Feature work"], ["services", "Title", "Product engineering"],
     ["about", "Interests heading", "Interests"], ["sections", "Note", "Selected work."], ["pages", "Intro", "Everything I have shipped."],
     ["navigation", "Name for screen readers", "Main navigation"], ["hero", "Text", "Scroll"], ["labels", "Project cta", "Open case study"],
-    ["projectDetail", "Active label", "Selected"], ["results", "Value", "25%"],
+    ["projectDetail", "Active part label", "Selected"], ["results", "Value", "25%"],
   ];
   for (const [key, label, value] of edits) {
     await page.goto(`/admin/#/site/${key}`);
@@ -405,6 +405,24 @@ test("every site section is a form: one field edited and saved per section, erro
   await start.fill(original);
   await expect(page.getByRole("button", { name: "Save draft" })).toBeEnabled();
   expect((await snapshot()).document.person.location).not.toBe("Stuttgart, Germany");
+
+  // D5.1–D5.3: grouped like the website, each section says where it shows, no JSON box by default, and fields the
+  // site does not show are folded away but still editable.
+  await page.goto("/admin/#/site");
+  await expect(page.locator("h2.subhead")).toHaveText(["Home hero", "Projects and case studies", "Experience", "Stack", "Engineering principles", "Education", "Services", "Contact", "Footer", "Across the site", "Not shown on the current site"]);
+  await expect(page.locator('a.row-title[href="#/site/footer"] small')).toHaveText(/^Shown on: the footer/);
+  await page.goto("/admin/#/site/projectDetail");
+  await expect(page.locator("textarea.code")).toBeHidden();
+  await page.locator("summary", { hasText: "Not shown on the current site" }).click();
+  await page.locator("form.form").getByLabel("Summary", { exact: true }).fill("Details live in the repository.");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await page.goto("/admin/#/site/hero");
+  await expect(page.getByLabel("Type")).toHaveValue("nodes");
+  await page.getByLabel("Type").selectOption("pipeline");
+  await page.getByLabel("Step labels").fill("Ingest\nTrace\nReport");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
 });
 
 test("design and pages: change a colour, reorder and hide a section, preview shows it, publish succeeds", async () => {

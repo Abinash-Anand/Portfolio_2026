@@ -43,9 +43,9 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 
 | ID | Status | Task | Done when |
 | --- | --- | --- | --- |
-| D5.1 | todo | **Grouped like the website:** Home hero · Experience · Stack · Engineering principles · Education · Services · Contact · Footer, each with "Shown on" | Every section form reachable from its group |
-| D5.2 | todo | **JSON out of the way:** the hero diagram, implementation panel and chapter labels get proper fields; "Edit as JSON" moves under "Advanced" | No JSON box visible by default |
-| D5.3 | todo | **Fields the site does not show** (results row, outcomes, depth tiers from the redesign) grouped under "Not shown on the current site" | Owner can tell at a glance what is visible |
+| D5.1 | done | **Grouped like the website:** Home hero · Experience · Stack · Engineering principles · Education · Services · Contact · Footer, each with "Shown on" | Every section form reachable from its group |
+| D5.2 | done | **JSON out of the way:** the hero diagram, implementation panel and chapter labels get proper fields; "Edit as JSON" moves under "Advanced" | No JSON box visible by default |
+| D5.3 | done | **Fields the site does not show** (results row, outcomes, depth tiers from the redesign) grouped under "Not shown on the current site" | Owner can tell at a glance what is visible |
 
 ## Phase 4 — Events
 
@@ -84,3 +84,4 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 - 2026-12-05: D0.2 likely cause: delete had no reference check (a deleted project still named by results breaks every publish) and relied on `prompt()`. Now `ConfirmDialog` (modal, Escape cancels, focus on Cancel), 409 naming the results, *Hide instead*; events use the dialog. API 31, dashboard e2e 13.
 - 2026-12-05: D3.1/D3.2 tabs (WAI-ARIA, sticky), `number` and `variant` form kinds, structured visuals/decision results/links; JSON only under Advanced. tsc, unit 105, dashboard e2e 13; screenshots of every tab at 1440 and 390.
 - 2026-12-05: D3.3 `admin/completeness.ts` (pure, unit-tested) drives tab badges and "Empty, so left off the site"; preview takes `?open=/projects/<slug>` (same-site paths only). Unit 107, dashboard e2e 14, build.
+- 2026-12-05: D5.1–D5.3 `siteAreas` + `shownOn` per section (checked against `config/` bindings: `content.about` is bound nowhere; `hero.visual` is the default row drawing, so it stays visible); collapsible groups for unused fields; `drawingSpec` shared with the project editor. Unit 108, dashboard e2e 14, build.

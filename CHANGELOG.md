@@ -3314,3 +3314,13 @@ risk and test plan were stated to the user before any edit.
   that are left off the site.
 - *Preview this project* opens the draft preview straight on the project's case study (hidden projects say how to make
   them previewable; unsaved edits are pointed out).
+
+## 2026-12-05 — D5.1–D5.3: Site content grouped like the website
+
+- Site content is listed by where it appears: Home hero · Projects and case studies · Experience · Stack · Engineering
+  principles · Education · Services · Contact · Footer · Across the site, each with a "Shown on" line. The About
+  section, which the current site does not show, is listed last under "Not shown on the current site".
+- No JSON boxes left in Site content: the default project drawing, the implementation panel and the chapter labels are
+  fields. Case-study labels the current site does not use are folded under "Not shown on the current site". "Edit as
+  JSON" stays under Advanced.
+- Projects get a *Row drawing* field (it was only reachable as JSON) and it counts toward Essentials.

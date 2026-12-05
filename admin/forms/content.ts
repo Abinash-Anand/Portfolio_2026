@@ -1,5 +1,5 @@
 import type { Spec } from "./spec";
-import { evidenceOptions } from "./sections.ts";
+import { drawingSpec, evidenceOptions } from "./sections.ts";
 
 // Specs for events and for a project's case-study chapters (lowLevelArchitecture.md §12.4).
 
@@ -33,6 +33,7 @@ export const eventFields: readonly Spec[] = [
 
 /** Project list and case-study opening copy, edited with the same shared metadata schema as the API. */
 export const projectFields: readonly Spec[] = [
+  drawingSpec("visual", "Row drawing", "Shown on: the project row (home and the Projects page). None uses the default drawing from Site content → Home hero."),
   { kind: "media", key: "media", label: "Cover image or video", hint: "Shown on: the top of the case study. Images are resized in your browser; videos are compressed there before upload.", optional: true },
   { kind: "textarea", key: "outcome", label: "Outcome", hint: "One sentence on what the project achieves. Shown on: the case-study cover, under the title.", optional: true },
   { kind: "group", key: "result", label: "Headline result", hint: "One measured number from this project, e.g. 230+ / automated tests. Shown on: the case-study cover.", optional: () => ({ value: "", label: "" }), fields: [
