@@ -4,7 +4,7 @@ import { ProjectMetadataSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type ProjectDetail, type Section } from "./api";
 import { FormField, FormFields, type FormContext } from "./forms/FormFields";
 import { architectureFields, architectureStoryFields, caseStudyLinkFields, decisionFields, learningFields, principleFields, projectFields, storyFields } from "./forms/content";
-import { ConfirmDialog, Field, Notice, PageHeader, Tabs, go, message, useLoad, useUnsavedGuard } from "./ui";
+import { ConfirmDialog, EmptyParts, Field, Notice, PageHeader, Tabs, go, message, useLoad, useUnsavedGuard } from "./ui";
 import { statusLabel } from "./Projects";
 import { completeness, score, type Completeness } from "./completeness";
 
@@ -153,11 +153,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
       <label className="check"><input type="checkbox" checked={false} onChange={() => update({ caseStudy: { projectSlug: slug } })} />This project has a case study</label>
     </div>
   );
-  // Empty parts are left off the site; say which, so the owner knows what a visitor will not see.
-  const missing = (id: keyof Completeness) => {
-    const empty = parts?.[id].filter((entry) => !entry.filled).map((entry) => entry.label) ?? [];
-    return empty.length ? <p className="tab-note">Empty, so left off the site: {empty.join(", ")}.</p> : null;
-  };
+  const missing = (id: keyof Completeness) => <EmptyParts parts={parts?.[id]} />;
   const tabs = TABS.map((entry) => (parts && entry.id !== "settings" ? { ...entry, badge: score(parts[entry.id]) } : entry));
   const study = (specs: Parameters<typeof FormFields>[0]["specs"]) => form.caseStudy
     ? <FormFields specs={specs} value={form.caseStudy} path={["caseStudyContent"]} ctx={ctx} onChange={(next) => update({ caseStudy: { ...next, projectSlug: slug } })} />

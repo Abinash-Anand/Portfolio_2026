@@ -1,15 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { EventSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type Section } from "./api";
-import { ConfirmDialog, Field, Notice, PageHeader, go, message, useLoad, useUnsavedGuard } from "./ui";
+import { ConfirmDialog, EmptyParts, Field, Notice, PageHeader, Tabs, go, message, useLoad, useUnsavedGuard } from "./ui";
 import { FormFields, type FormContext } from "./forms/FormFields";
-import { eventFields, eventKinds } from "./forms/content";
+import { eventEssentialFields, eventKinds, eventLinkFields, eventMomentFields, eventStoryFields } from "./forms/content";
+import { eventCompleteness, score } from "./completeness";
 import { statusLabel } from "./Projects";
 
 // Events (Field log): list newest first, create, edit as a form, discard, delete. Nothing reaches the site before Publish.
 
 type EventSummary = { slug: string; title: string; kind: string; start: string; published: boolean; hasDraft: boolean; version: number };
 type EventDetail = { slug: string; published: Record<string, unknown> | null; draft: Record<string, unknown> | null; version: number };
+
+type TabId = "essentials" | "story" | "moments" | "links";
+const TABS: readonly { id: TabId; title: string }[] = [{ id: "essentials", title: "Essentials" }, { id: "story", title: "Story" }, { id: "moments", title: "Moments" }, { id: "links", title: "Links & related project" }];
+const SPECS = { essentials: eventEssentialFields, story: eventStoryFields, moments: eventMomentFields, links: eventLinkFields } as const;
+/** The tab that holds the field at an error path, so a tab can say it needs attention. */
+const tabOf = (path: string) => (Object.keys(SPECS) as TabId[]).find((id) => SPECS[id].some((spec) => spec.key === path.split(".")[0]));
 
 const slugify = (text: string) => text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 
@@ -66,6 +73,8 @@ export function EventEditor({ slug, overview, onSignedOut, onChanged }: { slug: 
   const [dirty, setDirty] = useState(false);
   const [deleting, setDeleting] = useState<{ busy: boolean; error?: string } | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [tab, setTab] = useState<TabId>("essentials");
+  const parts = useMemo(() => (value ? eventCompleteness(value) : null), [value]);
   useEffect(() => { if (data) { setValue(data[0].draft ?? data[0].published); setDirty(false); } }, [data]);
   useUnsavedGuard(dirty);
   const errors = useMemo(() => {
@@ -112,10 +121,17 @@ export function EventEditor({ slug, overview, onSignedOut, onChanged }: { slug: 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {errors.size > 0 && <Notice tone="error">{`${errors.size === 1 ? "One field needs" : `${errors.size} fields need`} attention before saving.`}</Notice>}
       {dirty && <p className="muted" role="status">Unsaved changes</p>}
-      <form className="form" onSubmit={(submit) => { submit.preventDefault(); void save(); }}>
-        <FormFields specs={eventFields} value={value} path={[]} ctx={ctx} onChange={(next) => { setValue(next); setDirty(true); setNotice(null); }} />
-      </form>
-      <div className="panel-actions"><button className="button button--danger" onClick={() => setDeleting({ busy: false })}>Delete event</button></div>
+      <p className="preview-row">
+        <a className="button" href={`/admin/preview.html?open=${encodeURIComponent(`/events/${slug}`)}`} target="_blank" rel="noopener">Preview this event ↗</a>
+        {dirty && <span className="muted">The preview shows saved drafts: save first to see your latest edits.</span>}
+      </p>
+      <Tabs label="Event parts" tabs={TABS.map((entry) => ([...errors.keys()].some((path) => tabOf(path) === entry.id) ? { ...entry, badge: "needs attention" } : parts && entry.id !== "links" ? { ...entry, badge: score(parts[entry.id]) } : entry))} selected={tab} onSelect={(id) => setTab(id as TabId)}>
+        {tab !== "links" && <EmptyParts parts={parts?.[tab]} />}
+        <form className="form" onSubmit={(submit) => { submit.preventDefault(); void save(); }}>
+          <FormFields specs={SPECS[tab]} value={value} path={[]} ctx={ctx} onChange={(next) => { setValue(next); setDirty(true); setNotice(null); }} />
+        </form>
+        {tab === "links" && <div className="panel-actions"><button className="button button--danger" onClick={() => setDeleting({ busy: false })}>Delete event</button></div>}
+      </Tabs>
       <ConfirmDialog open={deleting !== null} title={`Delete “${String(value.title || slug)}”?`} confirmLabel="Delete event" busy={deleting?.busy} onConfirm={() => void remove()} onCancel={() => setDeleting(null)}>
         <p>It is removed from the dashboard now and leaves the site at the next publish. This cannot be undone.</p>
         {deleting?.error && <Notice tone="error">{deleting.error}</Notice>}

@@ -51,7 +51,7 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 
 | ID | Status | Task | Done when |
 | --- | --- | --- | --- |
-| D4.1 | todo | **Events editor like projects:** tabs Essentials · Story · Moments · Links & related project; hints, completeness, preview, the D0.2 delete | e2e: create, edit a moment, preview, delete |
+| D4.1 | done | **Events editor like projects:** tabs Essentials · Story · Moments · Links & related project; hints, completeness, preview, the D0.2 delete | e2e: create, edit a moment, preview, delete |
 
 ## Phase 1 — AI drafts
 
@@ -85,3 +85,4 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 - 2026-12-05: D3.1/D3.2 tabs (WAI-ARIA, sticky), `number` and `variant` form kinds, structured visuals/decision results/links; JSON only under Advanced. tsc, unit 105, dashboard e2e 13; screenshots of every tab at 1440 and 390.
 - 2026-12-05: D3.3 `admin/completeness.ts` (pure, unit-tested) drives tab badges and "Empty, so left off the site"; preview takes `?open=/projects/<slug>` (same-site paths only). Unit 107, dashboard e2e 14, build.
 - 2026-12-05: D5.1–D5.3 `siteAreas` + `shownOn` per section (checked against `config/` bindings: `content.about` is bound nowhere; `hero.visual` is the default row drawing, so it stays visible); collapsible groups for unused fields; `drawingSpec` shared with the project editor. Unit 108, dashboard e2e 14, build.
+- 2026-12-05: D4.1 event fields split per tab (`eventFields` stays the union), `eventCompleteness`, shared `EmptyParts`, error → tab badge. Dashboard e2e 14 (create, badge counts, moment, preview of a never-published draft, delete), unit 108.

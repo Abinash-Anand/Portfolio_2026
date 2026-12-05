@@ -5,31 +5,39 @@ import { drawingSpec, evidenceOptions } from "./sections.ts";
 
 export const eventKinds = [["hackathon", "Hackathon"], ["talk", "Talk"], ["competition", "Competition"], ["workshop", "Workshop"], ["other", "Other"]] as const;
 
-export const eventFields: readonly Spec[] = [
-  { kind: "select", key: "kind", label: "Kind", options: eventKinds },
-  { kind: "text", key: "title", label: "Title" },
-  { kind: "text", key: "organizer", label: "Organizer", optional: true },
-  { kind: "text", key: "location", label: "Place", optional: true },
-  { kind: "date", key: "start", label: "Start date" },
-  { kind: "date", key: "end", label: "End date", hint: "Leave empty for a one-day event.", optional: true },
-  { kind: "text", key: "role", label: "Your role", optional: true },
-  { kind: "textarea", key: "built", label: "What you built or presented", optional: true },
-  { kind: "group", key: "outcome", label: "Outcome", optional: () => ({ text: "", evidence: "author_reported" }), fields: [
+// The event editor's tabs (D4.1). Every field says where the site shows it.
+export const eventEssentialFields: readonly Spec[] = [
+  { kind: "select", key: "kind", label: "Kind", options: eventKinds, hint: "Shown on: the field-log row and the event page." },
+  { kind: "text", key: "title", label: "Title", hint: "Shown on: the field-log row and the event page." },
+  { kind: "text", key: "organizer", label: "Organizer", hint: "Shown on: the event page.", optional: true },
+  { kind: "text", key: "location", label: "Place", hint: "Shown on: the field-log row, after the title, and the event page.", optional: true },
+  { kind: "date", key: "start", label: "Start date", hint: "Shown on: the field-log row (month) and the event page. The list is sorted by it." },
+  { kind: "date", key: "end", label: "End date", hint: "Leave empty for a one-day event. Shown on: the event page.", optional: true },
+  { kind: "text", key: "role", label: "Your role", hint: "e.g. Backend developer in a team of four. Shown on: the event page.", optional: true },
+  { kind: "media", key: "media", label: "Cover image", hint: "Shown on: the hover preview in the field log and the top of the event page.", optional: true },
+];
+export const eventStoryFields: readonly Spec[] = [
+  { kind: "lines", key: "challenge", label: "The challenge", hint: "What the event asked for. One paragraph per line. Shown on: the event page.", optional: true },
+  { kind: "textarea", key: "built", label: "What you built or presented", hint: "Shown on: the event page.", optional: true },
+  { kind: "group", key: "outcome", label: "Outcome", hint: "Shown on: the field-log row and the event page.", optional: () => ({ text: "", evidence: "author_reported" }), fields: [
     { kind: "text", key: "text", label: "Result", hint: "e.g. 1st place, finalist, talk recording." },
     { kind: "select", key: "evidence", label: "Evidence", options: evidenceOptions },
   ] },
-  { kind: "list", key: "links", label: "Links", title: "label", empty: () => ({ label: "", href: "" }), fields: [{ kind: "text", key: "label", label: "Label" }, { kind: "url", key: "href", label: "Link" }] },
-  { kind: "select", key: "project", label: "Related project", options: [], optional: true },
-  { kind: "refs", key: "disciplines", label: "Disciplines", source: "disciplines", optional: true },
-  { kind: "media", key: "media", label: "Cover image", hint: "Shown in the hover preview and at the top of the event page.", optional: true },
-  { kind: "lines", key: "challenge", label: "The challenge", hint: "What the event asked for. One paragraph per line.", optional: true },
-  { kind: "list", key: "moments", label: "Moments", title: "title", empty: () => ({ when: "", title: "", text: "" }), fields: [
+];
+export const eventMomentFields: readonly Spec[] = [
+  { kind: "list", key: "moments", label: "Moments", hint: "The event as a short timeline. Shown on: the event page and the field-log hover preview.", title: "title", empty: () => ({ when: "", title: "", text: "" }), fields: [
     { kind: "text", key: "when", label: "When", hint: "e.g. Fri 18:00, Week 2, Demo day." },
     { kind: "text", key: "title", label: "Title" },
     { kind: "textarea", key: "text", label: "What happened" },
     { kind: "media", key: "media", label: "Photo", optional: true },
   ] },
 ];
+export const eventLinkFields: readonly Spec[] = [
+  { kind: "list", key: "links", label: "Links", hint: "e.g. the demo, the repository, the talk recording. Shown on: the field-log row and the event page.", title: "label", empty: () => ({ label: "", href: "" }), fields: [{ kind: "text", key: "label", label: "Label" }, { kind: "url", key: "href", label: "Link" }] },
+  { kind: "select", key: "project", label: "Related project", hint: "Shown on: the field-log row and the event page, linking to the project.", options: [], optional: true },
+  { kind: "refs", key: "disciplines", label: "Disciplines", hint: "Shown on: About → “How I engineer”, the rows this event appears in.", source: "disciplines", optional: true },
+];
+export const eventFields: readonly Spec[] = [...eventEssentialFields, ...eventStoryFields, ...eventMomentFields, ...eventLinkFields];
 
 /** Project list and case-study opening copy, edited with the same shared metadata schema as the API. */
 export const projectFields: readonly Spec[] = [

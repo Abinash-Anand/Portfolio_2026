@@ -95,6 +95,12 @@ export function ConfirmDialog({ open, title, children, confirmLabel, busy, onCon
   );
 }
 
+/** Names the parts of a tab that are empty, so the owner knows what a visitor will not see (D3.3, D4.1). */
+export function EmptyParts({ parts }: { parts?: readonly { label: string; filled: boolean }[] }) {
+  const empty = parts?.filter((entry) => !entry.filled).map((entry) => entry.label) ?? [];
+  return empty.length ? <p className="tab-note">Empty, so left off the site: {empty.join(", ")}.</p> : null;
+}
+
 /**
  * Tabs (WAI-ARIA tabs pattern): arrow keys move between tabs, Home/End jump, the panel follows the selected tab.
  * `badges` add a short status after a tab's name (e.g. "2/3").

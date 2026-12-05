@@ -32,4 +32,15 @@ export function completeness(metadata: Record<string, unknown>): Completeness {
   };
 }
 
+export type EventCompleteness = Record<"essentials" | "story" | "moments", readonly Part[]>;
+
+export function eventCompleteness(event: Record<string, unknown>): EventCompleteness {
+  const part = (label: string, value: unknown): Part => ({ label, filled: filled(value) });
+  return {
+    essentials: [part("Title", event.title), part("Organizer", event.organizer), part("Place", event.location), part("Start date", event.start), part("Your role", event.role), part("Cover image", event.media)],
+    story: [part("The challenge", event.challenge), part("What you built", event.built), part("Outcome", event.outcome)],
+    moments: [part("Moments", event.moments)],
+  };
+}
+
 export const score = (parts: readonly Part[]) => `${parts.filter((entry) => entry.filled).length}/${parts.length}`;

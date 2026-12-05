@@ -3324,3 +3324,10 @@ risk and test plan were stated to the user before any edit.
   fields. Case-study labels the current site does not use are folded under "Not shown on the current site". "Edit as
   JSON" stays under Advanced.
 - Projects get a *Row drawing* field (it was only reachable as JSON) and it counts toward Essentials.
+
+## 2026-12-05 — D4.1: Events editor in tabs
+
+- Events are edited in tabs like projects: Essentials · Story · Moments · Links & related project, each counting what
+  the site shows and naming the empty parts. A tab with an invalid field says "needs attention".
+- Every event field says where it shows (field-log row, event page, hover preview, About).
+- *Preview this event* opens the draft preview on the event page. Delete sits under Links & related project.

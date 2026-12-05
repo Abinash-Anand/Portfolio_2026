@@ -156,20 +156,33 @@ test("an event and a project's disciplines and case study are forms; both publis
   await page.getByRole("button", { name: "Create draft" }).click();
   await expect(page).toHaveURL(/#\/events\/hack-days-2026$/);
   const eventForm = page.locator("form.form");
+  // D4.1: tabs with a count of what the site shows; empty parts are named.
+  await expect(page.getByRole("tab", { name: /^Essentials/ }).locator(".tab-badge")).toHaveText("2/6");
+  await expect(page.locator(".tab-note")).toContainText("Organizer, Place, Your role, Cover image");
   await eventForm.getByLabel("Place").fill("Stuttgart");
+  await expect(page.getByRole("tab", { name: /^Essentials/ }).locator(".tab-badge")).toHaveText("3/6");
+  await openTab("Story");
   await eventForm.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Outcome$/ }) }).getByLabel("Include").check();
   await eventForm.getByLabel("Result").fill("Finalist");
   await eventForm.getByLabel("Evidence").selectOption("verified");
-  await eventForm.getByLabel("Related project").selectOption("synthgraph");
   await eventForm.getByLabel("The challenge").fill("Make open data useful in a weekend.");
+  await openTab("Links & related project");
+  await eventForm.getByLabel("Related project").selectOption("synthgraph");
+  await openTab("Moments");
+  await expect(page.getByRole("tab", { name: /^Moments/ }).locator(".tab-badge")).toHaveText("0/1");
   await eventForm.getByRole("button", { name: "Add moment" }).click();
   const moment = eventForm.locator("details.list-item").last();
   await expect(moment.getByLabel("When")).toBeVisible();
   await moment.getByLabel("When").fill("Fri 18:00");
   await moment.getByLabel("Title").fill("Kickoff");
   await moment.getByLabel("What happened").fill("Teams formed around the city's data sets.");
+  await expect(page.getByRole("tab", { name: /^Moments/ }).locator(".tab-badge")).toHaveText("1/1");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
+  const [eventPreview] = await Promise.all([context.waitForEvent("page"), page.getByRole("link", { name: /Preview this event/ }).click()]);
+  await expect(eventPreview.locator(".detail-title")).toHaveText("Hack Days 2026");
+  await expect(eventPreview.getByText("Kickoff").first()).toBeVisible();
+  await eventPreview.close();
 
   await page.goto("/admin/#/projects/field-notes");
   await page.getByLabel("Backend engineering").check();
@@ -477,6 +490,7 @@ test("delete asks in the page, explains a refusal, offers Hide instead; events d
   await expect(page.getByLabel("Shown on site")).not.toBeChecked();
 
   await page.goto("/admin/#/events/hack-days-2026");
+  await openTab("Links & related project");
   await page.getByRole("button", { name: "Delete event" }).click();
   const eventDialog = page.getByRole("dialog");
   await page.keyboard.press("Escape");
