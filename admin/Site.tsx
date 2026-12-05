@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { z } from "zod";
 import { PortfolioDocumentSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type Section } from "./api";
-import { AgentBadge, Notice, PageHeader, message, useLoad, useUnsavedGuard } from "./ui";
+import { AgentBadge, Notice, PageHeader, RestoreUnsaved, message, useLoad, useUnsavedBackup, useUnsavedGuard } from "./ui";
 import { FormField, type FormContext } from "./forms/FormFields";
 import { sectionForms, siteAreas } from "./forms/sections";
 import { ReviewPanel, at, setAt, type Part } from "./Review";
@@ -74,6 +74,7 @@ export function SectionEditor({ sectionKey, overview, onSignedOut, onChanged }: 
   const [advanced, setAdvanced] = useState("");
   useEffect(() => { if (data) { setValue(data[0].draft ?? data[0].published ?? (sectionKey === "results" ? [] : null)); setDirty(false); } }, [data, sectionKey]);
   useUnsavedGuard(dirty);
+  const backup = useUnsavedBackup<unknown>(`section:${sectionKey}`, value === undefined ? null : value, dirty, value === undefined ? undefined : data?.[0].version);
   const schema = (PortfolioDocumentSchema.shape as Record<string, z.ZodType>)[sectionKey];
   const errors = useMemo(() => {
     const result = schema?.safeParse(value);
@@ -96,14 +97,14 @@ export function SectionEditor({ sectionKey, overview, onSignedOut, onChanged }: 
       await api("PUT", `/admin/sections/${sectionKey}`, { content: value }, { "if-match": String(section.version) });
       setDirty(false);
       setNotice({ tone: "ok", text: "Draft saved. Publish to put it on the site." });
-      reload(); onChanged();
+      backup.clear(); reload(); onChanged();
     } catch (failure) {
       setNotice({ tone: "error", text: failure instanceof ApiError && failure.status === 409 && /changed since/.test(failure.message) ? "This changed in another tab. Reload to see the latest version." : message(failure) });
     }
   }
   async function discard() {
     if (!confirm("Discard your unpublished changes to this section?")) return;
-    try { await api("DELETE", `/admin/sections/${sectionKey}/draft`); reload(); onChanged(); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
+    try { await api("DELETE", `/admin/sections/${sectionKey}/draft`); backup.clear(); reload(); onChanged(); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
   }
   function applyJson() {
     try { edit(JSON.parse(advanced)); } catch (failure) { setNotice({ tone: "error", text: `Not valid JSON: ${message(failure)}` }); }
@@ -119,6 +120,7 @@ export function SectionEditor({ sectionKey, overview, onSignedOut, onChanged }: 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {errors.size > 0 && <Notice tone="error">{`${errors.size === 1 ? "One field needs" : `${errors.size} fields need`} attention before saving.`}</Notice>}
       {dirty && <p className="muted" role="status">Unsaved changes</p>}
+      <RestoreUnsaved backup={backup.offer} version={section.version} onRestore={(saved) => { edit(saved); backup.dismiss(); }} onDiscard={backup.clear} />
       {form && <p className="muted">{form.shownOn}{form.intro ? ` ${form.intro}` : ""}</p>}
       {section.agentNote && (
         <ReviewPanel note={section.agentNote} parts={sectionParts(section.published, value)} published={section.published} current={value} dirty={dirty}

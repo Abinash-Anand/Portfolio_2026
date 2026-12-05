@@ -4,7 +4,7 @@ import { ProjectMetadataSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type ProjectDetail, type Section } from "./api";
 import { FormField, FormFields, type FormContext } from "./forms/FormFields";
 import { architectureFields, architectureStoryFields, caseStudyLinkFields, decisionFields, learningFields, principleFields, projectFields, storyFields } from "./forms/content";
-import { ConfirmDialog, EmptyParts, Field, Notice, PageHeader, Tabs, go, message, useLoad, useUnsavedGuard } from "./ui";
+import { ConfirmDialog, EmptyParts, Field, Notice, PageHeader, RestoreUnsaved, Tabs, go, message, useLoad, useUnsavedBackup, useUnsavedGuard } from "./ui";
 import { statusLabel } from "./Projects";
 import { completeness, score, type Completeness } from "./completeness";
 import { ReviewPanel, at, setAt, type Part } from "./Review";
@@ -123,6 +123,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
     return () => removeEventListener("keydown", onKey);
   });
   useUnsavedGuard(dirty);
+  const backup = useUnsavedBackup(`project:${slug}`, form, dirty, form ? data?.version : undefined);
 
   if (error) return <Notice tone="error">{error}</Notice>;
   if (!data || !form) return <p className="muted">Loading…</p>;
@@ -135,7 +136,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
     try {
       await api("PUT", `/admin/projects/${encodeURIComponent(slug)}/draft`, { metadata: built.metadata }, { "if-match": String(data!.version) });
       setNotice({ tone: "ok", text: "Draft saved. Publish to put it on the site." });
-      reload(); onChanged();
+      backup.clear(); reload(); onChanged();
     } catch (failure) {
       setNotice({ tone: "error", text: failure instanceof ApiError && failure.status === 409 ? `${failure.message} Your edits are still here; copy them before reloading.` : message(failure) });
     } finally { setSaving(false); }
@@ -153,7 +154,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
   }
   async function discard() {
     if (!confirm("Discard your unpublished changes to this project?")) return;
-    try { await api("DELETE", `/admin/projects/${encodeURIComponent(slug)}/draft`); reload(); onChanged(); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
+    try { await api("DELETE", `/admin/projects/${encodeURIComponent(slug)}/draft`); backup.clear(); reload(); onChanged(); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
   }
   async function remove() {
     setDeleting({ busy: true });
@@ -203,6 +204,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
         </>} />
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {validation && <Notice tone="error">{validation}</Notice>}
+      <RestoreUnsaved backup={backup.offer} version={data.version} onRestore={(saved) => { setForm(saved); setDirty(true); backup.dismiss(); }} onDiscard={backup.clear} />
 
       <p className="preview-row">
         {settings.visible

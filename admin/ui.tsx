@@ -53,6 +53,49 @@ export function message(error: unknown): string {
   return "Something went wrong";
 }
 
+/**
+ * Never lose typing (D6.1): while a form has unsaved edits they are kept in this browser, and after a reload, a crash
+ * or a closed tab the editor offers them back. Saving or discarding clears the copy. Browser storage may be missing
+ * (private mode, blocked site data): then the editor simply works without it.
+ */
+type Backup<T> = { value: T; savedAt: string; version: number | undefined };
+export function useUnsavedBackup<T>(id: string, value: T | null, dirty: boolean, version: number | undefined) {
+  const storageKey = `portfolio-dashboard:unsaved:${id}`;
+  const [offer, setOffer] = useState<Backup<T> | null>(null);
+  const loaded = version !== undefined;
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      const raw = localStorage.getItem(storageKey);
+      const backup = raw ? (JSON.parse(raw) as Backup<T>) : null;
+      setOffer(backup && JSON.stringify(backup.value) !== JSON.stringify(value) ? backup : null);
+    } catch { setOffer(null); }
+    // Offer once, when the item has loaded; later edits write the copy but do not re-offer it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey, loaded]);
+  useEffect(() => {
+    if (!dirty || value === null) return;
+    const timer = setTimeout(() => { try { localStorage.setItem(storageKey, JSON.stringify({ value, savedAt: new Date().toISOString(), version })); } catch { /* storage unavailable */ } }, 300);
+    return () => clearTimeout(timer);
+  }, [dirty, value, storageKey, version]);
+  const clear = useCallback(() => { try { localStorage.removeItem(storageKey); } catch { /* storage unavailable */ } setOffer(null); }, [storageKey]);
+  return { offer, clear, dismiss: () => setOffer(null) };
+}
+
+export function RestoreUnsaved<T>({ backup, version, onRestore, onDiscard }: { backup: Backup<T> | null; version: number; onRestore: (value: T) => void; onDiscard: () => void }) {
+  if (!backup) return null;
+  return (
+    <div className="notice notice--info restore" role="status">
+      <p>{`You have edits from ${formatTime(backup.savedAt)} that were never saved (the page was reloaded or closed).`}
+        {backup.version !== undefined && backup.version !== version && " The draft has been saved again since; restoring puts your older edits in the form, and nothing is saved until you press Save draft."}</p>
+      <div className="panel-actions">
+        <button type="button" className="button button--primary" onClick={() => onRestore(backup.value)}>Restore my edits</button>
+        <button type="button" className="button" onClick={onDiscard}>Discard them</button>
+      </div>
+    </div>
+  );
+}
+
 export function Notice({ tone = "info", children }: { tone?: "info" | "error" | "ok"; children: ReactNode }) {
   return <p className={`notice notice--${tone}`} role={tone === "error" ? "alert" : "status"}>{children}</p>;
 }

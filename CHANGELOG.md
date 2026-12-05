@@ -3362,3 +3362,15 @@ risk and test plan were stated to the user before any edit.
   shown again; Site content → Results stays saveable, and a result naming a project that does not exist is still
   refused with its path.
 - Project rows with an extra badge no longer wrap the "Shown on site" toggle onto a second line.
+
+## 2026-12-05 — D6.1: Never lose typing
+
+- Unsaved edits in a project, event or site section are kept in this browser while you type. After a reload, a crash
+  or a closed tab, the editor offers them back (*Restore my edits* / *Discard them*), and says when the draft was saved
+  again in the meantime. Saving or discarding the draft clears the copy. Without browser storage the editors work as
+  before.
+
+### Fixed
+
+- The sign-in status checks that run on every dashboard load shared the 20-per-minute sign-in attempt limit, so quick
+  reloads could leave the *Sign in* button disabled. They now use the app-wide limit; sign-in attempts keep theirs.

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { EventSchema } from "../src/schema/content.ts";
 import { api, ApiError, type AgentDraft, type AgentNote, type Overview, type Section } from "./api";
-import { AgentBadge, ConfirmDialog, EmptyParts, Field, Notice, PageHeader, Tabs, go, message, useLoad, useUnsavedGuard } from "./ui";
+import { AgentBadge, ConfirmDialog, EmptyParts, Field, Notice, PageHeader, RestoreUnsaved, Tabs, go, message, useLoad, useUnsavedBackup, useUnsavedGuard } from "./ui";
 import { FormFields, type FormContext } from "./forms/FormFields";
 import { eventEssentialFields, eventKinds, eventLinkFields, eventMomentFields, eventStoryFields } from "./forms/content";
 import { eventCompleteness, score } from "./completeness";
@@ -88,6 +88,7 @@ export function EventEditor({ slug, overview, onSignedOut, onChanged }: { slug: 
   const parts = useMemo(() => (value ? eventCompleteness(value) : null), [value]);
   useEffect(() => { if (data) { setValue(data[0].draft ?? data[0].published); setDirty(false); } }, [data]);
   useUnsavedGuard(dirty);
+  const backup = useUnsavedBackup(`event:${slug}`, value, dirty, value ? data?.[0].version : undefined);
   const errors = useMemo(() => {
     const result = value ? EventSchema.safeParse(value) : null;
     return new Map(result && !result.success ? result.error.issues.map((issue) => [issue.path.join("."), issue.message] as const) : []);
@@ -108,14 +109,14 @@ export function EventEditor({ slug, overview, onSignedOut, onChanged }: { slug: 
       await api("PUT", `/admin/events/${encodeURIComponent(slug)}/draft`, { content: value }, { "if-match": String(event.version) });
       setDirty(false);
       setNotice({ tone: "ok", text: "Draft saved. Publish to put it on the site." });
-      reload(); onChanged();
+      backup.clear(); reload(); onChanged();
     } catch (failure) {
       setNotice({ tone: "error", text: failure instanceof ApiError && failure.status === 409 && /changed since/.test(failure.message) ? "This changed in another tab. Reload to see the latest version." : message(failure) });
     }
   }
   async function discard() {
     if (!confirm("Discard your unpublished changes to this event?")) return;
-    try { await api("DELETE", `/admin/events/${encodeURIComponent(slug)}/draft`); onChanged(); if (event.published) reload(); else go("events"); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
+    try { await api("DELETE", `/admin/events/${encodeURIComponent(slug)}/draft`); backup.clear(); onChanged(); if (event.published) reload(); else go("events"); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
   }
   async function remove() {
     setDeleting({ busy: true });
@@ -132,6 +133,7 @@ export function EventEditor({ slug, overview, onSignedOut, onChanged }: { slug: 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {errors.size > 0 && <Notice tone="error">{`${errors.size === 1 ? "One field needs" : `${errors.size} fields need`} attention before saving.`}</Notice>}
       {dirty && <p className="muted" role="status">Unsaved changes</p>}
+      <RestoreUnsaved backup={backup.offer} version={event.version} onRestore={(saved) => { setValue(saved); setDirty(true); backup.dismiss(); }} onDiscard={backup.clear} />
       {event.agentNote && (
         <ReviewPanel note={event.agentNote} parts={eventParts(event.published, value)} published={event.published ?? {}} current={value} dirty={dirty}
           onRevert={(part) => { setValue(setAt(value, part.path, at(event.published ?? {}, part.path)) as Record<string, unknown>); setDirty(true); }}

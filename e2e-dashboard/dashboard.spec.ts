@@ -574,6 +574,40 @@ test("an agent's draft is badged, reviewed part by part, one part discarded, and
   expect(JSON.stringify(await snapshot())).not.toContain("0123abcd");
 });
 
+test("unsaved typing survives a reload and is offered back; saving clears it (D6.1)", async () => {
+  await page.goto("/admin/#/projects/eber-app");
+  const summary = page.getByLabel("Summary");
+  const original = await summary.inputValue();
+  await summary.fill("Typed, then the tab reloaded.");
+  await page.waitForTimeout(500);   // the copy is written 300 ms after the last keystroke
+  page.once("dialog", (dialog) => void dialog.accept());   // the "leave with unsaved changes?" prompt
+  await page.reload();
+  await expect(summary).toHaveValue(original);
+  const offer = page.locator(".restore");
+  await expect(offer).toContainText("that were never saved");
+  await offer.getByRole("button", { name: "Restore my edits" }).click();
+  await expect(summary).toHaveValue("Typed, then the tab reloaded.");
+  await expect(offer).toHaveCount(0);
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await page.reload();
+  await expect(summary).toHaveValue("Typed, then the tab reloaded.");
+  await expect(offer).toHaveCount(0);
+
+  // A site section: discarding the offer forgets it.
+  await page.goto("/admin/#/site/footer");
+  const footer = page.locator("form.form").getByLabel("Footer line");
+  const line = await footer.inputValue();
+  await footer.fill("Lost and found.");
+  await page.waitForTimeout(500);
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.reload();
+  await page.locator(".restore").getByRole("button", { name: "Discard them" }).click();
+  await expect(footer).toHaveValue(line);
+  await page.reload();
+  await expect(page.locator(".restore")).toHaveCount(0);
+});
+
 test("signing out ends the session; the passkey signs back in", async () => {
   await authPage.goto("/admin/#/account");
   await expect(authPage.getByText("E2E laptop")).toBeVisible();
