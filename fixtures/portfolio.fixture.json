@@ -598,6 +598,11 @@
       ]
     }
   ],
+  "results": [
+    { "value": "Under a minute", "label": "static analysis on every pull request", "source": { "kind": "project", "id": "code-sentinel" } },
+    { "value": "4,200", "label": "events per second in a local ingestion benchmark", "source": { "kind": "project", "id": "northstar" } },
+    { "value": "2023", "label": "role start year", "source": { "kind": "experience", "id": "aperture-systems" } }
+  ],
   "technologies": [
     {
       "label": "Frontend",

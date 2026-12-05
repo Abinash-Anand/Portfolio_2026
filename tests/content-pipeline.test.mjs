@@ -33,6 +33,7 @@ const storeFor = (document) => new PortfolioStore(createPortfolioRepository(docu
 function productionDocument() {
   const document = structuredClone(fixture);
   document.fixture = false;
+  document.results = [];
   document.contact = {...document.contact, email: "owner@synthetic-owner.dev", calendly: "https://calendly.com/synthetic-owner/15min", socials: [{label: "Social", href: "https://social.synthetic-owner.dev/profile"}]};
   return document;
 }

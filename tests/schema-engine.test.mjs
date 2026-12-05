@@ -56,6 +56,16 @@ test("the index hero shows sourced featured work and hides the CV action until a
   assert.equal(portfolio.projects.filter((project) => project.metadata.featured).length, 1);
 });
 
+test("numbers first renders repository results with case-study and role links", () => {
+  const store = storeFor(realDocument);
+  const html = renderToStaticMarkup(React.createElement(App, { store, bundle: parseSiteBundle(config(), registeredTypes) }));
+  assert.match(html, /class="results page-section" id="results"/);
+  assert.match(html, /href="\/projects\/synthgraph"[^>]*><b>230\+<\/b>/);
+  assert.match(html, /href="\/experience#letstream"[^>]*><b>40%<\/b>/);
+  assert.match(html, /Letstream · Software Development Engineer I/);
+  assert.equal((html.match(/class="result-tile/g) ?? []).length, realDocument.results.length);
+});
+
 test("schemas reject CSS, unknown actions, bad paths, duplicate ids and dangling routes", () => {
   const node = (extra) => ({ id: "n", type: "hero", ...extra });
   assert.equal(NodeSchema.safeParse(node({ style: { color: "red" } })).success, false, "raw CSS in style");

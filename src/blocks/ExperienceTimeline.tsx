@@ -71,7 +71,7 @@ function ExperienceTimeline({ entries, labels, actions }: BlockProps<z.infer<typ
   return (
     <div className="experience-track" ref={trackRef} style={{ height: `${total * 100}svh` }}>
       <div className="experience-steps" aria-hidden="true">
-        {entries.map((item, index) => <div key={item.id} data-experience-step={index} style={{ height: `${100 / total}%` }} />)}
+        {entries.map((item, index) => <div key={item.id} id={item.id} data-experience-step={index} style={{ height: `${100 / total}%` }} />)}
       </div>
       <div className="experience-sticky">
         <div className="experience-grid">

@@ -33,6 +33,44 @@
       ]
     },
     {
+      "id": "results",
+      "type": "section",
+      "style": {
+        "variant": "results"
+      },
+      "props": {
+        "anchor": "results"
+      },
+      "children": [
+        {
+          "id": "numbers-first",
+          "type": "numbers_first",
+          "props": {
+            "eyebrow": "Results",
+            "title": "Numbers from real work."
+          },
+          "bind": {
+            "results": "content.results",
+            "projects": "content.projects",
+            "experience": "content.experience"
+          },
+          "actions": [
+            {
+              "trigger": "onProjectOpen",
+              "type": "navigate",
+              "to": "/projects/{$item.metadata.slug}",
+              "overlay": true
+            },
+            {
+              "trigger": "onExperienceOpen",
+              "type": "navigate",
+              "to": "/experience#{$item.id}"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "work",
       "type": "section",
       "style": {

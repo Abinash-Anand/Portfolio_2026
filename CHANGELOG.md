@@ -3015,3 +3015,16 @@ risk and test plan were stated to the user before any edit.
   0 long tasks), API tests (24), dashboard e2e (9), focused hero e2e (2 viewport runs), and full serial public e2e
   (63 passed, 3 skipped).
   Browser checks used simulated input in headless Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — B.5: Numbers first
+
+- Added a registered, Zod-validated results block after the home hero. It renders all values from the validated results
+  list, with three columns on desktop, two on phones, and source links to project overlays or specific experience entries.
+- For a direct project URL, Escape returns focus to the first matching home source link; the new result tile is the target
+  when it appears before the project row.
+- Added a `hairline` spacing token and a mobile result-value token. Test fixture cases reuse its existing project result,
+  benchmark and role start year; no production result values changed.
+- Verified with TypeScript, 94 unit tests, build, UX audit (0 axe violations across routes and widths, 126.6 KB gzip,
+  0 long tasks), API tests (24), dashboard e2e (9), targeted keyboard/reduced-motion e2e (4), and full serial public e2e
+  (67 passed, 3 skipped).
+  Browser checks used simulated input in headless Chromium; no physical-device testing was performed.

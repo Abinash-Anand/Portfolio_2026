@@ -110,6 +110,37 @@ test("the index hero keeps availability, an action and the first sourced result 
   }
 });
 
+test("numbers first uses a responsive two-column mobile grid and keyboard links to sourced work", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("#results");
+  const grid = section.locator(".results-grid");
+  await expect(grid.locator("li")).toHaveCount(3);
+  const columns = await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+  expect(columns).toBe(page.viewportSize()!.width <= 800 ? 2 : 3);
+
+  const project = grid.getByRole("link", { name: /Code Sentinel/ });
+  await expect(project).toContainText("Under a minute");
+  await expect(project).toHaveAttribute("href", "/projects/code-sentinel");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await project.focus();
+  await expect(project).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/projects\/code-sentinel$/);
+  await expect(page.locator(".overlay.open")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".overlay.open")).toHaveCount(0);
+});
+
+test("numbers first role results deep-link to the matching experience entry", async ({ page }) => {
+  await page.goto("/");
+  const role = page.locator("#results .results-grid").getByRole("link", { name: /Aperture Systems/ });
+  await expect(role).toHaveAttribute("href", "/experience#aperture-systems");
+  await role.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/experience#aperture-systems$/);
+  await expect(page.locator(".experience-panel-company")).toHaveText("Aperture Systems");
+});
+
 test("About shows complete education ranges and the home copy avoids interaction instructions", async ({ page }) => {
   await page.goto("/about");
   await expect(page.locator(".education-year")).toHaveText(["2016–2019", "2019–2021"]);

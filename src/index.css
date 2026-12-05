@@ -244,6 +244,20 @@ a { text-decoration: none; }
 .project-result-link { align-self:end; }
 .project-cta { margin-top:var(--space-8);text-transform:uppercase;font-size:var(--text-9);letter-spacing:var(--tracking-100); }
 
+.results { padding-top:var(--space-80); }
+.numbers-first-header { display:grid;grid-template-columns:1fr 3fr;margin-bottom:var(--space-40); }
+.numbers-first-header .section-eyebrow { margin:0;padding-top:var(--space-12);font-size:var(--text-10);letter-spacing:var(--tracking-120);text-transform:uppercase;color:var(--color-muted); }
+.numbers-first-header h2 { margin:0;font-size:var(--text-section-title);line-height:var(--leading-96);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium); }
+.results-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-hairline);margin:0;padding:var(--space-hairline);list-style:none;background:var(--color-line);border:1px solid var(--color-line); }
+.results-grid:has(>li:last-child:nth-child(3n+1))::after { content:"";grid-column:span 2;background:var(--color-paper); }
+.results-grid li { min-width:0; }
+.result-tile { min-height:100%;padding:var(--space-28);display:flex;flex-direction:column;align-items:flex-start;background:var(--color-paper);transition:background var(--duration-180) var(--ease-default); }
+.result-tile:hover { background:var(--color-surface-hover); }
+.result-tile b { font-size:var(--text-result-statement);line-height:var(--leading-95);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium); }
+.result-tile > span { margin-top:var(--space-8);font-size:var(--text-16);line-height:var(--leading-130); }
+.result-tile small { margin-top:auto;padding-top:var(--space-20);font-size:var(--text-12);line-height:var(--leading-145);color:var(--color-muted); }
+.result-tile small span { color:var(--color-ink); }
+
 /* Experience: a sticky, scroll-stepped year selector (left) paired with the active entry's content (right).
    One tall track per entry-count gives the sticky panel its scroll runway; equal-height step markers inside it
    are watched by an IntersectionObserver (not a competing scroll loop) to decide which year is "active" as its
@@ -629,6 +643,16 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
   .hero-index-work-label { margin:0;align-self:center; }
   .hero-index-projects { margin-top:var(--space-16); }
   .hero-index-project { min-height:0;grid-template-columns:minmax(0,1fr) minmax(var(--space-80),35%);gap:var(--space-12);padding:var(--space-12) 0; }
+  .numbers-first-header { display:block;margin-bottom:var(--space-20); }
+  .numbers-first-header .section-eyebrow { margin-bottom:var(--space-8);padding-top:0; }
+  .numbers-first-header h2 { font-size:var(--text-24);line-height:var(--leading-110); }
+  .results-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .results-grid::after { display:none; }
+  .results-grid:has(>li:last-child:nth-child(2n+1))::after { display:block;grid-column:span 1; }
+  .result-tile { padding:var(--space-16); }
+  .result-tile b { font-size:var(--text-result-tile-value-mobile); }
+  .result-tile > span { font-size:var(--text-12); }
+  .result-tile small { padding-top:var(--space-12);font-size:var(--text-10); }
   .hero-index-project-copy>b { font-size:var(--text-14); }
   .hero-index-project-copy>span,.hero-index-project-result>span { font-size:var(--text-10); }
   .hero-index-project-result>b { font-size:var(--text-16); }
