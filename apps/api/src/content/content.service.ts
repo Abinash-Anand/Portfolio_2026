@@ -142,7 +142,7 @@ export class ContentService {
     return { key, published: published?.content ?? null, draft: draft?.content ?? null, version: draft?.version ?? published?.version ?? 0 };
   }
 
-  async saveSection(key: SectionKey, content: unknown, ifMatch: number | null, actorId: string) {
+  async saveSection(key: SectionKey, content: unknown, ifMatch: number | null, actorId: Actor) {
     return this.db.transaction(async (db) => {
       await db.query(`select pg_advisory_xact_lock(hashtext('content'))`);
       const current = await rows<{ status: string; content: unknown; version: number }>(db, `select status, content, version from site_sections where key = $1`, [key]);
@@ -163,6 +163,7 @@ export class ContentService {
 
   async discardSectionDraft(key: SectionKey, actorId: string) {
     const deleted = await rows(this.db, `delete from site_sections where key = $1 and status = 'draft' returning content`, [key]);
+    await this.db.query(`delete from draft_notes where entity = 'section' and entity_key = $1`, [key]);
     if (deleted.length) await revision(this.db, "section", key, "discard", deleted[0].content, null, actorId);
     return { key, discarded: deleted.length > 0 };
   }
@@ -211,7 +212,7 @@ export class ContentService {
     return candidate;
   }
 
-  async createProject(input: { slug?: unknown; title?: unknown }, actorId: string) {
+  async createProject(input: { slug?: unknown; title?: unknown }, actorId: Actor) {
     const slug = typeof input.slug === "string" ? input.slug.trim() : "";
     if (!SLUG.test(slug) || slug.length > 60) throw new ContractViolation("slug must be lowercase letters, digits, dot, dash or underscore (it becomes /projects/<slug>)");
     const metadata = this.validateMetadata(slug, { title: typeof input.title === "string" ? input.title.trim() : "" });
@@ -225,7 +226,7 @@ export class ContentService {
     });
   }
 
-  async saveProjectDraft(slug: string, metadata: unknown, ifMatch: number | null, actorId: string) {
+  async saveProjectDraft(slug: string, metadata: unknown, ifMatch: number | null, actorId: Actor) {
     const validated = this.validateMetadata(slug, metadata);
     return this.db.transaction(async (db) => {
       const [project] = await rows(db, `select id from projects where slug = $1 for update`, [slug]);
@@ -274,6 +275,7 @@ export class ContentService {
     const project = await this.getProject(slug);
     if (!project.published) throw conflict(`project ${slug} was never published; delete it instead`);
     await this.db.query(`delete from project_versions where status = 'draft' and project_id = (select id from projects where slug = $1)`, [slug]);
+    await this.db.query(`delete from draft_notes where entity = 'project' and entity_key = $1`, [slug]);
     await revision(this.db, "project", slug, "discard", project.draft, null, actorId);
     return { slug, discarded: project.draft !== null };
   }
@@ -290,13 +292,14 @@ export class ContentService {
       throw new ContractViolation(`${results.length === 1 ? "A result points" : `${results.length} results point`} at this project: ${named}. Remove ${results.length === 1 ? "it" : "them"} under Site content → Results first, or hide the project instead (hiding keeps everything).`, HttpStatus.CONFLICT);
     }
     await this.db.query(`delete from projects where slug = $1`, [slug]);
+    await this.db.query(`delete from draft_notes where entity = 'project' and entity_key = $1`, [slug]);
     await revision(this.db, "project", slug, "delete", project, null, actorId);
     return { slug, deleted: true };
   }
 
   async revisions(entity: string | undefined, key: string | undefined) {
     return rows(this.db,
-      `select id, entity, entity_key, action, created_at from revisions where ($1::text is null or entity = $1) and ($2::text is null or entity_key = $2) order by created_at desc, id desc limit 50`,
+      `select id, entity, entity_key, action, actor_label, created_at from revisions where ($1::text is null or entity = $1) and ($2::text is null or entity_key = $2) order by created_at desc, id desc limit 50`,
       [entity ?? null, key ?? null]);
   }
 
@@ -321,7 +324,7 @@ export class ContentService {
   }
 
   /** New event as a draft; it reaches the site on the next publish. */
-  async createEvent(input: Record<string, unknown>, actorId: string) {
+  async createEvent(input: Record<string, unknown>, actorId: Actor) {
     const event = { links: [], ...input };
     this.validateEvent(event, typeof input.slug === "string" ? input.slug : "new");
     const slug = (event as unknown as { slug: string }).slug;
@@ -336,7 +339,7 @@ export class ContentService {
     });
   }
 
-  async saveEventDraft(slug: string, content: unknown, ifMatch: number | null, actorId: string) {
+  async saveEventDraft(slug: string, content: unknown, ifMatch: number | null, actorId: Actor) {
     const event = this.validateEvent(content, slug);
     if (event.slug !== slug) throw new ContractViolation("the slug cannot change; create a new event instead");
     return this.db.transaction(async (db) => {
@@ -358,6 +361,7 @@ export class ContentService {
 
   async discardEventDraft(slug: string, actorId: string) {
     const deleted = await rows(this.db, `delete from events where slug = $1 and status = 'draft' returning content`, [slug]);
+    await this.db.query(`delete from draft_notes where entity = 'event' and entity_key = $1`, [slug]);
     if (deleted.length) await revision(this.db, "event", slug, "discard", deleted[0].content, null, actorId);
     return { slug, discarded: deleted.length > 0 };
   }
@@ -365,6 +369,7 @@ export class ContentService {
   /** Removes the event; the live site loses it on the next publish. */
   async deleteEvent(slug: string, actorId: string) {
     const deleted = await rows(this.db, `delete from events where slug = $1 returning status, content`, [slug]);
+    await this.db.query(`delete from draft_notes where entity = 'event' and entity_key = $1`, [slug]);
     if (deleted.length === 0) throw new ContractViolation(`unknown event ${slug}`, HttpStatus.NOT_FOUND);
     // Only removing a published event changes the live site; a draft-only event leaves nothing to publish.
     const wasPublished = deleted.some((row) => row.status === "published");
@@ -427,9 +432,12 @@ export class ContentService {
   }
 }
 
-export async function revision(db: Db, entity: string, key: string, action: string, before: unknown, after: unknown, actorId: string | null): Promise<void> {
-  await db.query(`insert into revisions (entity, entity_key, action, before, after, actor_id) values ($1, $2, $3, $4, $5, $6)`,
-    [entity, key, action, before === null || before === undefined ? null : JSON.stringify(before), after === null || after === undefined ? null : JSON.stringify(after), actorId]);
+/** `actor`: the signed-in owner's id, or an agent (its owner's id plus a label such as "agent: Claude Code laptop"). */
+export type Actor = string | { readonly userId: string; readonly label: string };
+export async function revision(db: Db, entity: string, key: string, action: string, before: unknown, after: unknown, actor: Actor | null): Promise<void> {
+  const [actorId, label] = actor === null ? [null, null] : typeof actor === "string" ? [actor, null] : [actor.userId, actor.label];
+  await db.query(`insert into revisions (entity, entity_key, action, before, after, actor_id, actor_label) values ($1, $2, $3, $4, $5, $6, $7)`,
+    [entity, key, action, before === null || before === undefined ? null : JSON.stringify(before), after === null || after === undefined ? null : JSON.stringify(after), actorId, label]);
 }
 
 export function publishSummary(job: Record<string, any>) {

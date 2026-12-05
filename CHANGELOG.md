@@ -3331,3 +3331,17 @@ risk and test plan were stated to the user before any edit.
   the site shows and naming the empty parts. A tab with an invalid field says "needs attention".
 - Every event field says where it shows (field-log row, event page, hover preview, About).
 - *Preview this event* opens the draft preview on the event page. Delete sits under Links & related project.
+
+## 2026-12-05 — D1.1–D1.4: AI drafts over MCP
+
+- **Agent tokens** (Account → Agent tokens): create (shown once, with the `claude mcp add` command), list with last
+  use, revoke. Scopes: read content, save drafts. Stored as SHA-256 hashes (migration 0015, `api_tokens`). A token is
+  not a session: it works only on the MCP endpoint and cannot publish, delete, upload, change settings or tokens.
+- **MCP endpoint** `POST /api/mcp` (Streamable HTTP, JSON responses): `get_content_guide`, `list_projects`,
+  `get_project`, `save_project_draft`, `list_events`, `get_event`, `save_event_draft`, `get_site_section`,
+  `save_site_section_draft`, and the `draft_case_study` prompt. Saves go through the dashboard's validation and
+  optimistic versioning; refusals name the field path. Requests from another site's page are refused.
+- **Honesty:** every save names its sources (files, commits, https links), kept in `draft_notes` beside the draft and
+  cleared on publish or discard, never published. An agent cannot add `evidence: "verified"`. Revisions name the
+  agent (`actor_label`). New projects from an agent start hidden.
+- Guide for the owner: `docs/dashboard/AGENT_DRAFTS.md`.

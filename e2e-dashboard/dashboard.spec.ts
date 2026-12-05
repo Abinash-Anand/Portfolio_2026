@@ -501,6 +501,27 @@ test("delete asks in the page, explains a refusal, offers Hide instead; events d
   expect((await page.request.get("/api/admin/events/hack-days-2026")).status()).toBe(404);
 });
 
+test("Account → Agent tokens: create (shown once, with the Claude Code command), list, revoke (D1.1)", async () => {
+  await page.goto("/admin/#/account");
+  await expect(page.getByText("No agent tokens yet.")).toBeVisible();
+  await page.getByLabel("New agent token").fill("Claude Code laptop");
+  await page.getByRole("button", { name: "Create token" }).click();
+  const secret = await page.getByLabel("Token", { exact: true }).inputValue();
+  expect(secret).toMatch(/^pat_[A-Za-z0-9_-]{43}$/);
+  await expect(page.getByLabel("Connect Claude Code (run in a terminal)")).toHaveValue(new RegExp(`^claude mcp add --transport http portfolio .*/api/mcp --header "Authorization: Bearer ${secret}"$`));
+  const row = page.locator("tr", { hasText: "Claude Code laptop" });
+  await expect(row).toContainText("Read content, Save drafts");
+  await expect(row).toContainText("Never");
+  const ping = () => page.request.post("/api/mcp", { headers: { authorization: `Bearer ${secret}`, origin: "" }, data: { jsonrpc: "2.0", id: 1, method: "ping" } });
+  expect((await ping()).status()).toBe(200);
+  await page.getByRole("button", { name: "Done, hide it" }).click();
+  await expect(page.getByLabel("Token", { exact: true })).toHaveCount(0);
+  await row.getByRole("button", { name: "Revoke" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Revoke token" }).click();
+  await expect(page.getByText("No agent tokens yet.")).toBeVisible();
+  expect((await ping()).status()).toBe(401);
+});
+
 test("signing out ends the session; the passkey signs back in", async () => {
   await authPage.goto("/admin/#/account");
   await expect(authPage.getByText("E2E laptop")).toBeVisible();

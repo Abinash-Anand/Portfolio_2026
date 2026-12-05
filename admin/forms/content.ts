@@ -1,4 +1,4 @@
-import type { Spec } from "./spec";
+import type { Spec } from "./spec.ts";
 import { drawingSpec, evidenceOptions } from "./sections.ts";
 
 // Specs for events and for a project's case-study chapters (lowLevelArchitecture.md §12.4).

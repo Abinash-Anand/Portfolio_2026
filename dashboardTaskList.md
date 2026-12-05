@@ -57,10 +57,10 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 
 | ID | Status | Task | Done when |
 | --- | --- | --- | --- |
-| D1.1 | todo | **Agent tokens:** table `api_tokens` (name, hash, scopes, last used, revoked); *Account → Agent tokens* create (shown once), list, revoke; scopes `content:read`, `drafts:write` only | API tests: token works, revoked token fails, no session powers |
-| D1.2 | todo | **MCP endpoint** `POST /api/mcp`: tools `get_content_guide`, `list_projects`, `get_project`, `save_project_draft`, `list_events`, `get_event`, `save_event_draft`, `get_site_section`, `save_site_section_draft`; prompt `draft_case_study`. Same validation as the forms; drafts only; no publish, delete or upload | API tests with the MCP client: read, save a valid draft, refuse an invalid one with the field path, refuse publish |
-| D1.3 | todo | **Sources and honesty:** drafts carry `sources` (file, commit) stored beside the draft, never published; an agent cannot set evidence to *verified*; revisions name the agent | API tests |
-| D1.4 | todo | **Guide:** `docs/dashboard/AGENT_DRAFTS.md`: connect Claude Code, the prompt to use, what the agent can and cannot do | Owner can follow it |
+| D1.1 | done | **Agent tokens:** table `api_tokens` (name, hash, scopes, last used, revoked); *Account → Agent tokens* create (shown once), list, revoke; scopes `content:read`, `drafts:write` only | API tests: token works, revoked token fails, no session powers |
+| D1.2 | done | **MCP endpoint** `POST /api/mcp`: tools `get_content_guide`, `list_projects`, `get_project`, `save_project_draft`, `list_events`, `get_event`, `save_event_draft`, `get_site_section`, `save_site_section_draft`; prompt `draft_case_study`. Same validation as the forms; drafts only; no publish, delete or upload | API tests with the MCP client: read, save a valid draft, refuse an invalid one with the field path, refuse publish |
+| D1.3 | done | **Sources and honesty:** drafts carry `sources` (file, commit) stored beside the draft, never published; an agent cannot set evidence to *verified*; revisions name the agent | API tests |
+| D1.4 | done | **Guide:** `docs/dashboard/AGENT_DRAFTS.md`: connect Claude Code, the prompt to use, what the agent can and cannot do | Owner can follow it |
 
 ## Phase 2 — Review
 
@@ -86,3 +86,4 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 - 2026-12-05: D3.3 `admin/completeness.ts` (pure, unit-tested) drives tab badges and "Empty, so left off the site"; preview takes `?open=/projects/<slug>` (same-site paths only). Unit 107, dashboard e2e 14, build.
 - 2026-12-05: D5.1–D5.3 `siteAreas` + `shownOn` per section (checked against `config/` bindings: `content.about` is bound nowhere; `hero.visual` is the default row drawing, so it stays visible); collapsible groups for unused fields; `drawingSpec` shared with the project editor. Unit 108, dashboard e2e 14, build.
 - 2026-12-05: D4.1 event fields split per tab (`eventFields` stays the union), `eventCompleteness`, shared `EmptyParts`, error → tab badge. Dashboard e2e 14 (create, badge counts, moment, preview of a never-published draft, delete), unit 108.
+- 2026-12-05: D1.1–D1.4 `apps/api/src/agent/` (tokens, guard-free MCP controller with bearer tokens, drafts service, guide built from the dashboard's field specs + `z.toJSONSchema`). Tested with the official MCP SDK client (dev dependency): API 37 (6 new), dashboard e2e 15 (token create/revoke), unit 108, build.

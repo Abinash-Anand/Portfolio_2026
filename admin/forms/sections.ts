@@ -1,4 +1,4 @@
-import type { SectionForm, Spec } from "./spec";
+import type { SectionForm, Spec } from "./spec.ts";
 
 // One form per site section, grouped like the website. Labels use the owner's words, not keys; no JSON boxes.
 
