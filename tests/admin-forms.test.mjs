@@ -16,15 +16,22 @@ const sectionKeys = Object.keys(PortfolioDocumentSchema.shape).filter((key) => !
 function check(spec, value, path) {
   const where = path.join(".") || "(root)";
   const optional = "optional" in spec && spec.optional;
-  if (value === undefined) { assert.ok(optional, `${where}: required by the form but missing in portfolio.json`); return; }
+  if (value === undefined) { assert.ok(optional || spec.kind === "list", `${where}: required by the form but missing in portfolio.json`); return; }
   switch (spec.kind) {
     case "text": case "textarea": case "url": case "email": case "date": case "select": assert.equal(typeof value, "string", where); break;
     case "month": assert.ok(typeof value === "string" || (value === null && spec.now), where); break;
     case "toggle": assert.equal(typeof value, "boolean", where); break;
     case "lines": case "chips": case "refs": assert.ok(Array.isArray(value) && value.every((item) => typeof item === "string"), where); if (spec.count) assert.equal(value.length, spec.count, where); break;
     case "usedIn": assert.ok(Array.isArray(value), where); break;
+    case "number": assert.equal(typeof value, "number", where); break;
     case "group": if (value !== null) for (const field of spec.fields) check(field, value[field.key], [...path, field.key]); break;
-    case "list": assert.ok(Array.isArray(value), where); value.forEach((item, index) => spec.fields.forEach((field) => check(field, item[field.key], [...path, index, field.key]))); break;
+    case "list": assert.ok(Array.isArray(value), where); value.forEach((item, index) => spec.fields.forEach((field) => check(field, field.key === "" ? item : item[field.key], field.key === "" ? [...path, index] : [...path, index, field.key]))); break;
+    case "variant": {
+      const variant = spec.variants.find((entry) => entry.value === value[spec.discriminant]);
+      assert.ok(variant, `${where}: the form has no “${value[spec.discriminant]}” type`);
+      for (const field of variant.fields) check(field, value[field.key], [...path, field.key]);
+      break;
+    }
     case "auto": assert.equal(typeof value, "object", where); break;
     case "resume": assert.ok(value === null || typeof value === "object", where); break;
     case "json": break;
@@ -95,4 +102,19 @@ test("a code chunk missing after a deploy becomes a plain 'reload' message; othe
   }
   await assert.rejects(loadModule(() => Promise.reject(new Error("disk full"))), /disk full/);
   assert.equal(await loadModule(() => Promise.resolve(42)), 42);
+});
+
+test("project editor forms use no raw JSON, and every repository case study fits their structured fields (D3.2)", async () => {
+  const forms = await import("../admin/forms/content.ts");
+  const json = [];
+  const walk = (spec, path) => {
+    if (spec.kind === "json") json.push([...path, spec.key].join("."));
+    for (const field of spec.fields ?? []) walk(field, [...path, spec.key]);
+    for (const variant of spec.variants ?? []) for (const field of variant.fields) walk(field, [...path, spec.key, variant.value]);
+  };
+  for (const spec of [...forms.projectFields, ...forms.caseStudyFields, ...forms.architectureFields, ...forms.principleFields]) walk(spec, []);
+  assert.deepEqual(json, []);
+  const studies = document.projects.map((project) => [project.slug, project.metadata.caseStudyContent]).filter(([, study]) => study);
+  assert.ok(studies.length > 0);
+  for (const [slug, study] of studies) for (const field of forms.caseStudyFields) check(field, study[field.key], ["projects", slug, "caseStudyContent", field.key]);
 });

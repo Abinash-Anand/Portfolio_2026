@@ -57,7 +57,10 @@ function DraftInput({ value, parse, format, multiline, ...props }: { value: unkn
 }
 
 export function FormFields({ specs, value, path, ctx, onChange }: { specs: readonly Spec[]; value: Json; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
-  return <>{specs.map((spec) => <FormField key={spec.key} spec={spec} value={value?.[spec.key]} path={[...path, spec.key]} ctx={ctx} onChange={(next) => onChange(set(value, spec.key, next))} />)}</>;
+  // A spec with key "" edits the value itself (e.g. the shape of a list item), at the same path.
+  return <>{specs.map((spec) => spec.key === ""
+    ? <FormField key="__self" spec={spec} value={value} path={path} ctx={ctx} onChange={onChange} />
+    : <FormField key={spec.key} spec={spec} value={value?.[spec.key]} path={[...path, spec.key]} ctx={ctx} onChange={(next) => onChange(set(value, spec.key, next))} />)}</>;
 }
 
 /** One field. `onChange(undefined)` removes an optional key. */
@@ -70,6 +73,31 @@ export function FormField({ spec, value, path, ctx, onChange }: { spec: Spec; va
         ? <textarea {...common} className="input" rows={3} value={value ?? ""} onChange={(event) => onChange(spec.optional && !event.target.value ? undefined : event.target.value)} />
         : <input {...common} className="input" type={type} value={value ?? ""} onChange={(event) => onChange(spec.optional && !event.target.value ? undefined : event.target.value)} />;
       return <Labelled spec={spec} path={path} ctx={ctx}>{input}</Labelled>;
+    }
+    case "number":
+      return (
+        <Labelled spec={spec} path={path} ctx={ctx}>
+          <input {...common} className="input input--short" type="number" step="any" value={value ?? ""} onChange={(event) => onChange(event.target.value === "" ? (spec.optional ? undefined : 0) : Number(event.target.value))} />
+        </Labelled>
+      );
+    case "variant": {
+      const current = spec.variants.find((variant) => variant.value === value?.[spec.discriminant]);
+      return (
+        <fieldset className="group">
+          {spec.label && <legend>{spec.label}</legend>}
+          {spec.hint && <p className="field-hint">{spec.hint}</p>}
+          <label className="field-label" htmlFor={idFor(path)}>Type</label>
+          <select id={idFor(path)} className="input" value={current?.value ?? ""} onChange={(event) => {
+            const chosen = spec.variants.find((variant) => variant.value === event.target.value);
+            onChange(chosen ? { ...chosen.empty(), [spec.discriminant]: chosen.value } : undefined);
+          }}>
+            {(spec.optional || !current) && <option value="">{spec.optional ? "None" : "—"}</option>}
+            {spec.variants.map((variant) => <option key={variant.value} value={variant.value}>{variant.label}</option>)}
+          </select>
+          {current && <FormFields specs={current.fields} value={value} path={path} ctx={ctx} onChange={onChange} />}
+          <ErrorText path={path} ctx={ctx} />
+        </fieldset>
+      );
     }
     case "month": {
       const now = spec.now !== undefined && value === null;
@@ -179,6 +207,7 @@ export function FormField({ spec, value, path, ctx, onChange }: { spec: Spec; va
       return (
         <fieldset className="group">
           {spec.label && <legend>{spec.label}</legend>}
+          {spec.hint && <p className="field-hint">{spec.hint}</p>}
           {spec.optional && <label className="check"><input type="checkbox" checked={included} onChange={(event) => onChange(event.target.checked ? spec.optional!() : undefined)} />Include</label>}
           {(included || !spec.optional) && <FormFields specs={spec.fields} value={value ?? {}} path={path} ctx={ctx} onChange={onChange} />}
           <ErrorText path={path} ctx={ctx} />
@@ -206,6 +235,7 @@ function ListField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, {
   return (
     <fieldset className="group list">
       {spec.label && <legend>{spec.label}</legend>}
+      {spec.hint && <p className="field-hint">{spec.hint}</p>}
       <ErrorText path={path} ctx={ctx} />
       {value.map((item, index) => (
         <details key={index} className="list-item" open={value.length <= 3 || index === 0 || index === value.length - 1}>

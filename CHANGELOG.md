@@ -3298,3 +3298,12 @@ risk and test plan were stated to the user before any edit.
   a shown project a *Hide instead* button that keeps everything.
 - The API refuses to delete a project that results still point at (that would make every later publish fail) and
   names the results and where to remove them.
+
+## 2026-12-05 — D3.1/D3.2: Tabbed project editor without raw JSON
+
+- The project editor follows the case-study page in tabs: Essentials · Story · Architecture · Decisions · Learnings ·
+  Links & settings (keyboard: arrow keys, Home, End). Fields say where they show on the site; fields the current site
+  does not show are grouped under "Not shown on the current site".
+- Results, decisions, diagrams and visuals, and links are structured fields (a type picker for each visual and each
+  decision result) instead of JSON boxes; the full JSON stays under Links & settings → Advanced.
+- Every repository case study fits the new fields (unit test), and saving from two tabs round-trips through the API.

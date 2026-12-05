@@ -40,6 +40,9 @@ test.afterAll(async () => {
   rmSync(sessionState, { force: true });
 });
 
+/** Project and event editors are tabbed (D3.1); fields live on the tab of the case-study part they fill. */
+const openTab = (name: string) => page.getByRole("tab", { name: new RegExp(`^${name}`) }).click();
+
 test("first visit: an email link signs the owner in, then this device's passkey is added", async ({ browser }) => {
   await page.goto("/admin/");
   await expect(page.getByText("No passkey yet.")).toBeVisible();
@@ -104,6 +107,8 @@ test("editing a project saves a private draft; invalid JSON blocks saving with t
   await expect(page.locator(".sidebar nav b")).toHaveText("1");
   expect((await snapshot()).document.projects[1].metadata.summary).not.toBe("Edited in the dashboard e2e test.");
 
+  await openTab("Links & settings");
+  await page.locator("summary", { hasText: "Advanced (JSON)" }).click();
   const advanced = page.locator("textarea.code");
   const original = await advanced.inputValue();
   await advanced.fill("{ not json");
@@ -125,6 +130,7 @@ test("a new project appears on the site only after it is shown and published", a
   await page.getByLabel("Summary").fill("A new product created in the dashboard.");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
+  await openTab("Links & settings");
   await page.getByLabel("Shown on site").check();
   await page.getByRole("button", { name: "Save visibility and links" }).click();
   await expect(page.getByText("Settings saved.")).toBeVisible();
@@ -167,20 +173,23 @@ test("an event and a project's disciplines and case study are forms; both publis
 
   await page.goto("/admin/#/projects/field-notes");
   await page.getByLabel("Backend engineering").check();
+  await openTab("Story");
   await page.getByLabel("This project has a case study").check();
   const overview = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Overview$/ }) }).first();
   await overview.getByLabel("Include").check();
   await overview.getByLabel("Paragraphs").fill("A field notebook for engineers.");
+  await openTab("Essentials");
   await page.getByRole("button", { name: "Add highlight" }).click();
   await page.getByLabel("Highlight 1", { exact: true }).fill("Shipped in a weekend");
   await page.getByLabel("Evidence for highlight 1").selectOption("prototype");
   await page.getByLabel("Discipline for highlight 1").selectOption("backend");
   // A cover image: the browser resizes it to WebP before upload; alt text is required to save.
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGM4kWIERww4OQBHKhBpqqu7qgAAAABJRU5ErkJggg==", "base64");
-  await page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Cover image$/ }) }).locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "Cover.PNG", mimeType: "image/png", buffer: png });
+  await page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Cover image or video$/ }) }).locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "Cover.PNG", mimeType: "image/png", buffer: png });
   await expect(page.getByText(/Uploaded \(4 × 3/)).toBeVisible();
   await page.getByLabel("Alt text").fill("The notebook on a desk");
-  const architecture = page.locator("fieldset.panel", { has: page.locator("legend", { hasText: /^Architecture and principles$/ }) });
+  await openTab("Architecture");
+  const architecture = page.locator("fieldset.list", { has: page.locator("legend", { hasText: /^Layer chapters$/ }) });
   await architecture.getByRole("button", { name: "Add layer chapter" }).click();
   const layer = architecture.locator("details.list-item").last();
   await expect(layer.getByLabel("Short id")).toBeVisible();
@@ -292,14 +301,16 @@ test("saving visibility and links keeps unsaved edits; leaving with unsaved edit
   // The owner's recording: an image was uploaded and described, then the button at the bottom was used instead of
   // Save draft. That used to reload the form and silently drop the image.
   await page.goto("/admin/#/projects/eber-app");
-  const cover = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Cover image$/ }) });
+  const cover = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Cover image or video$/ }) });
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGM4kWIERww4OQBHKhBpqqu7qgAAAABJRU5ErkJggg==", "base64");
   await cover.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "eber.png", mimeType: "image/png", buffer: png });
   await expect(cover.getByText(/Uploaded \(4 × 3/)).toBeVisible();
   await cover.getByLabel("Alt text").fill("The Eber booking screen");
+  await openTab("Links & settings");
   await page.getByRole("button", { name: "Save visibility and links" }).click();
   await expect(page.getByText(/^Settings saved\./)).toBeVisible();
   await page.waitForLoadState("networkidle"); // any reload of the project has finished before the form is checked
+  await openTab("Essentials");
   await expect(cover.locator("img.media-thumb")).toBeVisible();
   await expect(cover.getByLabel("Alt text")).toHaveValue("The Eber booking screen");
   await expect(page.getByText("Settings saved. Your other changes are not saved yet: use Save draft.")).toBeVisible();
@@ -415,6 +426,7 @@ test("design and pages: change a colour, reorder and hide a section, preview sho
 
 test("delete asks in the page, explains a refusal, offers Hide instead; events delete the same way (D0.2)", async () => {
   await page.goto("/admin/#/projects/parkrabbit");
+  await openTab("Links & settings");
   await page.getByRole("button", { name: "Delete project" }).click();
   const dialog = page.getByRole("dialog", { name: /Delete “ParkRabbit”\?/i });
   await expect(dialog).toBeVisible();

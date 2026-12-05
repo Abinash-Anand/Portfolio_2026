@@ -31,6 +31,14 @@ export type Spec =
   | (Base & { readonly kind: "media"; readonly optional?: boolean })
   /** Every key of an object of strings (and nested objects of strings), labelled from its key. */
   | (Base & { readonly kind: "auto" })
+  /** A number (metrics). */
+  | (Base & { readonly kind: "number"; readonly optional?: boolean })
+  /**
+   * A value that comes in several shapes, told apart by one key (`discriminant`, e.g. a diagram's `kind`): pick the
+   * shape, then fill its fields. `optional`: a "None" choice removes it. A `key` of "" edits the value itself (a list
+   * item).
+   */
+  | (Base & { readonly kind: "variant"; readonly discriminant: string; readonly optional?: boolean; readonly variants: readonly { readonly value: string; readonly label: string; readonly fields: readonly Spec[]; readonly empty: () => Record<string, unknown> }[] })
   /** Rare, structured values: edited as JSON. */
   | (Base & { readonly kind: "json"; readonly optional?: boolean });
 

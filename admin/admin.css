@@ -154,3 +154,11 @@ dialog.confirm::backdrop { background: rgb(0 0 0 / 0.35); }
 dialog.confirm h2 { margin: 0 0 12px; font-size: 18px; }
 .confirm-body p { margin: 0 0 10px; }
 .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* Tabs (project and event editors) */
+.tablist { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); margin: 0 0 20px; position: sticky; top: 86px; z-index: 4; background: var(--paper); }
+.tab { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; font: inherit; color: var(--muted); cursor: pointer; min-height: 44px; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.tab:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.tab-badge { margin-left: 6px; font-size: 12px; color: var(--muted); }
+.tab-note { margin: 0 0 16px; color: var(--muted); }

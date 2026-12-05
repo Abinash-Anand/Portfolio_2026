@@ -94,3 +94,38 @@ export function ConfirmDialog({ open, title, children, confirmLabel, busy, onCon
     </dialog>
   );
 }
+
+/**
+ * Tabs (WAI-ARIA tabs pattern): arrow keys move between tabs, Home/End jump, the panel follows the selected tab.
+ * `badges` add a short status after a tab's name (e.g. "2/3").
+ */
+export function Tabs({ label, tabs, selected, onSelect, children }: {
+  label: string; tabs: readonly { id: string; title: string; badge?: string }[]; selected: string; onSelect: (id: string) => void; children: ReactNode;
+}) {
+  const base = useId();
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const move = (index: number) => {
+    const tab = tabs[(index + tabs.length) % tabs.length]!;
+    onSelect(tab.id);
+    refs.current[tab.id]?.focus();
+  };
+  return (
+    <div className="tabs">
+      <div role="tablist" aria-label={label} className="tablist">
+        {tabs.map((tab, index) => (
+          <button key={tab.id} ref={(node) => { refs.current[tab.id] = node; }} type="button" role="tab" id={`${base}-tab-${tab.id}`} aria-controls={`${base}-panel`}
+            aria-selected={tab.id === selected} tabIndex={tab.id === selected ? 0 : -1} className="tab" onClick={() => onSelect(tab.id)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowRight") { event.preventDefault(); move(index + 1); }
+              else if (event.key === "ArrowLeft") { event.preventDefault(); move(index - 1); }
+              else if (event.key === "Home") { event.preventDefault(); move(0); }
+              else if (event.key === "End") { event.preventDefault(); move(tabs.length - 1); }
+            }}>
+            {tab.title}{tab.badge && <span className="tab-badge">{tab.badge}</span>}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${selected}`} className="tabpanel">{children}</div>
+    </div>
+  );
+}

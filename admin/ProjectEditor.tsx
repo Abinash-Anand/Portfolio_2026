@@ -3,13 +3,19 @@ import { validatePortfolioMetadata } from "../src/app/application/repositoryCont
 import { ProjectMetadataSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type ProjectDetail, type Section } from "./api";
 import { FormField, FormFields, type FormContext } from "./forms/FormFields";
-import { architectureFields, caseStudyFields, projectFields } from "./forms/content";
-import { ConfirmDialog, Field, Notice, PageHeader, go, message, useLoad, useUnsavedGuard } from "./ui";
+import { architectureFields, architectureStoryFields, caseStudyLinkFields, decisionFields, learningFields, principleFields, projectFields, storyFields } from "./forms/content";
+import { ConfirmDialog, Field, Notice, PageHeader, Tabs, go, message, useLoad, useUnsavedGuard } from "./ui";
 import { statusLabel } from "./Projects";
 
 type Link = { kind: "repository" | "demo" | "documentation" | "evidence" | "other"; label: string; href: string };
 const BASIC = ["title", "summary", "category", "kicker", "role", "year", "outcome", "result", "stack", "highlights", "links", "disciplines", "featured", "caseStudyContent", "tiers", "layers", "principles", "media"] as const;
 const LINK_KINDS: Link["kind"][] = ["repository", "demo", "documentation", "evidence", "other"];
+type TabId = "essentials" | "story" | "architecture" | "decisions" | "learnings" | "settings";
+// The tabs follow the parts of the case-study page, so what you fill in reads in the order a visitor sees it.
+const TABS: readonly { id: TabId; title: string }[] = [
+  { id: "essentials", title: "Essentials" }, { id: "story", title: "Story" }, { id: "architecture", title: "Architecture" },
+  { id: "decisions", title: "Decisions" }, { id: "learnings", title: "Learnings" }, { id: "settings", title: "Links & settings" },
+];
 
 type Highlight = string | { text: string; evidence: string; discipline?: string };
 type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; outcome: string; result: { value: string; label: string } | undefined; media: Record<string, unknown> | undefined; stack: string; highlights: Highlight[]; disciplines: string[]; featured: boolean; caseStudy: Record<string, unknown> | undefined; architecture: Record<string, unknown[]>; links: Link[]; advanced: string };
@@ -66,6 +72,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [dirty, setDirty] = useState(false);
   const [deleting, setDeleting] = useState<{ busy: boolean; error?: string } | null>(null);
+  const [tab, setTab] = useState<TabId>("essentials");
 
   useEffect(() => {
     if (!data) return;
@@ -137,6 +144,16 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
     } catch (failure) { setDeleting({ busy: false, error: message(failure) }); }
   }
 
+  const caseStudyOff = (
+    <div className="tab-note">
+      <p>This project has no case study yet, so its page shows only the cover.</p>
+      <label className="check"><input type="checkbox" checked={false} onChange={() => update({ caseStudy: { projectSlug: slug } })} />This project has a case study</label>
+    </div>
+  );
+  const study = (specs: Parameters<typeof FormFields>[0]["specs"]) => form.caseStudy
+    ? <FormFields specs={specs} value={form.caseStudy} path={["caseStudyContent"]} ctx={ctx} onChange={(next) => update({ caseStudy: { ...next, projectSlug: slug } })} />
+    : caseStudyOff;
+
   return (
     <section>
       <PageHeader eyebrow={`/projects/${slug} · ${statusLabel({ published: data.published !== null, hasDraft: data.draft !== null })}`} title={form.title || slug}
@@ -147,63 +164,77 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {validation && <Notice tone="error">{validation}</Notice>}
 
-      <fieldset className="panel">
-        <legend>Basics</legend>
-        <Field label="Title"><input value={form.title} onChange={(event) => update({ title: event.target.value })} /></Field>
-        <Field label="Summary" hint="One or two sentences on the project row and at the top of the case study."><textarea rows={3} value={form.summary} onChange={(event) => update({ summary: event.target.value })} /></Field>
-        <div className="grid-3">
-          <Field label="Category"><input value={form.category} onChange={(event) => update({ category: event.target.value })} /></Field>
-          <Field label="Role"><input value={form.role} onChange={(event) => update({ role: event.target.value })} /></Field>
-          <Field label="Year"><input value={form.year} onChange={(event) => update({ year: event.target.value })} /></Field>
-        </div>
-        <Field label="Kicker" hint="Optional short label above the case-study title; defaults to the category."><input value={form.kicker} onChange={(event) => update({ kicker: event.target.value })} /></Field>
-        <label className="check"><input type="checkbox" aria-label="Featured in home hero" checked={form.featured} onChange={(event) => update({ featured: event.target.checked })} />Show in the home hero</label>
-        <Field label="Stack" hint="Comma-separated."><input value={form.stack} onChange={(event) => update({ stack: event.target.value })} /></Field>
-        <FormField spec={{ kind: "refs", key: "disciplines", label: "Disciplines", source: "disciplines", hint: "The rows of “How I engineer” this project shows up in." }} value={form.disciplines} path={["disciplines"]} ctx={ctx} onChange={(next) => update({ disciplines: next ?? [] })} />
-        <FormField spec={{ kind: "highlights", key: "highlights", label: "Highlights", hint: "A leading number (e.g. “230+ automated tests”) is shown large. Give a highlight an evidence level and discipline to fill its mark in “How I engineer”." }} value={form.highlights} path={["highlights"]} ctx={ctx} onChange={(next) => update({ highlights: next })} />
-        <FormFields specs={projectFields} value={form} path={[]} ctx={ctx} onChange={(next) => update({ outcome: next.outcome ?? "", result: next.result, media: next.media })} />
-      </fieldset>
-
-      <fieldset className="panel">
-        <legend>Case study</legend>
-        <label className="check"><input type="checkbox" checked={form.caseStudy !== undefined} onChange={(event) => update({ caseStudy: event.target.checked ? { projectSlug: slug } : undefined })} />This project has a case study</label>
-        {form.caseStudy && <FormFields specs={caseStudyFields} value={form.caseStudy} path={["caseStudyContent"]} ctx={ctx} onChange={(next) => update({ caseStudy: { ...next, projectSlug: slug } })} />}
-      </fieldset>
-
-      <fieldset className="panel">
-        <legend>Architecture and principles</legend>
-        <p className="muted">The layer chapters and the architecture tiers drawn as the case study's layer stack; principles must cite evidence from this project.</p>
-        <FormFields specs={architectureFields} value={form.architecture} path={[]} ctx={ctx} onChange={(next) => update({ architecture: next as Form["architecture"] })} />
-      </fieldset>
-
-      <fieldset className="panel">
-        <legend>Links</legend>
-        {form.links.map((link, index) => (
-          <div className="link-row" key={index}>
-            <select aria-label="Link kind" value={link.kind} onChange={(event) => update({ links: form.links.map((item, position) => position === index ? { ...item, kind: event.target.value as Link["kind"] } : item) })}>{LINK_KINDS.map((kind) => <option key={kind}>{kind}</option>)}</select>
-            <input aria-label="Link label" placeholder="Label" value={link.label} onChange={(event) => update({ links: form.links.map((item, position) => position === index ? { ...item, label: event.target.value } : item) })} />
-            <input aria-label="Link URL" placeholder="https://…" value={link.href} onChange={(event) => update({ links: form.links.map((item, position) => position === index ? { ...item, href: event.target.value } : item) })} />
-            <button className="icon" aria-label="Remove link" onClick={() => update({ links: form.links.filter((_, position) => position !== index) })}>×</button>
+      <Tabs label="Project parts" tabs={TABS} selected={tab} onSelect={(id) => setTab(id as TabId)}>
+        {tab === "essentials" && <>
+          <Field label="Title" hint="Shown on: the project row and the case-study cover."><input value={form.title} onChange={(event) => update({ title: event.target.value })} /></Field>
+          <Field label="Summary" hint="One or two sentences. Shown on: the project row (under the title) and the case-study cover."><textarea rows={3} value={form.summary} onChange={(event) => update({ summary: event.target.value })} /></Field>
+          <div className="grid-3">
+            <Field label="Category" hint="e.g. Data lineage platform. Shown on: the project row and the case study."><input value={form.category} onChange={(event) => update({ category: event.target.value })} /></Field>
+            <Field label="Role" hint="Your role. Shown on: the case-study cover."><input value={form.role} onChange={(event) => update({ role: event.target.value })} /></Field>
+            <Field label="Year" hint="Shown on: the project row and the case study."><input value={form.year} onChange={(event) => update({ year: event.target.value })} /></Field>
           </div>
-        ))}
-        <button className="link" onClick={() => update({ links: [...form.links, { kind: "repository", label: "", href: "" }] })}>Add link</button>
-      </fieldset>
+          <Field label="Kicker" hint="The small label above the case-study title, e.g. “Open-source research tool”. Leave empty to use the category."><input value={form.kicker} onChange={(event) => update({ kicker: event.target.value })} /></Field>
+          <Field label="Stack" hint="Comma-separated, e.g. TypeScript, NestJS, PostgreSQL. Shown on: the case-study cover."><input value={form.stack} onChange={(event) => update({ stack: event.target.value })} /></Field>
+          <FormFields specs={projectFields} value={form} path={[]} ctx={ctx} onChange={(next) => update({ outcome: next.outcome ?? "", result: next.result, media: next.media })} />
+          <FormField spec={{ kind: "refs", key: "disciplines", label: "Disciplines", source: "disciplines", hint: "Shown on: About → “How I engineer”, the rows this project appears in." }} value={form.disciplines} path={["disciplines"]} ctx={ctx} onChange={(next) => update({ disciplines: next ?? [] })} />
+          <FormField spec={{ kind: "highlights", key: "highlights", label: "Highlights", hint: "Short proof points, e.g. “230+ automated tests”. Give one an evidence level and a discipline to fill its mark in About → “How I engineer”." }} value={form.highlights} path={["highlights"]} ctx={ctx} onChange={(next) => update({ highlights: next })} />
+          <details className="panel">
+            <summary>Not shown on the current site</summary>
+            <label className="check"><input type="checkbox" aria-label="Featured in home hero" checked={form.featured} onChange={(event) => update({ featured: event.target.checked })} />Show in the home hero (used by the redesign's home layout only)</label>
+          </details>
+        </>}
 
-      <fieldset className="panel">
-        <legend>Advanced (JSON)</legend>
-        <p className="muted">Rarely edited: the project's diagram, narrative and implementation panel. Checked against the same rules the site uses as you type.</p>
-        <textarea className="code" rows={18} spellCheck={false} aria-label="Advanced settings as JSON" value={form.advanced} onChange={(event) => update({ advanced: event.target.value })} />
-      </fieldset>
+        {tab === "story" && (form.caseStudy ? <>
+          <label className="check"><input type="checkbox" checked onChange={() => update({ caseStudy: undefined })} />This project has a case study</label>
+          {study(storyFields)}
+        </> : caseStudyOff)}
 
-      <fieldset className="panel">
-        <legend>On the site</legend>
-        <label className="toggle"><input type="checkbox" checked={settings.visible} onChange={(event) => setSettings({ ...settings, visible: event.target.checked })} /> Shown on site</label>
-        <div className="grid-2">
-          <Field label="Repository URL" hint="Optional link; nothing is read from it."><input value={settings.repositoryUrl} onChange={(event) => setSettings({ ...settings, repositoryUrl: event.target.value })} /></Field>
-          <Field label="Live URL"><input value={settings.liveUrl} onChange={(event) => setSettings({ ...settings, liveUrl: event.target.value })} /></Field>
-        </div>
-        <div className="panel-actions"><button className="button" onClick={saveSettings}>Save visibility and links</button><button className="button button--danger" onClick={() => setDeleting({ busy: false })}>Delete project</button></div>
-      </fieldset>
+        {tab === "architecture" && <>
+          <FormFields specs={architectureFields} value={form.architecture} path={[]} ctx={ctx} onChange={(next) => update({ architecture: next as Form["architecture"] })} />
+          {study(architectureStoryFields)}
+        </>}
+
+        {tab === "decisions" && <>
+          {study(decisionFields)}
+          <FormFields specs={principleFields} value={form.architecture} path={[]} ctx={ctx} onChange={(next) => update({ architecture: next as Form["architecture"] })} />
+        </>}
+
+        {tab === "learnings" && study(learningFields)}
+
+        {tab === "settings" && <>
+          <fieldset className="panel">
+            <legend>Project links</legend>
+            <p className="field-hint">Shown on: the case-study cover (unless the case study has links of its own).</p>
+            {form.links.map((link, index) => (
+              <div className="link-row" key={index}>
+                <select aria-label="Link kind" value={link.kind} onChange={(event) => update({ links: form.links.map((item, position) => position === index ? { ...item, kind: event.target.value as Link["kind"] } : item) })}>{LINK_KINDS.map((kind) => <option key={kind}>{kind}</option>)}</select>
+                <input aria-label="Link label" placeholder="Label" value={link.label} onChange={(event) => update({ links: form.links.map((item, position) => position === index ? { ...item, label: event.target.value } : item) })} />
+                <input aria-label="Link URL" placeholder="https://…" value={link.href} onChange={(event) => update({ links: form.links.map((item, position) => position === index ? { ...item, href: event.target.value } : item) })} />
+                <button className="icon" aria-label="Remove link" onClick={() => update({ links: form.links.filter((_, position) => position !== index) })}>×</button>
+              </div>
+            ))}
+            <button className="link" onClick={() => update({ links: [...form.links, { kind: "repository", label: "", href: "" }] })}>Add link</button>
+          </fieldset>
+          {form.caseStudy && <FormFields specs={caseStudyLinkFields} value={form.caseStudy} path={["caseStudyContent"]} ctx={ctx} onChange={(next) => update({ caseStudy: { ...next, projectSlug: slug } })} />}
+
+          <fieldset className="panel">
+            <legend>On the site</legend>
+            <label className="toggle"><input type="checkbox" checked={settings.visible} onChange={(event) => setSettings({ ...settings, visible: event.target.checked })} /> Shown on site</label>
+            <div className="grid-2">
+              <Field label="Repository URL" hint="Optional link; nothing is read from it."><input value={settings.repositoryUrl} onChange={(event) => setSettings({ ...settings, repositoryUrl: event.target.value })} /></Field>
+              <Field label="Live URL"><input value={settings.liveUrl} onChange={(event) => setSettings({ ...settings, liveUrl: event.target.value })} /></Field>
+            </div>
+            <div className="panel-actions"><button className="button" onClick={saveSettings}>Save visibility and links</button><button className="button button--danger" onClick={() => setDeleting({ busy: false })}>Delete project</button></div>
+          </fieldset>
+
+          <details className="panel">
+            <summary>Advanced (JSON)</summary>
+            <p className="muted">Rarely needed: older fields such as the row diagram and narrative. Checked against the same rules the site uses as you type.</p>
+            <textarea className="code" rows={18} spellCheck={false} aria-label="Advanced settings as JSON" value={form.advanced} onChange={(event) => update({ advanced: event.target.value })} />
+          </details>
+        </>}
+      </Tabs>
+
       <ConfirmDialog open={deleting !== null} title={`Delete “${form.title || slug}”?`} confirmLabel="Delete project" busy={deleting?.busy} onConfirm={() => void remove()} onCancel={() => setDeleting(null)}
         actions={settings.visible ? <button type="button" className="button" onClick={() => void hideInstead()}>Hide instead</button> : undefined}>
         <p>Its text, case study and links are removed from the dashboard now, and the project leaves the site at the next publish. This cannot be undone.</p>
