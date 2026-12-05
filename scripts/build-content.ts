@@ -13,6 +13,7 @@ import type { PortfolioDocument } from "../src/app/domain/portfolioData.ts";
 import { validateGeneratedPortfolio, validatePortfolioDocument } from "../src/app/application/portfolioContract.ts";
 import { canonicalJson, snapshotHash } from "../src/app/application/canonicalJson.ts";
 import { mediaAssets } from "../src/app/application/mediaAssets.ts";
+import { upgradePortfolioDocument } from "../src/app/application/upgradeContent.ts";
 export { mediaAssets };
 import { configPresentation } from "../config/presentation.ts";
 import { parsePresentation, type Presentation } from "../src/schema/presentation.ts";
@@ -75,16 +76,24 @@ export async function apiSnapshot(env: Env, request: typeof fetch = fetch, delay
       if (response.status === 401 || response.status === 404) throw Object.assign(new Error(response.status === 401 ? "the API rejected PORTFOLIO_BUILD_TOKEN" : "nothing has been published from the dashboard yet"), { fatal: true });
       if (!response.ok) { lastError = `API responded ${response.status}`; continue; }
       const body = (await response.json()) as { source?: { mode?: string; hash?: string }; document?: unknown; presentation?: unknown };
-      const { document } = validateGeneratedPortfolio(body);
       if (body.source?.mode !== "api") throw Object.assign(new Error("the API did not return an api snapshot"), { fatal: true });
-      if (body.presentation !== undefined) {
-        try { parsePresentation(body.presentation, knownTypes, "API snapshot presentation"); } catch (error) { throw Object.assign(error as Error, { fatal: true }); }
-      }
+      // The hash covers the snapshot exactly as published; it is checked before anything is filled in.
       const hash = snapshotHash(body.document, body.presentation, (text) => createHash("sha256").update(text).digest("hex"));
       if (hash !== body.source.hash || response.headers.get("etag") !== `"${hash}"`) throw Object.assign(new Error("snapshot hash mismatch; refusing to build from it"), { fatal: true });
+      // A snapshot published before a newer release lacks that release's new labels and lists. Fill in their defaults,
+      // exactly as the dashboard's import does, so a deploy never depends on publishing again first. Owner values win.
+      const upgraded = { ...body, document: upgradePortfolioDocument(body.document) };
+      let document: PortfolioDocument;
+      try {
+        ({ document } = validateGeneratedPortfolio(upgraded));
+        if (body.presentation !== undefined) parsePresentation(body.presentation, knownTypes, "API snapshot presentation");
+      } catch (error) {
+        // Invalid content does not fix itself on a retry: fail at once with the reason.
+        throw Object.assign(new Error(`the published snapshot is invalid (${error instanceof Error ? error.message : String(error)}); publish again from the dashboard`), { fatal: true });
+      }
       if (document.fixture) throw Object.assign(new Error("the API snapshot is fixture content"), { fatal: true });
       assertNoPlaceholderIdentity(document, "API snapshot");
-      return body as Snapshot;
+      return upgraded as Snapshot;
     } catch (error) {
       if ((error as { fatal?: boolean }).fatal) throw error;
       lastError = error instanceof Error ? error.message : String(error);
