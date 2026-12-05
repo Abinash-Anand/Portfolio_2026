@@ -1144,7 +1144,8 @@
         {
           "when": "Day 1",
           "title": "Kickoff",
-          "text": "Teams formed."
+          "text": "Teams formed.",
+          "media": {"kind": "video", "src": "https://media.fixture.test/clip.mp4", "poster": "/images/portrait.jpg", "alt": "Fixture clip of the venue", "width": 320, "height": 180}
         },
         {
           "when": "Day 2",
@@ -1160,6 +1161,7 @@
       "end": "2025-03-16",
       "role": "Backend and event pipeline",
       "built": "A live incident map fed by service events.",
+      "media": {"kind": "video", "src": "https://media.fixture.test/clip.mp4", "poster": "/images/portrait.jpg", "alt": "Fixture clip of the venue", "width": 320, "height": 180},
       "outcome": {
         "text": "1st place",
         "evidence": "verified"

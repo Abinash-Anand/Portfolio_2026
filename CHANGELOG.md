@@ -3149,3 +3149,10 @@ risk and test plan were stated to the user before any edit.
 - API: `GET /admin/media/status` and `POST /admin/media/uploads` sign short-lived upload URLs; the API never receives
   video. Needs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `MEDIA_PUBLIC_BASE`.
 - Dashboard CSP allows uploads to R2 and posters from the media domain.
+
+## 2026-12-05 — RD.5: Videos on the site
+
+- Project and event videos play as silent loops in the hover preview, the case-study and event covers and moment
+  chapters, only while on screen. With reduced motion or data saver the poster stays and nothing downloads.
+- No download button or context menu; covers and chapters have controls so a loop can be paused.
+- Moment planes show the poster without repeating its description in the plane's name.

@@ -61,7 +61,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
         </dl>
         {event.links.length > 0 && <ul className="cs-cover-links">{event.links.map((link) => <li key={link.href}><a href={link.href} target="_blank" rel="noopener noreferrer">{`${link.label} ↗`}</a></li>)}</ul>}
         </div>
-        {event.media && <Media media={event.media} eager className="cs-cover-image" />}
+        {event.media && <Media media={event.media} eager controls className="cs-cover-image" />}
       </header>
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>
         {parts.length > 0 && <ContentsIndex parts={parts} active={active ?? ids[0]!} label={labels.caseStudy.contents} />}
@@ -80,7 +80,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
                     onSelect={(index) => scrollToPart(stage.current?.querySelector<HTMLElement>(`[data-part="moment-${index}"]`) ?? null)}
                     planes={moments.map((moment, index) => ({
                       key: `${index}-${moment.when}`,
-                      content: <>{moment.media && <Media media={moment.media} className="cs-plane-photo" />}<span className="cs-plane-name">{moment.when}</span>{" "}<span className="cs-plane-title">{moment.title}</span></>,
+                      content: <>{moment.media && <Media media={moment.media} still decorative className="cs-plane-photo" />}<span className="cs-plane-name">{moment.when}</span>{" "}<span className="cs-plane-title">{moment.title}</span></>,
                     }))}
                   />
                 </div>
@@ -90,7 +90,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
                       <p className="cs-chapter-tier">{moment.when}</p>
                       <h4 className="cs-layer-title">{moment.title}</h4>
                       <div className="cs-prose"><p>{moment.text}</p></div>
-                      {moment.media && <Media media={moment.media} className="cs-chapter-image" />}
+                      {moment.media && <Media media={moment.media} controls className="cs-chapter-image" />}
                     </div>
                   ))}
                 </div>

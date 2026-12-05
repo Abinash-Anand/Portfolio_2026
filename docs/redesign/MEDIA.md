@@ -60,7 +60,8 @@ Where it is used:
     Safari before 17) are told to use Chrome or Edge on a laptop.
 - **Site** (D.5): `<video muted loop playsinline preload="none" poster>`; playback starts when the video is in view
   (IntersectionObserver) and pauses when it leaves; never autoplays with reduced motion or `Save-Data` (the poster
-  stays); `controlsList="nodownload"`, no context menu. Previews never have sound.
+  stays); `controlsList="nodownload"`, no context menu. Previews never have sound. Covers and chapters show the
+  browser's controls so a loop can be paused (WCAG 2.2.2); the planes of the moments stack show the poster only.
 
 ## 4. Performance rules
 
