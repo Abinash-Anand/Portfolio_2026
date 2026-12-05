@@ -3093,3 +3093,10 @@ risk and test plan were stated to the user before any edit.
 - SynthGraph, ParkRabbit and Eber get layers and tiers from their existing case-study text; principles are left for the owner.
 - Dashboard: "Architecture and principles" panel on projects; "The challenge" and "Moments" on events; a newly added
   list item opens so its fields are reachable.
+
+## 2026-12-05 — RE.2: Floating preview
+
+- Hovering a project row shows a card with the project's architecture tiers; hovering an event row shows its moments.
+  The card eases after the pointer through the shared scene engine (no second loop) and is decorative (`aria-hidden`).
+- Keyboard focus places the card beside the row; touch never opens it; reduced motion shows it without movement.
+- Rows without tiers or moments get no card. Media joins the card in Phase D.

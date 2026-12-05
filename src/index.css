@@ -313,6 +313,18 @@ a { text-decoration: none; }
    interaction" instruction. */
 .about { background:var(--color-surface-sunken); }
 /* Field log (events_list) */
+/* Floating preview (redesign SPEC §2.2); the scene engine eases --preview-x/y toward the pointer. */
+.preview-card { position:fixed;left:0;top:0;z-index:var(--z-nav);width:var(--space-preview-width);max-width:calc(100vw - var(--space-16));translate:var(--preview-x,-9999px) var(--preview-y,-9999px);pointer-events:none;background:var(--color-paper);border:var(--space-hairline) solid var(--color-ink);box-shadow:var(--shadow-preview);padding:var(--space-16) var(--space-20);transform-origin:0 0;animation:preview-in var(--duration-350) var(--ease-default); }
+@keyframes preview-in { from { opacity:0;scale:.9; } }
+.preview-card[data-anchor="focus"] { position:absolute; }
+.preview-tiers { margin:0;padding:0;list-style:none; }
+.preview-tier { display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:var(--space-12);padding:var(--space-8) 0;border-top:var(--space-hairline) solid var(--color-line);font-size:var(--text-13); }
+.preview-tier:first-child { border-top:var(--space-hairline) solid var(--color-ink); }
+.preview-tier-infra { border-top-style:dashed; }
+.preview-tier-name { font-size:var(--text-11);letter-spacing:var(--tracking-80);text-transform:uppercase;color:var(--color-muted); }
+.preview-tier-parts { color:var(--color-ink); }
+.preview-foot { display:flex;justify-content:space-between;gap:var(--space-12);margin:var(--space-12) 0 0;font-size:var(--text-13);color:var(--color-muted); }
+@media (hover:none), (pointer:coarse) { .preview-card { display:none; } }
 .events-list { margin:0;padding:0;list-style:none;border-top:1px solid var(--color-ink); }
 .event-row { display:grid;grid-template-columns:8% 1fr auto;gap:var(--space-24);padding:var(--space-28) 0;border-bottom:1px solid var(--color-line); }
 .event-date { display:flex;flex-direction:column;gap:var(--space-6);font-size:var(--text-10);text-transform:uppercase;letter-spacing:var(--tracking-90);color:var(--color-muted); }

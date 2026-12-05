@@ -5,6 +5,7 @@ import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { entities, entity } from "../registry/props.ts";
 import type { NodeActions } from "../engine/actions.ts";
 import { cx, useMotion } from "../engine/motion.ts";
+import { FloatingPreview, useFloatingPreview } from "./FloatingPreview.tsx";
 
 // Project rows. Each row is a real link built from the node's `onItemOpen` navigate action; a plain click opens it in
 // place, modified clicks open a new tab.
@@ -18,13 +19,15 @@ const props = z.object({
   labels: entity<Portfolio["labels"]>(),
 });
 
-function ProjectRow({ project, index, labels, actions }: { project: Project; index: number; labels: Portfolio["labels"]; actions: NodeActions }) {
+type PreviewHandlers = ReturnType<ReturnType<typeof useFloatingPreview>["handlers"]>;
+
+function ProjectRow({ project, index, labels, actions, preview }: { project: Project; index: number; labels: Portfolio["labels"]; actions: NodeActions; preview?: PreviewHandlers }) {
   const m = useMotion();
   const payload = { item: project, index };
   const { metadata } = project;
   const categoryYear = [metadata.category, metadata.year].filter(Boolean).join(" · ");
   return (
-    <a className={cx("project-row", m.reveal)} href={actions.href("onItemOpen", payload)} onClick={actions.link("onItemOpen", payload)} data-cursor={labels.projectCursor}>
+    <a className={cx("project-row", m.reveal)} href={actions.href("onItemOpen", payload)} onClick={actions.link("onItemOpen", payload)} data-cursor={labels.projectCursor} {...preview}>
       <span className="project-index" aria-hidden="true">0{index + 1}</span>
       <span className="project-copy"><span className="project-title">{metadata.title}</span>
         {categoryYear && <span className="project-meta">{categoryYear}</span>}
@@ -38,16 +41,35 @@ function ProjectRow({ project, index, labels, actions }: { project: Project; ind
   );
 }
 
+/** The preview shows what the row does not: the project's architecture tiers (media joins in Phase D). */
+function ProjectPreview({ project, labels }: { project: Project; labels: Portfolio["labels"] }) {
+  return (
+    <>
+      <ol className="preview-tiers">
+        {project.metadata.tiers?.map((tier) => (
+          <li key={tier.name} className={cx("preview-tier", tier.infra && "preview-tier-infra")}>
+            <span className="preview-tier-name">{tier.name}</span>
+            <span className="preview-tier-parts">{tier.components.map((component) => component.label).join(" · ")}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="preview-foot"><span>{project.metadata.title}</span><span>{labels.projectCta} ↗</span></p>
+    </>
+  );
+}
+
 function ProjectList({ projects, labels, actions }: BlockProps<z.infer<typeof props>>) {
-  const m = useMotion();
   const completeProjects = projects.filter(hasProjectSummary);
+  const { open, handlers } = useFloatingPreview();
+  const active = open && completeProjects.find((project) => project.metadata.slug === open.key);
   return (
     <div className="project-list">
       {completeProjects.map((project, index) => (
         <div className="project-track" key={project.metadata.slug}>
-          <ProjectRow project={project} index={index} labels={labels} actions={actions} />
+          <ProjectRow project={project} index={index} labels={labels} actions={actions} preview={project.metadata.tiers?.length ? handlers(project.metadata.slug) : undefined} />
         </div>
       ))}
+      {active && <FloatingPreview open={open}><ProjectPreview project={active} labels={labels} /></FloatingPreview>}
     </div>
   );
 }
