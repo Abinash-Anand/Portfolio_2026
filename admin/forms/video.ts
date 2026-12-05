@@ -19,6 +19,8 @@ const CODECS = [
 ] as const;
 
 const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
+/** One frame at 30 fps, in microseconds: the duration of a chunk whose encoder did not report one. */
+const FRAME = Math.round(1_000_000 / 30);
 
 export type Compressed = { video: Blob; poster: Blob; width: number; height: number; seconds: number; codec: string };
 
@@ -43,7 +45,17 @@ export async function compressVideo(file: Blob, preset: VideoPreset, startSecond
     const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: chosen.muxer, width, height }, fastStart: "in-memory", firstTimestampBehavior: "offset" });
     let failure: Error | null = null;
     const fail = (error: unknown) => { failure ??= error instanceof Error ? error : new Error(String(error)); };
-    const encoder = new VideoEncoder({ output: (chunk, meta) => { try { muxer.addVideoChunk(chunk, meta); } catch (error) { fail(error); } }, error: fail });
+    const encoder = new VideoEncoder({
+      output: (chunk, meta) => {
+        try {
+          // Some browsers leave `duration` empty on encoded chunks; the MP4 writer needs one, so pass it explicitly.
+          const data = new Uint8Array(chunk.byteLength);
+          chunk.copyTo(data);
+          muxer.addVideoChunkRaw(data, chunk.type, chunk.timestamp, chunk.duration && chunk.duration > 0 ? chunk.duration : FRAME, meta);
+        } catch (error) { fail(error); }
+      },
+      error: fail,
+    });
     encoder.configure({ codec: chosen.codec, width, height, bitrate: settings.bitrate, framerate: 30, ...(chosen.muxer === "avc" ? { avc: { format: "avc" as const } } : {}) });
     const canvas = document.createElement("canvas");
     canvas.width = width; canvas.height = height;
@@ -61,7 +73,7 @@ export async function compressVideo(file: Blob, preset: VideoPreset, startSecond
         context.drawImage(video, 0, 0, width, height);
         const timestamp = Math.max(0, Math.round(elapsed * 1_000_000));
         if (timestamp > lastTimestamp) {
-          const frame = new VideoFrame(canvas, { timestamp });
+          const frame = new VideoFrame(canvas, { timestamp, duration: FRAME });
           encoder.encode(frame, { keyFrame: frames % 60 === 0 });
           frame.close();
           lastTimestamp = timestamp;

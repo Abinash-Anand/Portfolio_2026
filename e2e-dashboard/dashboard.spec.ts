@@ -126,7 +126,7 @@ test("a new project appears on the site only after it is shown and published", a
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
   await page.getByLabel("Shown on site").check();
-  await page.getByRole("button", { name: "Save settings" }).click();
+  await page.getByRole("button", { name: "Save visibility and links" }).click();
   await expect(page.getByText("Settings saved.")).toBeVisible();
 
   await page.goto("/admin/#/publish");
@@ -275,6 +275,38 @@ test("a video is compressed in this browser and uploaded straight to storage, ne
     poster: expect.stringMatching(/^https:\/\/media\.e2e-owner\.dev\/poster\/[0-9a-f]{64}\.webp$/),
   });
   await page.unrouteAll();
+});
+
+test("saving visibility and links keeps unsaved edits; leaving with unsaved edits asks first", async () => {
+  // The owner's recording: an image was uploaded and described, then the button at the bottom was used instead of
+  // Save draft. That used to reload the form and silently drop the image.
+  await page.goto("/admin/#/projects/eber-app");
+  const cover = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Cover image$/ }) });
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGM4kWIERww4OQBHKhBpqqu7qgAAAABJRU5ErkJggg==", "base64");
+  await cover.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "eber.png", mimeType: "image/png", buffer: png });
+  await expect(cover.getByText(/Uploaded \(4 × 3/)).toBeVisible();
+  await cover.getByLabel("Alt text").fill("The Eber booking screen");
+  await page.getByRole("button", { name: "Save visibility and links" }).click();
+  await expect(page.getByText(/^Settings saved\./)).toBeVisible();
+  await page.waitForLoadState("networkidle"); // any reload of the project has finished before the form is checked
+  await expect(cover.locator("img.media-thumb")).toBeVisible();
+  await expect(cover.getByLabel("Alt text")).toHaveValue("The Eber booking screen");
+  await expect(page.getByText("Settings saved. Your other changes are not saved yet: use Save draft.")).toBeVisible();
+
+  // Following a dashboard link with unsaved edits asks first; cancelling stays on the project.
+  let asked = "";
+  page.once("dialog", (dialog) => { asked = dialog.message(); void dialog.dismiss(); });
+  await page.locator(".sidebar nav a", { hasText: "Events" }).click();
+  expect(asked).toBe("You have unsaved changes. Leave without saving?");
+  await expect(page).toHaveURL(/#\/projects\/eber-app$/);
+
+  // Save draft stays reachable at the top of a long form, and the image is then saved.
+  await expect(page.getByRole("button", { name: "Save draft" })).toBeInViewport();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await page.reload();
+  await expect(cover.locator("img.media-thumb")).toBeVisible();
+  await expect(cover.getByLabel("Alt text")).toHaveValue("The Eber booking screen");
 });
 
 test("preview renders the real site from drafts", async () => {
