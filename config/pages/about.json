@@ -17,25 +17,7 @@
           "type": "page_header",
           "bind": {
             "...": "content.pages.about"
-          },
-          "children": [
-            {
-              "id": "about-page-links",
-              "type": "page_links",
-              "bind": {
-                "label": "content.pages.links.label",
-                "items": "content.pages.links.items",
-                "current": "$route.path"
-              },
-              "actions": [
-                {
-                  "trigger": "onNavigate",
-                  "type": "navigate",
-                  "to": "{$item.to}"
-                }
-              ]
-            }
-          ]
+          }
         },
         {
           "id": "principles",
@@ -118,7 +100,11 @@
             "groups": "content.technologies"
           },
           "props": {
-            "depthLabels": { "daily": "Use daily", "shipped": "Shipped with", "familiar": "Familiar with" }
+            "depthLabels": {
+              "daily": "Use daily",
+              "shipped": "Shipped with",
+              "familiar": "Familiar with"
+            }
           }
         }
       ]

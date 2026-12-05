@@ -3183,3 +3183,13 @@ risk and test plan were stated to the user before any edit.
   screens at 1440 and 9 at 390. Page length is printed for case-study pages too.
 - `pnpm ux:sheets <label>` captures every page screen by screen at 1440×900 and 390×844 and writes a side-by-side
   sheet of all labels (`test-results/sheets/index.html`) for before/after reviews.
+
+## 2026-12-05 — RF.1: One menu, one name per page
+
+- The menu repeated under every page title (HOME · PROJECTS · …) is gone; the navbar and the footer are the menus.
+- Phones (≤ 800 px), whose navbar had no page links and relied on that in-page menu, get a *Menu* button in the
+  navbar that opens the same links (current page marked, 44 px rows; Escape, a tap outside or choosing a page closes
+  it). Its labels live in `config/site.json`.
+- The projects page is called *Projects* everywhere: navbar, page eyebrow, dashboard section list. API migration 0013
+  renames the stored default "Work" (draft and published) and keeps any other wording; the live site shows it after
+  the next publish.

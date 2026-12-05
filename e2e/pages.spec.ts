@@ -25,7 +25,8 @@ for (const entry of pages) {
     await expect(heading(page)).toHaveText(entry.heading);
     await expect(page).toHaveTitle(new RegExp(`^${entry.heading} — `));
     await expect(page.locator(entry.contains).first()).toBeAttached();
-    await expect(page.locator(".page-header .page-links a[aria-current=page]")).toHaveAttribute("href", entry.path);
+    await expect(page.locator(".page-header .page-links, .page-header nav")).toHaveCount(0); // no second menu under the title
+    await expect(page.locator(".page-links--footer a[aria-current=page]")).toHaveAttribute("href", entry.path);
     await page.reload();
     await expect(heading(page)).toHaveText(entry.heading);
     expect(errors).toEqual([]);
@@ -191,10 +192,9 @@ test("page links navigate in place, move focus to the heading, announce the page
   // The position saved in this history entry once scrolling has settled (layout may nudge it from 200).
   await page.waitForFunction(() => { const saved = (history.state as { scroll?: number } | null)?.scroll; return typeof saved === "number" && saved > 0 && saved === scrollY; });
   const saved = await page.evaluate(() => scrollY);
-  const about = page.locator(".page-header .page-links a", { hasText: "About" });
-  await expect(about).toBeInViewport();
-  // A visitor clicks where the link is; Playwright's click would first scroll it into view (smoothly), changing the
-  // position that Back should restore.
+  const about = page.locator(".page-links--footer a", { hasText: "About" });
+  // Click in place; Playwright's click would first scroll the footer into view (smoothly), changing the position that
+  // Back should restore.
   await about.evaluate((link: HTMLElement) => link.click());
   await expect(page).toHaveURL(/\/about$/);
   await expect(heading(page)).toHaveText("About");
@@ -209,13 +209,42 @@ test("page links navigate in place, move focus to the heading, announce the page
   await expect(heading(page)).toHaveText("About");
 });
 
-test("keyboard: the page links are reachable with Tab and open with Enter", async ({ page }) => {
+test("keyboard: the navbar links open their pages with Enter (behind the Menu disclosure on phones)", async ({ page }) => {
   await page.goto("/contact");
-  const link = page.locator(".page-header .page-links a", { hasText: "Experience" });
+  const toggle = page.locator(".nav-menu-toggle");
+  if (await toggle.isVisible()) {
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  }
+  const link = page.locator("header.nav nav a", { hasText: "Experience" });
   await link.focus();
   await page.keyboard.press("Enter");
   await expect(heading(page)).toHaveText("Experience");
   await expect(heading(page)).toBeFocused();
+  await expect(page.locator("header.nav nav")).toBeVisible({ visible: !(await toggle.isVisible()) }); // the menu closed
+});
+
+test("phones: the Menu disclosure shows every page, marks the current one and closes with Escape", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) > 800, "the navbar shows its links above 800 px");
+  await page.goto("/about");
+  const toggle = page.locator(".nav-menu-toggle");
+  const menu = page.locator("header.nav nav");
+  await expect(menu).toBeHidden();
+  await expect(toggle).toHaveText("Menu");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(toggle).toHaveText("Close");
+  await expect(menu.locator("a")).toHaveText(["Projects", "About", "Experience"]);
+  await expect(menu.locator("a[aria-current=page]")).toHaveText("About");
+  for (const link of await menu.locator("a").all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await menu.locator("a", { hasText: "Projects" }).click();
+  await expect(heading(page)).toHaveText("Projects");
+  await expect(menu).toBeHidden();
 });
 
 test("a project opens over the projects page and closing returns to it", async ({ page }) => {
@@ -237,7 +266,7 @@ test("desktop navbar: off the home page items open their pages; the wordmark goe
   await page.goto("/about");
   const nav = page.locator("header.nav nav a");
   await expect(nav.filter({ hasText: "About" })).toHaveAttribute("aria-current", "page");
-  await nav.filter({ hasText: "Work" }).click();
+  await nav.filter({ hasText: "Projects" }).click();
   await expect(heading(page)).toHaveText("Projects");
   await page.locator("header.nav .wordmark").click();
   await expect(page).toHaveURL(/\/$/);

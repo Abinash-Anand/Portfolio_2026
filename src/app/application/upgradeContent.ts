@@ -118,7 +118,7 @@ export function upgradeTechnologies(groups: unknown, projects: readonly Json[]):
 /** Starting copy for the separate pages (task 3.2); edited in the dashboard afterwards. */
 export const defaultPages = {
   links: { label: "Pages", items: [{ label: "Home", to: "/" }, { label: "Projects", to: "/projects" }, { label: "Experience", to: "/experience" }, { label: "About", to: "/about" }, { label: "Contact", to: "/contact" }] },
-  projects: { eyebrow: "Work", title: "Projects", intro: "Every project, with the problem, the decisions and what shipped.", description: "Projects and case studies." },
+  projects: { eyebrow: "Projects", title: "Projects", intro: "Every project, with the problem, the decisions and what shipped.", description: "Projects and case studies." },
   experience: { eyebrow: "Experience", title: "Experience", intro: "Where I have worked and what I built there.", description: "Work experience." },
   about: { eyebrow: "About", title: "About", intro: "How I work, what I studied and the tools I use.", description: "Engineering principles, education and stack." },
   events: { eyebrow: "Field log", title: "Events", intro: "Hackathons, talks and competitions, newest first.", description: "Hackathons, talks and competitions." },

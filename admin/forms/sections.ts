@@ -2,7 +2,7 @@ import type { SectionForm, Spec } from "./spec";
 
 // One form per site section. Labels use the owner's words, not keys. Rare structured values stay JSON.
 
-const SECTIONS = [["top", "Top of page"], ["work", "Work"], ["experience", "Experience"], ["stack", "Stack"], ["about", "About"], ["services", "Services"], ["contact", "Contact"]] as const;
+const SECTIONS = [["top", "Top of page"], ["work", "Projects"], ["experience", "Experience"], ["stack", "Stack"], ["about", "About"], ["services", "Services"], ["contact", "Contact"]] as const;
 const EVIDENCE = [["verified", "Verified"], ["author_reported", "Self-reported"], ["prototype", "Prototype"]] as const;
 
 const heading = (key: string, label: string): Spec => ({
@@ -146,7 +146,7 @@ export const sectionForms: readonly SectionForm[] = [
   {
     key: "sections", area: "Wording", title: "Section headings", root: {
       kind: "group", key: "", label: "", fields: [
-        heading("projects", "Work"), heading("experience", "Experience"), heading("events", "Field log"), heading("stack", "Stack"),
+        heading("projects", "Projects"), heading("experience", "Experience"), heading("events", "Field log"), heading("stack", "Stack"),
         heading("engineering", "How I engineer"), heading("about", "About"), heading("services", "Services"),
       ],
     },

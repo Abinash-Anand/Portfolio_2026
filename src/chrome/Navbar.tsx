@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { text } from "../registry/props.ts";
@@ -17,9 +17,11 @@ const props = z.object({
   pages: z.record(z.string(), z.string().regex(/^\/(?!\/)[^\s\\]*$/, "must be a site path such as /projects")).default({}),
   /** The rendered page's path (`$route.path`). */
   current: z.string().default("/"),
+  /** Phones (≤ 800 px) fold the links into one disclosure: its visible label while closed and while open. */
+  menu: z.object({ open: text, close: text }).optional(),
 });
 
-function Navbar({ name, top, navigation, pages, current, actions }: BlockProps<z.infer<typeof props>>) {
+function Navbar({ name, top, navigation, pages, current, menu, actions }: BlockProps<z.infer<typeof props>>) {
   const home = current === "/";
   // On the home page an item scrolls to its section; elsewhere it opens the section's page (or home at that section).
   const target = (section: string) => {
@@ -33,6 +35,21 @@ function Navbar({ name, top, navigation, pages, current, actions }: BlockProps<z
   const contact = target(navigation.contact.section);
   const [active, setActive] = useState<string>(navigation.initialSection);
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => setMenuOpen(false), [current]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      toggle.current?.focus();
+    };
+    const onPointer = (event: PointerEvent) => { if (!(event.target as Element).closest?.(".nav")) setMenuOpen(false); };
+    addEventListener("keydown", onKey);
+    addEventListener("pointerdown", onPointer);
+    return () => { removeEventListener("keydown", onKey); removeEventListener("pointerdown", onPointer); };
+  }, [menuOpen]);
   useEffect(() => {
     const sections = [...document.querySelectorAll<HTMLElement>("main section[id]")];
     const observer = new IntersectionObserver(
@@ -48,9 +65,10 @@ function Navbar({ name, top, navigation, pages, current, actions }: BlockProps<z
     };
   }, [current]);
   return (
-    <header className={`nav ${scrolled ? "nav--scrolled" : ""}`}>
+    <header className={`nav ${scrolled ? "nav--scrolled" : ""} ${menuOpen ? "nav--menu-open" : ""}`}>
       <a className="wordmark" href={wordmark.href} onClick={wordmark.onClick}>{name}</a>
-      <nav aria-label={navigation.label}>
+      {menu && <button ref={toggle} type="button" className="nav-menu-toggle" aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? menu.close : menu.open}</button>}
+      <nav id="primary-navigation" aria-label={navigation.label} onClick={(event) => { if ((event.target as Element).closest("a")) setMenuOpen(false); }}>
         {navigation.links.map(({ section, label }) => {
           const link = target(section);
           const on = home ? active === section : link.currentPage;
