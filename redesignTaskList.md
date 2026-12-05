@@ -162,6 +162,34 @@ part is a registered block with a Zod props schema, fed from content; motion use
 | D.4 | done | **Video compression in the dashboard:** pick a file, trim, compress in the browser, show the result size, then upload to R2 | D.1, D.2 | A 4K phone clip becomes a preview of about 1–2 MB; the API never receives the original |
 | D.5 | done | **Videos on the site:** poster, captions, played in hover previews and case studies, never autoplay with reduced motion or data saver; no download button | D.4; C.1 | Video plays muted in preview; reduced motion shows the poster |
 
+## Phase F — Fix and redo (owner review, 2026-12-05)
+
+The owner reviewed the live site and found phases A–B far from the prototypes. A side-by-side review (main built
+locally, 1440×900 and 390×844, against `portfolio-concepts.html` and `combined-concepts.html`) found the problems
+below. **Redo the visual and layout work of A.2, A.3, B.2, B.3, B.5, B.7 and B.8 to match the prototypes exactly**;
+keep the plumbing that works (R0, A.0, A.1, A.4, B.0, B.1, B.4, B.6 data, and all of Phase E and D) but re-check it.
+Read `docs/redesign/NEXT_SESSION.md` first: access, testing and how to report.
+
+Every F task is done only when: screenshots of every changed page at 1440×900 and 390×844 match the prototype
+(compare them side by side, not from memory); no text box overlaps another section; no element is wider than the
+viewport at 320, 360 and 390 px; reduced motion shows everything; `pnpm ux:check` passes with 0 violations.
+
+| ID | Status | Task | Refs | Done when |
+| --- | --- | --- | --- | --- |
+| F.0 | todo | **Layout guard in `pnpm ux:check`:** fail on any text element overflowing the viewport (320/360/390/1440), on text boxes of different sections overlapping, and print page length per page; make before/after screenshot sheets of every page for the owner | `scripts/ux-check.mjs` | The current `main` fails it on the problems listed here (proves the guard works) |
+| F.1 | todo | **Page headers:** remove the duplicated in-page menu (HOME · PROJECTS · …) under every page title; one name per page everywhere (navbar says *Projects*, not *Work*) | `config/pages/*.json`, `config/site.json`, page-header block | No page shows a second menu; navbar, footer and titles use the same names |
+| F.2 | todo | **Home hero = concept B exactly:** short statement (3 lines at 1440), one facts line, availability, *See all projects* and *Download CV* (when a CV exists), portrait top-left of the right column with *Selected work* under it, numbered rows 01–03 with outcome and result; phone version as the prototype's Phone 390 | `portfolio-concepts.html` → First screen → B (Desktop and Phone 390); `SPEC.md` §1.1 | Side-by-side match at both sizes |
+| F.3 | todo | **Results redo (B.5):** at most 4–6 strongest results (content decides which and the order; no hard-coded list), one ruled row or list, no boxed grid, no number already shown in the hero; compact on phones | `portfolio-concepts.html` → Evidence → B; `SPEC.md` §1.3 | Matches the prototype; no repeated numbers on the first two screens |
+| F.4 | todo | **Home flow and length (B.3, B.8):** the three projects appear once on home (hero rows), then a link to `/projects`; remove the dead gap and the right-pushed "The problem, the decisions, the result." heading; home ≤ 8 screens at 1440 and ≤ 9 at 390 (now 14 on phones) | `SPEC.md` §1.2, M1 in `AUDIT_FINDINGS.md` | `ux:check` page length within target; no blank screen while scrolling |
+| F.5 | todo | **About redo (B.7):** principles block and *How I engineer* no longer overlap; same paper background as every page; evidence as the one-line-per-discipline list (Evidence → A), disciplines without evidence in one line; no empty matrix or blank FounderX column; education compact (no oversized years, no stray dot) | `portfolio-concepts.html` → Evidence → A; `SPEC.md` §1.5 | Side-by-side match; layout guard passes |
+| F.6 | todo | **Projects, experience, contact pass:** spacing, type sizes and metric size per the prototype (row metric smaller than the title); no large empty gaps | `portfolio-concepts.html` → Projects | Side-by-side match |
+| F.7 | todo | **Case study and event title on phones:** the cover title overflows by 8 px at 390 (e.g. SYNTHGRAPH); fit long titles at 320–390 without breaking words | `src/blocks/CaseStudyView.tsx`, `EventDetailView.tsx`, `src/index.css` | No overflow at 320/360/390 |
+| F.8 | todo | **Copy and readability re-check (A.2, A.3)** against the audit's copy table; no weak results ("100% test suite passing") promoted to headline numbers | `AUDIT_FINDINGS.md` copy table | Owner-facing list of copy changes in the log |
+| F.9 | todo | **Video does not show on the live site** after upload and publish: check the published snapshot, the live bundle, the video/poster URLs on `media.abinashanand.de` (200?), and the case-study cover; root-cause and fix with a test | `docs/redesign/MEDIA.md`; `src/blocks/Media.tsx`; `scripts/build-content.ts` | The owner's uploaded clip plays on the case-study cover and in the hover preview |
+| F.10 | todo | **R2 404s (~3.2k on `media.abinashanand.de`):** read Cloudflare analytics (read-only token) for the paths; if bots, give the owner the WAF rule (they apply it) | Cloudflare API | Cause named with evidence; rule handed over |
+| F.11 | todo | **Media end to end against the TEST bucket:** local API with `R2_TEST_*`, compress, upload, publish, build, play in a browser | `NEXT_SESSION.md` access | Real upload and playback verified; production bucket untouched |
+| F.12 | todo | **Finish:** full suite, before/after screenshot sheets for the owner, one summary of what changed; open a PR to `main` only when the owner asks | — | Owner has the summary and the sheets |
+
 ## Owner content (any time; the site improves as these arrive)
 
 | ID | Status | Task |

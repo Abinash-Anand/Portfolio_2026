@@ -1,5 +1,7 @@
 # Redesign handoff: start here
 
+> **2026-12-05: Phase F (fix and redo) is the active work.** Start with `docs/redesign/NEXT_SESSION.md`.
+
 You are continuing the recruiter-focused redesign of Abinash Anand's portfolio. Planning, design and prototypes are
 finished and approved by the owner. Your job is to build it, one task at a time, from `redesignTaskList.md`.
 
