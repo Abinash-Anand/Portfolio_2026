@@ -159,6 +159,24 @@ test("numbers first role results deep-link to the matching experience entry", as
   await expect(page.locator(".experience-panel-company")).toHaveText("Aperture Systems");
 });
 
+test("the shorter experience scene still lets every year select its role", async ({ page }) => {
+  await page.goto("/");
+  const track = page.locator(".experience-track");
+  const years = track.locator(".experience-year");
+  await expect(years).toHaveCount(3);
+  if (await page.evaluate(() => innerWidth > 800)) {
+    expect(await track.evaluate((element) => Math.round(element.clientHeight / innerHeight * 100))).toBe(165);
+  }
+  const company = page.locator(".experience-panel-company");
+  let previousCompany = await company.textContent();
+  for (let index = 1; index < 3; index++) {
+    await years.nth(index).click();
+    await expect(years.nth(index)).toHaveAttribute("aria-current", "true");
+    await expect(company).not.toHaveText(previousCompany ?? "");
+    previousCompany = await company.textContent();
+  }
+});
+
 test("About shows complete education ranges and the home copy avoids interaction instructions", async ({ page }) => {
   await page.goto("/about");
   await expect(page.locator(".education-year")).toHaveText(["2016–2019", "2019–2021"]);

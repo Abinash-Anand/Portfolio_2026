@@ -334,7 +334,7 @@ markup and CSS changed.
 
 `Experience` is a discrete, scroll-driven sequence, not a row list and not continuously scroll-linked parallax. It composes two already-proven patterns rather than introducing a new scroll mechanism:
 
-- **Pin shell**, reused from Hero's own "tall track + `position:sticky` inner panel" structure: `.experience-track` gets an explicit height of `entries.length * 100svh` (the same technique `.hero{height:135svh}` already uses, generalized to a data-driven entry count instead of a fixed constant), and `.experience-sticky` is a normal child at `position:sticky;top:0;height:100svh`. Because `position:sticky` does not change an element's layout-flow geometry, the shared scroll-scene engine's geometry math (which reads `offsetHeight`/`layoutTop` as if elements were static) remains valid even though nothing in this new section uses `data-scroll-scene`/`data-scroll-layer` — the discrete interaction is deliberately kept outside the continuous engine entirely, so the two systems never compete for the same transform.
+- **Pin shell**, reused from Hero's own "tall track + `position:sticky` inner panel" structure: `.experience-track` gets an explicit height of `entries.length * 55svh` (the same technique `.hero{height:135svh}` already uses, generalized to a data-driven entry count instead of a fixed constant), and `.experience-sticky` is a normal child at `position:sticky;top:0;height:100svh`. Because `position:sticky` does not change an element's layout-flow geometry, the shared scroll-scene engine's geometry math (which reads `offsetHeight`/`layoutTop` as if elements were static) remains valid even though nothing in this new section uses `data-scroll-scene`/`data-scroll-layer` — the discrete interaction is deliberately kept outside the continuous engine entirely, so the two systems never compete for the same transform.
 - **Discrete-step detection**, reused from `ProjectDetail`'s own chapter-progress `IntersectionObserver` pattern: one zero-opacity, `pointer-events:none` marker `<div>` per entry (`[data-experience-step]`, each `100 / entries.length`% tall) fills `.experience-steps` (`position:absolute;inset:0`, contributing no layout height of its own). A `rootMargin:"-50% 0px -50%"`/`threshold:0` observer (root `null`, i.e. the main viewport, unlike `ProjectDetail`'s nested-overlay root) fires exactly when a marker's box crosses the exact vertical center, giving a deterministic "which entry is centered" signal with zero per-wheel layout measurement.
 - **Year selector**: `.experience-years` translates via `transform:translateY(calc((1 - var(--active-index)) * var(--year-row)))`, a React-state-driven CSS custom property in the same `style={{"--x": value}}` idiom `.stack-tile` already uses for its span variables — not a `data-scroll-layer`. Two fixed hairlines mark the active slot; years themselves move behind/through them (`[data-distance="0"|"-1"|"1"]` controls size/opacity/color), giving the "one continuous instrument" feel instead of a list of independently-revealing rows.
 - **Content swap**: `ExperiencePanel` renders the active entry directly (no dual-mount/crossfade) and plays a single enter transition (`opacity`/`translateY` via an `is-entered` class, toggled through a one-frame `requestAnimationFrame` after the first render) each time the active entry's `id` changes. This is an intentional simplification versus a true exit+enter crossfade: the old entry's content is replaced, not separately animated out.
@@ -403,7 +403,7 @@ this same section, while still reusing the same engine, easing and restraint con
   own data supplies (Foundation's are Degree/Period, Depth's are Focus/Status in the current content) without any
   chapter-specific branching — the same "data-driven, no portfolio-specific branching" discipline as
   `engineeringPrinciples` immediately above.
-- **Reuses the existing pin shell, not a new one**: `.education-track` (a fixed `190svh`, since this is always
+- **Reuses the existing pin shell, not a new one**: `.education-track` (a fixed `90svh`, since this is always
   exactly two chapters, not a per-entry-count track like Experience's) with a `position:sticky` `.education-sticky`
   inner panel is the same generic "tall track + sticky inner panel" shell Hero, Contact and Experience already
   established — reused, not duplicated, per `AGENTS.md`'s "prefer extending existing utilities... over parallel
@@ -911,3 +911,12 @@ If documents and inspected code disagree, report the discrepancy and distinguish
   development database. CI job `docker` builds both images, starts the stack with health checks and smoke-tests it.
 - Vercel remains the production host for the website; the images are an alternative and the basis for hosting the
   API (Render can deploy `apps/api/Dockerfile` directly).
+
+## Home scene budget (2026-12-05)
+
+The home desktop page has a 12-screen target, enforced by `scripts/ux-check.mjs`. Experience allocates `55svh` per
+entry; Education's track is `90svh`; Contact's section and inner panel are `90svh`. Contact's decorative grid is
+static, while its headline, metadata and actions continue to use the shared scroll scene. Phone overrides retain the
+flat Experience/Education layouts and Contact's `108svh` section with a `100svh` panel. Reduced motion retains the
+previous natural-flow Experience/Education layout and Contact auto-height section with its `100svh` panel. The shared
+scene engine and scheduler did not change.

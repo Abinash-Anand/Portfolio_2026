@@ -3028,6 +3028,15 @@ risk and test plan were stated to the user before any edit.
   also checks first-result visibility, keyboard activation, Escape dismissal, and reduced motion. Headless Chromium;
   no physical-device testing was performed.
 
+## 2026-12-05 — B.8: Shorten home scroll scenes
+
+- Reduced the Experience runway to 55svh per entry, Education to 90svh, and Contact to 90svh; kept reading layers and
+  education progression, and made Contact's decorative grid static. Added the 12-screen desktop cap to `ux:check`.
+- Measured home at 11.8 desktop screens versus 14.6 before; phone remains 14.1. Reduced-motion lengths remain 10.4
+  desktop and 14.1 phone. UX reports 0 axe violations, 125.8 KB initial JS gzip, and 0 long tasks. TypeScript, 89 unit
+  tests, build, focused Experience e2e, and full serial e2e (73 passed, 3 skipped) pass. Browser checks used simulated
+  input in headless Chromium; no physical-device testing was performed.
+
 ## 2026-12-05 — B.5: Numbers first
 
 - Added a registered, Zod-validated results block after the home hero. It renders all values from the validated results

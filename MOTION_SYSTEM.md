@@ -24,7 +24,7 @@ This philosophy is a constraint on future work. The implementation details below
 - Fine-pointer effects require a fine pointer; engine pointer depth/magnetism additionally requires no reduced-motion preference. Narrow layouts and coarse pointers hide the custom cursor.
 - Reduced-motion CSS forces animation/transition durations to `.01ms`, disables smooth anchor scrolling, neutralizes scene transforms/blur, and exposes scene/reveal content. This does not remove every non-scene hover offset or the cursor itself.
 
-**Configured versus effective opacity:** the engine writes `--scene-opacity` for layers, but later normal-motion CSS rules fix the own opacity of `.hero-grid` at `.24`, `.contact-grid` at `.22`, and `.project-visual-backdrop` at `.3`. Those elements still consume scene transforms; their own opacity does not follow the generic scene expression. Parent opacity/masks may further affect appearance. Reduced-motion `!important` rules force their layer opacity to one. Treat the markup keyframes as configuration, not proof that the cascade applies every configured property. (`.hero-art` no longer exists as of the 2026-10-04 portrait redesign — see "Hero: portrait parallax" below, whose layers all follow their configured `--scene-opacity` directly, with no later fixed-opacity override.)
+**Configured versus effective opacity:** the engine writes `--scene-opacity` for layers, but later normal-motion CSS rules fix the own opacity of `.hero-grid` at `.24` and `.project-visual-backdrop` at `.3`; those elements still consume scene transforms, while their own opacity does not follow the generic scene expression. Contact's `.contact-grid` was removed from scene layers in B.8 and remains static at `.22`. Parent opacity/masks may further affect appearance. Reduced-motion `!important` rules force active scroll layers to opacity one; the static contact grid keeps its fixed opacity. Treat markup keyframes as configuration, not proof that the cascade applies every configured property. (`.hero-art` no longer exists as of the 2026-10-04 portrait redesign — see "Hero: portrait parallax" below, whose layers all follow their configured `--scene-opacity` directly, with no later fixed-opacity override.)
 
 ### Extreme wheel input dampening (2026-10-04; user-authorized narrow exception to native wheel scrolling)
 
@@ -90,7 +90,7 @@ system, so the gap between layers reads as depth rather than every layer moving 
 only tunes existing `useScrollSceneEngine` inputs (`data-damping`, `data-phase`, and travel within each layer's
 already-established keyframe shape) — no new property, scheduler, or engine change.
 
-- **Decorative/background layers** (`.hero-grid`, `.contact-grid`, `.project-visual-backdrop`, `.project-overlay`,
+- **Decorative/background layers** (`.hero-grid`, `.project-visual-backdrop`, `.project-overlay`,
   `.scroll-cue`, the hero portrait's backing plates, Education's chapter crossfade): `data-damping="0.13"`–`"0.145"`
   (from the previous default `0.18` or unset; briefly `0.08`–`0.11` between 2026-10-04 and 2026-11-05 — see the
   correction note below). Lower damping means the rendered value converges toward its target more slowly each
@@ -183,7 +183,7 @@ parallax. See `ARCHITECTURE.md`'s "Experience: scroll-stepped sticky timeline" s
 reasoning (why this composes Hero's sticky-track pattern with `ProjectDetail`'s `IntersectionObserver` chapter-step
 pattern instead of inventing a third scroll mechanism).
 
-- **Trigger / elements:** native document scroll through `.experience-track` (height `entries.length × 100svh`);
+- **Trigger / elements:** native document scroll through `.experience-track` (height `entries.length × 55svh`);
   `.experience-sticky` (`position:sticky;top:0;height:100svh`) is the pinned panel. One invisible, non-interactive
   marker per entry (`[data-experience-step]`) is watched by an `IntersectionObserver` (`rootMargin:"-50% 0px -50%"`,
   `threshold:0`, root = viewport) that sets `activeIndex` when a marker's box crosses the exact vertical center.
@@ -485,3 +485,12 @@ Before modifying a protected motion system, document:
 Follow `CHANGE_PROTOCOL.md` and `REGRESSION_CHECKLIST.md`. Obtain required approval before replacing an owner/system or materially changing protected behavior. Verify slow/fast trackpad input, stepped/rapid physical wheel input, alternating direction, repeated boundaries, hover while scrolling, and detail open/close across relevant viewport and preference combinations. Distinguish simulation from hardware tests and record unavailable verification honestly.
 
 Update motion/architecture documentation and the changelog for authorized meaningful changes. Do not declare completion with unintended lost depth, overwritten hover, jitter, scroll trapping, or broken reduced-motion behavior.
+
+### Profile scene-length budget (2026-12-05, B.8)
+
+The home desktop scroll budget is 12 screens. Experience now allocates `55svh` per year marker (three current entries
+produce a `165svh` track); Education uses a `90svh` track; Contact uses a `90svh` section and sticky panel. Contact's
+decorative grid remains visible but is static; reading layers retain the shared engine's restrained transforms. The
+shared frame scheduler and scene geometry are unchanged. At ≤800 px, Experience and Education still become natural-flow
+content and Contact keeps its `108svh` section / `100svh` inner panel. Reduced motion retains the prior auto-height
+Experience/Education layouts and the prior Contact auto-height section with its `100svh` panel.
