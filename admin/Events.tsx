@@ -1,22 +1,33 @@
 import { useEffect, useMemo, useState } from "react";
 import { EventSchema } from "../src/schema/content.ts";
-import { api, ApiError, type Overview, type Section } from "./api";
-import { ConfirmDialog, EmptyParts, Field, Notice, PageHeader, Tabs, go, message, useLoad, useUnsavedGuard } from "./ui";
+import { api, ApiError, type AgentDraft, type AgentNote, type Overview, type Section } from "./api";
+import { AgentBadge, ConfirmDialog, EmptyParts, Field, Notice, PageHeader, Tabs, go, message, useLoad, useUnsavedGuard } from "./ui";
 import { FormFields, type FormContext } from "./forms/FormFields";
 import { eventEssentialFields, eventKinds, eventLinkFields, eventMomentFields, eventStoryFields } from "./forms/content";
 import { eventCompleteness, score } from "./completeness";
+import { ReviewPanel, at, setAt, type Part } from "./Review";
+import { humanize } from "./forms/spec.ts";
 import { statusLabel } from "./Projects";
 
 // Events (Field log): list newest first, create, edit as a form, discard, delete. Nothing reaches the site before Publish.
 
-type EventSummary = { slug: string; title: string; kind: string; start: string; published: boolean; hasDraft: boolean; version: number };
-type EventDetail = { slug: string; published: Record<string, unknown> | null; draft: Record<string, unknown> | null; version: number };
+type EventSummary = { slug: string; title: string; kind: string; start: string; published: boolean; hasDraft: boolean; version: number; agentDraft?: AgentDraft };
+type EventDetail = { slug: string; published: Record<string, unknown> | null; draft: Record<string, unknown> | null; version: number; agentNote?: AgentNote };
 
 type TabId = "essentials" | "story" | "moments" | "links";
 const TABS: readonly { id: TabId; title: string }[] = [{ id: "essentials", title: "Essentials" }, { id: "story", title: "Story" }, { id: "moments", title: "Moments" }, { id: "links", title: "Links & related project" }];
 const SPECS = { essentials: eventEssentialFields, story: eventStoryFields, moments: eventMomentFields, links: eventLinkFields } as const;
 /** The tab that holds the field at an error path, so a tab can say it needs attention. */
 const tabOf = (path: string) => (Object.keys(SPECS) as TabId[]).find((id) => SPECS[id].some((spec) => spec.key === path.split(".")[0]));
+
+/** Every top-level part of an event, for the review (D2.2). */
+function eventParts(...values: (Record<string, unknown> | null)[]): Part[] {
+  const keys = [...new Set(values.flatMap((value) => Object.keys(value ?? {})))].filter((key) => key !== "slug");
+  return keys.map((key) => {
+    const spec = Object.values(SPECS).flat().find((entry) => entry.key === key);
+    return { id: key, path: [key], label: spec?.label ?? humanize(key), tab: tabOf(key) ?? "essentials" };
+  });
+}
 
 const slugify = (text: string) => text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 
@@ -55,7 +66,7 @@ export function EventsPage({ onSignedOut }: { onSignedOut: () => void }) {
       <ol className="rows">
         {events.map((event) => (
           <li key={event.slug} className="row">
-            <a className="row-title" href={`#/events/${encodeURIComponent(event.slug)}`}>{event.title}<small>{`${event.start} · ${eventKinds.find(([kind]) => kind === event.kind)?.[1] ?? event.kind}`}</small></a>
+            <a className="row-title" href={`#/events/${encodeURIComponent(event.slug)}`}>{event.title}<small>{`${event.start} · ${eventKinds.find(([kind]) => kind === event.kind)?.[1] ?? event.kind}`}</small><AgentBadge draft={event.agentDraft} /></a>
             <span className={`status status--${event.hasDraft ? "draft" : "live"}`}>{statusLabel(event)}</span>
           </li>
         ))}
@@ -121,6 +132,12 @@ export function EventEditor({ slug, overview, onSignedOut, onChanged }: { slug: 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {errors.size > 0 && <Notice tone="error">{`${errors.size === 1 ? "One field needs" : `${errors.size} fields need`} attention before saving.`}</Notice>}
       {dirty && <p className="muted" role="status">Unsaved changes</p>}
+      {event.agentNote && (
+        <ReviewPanel note={event.agentNote} parts={eventParts(event.published, value)} published={event.published ?? {}} current={value} dirty={dirty}
+          onRevert={(part) => { setValue(setAt(value, part.path, at(event.published ?? {}, part.path)) as Record<string, unknown>); setDirty(true); }}
+          onEdit={(part) => setTab(part.tab as TabId)}
+          onDone={async () => { try { await api("DELETE", `/admin/agent-notes/event/${encodeURIComponent(slug)}`); reload(); onChanged(); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); } }} />
+      )}
       <p className="preview-row">
         <a className="button" href={`/admin/preview.html?open=${encodeURIComponent(`/events/${slug}`)}`} target="_blank" rel="noopener">Preview this event ↗</a>
         {dirty && <span className="muted">The preview shows saved drafts: save first to see your latest edits.</span>}

@@ -66,8 +66,8 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 
 | ID | Status | Task | Done when |
 | --- | --- | --- | --- |
-| D2.1 | todo | **Badges:** lists show "Draft by agent · 2 h ago" / "Unsaved draft" | Visible in projects, events and site content lists |
-| D2.2 | todo | **Review view:** per tab, published next to draft with changes marked; Accept (keep), Edit, Discard this part; sources shown | e2e: an agent draft is reviewed, one part discarded, publish shows the rest |
+| D2.1 | done | **Badges:** lists show "Draft by agent · 2 h ago" / "Unsaved draft" | Visible in projects, events and site content lists |
+| D2.2 | done | **Review view:** per tab, published next to draft with changes marked; Accept (keep), Edit, Discard this part; sources shown | e2e: an agent draft is reviewed, one part discarded, publish shows the rest |
 
 ## Phase 6 — Polish and safety
 
@@ -87,3 +87,4 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 - 2026-12-05: D5.1–D5.3 `siteAreas` + `shownOn` per section (checked against `config/` bindings: `content.about` is bound nowhere; `hero.visual` is the default row drawing, so it stays visible); collapsible groups for unused fields; `drawingSpec` shared with the project editor. Unit 108, dashboard e2e 14, build.
 - 2026-12-05: D4.1 event fields split per tab (`eventFields` stays the union), `eventCompleteness`, shared `EmptyParts`, error → tab badge. Dashboard e2e 14 (create, badge counts, moment, preview of a never-published draft, delete), unit 108.
 - 2026-12-05: D1.1–D1.4 `apps/api/src/agent/` (tokens, guard-free MCP controller with bearer tokens, drafts service, guide built from the dashboard's field specs + `z.toJSONSchema`). Tested with the official MCP SDK client (dev dependency): API 37 (6 new), dashboard e2e 15 (token create/revoke), unit 108, build.
+- 2026-12-05: D2.1/D2.2 `admin/Review.tsx` (parts, readable line diff, keep/edit/discard), API `agentDraft` in lists, `agentNote` on items, `DELETE /admin/agent-notes/:entity/:key`. Found while testing: hidden projects' results blocked publishing (fixed in compose + results save; API test). API 37, dashboard e2e 16, unit 108, build.

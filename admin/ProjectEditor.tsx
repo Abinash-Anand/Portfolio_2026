@@ -7,6 +7,8 @@ import { architectureFields, architectureStoryFields, caseStudyLinkFields, decis
 import { ConfirmDialog, EmptyParts, Field, Notice, PageHeader, Tabs, go, message, useLoad, useUnsavedGuard } from "./ui";
 import { statusLabel } from "./Projects";
 import { completeness, score, type Completeness } from "./completeness";
+import { ReviewPanel, at, setAt, type Part } from "./Review";
+import { humanize } from "./forms/spec.ts";
 
 type Link = { kind: "repository" | "demo" | "documentation" | "evidence" | "other"; label: string; href: string };
 const BASIC = ["title", "summary", "category", "kicker", "role", "year", "outcome", "result", "stack", "highlights", "links", "disciplines", "featured", "caseStudyContent", "tiers", "layers", "principles", "media", "visual"] as const;
@@ -17,6 +19,25 @@ const TABS: readonly { id: TabId; title: string }[] = [
   { id: "essentials", title: "Essentials" }, { id: "story", title: "Story" }, { id: "architecture", title: "Architecture" },
   { id: "decisions", title: "Decisions" }, { id: "learnings", title: "Learnings" }, { id: "settings", title: "Links & settings" },
 ];
+
+// Where each part of a project is edited, and its name in the review (D2.2).
+const PART_TABS: Record<string, TabId> = {
+  title: "essentials", summary: "essentials", category: "essentials", kicker: "essentials", role: "essentials", year: "essentials", stack: "essentials", media: "essentials", outcome: "essentials",
+  result: "essentials", disciplines: "essentials", highlights: "essentials", visual: "essentials", featured: "essentials",
+  "caseStudyContent.problem": "story", "caseStudyContent.context": "story", "caseStudyContent.role": "story", "caseStudyContent.constraints": "story", "caseStudyContent.overview": "story", "caseStudyContent.challenges": "story",
+  layers: "architecture", tiers: "architecture", "caseStudyContent.architecture": "architecture", "caseStudyContent.implementation": "architecture", "caseStudyContent.visuals": "architecture",
+  "caseStudyContent.technicalDecisions": "decisions", principles: "decisions", "caseStudyContent.learnings": "learnings", "caseStudyContent.results": "learnings",
+  links: "settings", "caseStudyContent.links": "settings",
+};
+const PART_LABELS: Record<string, string> = { media: "Cover image or video", visual: "Row drawing", result: "Headline result", layers: "Layer chapters", tiers: "Architecture tiers", "caseStudyContent.architecture": "Architecture text", "caseStudyContent.technicalDecisions": "Decisions", "caseStudyContent.role": "Your role (case study)", "caseStudyContent.links": "Case-study links", "caseStudyContent.results": "Documented results", "caseStudyContent.visuals": "Diagrams and visuals" };
+
+/** Every part of a project the review compares: top-level fields, and the case study one part at a time. */
+function projectParts(...values: (Record<string, unknown> | null | undefined)[]): Part[] {
+  const keys = new Set(values.flatMap((value) => Object.keys(value ?? {})).filter((key) => !["schemaVersion", "order", "caseStudyContent"].includes(key)));
+  const study = new Set(values.flatMap((value) => Object.keys((value?.caseStudyContent as Record<string, unknown> | undefined) ?? {})).filter((key) => key !== "projectSlug"));
+  const part = (path: string[]): Part => { const id = path.join("."); return { id, path, label: PART_LABELS[id] ?? humanize(path[path.length - 1]!), tab: PART_TABS[id] ?? "settings" }; };
+  return [...[...keys].map((key) => part([key])), ...[...study].map((key) => part(["caseStudyContent", key]))];
+}
 
 type Highlight = string | { text: string; evidence: string; discipline?: string };
 type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; outcome: string; result: { value: string; label: string } | undefined; media: Record<string, unknown> | undefined; visual: Record<string, unknown> | undefined; stack: string; highlights: Highlight[]; disciplines: string[]; featured: boolean; caseStudy: Record<string, unknown> | undefined; architecture: Record<string, unknown[]>; links: Link[]; advanced: string };
@@ -147,6 +168,20 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
     } catch (failure) { setDeleting({ busy: false, error: message(failure) }); }
   }
 
+  // Compare like with like: the published version as this form would save it (e.g. `featured: false` spelled out).
+  const published = data.published ? toMetadata(toForm(data.published)).metadata ?? data.published : {};
+  const review = data.agentNote && built.metadata ? (
+    <ReviewPanel note={data.agentNote} parts={projectParts(published, built.metadata)} published={published} current={built.metadata} dirty={dirty}
+      onRevert={(part) => {
+        let next = setAt(built.metadata, part.path, at(published, part.path)) as Record<string, unknown>;
+        // The case study is all or nothing: reverting its last part to "not there" removes the case study.
+        if (part.path[0] === "caseStudyContent" && Object.keys((next.caseStudyContent as Record<string, unknown>) ?? {}).every((key) => key === "projectSlug")) next = setAt(next, ["caseStudyContent"], published.caseStudyContent) as Record<string, unknown>;
+        setForm(toForm(next)); setDirty(true);
+      }}
+      onEdit={(part) => { setTab(part.tab as TabId); document.getElementById("project-tabs")?.scrollIntoView({ block: "start" }); }}
+      onDone={async () => { try { await api("DELETE", `/admin/agent-notes/project/${encodeURIComponent(slug)}`); reload(); onChanged(); } catch (failure) { setNotice({ tone: "error", text: message(failure) }); } }} />
+  ) : null;
+
   const caseStudyOff = (
     <div className="tab-note">
       <p>This project has no case study yet, so its page shows only the cover.</p>
@@ -176,6 +211,8 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
         {dirty && settings.visible && <span className="muted"> The preview shows saved drafts: save first to see your latest edits.</span>}
       </p>
 
+      {review}
+      <div id="project-tabs" />
       <Tabs label="Project parts" tabs={tabs} selected={tab} onSelect={(id) => setTab(id as TabId)}>
         {tab === "essentials" && <>
           {missing("essentials")}

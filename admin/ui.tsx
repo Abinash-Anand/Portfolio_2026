@@ -67,6 +67,22 @@ export function PageHeader({ eyebrow, title, actions }: { eyebrow: string; title
 
 export const formatTime = (value: string | null) => value ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";
 
+/** "just now", "5 min ago", "2 h ago", "3 days ago". */
+export function ago(value: string, now = Date.now()): string {
+  const minutes = Math.max(0, Math.round((now - new Date(value).getTime()) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
+}
+
+/** Marks an item whose draft an agent wrote and the owner has not reviewed yet (D2.1). */
+export function AgentBadge({ draft }: { draft?: { agent: string; updatedAt: string } | null }) {
+  return draft ? <small className="agent-badge">{`Draft by agent “${draft.agent}” · ${ago(draft.updatedAt)} · review before publishing`}</small> : null;
+}
+
 /**
  * An in-page confirmation (a modal <dialog>: focus stays inside, Escape cancels) in place of the browser's confirm and
  * prompt boxes, which can be blocked and cannot explain much. `actions` are extra choices, e.g. "Hide instead".

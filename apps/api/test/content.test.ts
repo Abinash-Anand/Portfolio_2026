@@ -102,7 +102,18 @@ test("reordering, hiding and deleting projects reach the site on the next publis
   assert.equal((await owner.request("PUT", "/admin/projects-order", { slugs: order.slice(1) })).status, 400, "must list every project");
   assert.equal((await owner.request("PUT", "/admin/projects-order", { slugs: order })).status, 200);
   assert.equal((await owner.request("PATCH", "/admin/projects/founderx", { visible: false })).status, 200);
-  const results = (await owner.request("GET", "/admin/sections/results")).body.published as { source: { id: string } }[];
+  const results = (await owner.request("GET", "/admin/sections/results")).body.published as { source: { kind: string; id: string } }[];
+  // Hiding is the safe alternative to deleting: results that point at a hidden project are left off the site instead
+  // of blocking the publish, and the results section stays editable; an unknown project is still refused.
+  assert.equal((await owner.request("PATCH", "/admin/projects/parkrabbit", { visible: false })).status, 200);
+  const hidden = await owner.request("GET", "/admin/preview");
+  assert.equal(hidden.body.error, null, hidden.body.error);
+  assert.ok(!hidden.body.document.results.some((result: { source: { id: string } }) => result.source.id === "parkrabbit"));
+  assert.equal((await owner.request("PUT", "/admin/sections/results", { content: results })).status, 200, "results naming a hidden project can be saved");
+  const unknown = await owner.request("PUT", "/admin/sections/results", { content: [...results, { value: "1", label: "x", source: { kind: "project", id: "no-such-project" } }] });
+  assert.equal(unknown.status, 400);
+  assert.match(unknown.body.detail, /results\[\d+\]\.source\.id: unknown project no-such-project/);
+  assert.equal((await owner.request("PATCH", "/admin/projects/parkrabbit", { visible: true })).status, 200);
   const refused = await owner.request("DELETE", "/admin/projects/parkrabbit");
   assert.equal(refused.status, 409, "a project that results point at is not deleted");
   assert.match(refused.body.detail, /^2 results point at this project: .*“500\+ concurrent state updates”.*Site content → Results.*hide the project instead/);

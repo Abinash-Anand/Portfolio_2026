@@ -3345,3 +3345,20 @@ risk and test plan were stated to the user before any edit.
   cleared on publish or discard, never published. An agent cannot add `evidence: "verified"`. Revisions name the
   agent (`actor_label`). New projects from an agent start hidden.
 - Guide for the owner: `docs/dashboard/AGENT_DRAFTS.md`.
+
+## 2026-12-05 — D2.1/D2.2: Review an agent's draft
+
+- Projects, Events and Site content lists mark items an agent drafted: "Draft by agent “name” · 2 h ago · review
+  before publishing".
+- Opening such an item shows a review panel: the agent's summary and sources, then each changed part with what the
+  site has now beside the draft (changed lines struck through / underlined). Per part: *Keep*, *Edit* (jumps to its
+  tab), *Discard this part* (back to the published version as an unsaved change). *Done reviewing* clears the agent's
+  note; the draft stays until publish or discard.
+
+### Fixed
+
+- Hiding a project that results point at (the D0.2 *Hide instead* path) made every later publish fail ("unknown
+  project"). Results of a hidden project are now left off the site (they had nowhere to show) and come back when it is
+  shown again; Site content → Results stays saveable, and a result naming a project that does not exist is still
+  refused with its path.
+- Project rows with an extra badge no longer wrap the "Shown on site" toggle onto a second line.

@@ -522,6 +522,58 @@ test("Account → Agent tokens: create (shown once, with the Claude Code command
   expect((await ping()).status()).toBe(401);
 });
 
+test("an agent's draft is badged, reviewed part by part, one part discarded, and publish shows the rest (D2.1, D2.2)", async () => {
+  // The agent: a token from Account, then MCP calls as Claude Code would make them.
+  await page.goto("/admin/#/account");
+  await page.getByLabel("New agent token").fill("Reviewer bot");
+  await page.getByRole("button", { name: "Create token" }).click();
+  const secret = await page.getByLabel("Token", { exact: true }).inputValue();
+  await page.getByRole("button", { name: "Done, hide it" }).click();
+  const mcp = async (name: string, args: Record<string, unknown>) => {
+    const response = await page.request.post("/api/mcp", { headers: { authorization: `Bearer ${secret}`, origin: "" }, data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } } });
+    const result = (await response.json()).result;
+    expect(result.isError, result.content[0].text).toBeFalsy();
+    return JSON.parse(result.content[0].text);
+  };
+  const project = await mcp("get_project", { slug: "synthgraph" });
+  const before = project.published;
+  await mcp("save_project_draft", {
+    slug: "synthgraph", version: project.version, summary: "Sharper summary and outcome from the README.", sources: [{ file: "README.md", commit: "0123abcd" }],
+    metadata: { ...(project.draft ?? before), summary: "Agent summary from the README.", outcome: "Agent outcome nobody checked." },
+  });
+
+  await page.goto("/admin/#/projects");
+  await expect(page.locator("a.row-title", { hasText: "SynthGraph" }).locator(".agent-badge")).toHaveText(/^Draft by agent “Reviewer bot” · (just now|\d+ min ago)/);
+  await page.locator(".row-title", { hasText: "SynthGraph" }).click();
+  const review = page.locator("section.review");
+  await expect(review.getByRole("heading", { level: 2 })).toHaveText(/Review the agent's draft \(2 parts changed\)/);
+  await expect(review).toContainText("Sharper summary and outcome from the README.");
+  await review.getByText("Sources the agent read (1)").click();
+  await expect(review.locator(".review-sources")).toContainText("README.md at 0123abcd");
+  const outcome = review.locator(".review-part", { has: page.getByRole("heading", { name: "Outcome" }) });
+  await expect(outcome.locator("ins")).toHaveText("Agent outcome nobody checked.");
+  await expect(outcome.locator("del")).toHaveText(String(before.outcome));
+  await review.locator(".review-part", { has: page.getByRole("heading", { name: "Summary" }) }).getByRole("button", { name: "Keep" }).click();
+  await outcome.getByRole("button", { name: "Discard this part: Outcome" }).click();
+  await expect(review.getByRole("heading", { level: 2 })).toHaveText(/\(1 part changed\)/);
+  await expect(page.getByLabel("Outcome")).toHaveValue(String(before.outcome));
+  await expect(review.getByRole("button", { name: "Done reviewing" })).toBeDisabled();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await review.getByRole("button", { name: "Done reviewing" }).click();
+  await expect(review).toHaveCount(0);
+  await page.goto("/admin/#/projects");
+  await expect(page.locator("a.row-title", { hasText: "SynthGraph" }).locator(".agent-badge")).toHaveCount(0);
+
+  await page.goto("/admin/#/publish");
+  await page.getByRole("button", { name: "Publish site" }).click();
+  await expect(page.getByText(/Published\. The site rebuilds/)).toBeVisible();
+  const synth = (await snapshot()).document.projects.find((entry: { slug: string }) => entry.slug === "synthgraph").metadata;
+  expect(synth.summary).toBe("Agent summary from the README.");
+  expect(synth.outcome).toBe(before.outcome);
+  expect(JSON.stringify(await snapshot())).not.toContain("0123abcd");
+});
+
 test("signing out ends the session; the passkey signs back in", async () => {
   await authPage.goto("/admin/#/account");
   await expect(authPage.getByText("E2E laptop")).toBeVisible();
