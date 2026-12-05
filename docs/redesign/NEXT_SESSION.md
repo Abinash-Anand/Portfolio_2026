@@ -1,5 +1,9 @@
 # Next session: Phase F (fix and redo)
 
+> **Status 2026-12-05:** F.0–F.9 and F.12 are done on branch `claude/phase-f-fix-redo`. F.10 waits for a Cloudflare
+> token with Account Analytics Read + Zone Analytics Read (+ Zone Read) on `abinashanand.de`; F.11 waits for the
+> `R2_TEST_*` variables. The owner's dashboard edits are listed in `docs/redesign/COPY_CHANGES.md`.
+
 Read this, then `docs/redesign/HANDOFF.md`, then Phase F in `redesignTaskList.md`. `AGENTS.md` rules always apply.
 
 ## Where things stand (2026-12-05)

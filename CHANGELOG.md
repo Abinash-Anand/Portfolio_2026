@@ -3269,3 +3269,9 @@ risk and test plan were stated to the user before any edit.
   *Preview drafts* never played an uploaded clip. Now `media-src 'self' blob: https:` (Vercel and nginx).
 - Tests: a unit test on both CSPs; an e2e test that a project's video plays in the row preview and on the
   case-study cover. Findings in `docs/redesign/MEDIA.md` §6.
+
+## 2026-12-05 — RF.12: Phase F wrap-up
+
+- Full suite green on the branch; dashboard e2e follows the new home (featured projects in the hero, results as
+  the second section). Before/after screenshot sheets of every page were produced with `pnpm ux:sheets`.
+- Waiting on access: F.10 (Cloudflare analytics permissions) and F.11 (test bucket variables).
