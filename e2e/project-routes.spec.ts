@@ -76,7 +76,7 @@ test("closing twice in a row never leaves the site", async ({ page }) => {
   expect(path(page)).toBe("/");
 });
 
-test("a direct link loads the project, survives refresh, and closing lands on its row", async ({ page }) => {
+test("a direct link loads the project, survives refresh, and closing returns to its first home source", async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto("/projects/northstar");
   await expect(overlay(page).locator(".detail-title")).toHaveText("Northstar");
@@ -88,7 +88,8 @@ test("a direct link loads the project, survives refresh, and closing lands on it
   expect(path(page)).toBe("/");
   await expect(page).toHaveTitle(/ · /, { timeout: 2_000 });
   expect(await page.title()).not.toMatch(/Northstar/);
-  const target = row(page, "Northstar");
+  const target = page.locator('a[href="/projects/northstar"]').first();
+  await expect(target).toHaveClass(/result-tile/);
   await expect(target).toBeInViewport();
   await expect(target).toBeFocused();
   expect(errors).toEqual([]);

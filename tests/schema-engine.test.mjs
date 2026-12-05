@@ -43,6 +43,37 @@ test("the repository's site bundle is valid and every node is renderable by the 
   assert.ok(bundle.site.routes.some((route) => route.path === "/"), "a root route exists");
 });
 
+test("the index hero shows sourced featured work and makes the CV action conditional on a published resume", () => {
+  const portfolio = storeFor(fixture).portfolio;
+  const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(config(), registeredTypes) }));
+  const hero = html.slice(html.indexOf('<section class="hero-index"'), html.indexOf('<section class="hero-index"') + 7000);
+  assert.match(hero, /Full-stack engineer/);
+  assert.match(hero, /Available for selected projects/);
+  assert.match(hero, /href="\/projects"[^>]*>See all projects/);
+  assert.match(hero, /href="\/projects\/code-sentinel"/);
+  assert.match(hero, /Under a minute/);
+  assert.doesNotMatch(hero, /Download CV/);
+  assert.equal(portfolio.projects.filter((project) => project.metadata.featured).length, 1);
+
+  const withResume = structuredClone(fixture);
+  withResume.resume = { label: "Download CV", href: "https://resume.example.test/cv.pdf" };
+  const resumeStore = storeFor(withResume);
+  const resumedHtml = renderToStaticMarkup(React.createElement(App, { store: resumeStore, bundle: parseSiteBundle(config(), registeredTypes) }));
+  const resumedHero = resumedHtml.slice(resumedHtml.indexOf('<section class="hero-index"'), resumedHtml.indexOf('<section class="hero-index"') + 7000);
+  assert.match(resumedHero, /href="https:\/\/resume\.example\.test\/cv\.pdf"[^>]*download/);
+  assert.match(resumedHero, /Download CV/);
+});
+
+test("numbers first renders repository results with case-study and role links", () => {
+  const store = storeFor(realDocument);
+  const html = renderToStaticMarkup(React.createElement(App, { store, bundle: parseSiteBundle(config(), registeredTypes) }));
+  assert.match(html, /class="results page-section" id="results"/);
+  assert.match(html, /href="\/projects\/synthgraph"[^>]*><b>230\+<\/b>/);
+  assert.match(html, /href="\/experience#letstream"[^>]*><b>40%<\/b>/);
+  assert.match(html, /Letstream · Software Development Engineer I/);
+  assert.equal((html.match(/class="result-tile/g) ?? []).length, realDocument.results.length);
+});
+
 test("schemas reject CSS, unknown actions, bad paths, duplicate ids and dangling routes", () => {
   const node = (extra) => ({ id: "n", type: "hero", ...extra });
   assert.equal(NodeSchema.safeParse(node({ style: { color: "red" } })).success, false, "raw CSS in style");
@@ -163,10 +194,10 @@ test("a node that cannot render degrades to nothing in production while the rest
   console.error = (message) => errors.push(String(message));
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(bundle) }));
   console.error = error;
-  assert.match(html, /class="hero"/);
+  assert.match(html, /class="hero-index"/);
   assert.match(html, /id="work"/);
   assert.match(html, /<footer>/);
-  assert.equal((html.match(/class="hero"/g) ?? []).length, 1, "the hero with an unsupported trigger is skipped");
+  assert.equal((html.match(/class="hero-index"/g) ?? []).length, 1, "the hero with an unsupported trigger is skipped");
   assert.doesNotMatch(html, /schema-diagnostic/, "no diagnostics in production");
   assert.ok(errors.some((message) => /mystery.*unregistered/.test(message)));
   assert.ok(errors.some((message) => /broken-header.*(index|eyebrow|title)/.test(message)));
@@ -182,7 +213,7 @@ test("page composition is data: reordering and removing nodes in JSON changes th
   bundle.pages.home.children = children.filter((node) => node.id !== "stack");
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(bundle) }));
   assert.ok(html.indexOf('id="contact"') < html.indexOf('id="work"'), "contact moved before work");
-  assert.doesNotMatch(html, /stack-field/, "the stack section is gone");
+  assert.doesNotMatch(html, /stack-depths/, "the stack section is gone");
 });
 
 test("motion is a token: style.motion none removes scroll scenes and reveals from a subtree", () => {
@@ -244,9 +275,11 @@ test("engineering matrix: filled marks need discipline-tagged evidence, outlined
     else assert.equal(mark, null);
   }));
   assert.ok(matrix.flat().some((mark) => mark?.level === "evidence"), "the fixture exercises filled marks");
+  const pages = config().pages;
+  assert.equal([...nodes(pages.home.children)].filter((node) => node.type === "engineering_matrix").length, 0, "home no longer contains the matrix");
+  assert.equal([...nodes(pages.about.children)].filter((node) => node.type === "engineering_matrix").length, 1, "about contains one matrix");
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture) }));
-  assert.match(html, /<table class="engineering-table"><caption class="visually-hidden">/);
-  assert.match(html, /<th scope="row">/);
+  assert.doesNotMatch(html, /engineering-table/, "the default home page has no matrix markup");
 });
 
 test("visibleWhen: empty events hide the Field log section and the /events route; events show both", () => {

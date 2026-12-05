@@ -3,13 +3,16 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { outbox } from "../playwright.dashboard.config";
 
-// One owner session through the whole lifecycle, in order: email-link sign-in, first passkey, import, edit, validate, create, publish,
-// preview, sign out and back in. The virtual authenticator persists across the steps like a real device would.
+// Sign in and enroll the virtual passkey once, persist the authenticated cookies for the editing tests, then exercise
+// sign-out and passkey sign-in separately. Production auth rate limits stay enabled throughout.
 test.describe.configure({ mode: "serial" });
 
 const API = "http://localhost:3100/api";
+let authContext: BrowserContext;
+let authPage: Page;
 let context: BrowserContext;
 let page: Page;
+const sessionState = resolve("test-results/dashboard-owner-session.json");
 const snapshot = async () => (await (await fetch(`${API}/public/snapshot`, { headers: { authorization: `Bearer ${"b".repeat(40)}` } })).json());
 
 /** The newest sign-in link the API's console email adapter wrote to the outbox file. */
@@ -22,15 +25,22 @@ function latestSignInLink(): string {
 
 test.beforeAll(async ({ browser }) => {
   rmSync(outbox, { force: true });
-  context = await browser.newContext();
-  page = await context.newPage();
-  const cdp = await context.newCDPSession(page);
+  rmSync(sessionState, { force: true });
+  authContext = await browser.newContext();
+  authPage = await authContext.newPage();
+  context = authContext;
+  page = authPage;
+  const cdp = await authContext.newCDPSession(authPage);
   await cdp.send("WebAuthn.enable");
   await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
 });
-test.afterAll(async () => { await context.close(); });
+test.afterAll(async () => {
+  await context.close();
+  if (context !== authContext) await authContext.close();
+  rmSync(sessionState, { force: true });
+});
 
-test("first visit: an email link signs the owner in, then this device's passkey is added", async () => {
+test("first visit: an email link signs the owner in, then this device's passkey is added", async ({ browser }) => {
   await page.goto("/admin/");
   await expect(page.getByText("No passkey yet.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
@@ -57,12 +67,19 @@ test("first visit: an email link signs the owner in, then this device's passkey 
   await page.getByRole("button", { name: "Add passkey" }).click();
   await expect(page.getByRole("heading", { name: "Import your current site" })).toBeVisible();
 
-  const stranger = await context.browser()!.newContext();   // signed out, like another device
+  const stranger = await authContext.browser()!.newContext();   // signed out, like another device
   const reuse = await stranger.newPage();
   await reuse.goto(`/admin/${link}`);
   await reuse.getByRole("button", { name: "Continue" }).click();
   await expect(reuse.getByRole("alert")).toContainText("expired or was already used");
   await stranger.close();
+
+  // Persist the authenticated cookies once; the dashboard tests below all reuse this session instead of repeating sign-in.
+  await authContext.storageState({ path: sessionState });
+  context = await browser.newContext({ storageState: sessionState });
+  page = await context.newPage();
+  await page.goto("/admin/");
+  await expect(page.getByRole("heading", { name: "Import your current site" })).toBeVisible();
 });
 
 test("importing portfolio.json makes every project editable and publishes it once", async () => {
@@ -75,6 +92,7 @@ test("importing portfolio.json makes every project editable and publishes it onc
 
 test("editing a project saves a private draft; invalid JSON blocks saving with the reason", async () => {
   await page.locator(".row-title", { hasText: "ParkRabbit" }).click();
+  await expect(page.getByLabel("Featured in home hero")).toBeChecked();
   await page.getByLabel("Summary").fill("Edited in the dashboard e2e test.");
   await page.getByLabel("Outcome").fill("Pushes parking updates in real time.");
   const result = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Headline result$/ }) });
@@ -198,6 +216,14 @@ test("every site section is a form: one field edited and saved per section, erro
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByText("Draft saved."), key).toBeVisible();
   }
+  await page.goto("/admin/#/site/technologies");
+  const typescript = page.locator('details.list-item:has(> summary:text-is("TypeScript"))');
+  await typescript.getByLabel("Depth", { exact: true }).selectOption("daily");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await page.goto("/admin/#/site/technologies");
+  const savedTypescript = page.locator('details.list-item:has(> summary:text-is("TypeScript"))');
+  await expect(savedTypescript.getByLabel("Depth", { exact: true })).toHaveValue("daily");
   // The CV: no link → a link, with its text.
   await page.goto("/admin/#/site/resume");
   await page.getByLabel("A link").check();
@@ -230,7 +256,7 @@ test("design and pages: change a colour, reorder and hide a section, preview sho
 
   await page.goto("/admin/#/pages");
   await page.locator(".row-title", { hasText: "Home" }).click();
-  await page.getByRole("button", { name: "Move Engineering up" }).click();
+  await page.getByRole("button", { name: "Move Experience up" }).click();
   await page.locator(".page-sections li", { hasText: "Services" }).getByLabel("Shown").uncheck();
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
@@ -240,7 +266,7 @@ test("design and pages: change a colour, reorder and hide a section, preview sho
   await expect(preview.locator("main > section").first()).toBeAttached();
   expect(await preview.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-ink").trim())).toBe("#222222");
   const order = await preview.locator("main > section[id]").evaluateAll((sections) => sections.map((section) => section.id));
-  expect(order.indexOf("engineering")).toBeLessThan(order.indexOf("stack"));
+  expect(order.indexOf("experience")).toBeLessThan(order.indexOf("work"));
   expect(order).not.toContain("services");
   await preview.close();
 
@@ -250,16 +276,16 @@ test("design and pages: change a colour, reorder and hide a section, preview sho
   const { presentation } = await snapshot();
   expect(presentation.theme.color.ink).toBe("#222222");
   const home = presentation.pages.home.children.map((node: { id: string; hidden?: boolean }) => node.id);
-  expect(home.indexOf("engineering")).toBeLessThan(home.indexOf("stack"));
+  expect(home.indexOf("experience")).toBeLessThan(home.indexOf("work"));
   expect(presentation.pages.home.children.find((node: { id: string }) => node.id === "services").hidden).toBe(true);
 });
 
 test("signing out ends the session; the passkey signs back in", async () => {
-  await page.goto("/admin/#/account");
-  await expect(page.getByText("E2E laptop")).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
-  expect((await (await page.request.get("/api/admin/overview")).status())).toBe(401);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.locator(".sidebar")).toBeVisible();
+  await authPage.goto("/admin/#/account");
+  await expect(authPage.getByText("E2E laptop")).toBeVisible();
+  await authPage.getByRole("button", { name: "Sign out" }).click();
+  await expect(authPage.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
+  expect((await (await authPage.request.get("/api/admin/overview")).status())).toBe(401);
+  await authPage.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(authPage.locator(".sidebar")).toBeVisible();
 });

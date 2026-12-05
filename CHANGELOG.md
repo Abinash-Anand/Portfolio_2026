@@ -2997,3 +2997,80 @@ risk and test plan were stated to the user before any edit.
 - Verified with TypeScript, 92 unit tests, focused API tests (11), dashboard e2e (9), full serial public e2e
   (61 passed, 3 skipped), build and UX check (0 axe violations at both widths, 125.6 KB gzip, 0 long tasks).
   Browser testing used headless Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — RB.0: Reuse the dashboard e2e session
+
+- The dashboard suite now saves the signed-in cookie state after the first visit/passkey test and restores it for the
+  dashboard editing tests. The sign-in and sign-out/passkey tests still exercise the real authentication flows.
+- Updated the page-order e2e assertion to use the current Experience and Work sections after B.7 removed Engineering
+  from the home page; the reorder and publish assertions remain covered.
+- Production throttles remain unchanged. The API tests continue to cover the magic-link request limit.
+- Verified with two consecutive dashboard e2e runs (9/9 each) and the API suite (24/24, including HTTP rate-limit coverage).
+
+## 2026-12-05 — B.2: Index hero
+
+- Added the schema-validated index hero variant with concise profile facts, conditional CV action, portrait, and rows for
+  featured projects with their existing outcomes and results. Added an editor control for the existing featured flag.
+- Kept copy and results sourced from repository content; the CV action stays hidden while no resume is published. Added
+  the two portrait spacing tokens and ignored the local `.pw-cache/` browser installation.
+- Verified with TypeScript, 93 unit tests, build, UX audit (0 axe violations across routes and widths, 126.2 KB gzip,
+  0 long tasks), API tests (24), dashboard e2e (9), focused hero e2e (2 viewport runs), and full serial public e2e
+  (63 passed, 3 skipped).
+  Browser checks used simulated input in headless Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — B.2: Reverify the index hero after RB.0
+
+- Reopened B.2 after the dashboard auth throttling fix. The existing hero met the desktop/phone first-screen criteria;
+  expanded its unit test to verify both absent and published resume behavior. No production design or content changes
+  were needed.
+- Verified with TypeScript, 89 unit tests, build, UX (0 axe violations across routes and widths, 125.8 KB gzip, 0 long
+  tasks), focused hero e2e at 1440×900 and 390×844, and full serial public e2e (71 passed, 3 skipped). The hero e2e
+  also checks first-result visibility, keyboard activation, Escape dismissal, and reduced motion. Headless Chromium;
+  no physical-device testing was performed.
+
+## 2026-12-05 — B.8: Shorten home scroll scenes
+
+- Reduced the Experience runway to 55svh per entry, Education to 90svh, and Contact to 90svh; kept reading layers and
+  education progression, and made Contact's decorative grid static. Added the 12-screen desktop cap to `ux:check`.
+- Measured home at 11.8 desktop screens versus 14.6 before; phone remains 14.1. Reduced-motion lengths remain 10.4
+  desktop and 14.1 phone. UX reports 0 axe violations, 125.8 KB initial JS gzip, and 0 long tasks. TypeScript, 89 unit
+  tests, build, focused Experience e2e, and full serial e2e (73 passed, 3 skipped) pass. Browser checks used simulated
+  input in headless Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — B.9: Superseded by E.4
+
+- No separate case-study opening implementation was added; E.4 owns the cover, results and full case-study layout, so
+  B.9's summary/role/result/stack opening is handled as part of that task.
+
+## 2026-12-05 — B.5: Numbers first
+
+- Added a registered, Zod-validated results block after the home hero. It renders all values from the validated results
+  list, with three columns on desktop, two on phones, and source links to project overlays or specific experience entries.
+- For a direct project URL, Escape returns focus to the first matching home source link; the new result tile is the target
+  when it appears before the project row.
+- Added a `hairline` spacing token and a mobile result-value token. Test fixture cases reuse its existing project result,
+  benchmark and role start year; no production result values changed.
+- Verified with TypeScript, 94 unit tests, build, UX audit (0 axe violations across routes and widths, 126.6 KB gzip,
+  0 long tasks), API tests (24), dashboard e2e (9), targeted keyboard/reduced-motion e2e (4), and full serial public e2e
+  (67 passed, 3 skipped).
+  Browser checks used simulated input in headless Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — B.6: Stack by depth
+
+- Replaced the hover-dependent brick wall with three responsive tiers. Every tool keeps its usage beside its name,
+  visible without hover; the old stack layout helper and wall-specific motion/styles were removed.
+- Added optional `daily`, `shipped`, or `familiar` depth to the shared content schema and dashboard technology form.
+  Legacy items normalize to `shipped`. Production depths remain unset until owner review in O.4; no proficiency levels
+  were inferred. Existing JSONB storage and shared validation need no SQL migration.
+- Verified with TypeScript, 89 unit tests, build, API tests (24), dashboard e2e (9), UX check (0 axe violations,
+  125.7 KB gzip, 0 long tasks), targeted desktop/phone/reduced-motion e2e, and full serial public e2e (69 passed,
+  3 skipped). Browser testing used headless Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — B.7: Evidence matrix on About
+
+- Removed the engineering matrix from home and kept it on `/about`. Desktop retains the full discipline/project table;
+  mobile shows only evidence-backed project links and collapses tag-only disciplines into one “Also worked on” line.
+- Kept the summary label in the about page JSON and left the existing shared highlight/evidence model unchanged.
+- Verified with TypeScript, 89 unit tests, build, UX check (0 axe violations, 125.8 KB gzip, 0 long tasks), focused
+  engineering e2e (8/8) and full serial public e2e (71 passed, 3 skipped). Home measures 14.6 screens at desktop and
+  14.1 on phone; browser checks used headless Chromium, with no physical-device testing performed.

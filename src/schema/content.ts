@@ -209,6 +209,7 @@ export const PortfolioDocumentSchema = z.strictObject({
   experience: z.array(experienceEntry),
   technologies: z.array(z.strictObject({ label: text, items: z.array(z.strictObject({
     name: text,
+    depth: z.enum(["daily", "shipped", "familiar"]).optional(),
     usedIn: z.array(z.union([z.strictObject({ project: slug }), z.strictObject({ label: text })], { error: "must be {project: <slug>} or {label: <text>}" })).min(1, "must name at least one project or place"),
   })) })),
   disciplines: z.array(z.strictObject({ id: disciplineId, label: text, summary: text })),

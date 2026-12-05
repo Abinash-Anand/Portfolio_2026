@@ -27,12 +27,21 @@ const props = z.object({
   projects: entities<Project>(),
   labels: entity<Labels>(),
   caption: text,
+  alsoWorkedOnLabel: text,
 });
 
-function EngineeringMatrix({ disciplines, projects, labels, caption, actions }: BlockProps<z.infer<typeof props>>) {
+function EngineeringMatrix({ disciplines, projects, labels, caption, alsoWorkedOnLabel, actions }: BlockProps<z.infer<typeof props>>) {
   const m = useMotion();
   const matrix = engineeringMatrix(disciplines, projects);
   const [active, setActive] = useState<{ row: number; column: number } | null>(null);
+  const evidenceRows = disciplines.flatMap((discipline, row) => {
+    const evidence = projects.flatMap((project, column) => matrix[row]![column]?.level === "evidence" ? [{ project, column, mark: matrix[row]![column]! }] : []);
+    return evidence.length ? [{ discipline, row, evidence }] : [];
+  });
+  const taggedOnly = disciplines.flatMap((discipline, row) => {
+    const marks = matrix[row]!;
+    return marks.some((mark) => mark?.level === "tagged") && !marks.some((mark) => mark?.level === "evidence") ? [discipline.label] : [];
+  });
   const describe = (row: number, column: number) => {
     const mark = matrix[row]![column]!;
     const head = `${disciplines[row]!.label} · ${projects[column]!.metadata.title}`;
@@ -80,25 +89,22 @@ function EngineeringMatrix({ disciplines, projects, labels, caption, actions }: 
         <li><span className="engineering-mark engineering-mark--tagged" />{labels.legendTagged}</li>
       </ul>
       <ul className="engineering-list">
-        {disciplines.map((discipline, row) => (
+        {evidenceRows.map(({ discipline, row, evidence }) => (
           <li key={discipline.id}>
             <h3>{discipline.label}</h3>
             <p>{discipline.summary}</p>
             <ul>
-              {projects.map((project, column) => {
-                const mark = matrix[row]![column];
-                if (!mark) return null;
-                return (
+              {evidence.map(({ project, column, mark }) => (
                   <li key={project.metadata.slug}>
-                    {link(row, column, "engineering-line", <>{project.metadata.title} — {mark.level === "evidence" ? mark.text : labels.legendTagged}</>)}
+                    {link(row, column, "engineering-line", <>{project.metadata.title} — {mark.text}</>)}
                     {level(mark) && <span className="evidence-label">{level(mark)}</span>}
                   </li>
-                );
-              })}
+              ))}
             </ul>
           </li>
         ))}
       </ul>
+      {taggedOnly.length > 0 && <p className="engineering-also-worked"><b>{alsoWorkedOnLabel}</b> {taggedOnly.join(", ")}</p>}
     </div>
   );
 }

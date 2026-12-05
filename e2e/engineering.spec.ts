@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 const wide = (width: number | undefined) => (width ?? 0) > 800;
 
 test("each mark opens its project's case study, and focus describes it in the detail line", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/about");
   const desktop = wide(page.viewportSize()?.width);
   const marks = page.locator(desktop ? ".engineering-table a.engineering-mark" : ".engineering-list a.engineering-line");
   await expect(marks.first()).toBeAttached();
@@ -36,11 +36,26 @@ test("the matrix is a labelled table on desktop and a list on mobile, never both
   for (const label of await page.locator(".engineering-table a.engineering-mark").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label")))) expect(label).toMatch(/ · .+ — /);
 });
 
+test("home omits the matrix; mobile groups tag-only disciplines into one summary", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#engineering")).toHaveCount(0);
+  await expect(page.locator(".engineering")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/about");
+  const list = page.locator(".engineering-list");
+  await expect(list).toBeVisible();
+  await expect(list).not.toContainText("Worked on, evidence to come");
+  const summary = page.locator(".engineering-also-worked");
+  await expect(summary).toHaveCount(1);
+  await expect(summary).toContainText("Also worked on: Software design, Architecture, System design");
+});
+
 test("reduced motion: the matrix is fully visible", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.goto("/");
-  await page.evaluate(() => document.getElementById("engineering")?.scrollIntoView({ behavior: "instant" }));
-  await expect(page.locator("#engineering h2")).toBeVisible();
+  await page.goto("/about");
+  const matrix = page.locator(".engineering");
+  await matrix.scrollIntoViewIfNeeded();
+  await expect(matrix).toBeVisible();
   await context.close();
 });

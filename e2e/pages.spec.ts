@@ -81,6 +81,102 @@ test("project outcome rows show complete sourced details without hover at deskto
   }
 });
 
+test("stack tiers and usage remain visible without hover at desktop and phone widths", async ({ page }) => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const stack = page.locator("#stack");
+    await expect(stack.getByRole("heading", { name: "Use daily" })).toBeVisible();
+    await expect(stack.getByRole("heading", { name: "Shipped with" })).toBeVisible();
+    await expect(stack.getByRole("heading", { name: "Familiar with" })).toBeVisible();
+    const tool = stack.locator(".stack-tier-list li", { has: page.getByText("TypeScript", { exact: true }) });
+    await expect(tool.locator("b")).toHaveText("TypeScript");
+    await expect(tool.locator("span")).not.toBeEmpty();
+    await expect(stack.locator("button")).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(tool).toBeVisible();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+});
+
+test("the index hero keeps availability, an action and the first sourced result in view at both widths", async ({ page }) => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const hero = page.locator(".hero-index");
+    await expect(hero.locator("h1")).toContainText("Building software");
+    await expect(hero.locator(".hero-index-availability")).toHaveText("Available for selected projects");
+    const action = hero.getByRole("link", { name: /See all projects/ });
+    await expect(action).toBeVisible();
+    await expect(action).toHaveAttribute("href", "/projects");
+    const project = hero.locator("a.hero-index-project").first();
+    await expect(project).toContainText("Code Sentinel");
+    await expect(project).toContainText("Under a minute");
+    await expect(project).toBeInViewport();
+    await expect(hero.locator(".hero-index-action")).toHaveCount(1);
+    expect(await hero.locator(".hero-index-portrait").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(project).toBeVisible();
+    await project.focus();
+    await expect(project).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/projects\/code-sentinel$/);
+    await expect(page.locator(".overlay.open")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".overlay.open")).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+});
+
+test("numbers first uses a responsive two-column mobile grid and keyboard links to sourced work", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("#results");
+  const grid = section.locator(".results-grid");
+  await expect(grid.locator("li")).toHaveCount(3);
+  const columns = await grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+  expect(columns).toBe(page.viewportSize()!.width <= 800 ? 2 : 3);
+
+  const project = grid.getByRole("link", { name: /Code Sentinel/ });
+  await expect(project).toContainText("Under a minute");
+  await expect(project).toHaveAttribute("href", "/projects/code-sentinel");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await project.focus();
+  await expect(project).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/projects\/code-sentinel$/);
+  await expect(page.locator(".overlay.open")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".overlay.open")).toHaveCount(0);
+});
+
+test("numbers first role results deep-link to the matching experience entry", async ({ page }) => {
+  await page.goto("/");
+  const role = page.locator("#results .results-grid").getByRole("link", { name: /Aperture Systems/ });
+  await expect(role).toHaveAttribute("href", "/experience#aperture-systems");
+  await role.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/experience#aperture-systems$/);
+  await expect(page.locator(".experience-panel-company")).toHaveText("Aperture Systems");
+});
+
+test("the shorter experience scene still lets every year select its role", async ({ page }) => {
+  await page.goto("/");
+  const track = page.locator(".experience-track");
+  const years = track.locator(".experience-year");
+  await expect(years).toHaveCount(3);
+  if (await page.evaluate(() => innerWidth > 800)) {
+    expect(await track.evaluate((element) => Math.round(element.clientHeight / innerHeight * 100))).toBe(165);
+  }
+  const company = page.locator(".experience-panel-company");
+  let previousCompany = await company.textContent();
+  for (let index = 1; index < 3; index++) {
+    await years.nth(index).click();
+    await expect(years.nth(index)).toHaveAttribute("aria-current", "true");
+    await expect(company).not.toHaveText(previousCompany ?? "");
+    previousCompany = await company.textContent();
+  }
+});
+
 test("About shows complete education ranges and the home copy avoids interaction instructions", async ({ page }) => {
   await page.goto("/about");
   await expect(page.locator(".education-year")).toHaveText(["2016–2019", "2019–2021"]);

@@ -12,7 +12,7 @@ function Contact({ anchor, contact, actions }: BlockProps<z.infer<typeof props>>
   return (
     <section className="contact" id={anchor} {...m.scene()}>
       <div className={cx("contact-sticky", m.reveal)}>
-        <div className="contact-grid scroll-layer" {...m.layer({ y: "-80,0,90", scale: "1.04,1,0.98", opacity: "0.45,0.9,0.5", damping: "0.13" })} aria-hidden="true" />
+        <div className="contact-grid" aria-hidden="true" />
         <div className="contact-meta reveal-label scroll-layer" {...m.layer({ y: "12,0,-28", opacity: "0.4,1,0.5", damping: "0.19" })}><span>{contact.availability}</span><span>{contact.location}</span></div>
         <h2 className="reveal-heading scroll-layer type-parallax" {...m.layer({ y: "28,0,-24", opacity: "0.3,1,0.4", damping: "0.16", phase: "-0.02" })}>{contact.headingLines.map((line, index) => <Fragment key={index}>{line}{index < contact.headingLines.length - 1 && <br />}</Fragment>)}</h2>
         <div className={contact.calendly ? "contact-actions contact-actions-paired" : "contact-actions"}>

@@ -14,4 +14,4 @@ function Section({ anchor, style, children }: BlockProps<z.infer<typeof props>>)
   );
 }
 
-export const section = defineComponent({ props, component: Section, variants: ["projects", "experience", "stack", "about", "services", "engineering", "events"], children: true });
+export const section = defineComponent({ props, component: Section, variants: ["projects", "experience", "stack", "about", "services", "engineering", "events", "results"], children: true });

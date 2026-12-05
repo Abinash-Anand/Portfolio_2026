@@ -20,6 +20,7 @@ const root = resolve(import.meta.dirname, "..");
 const PORT = Number(process.env.UX_CHECK_PORT ?? 8450);
 const BASE = `http://localhost:${PORT}`;
 const JS_BUDGET_KB = 130;
+const HOME_DESKTOP_SCREEN_BUDGET = 12;
 const ROUTES = (process.env.UX_CHECK_ROUTES ?? "/,/projects,/about,/experience,/contact,/events").split(",");
 const VIEWPORTS = [["desktop", 1440, 900], ["phone", 390, 844]];
 
@@ -95,8 +96,10 @@ console.log(`Initial public JS: ${js.kb} KB gzip (budget ${JS_BUDGET_KB} KB) ${j
 console.log("route        viewport  screens  reduced  axe  long tasks  infinite anim (reduced)");
 for (const r of results) {
   const axeCount = r.axe.reduce((sum, v) => sum + v.nodes, 0);
-  if (axeCount > 0 || r.longTasks.length > 0 || r.infiniteAnimationsWithReducedMotion > 0) failed = true;
+  const homeOverBudget = r.route === "/" && r.viewport === "desktop" && r.screens > HOME_DESKTOP_SCREEN_BUDGET;
+  if (axeCount > 0 || r.longTasks.length > 0 || r.infiniteAnimationsWithReducedMotion > 0 || homeOverBudget) failed = true;
   console.log(`${r.route.padEnd(12)} ${r.viewport.padEnd(9)} ${String(r.screens).padStart(7)}  ${String(r.reducedScreens).padStart(7)}  ${String(axeCount).padStart(3)}  ${(r.longTasks.join(",") || "0").padStart(10)}  ${r.infiniteAnimationsWithReducedMotion}`);
+  if (homeOverBudget) console.log(`  FAIL: home page is over the ${HOME_DESKTOP_SCREEN_BUDGET}-screen desktop budget`);
   for (const v of r.axe) console.log(`  axe ${v.impact}: ${v.id} (${v.nodes})`);
 }
 mkdirSync(resolve(root, "test-results"), { recursive: true });

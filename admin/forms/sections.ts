@@ -101,6 +101,7 @@ export const sectionForms: readonly SectionForm[] = [
         { kind: "text", key: "label", label: "Group name" },
         { kind: "list", key: "items", label: "Technologies", title: "name", empty: () => ({ name: "", usedIn: [] }), fields: [
           { kind: "text", key: "name", label: "Name" },
+          { kind: "select", key: "depth", label: "Depth", optional: true, options: [["daily", "Use daily"], ["shipped", "Shipped with"], ["familiar", "Familiar with"]], hint: "Unset tools appear under Shipped with." },
           { kind: "usedIn", key: "usedIn", label: "Used in" },
         ] },
       ],

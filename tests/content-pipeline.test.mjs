@@ -16,7 +16,6 @@ import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
 import { apiSnapshot, contentSnapshot, downloadResumeAsset, firstDifference } from "../scripts/build-content.ts";
 import { canonicalJson } from "../src/app/application/canonicalJson.ts";
 import { createHash } from "node:crypto";
-import * as stackLayout from "../src/stackLayout.ts";
 import * as educationMotion from "../src/educationMotion.ts";
 import * as projectRoute from "../src/projectRoute.ts";
 
@@ -33,6 +32,7 @@ const storeFor = (document) => new PortfolioStore(createPortfolioRepository(docu
 function productionDocument() {
   const document = structuredClone(fixture);
   document.fixture = false;
+  document.results = [];
   document.contact = {...document.contact, email: "owner@synthetic-owner.dev", calendly: "https://calendly.com/synthetic-owner/15min", socials: [{label: "Social", href: "https://social.synthetic-owner.dev/profile"}]};
   return document;
 }

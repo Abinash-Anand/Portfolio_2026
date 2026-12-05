@@ -4,6 +4,7 @@ src/app/generated/
 public/generated/
 build/
 .cache/
+.pw-cache/
 .env*
 !.env.example
 .vite/
