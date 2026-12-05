@@ -23,9 +23,10 @@ const props = z.object({
 
 function Navbar({ name, top, navigation, pages, current, menu, actions }: BlockProps<z.infer<typeof props>>) {
   const home = current === "/";
-  // On the home page an item scrolls to its section; elsewhere it opens the section's page (or home at that section).
+  // An item opens its section's page (`pages`); a section without a page of its own is scrolled to on the home page
+  // (or opened as home at that section elsewhere).
   const target = (section: string) => {
-    if (home) return { href: `#${section}`, onClick: undefined, currentPage: false };
+    if (home && !pages[section]) return { href: `#${section}`, onClick: undefined, currentPage: false };
     const to = pages[section] ?? `/#${section}`;
     const item = { to };
     return { href: actions.href("onNavigate", { item }) ?? to, onClick: actions.link("onNavigate", { item }), currentPage: to === current };
@@ -71,8 +72,9 @@ function Navbar({ name, top, navigation, pages, current, menu, actions }: BlockP
       <nav id="primary-navigation" aria-label={navigation.label} onClick={(event) => { if ((event.target as Element).closest("a")) setMenuOpen(false); }}>
         {navigation.links.map(({ section, label }) => {
           const link = target(section);
-          const on = home ? active === section : link.currentPage;
-          return <a key={section} className={on ? "active" : ""} href={link.href} onClick={link.onClick} aria-current={!home && on ? "page" : undefined}>{label}</a>;
+          const scrolls = home && !pages[section];
+          const on = scrolls ? active === section : link.currentPage;
+          return <a key={section} className={on ? "active" : ""} href={link.href} onClick={link.onClick} aria-current={!scrolls && on ? "page" : undefined}>{label}</a>;
         })}
       </nav>
       <a className="nav-contact" href={contact.href} onClick={(event) => { contact.onClick?.(event); actions.emit("onContactClick"); }} aria-current={contact.currentPage ? "page" : undefined} data-cursor={navigation.contact.cursor}>{`${navigation.contact.label} `}<span>↘</span></a>

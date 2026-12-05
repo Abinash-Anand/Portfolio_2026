@@ -72,49 +72,6 @@
       ]
     },
     {
-      "id": "work",
-      "type": "section",
-      "style": {
-        "variant": "projects"
-      },
-      "props": {
-        "anchor": "work"
-      },
-      "children": [
-        {
-          "id": "work-header",
-          "type": "section_header",
-          "bind": {
-            "...": "content.sections.projects"
-          }
-        },
-        {
-          "id": "project-list",
-          "type": "project_list",
-          "bind": {
-            "projects": "content.projects",
-            "labels": "content.labels"
-          },
-          "actions": [
-            {
-              "trigger": "onItemOpen",
-              "type": "navigate",
-              "to": "/projects/{$item.metadata.slug}",
-              "overlay": true
-            },
-            {
-              "trigger": "onItemOpen",
-              "type": "track",
-              "event": {
-                "name": "project_open",
-                "projectIndex": "$index"
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "experience",
       "type": "section",
       "style": {
@@ -276,44 +233,6 @@
               "shipped": "Shipped with",
               "familiar": "Familiar with"
             }
-          }
-        }
-      ]
-    },
-    {
-      "id": "about",
-      "type": "section",
-      "style": {
-        "variant": "about"
-      },
-      "props": {
-        "anchor": "about"
-      },
-      "children": [
-        {
-          "id": "about-header",
-          "type": "section_header",
-          "bind": {
-            "...": "content.sections.about"
-          }
-        },
-        {
-          "id": "principles",
-          "type": "principles",
-          "props": {
-            "initialIndex": 1
-          },
-          "bind": {
-            "principles": "content.engineeringPrinciples",
-            "label": "content.labels.principleSelectorAria"
-          }
-        },
-        {
-          "id": "education",
-          "type": "education",
-          "bind": {
-            "label": "content.labels.educationLabel",
-            "chapters": "content.education"
           }
         }
       ]

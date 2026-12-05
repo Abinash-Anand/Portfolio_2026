@@ -3214,3 +3214,14 @@ risk and test plan were stated to the user before any edit.
   screens never repeat a number. The count is `limit` in the page JSON.
 - Repository results reordered to the prototype's order (40%, 35%, …); "100% test suite passing" is no longer shown.
 - Header as in the prototype: eyebrow over a left-aligned title.
+
+## 2026-12-05 — RF.4: Home flow and length
+
+- Home is hero → results → experience → (events) → stack → services → contact: 6.8 screens at 1440 (was 11.8) and
+  7.5 at 390 (was 14.1). The three projects appear once, as the hero rows (*See all projects* opens `/projects`); the
+  full project list and the principles/education block live on `/projects` and `/about` only.
+- Navbar items open their pages from home as well (the sections they pointed to are no longer on home).
+- Section headers follow the prototype: eyebrow over a left-aligned, smaller title, no right-pushed heading; section
+  padding is 100 px (64 on phones) instead of 11vw, which removes the near-empty screens.
+- The experience panel sticks under the navbar at its own height instead of a full, mostly empty screen; the hero
+  ends with its content; stack tiers show two tools per row on phones.

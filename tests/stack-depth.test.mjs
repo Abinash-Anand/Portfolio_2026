@@ -7,7 +7,7 @@ import test from "node:test";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { loadApp, presentationFiles } from "./helpers/app.mjs";
+import { homeWithPages, loadApp, presentationFiles } from "./helpers/app.mjs";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { validatePortfolioDocument } from "../src/app/application/portfolioContract.ts";
@@ -317,7 +317,7 @@ test("project routes round-trip slugs under any base and reject everything else"
 });
 
 test("project rows are real links to their case-study route", () => {
-  const html = render(fixture);
+  const html = renderToStaticMarkup(React.createElement(App, {store: storeFor(fixture), bundle: homeWithPages(load, "projects")}));
   const rows = [...html.matchAll(/<a class="project-row reveal" href="([^"]+)"/g)].map(([, href]) => href);
   const slugs = storeFor(fixture).portfolio.projects.map((project) => project.metadata.slug);
   assert.deepEqual(rows, slugs.map((slug) => projectRoute.projectPath("/", slug)));

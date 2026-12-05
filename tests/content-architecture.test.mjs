@@ -7,7 +7,7 @@ import test from "node:test";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { loadApp, presentationFiles } from "./helpers/app.mjs";
+import { homeWithPages, loadApp, presentationFiles } from "./helpers/app.mjs";
 import { validatePortfolioDocument, validateGeneratedPortfolio } from "../src/app/application/portfolioContract.ts";
 import { validatePortfolioMetadata } from "../src/app/application/repositoryContract.ts";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
@@ -20,9 +20,10 @@ const root = resolve(import.meta.dirname, "..");
 const fixture = JSON.parse(readFileSync(resolve(root, "fixtures/portfolio.fixture.json"), "utf8"));
 const clone = () => structuredClone(fixture);
 const storeFor = document => new PortfolioStore(createPortfolioRepository(document));
-const { App } = loadApp(storeFor(fixture));
+const { App, load } = loadApp(storeFor(fixture));
 const presentation = presentationFiles();
-const render = document => renderToStaticMarkup(React.createElement(App, {store: storeFor(document)}));
+const withProjects = homeWithPages(load, "projects");
+const render = document => renderToStaticMarkup(React.createElement(App, {store: storeFor(document), bundle: withProjects}));
 
 function alternateDocument() {
   const document = clone();
@@ -64,7 +65,8 @@ test("adding, removing, hiding and reordering fixture projects needs only data c
   const document = alternateDocument();
   document.projects.reverse();
   document.projects.forEach((project, index) => { project.metadata.order = index; });
-  assert.ok(render(document).indexOf("project-alpha.title") < render(document).indexOf("project-beta.title"));
+  const list = render(document).split('class="project-list"')[1];
+  assert.ok(list.indexOf("project-alpha.title") < list.indexOf("project-beta.title"));
   document.projects.pop();
   assert.equal((render(document).match(/class="project-row reveal"/g) ?? []).length, 1);
   const extra = structuredClone(document.projects[0]);

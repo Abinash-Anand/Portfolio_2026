@@ -39,10 +39,10 @@ test("an unknown path renders the not-found page with a link home", async ({ pag
   await expect(page).toHaveTitle(/^Page not found — /);
   await page.locator(".not-found a").click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator("#work")).toBeAttached();
+  await expect(page.locator("#results")).toBeAttached();
 });
 
-test("the projects page heading clears the navbar while the home overlap remains", async ({ page }) => {
+test("the projects page heading clears the navbar; home lists the projects once, in the hero", async ({ page }) => {
   await page.goto("/projects");
   const headingBox = await heading(page).boundingBox();
   const navbarBox = await page.locator("header.nav").boundingBox();
@@ -50,8 +50,9 @@ test("the projects page heading clears the navbar while the home overlap remains
   expect(navbarBox).not.toBeNull();
   expect(headingBox!.y).toBeGreaterThanOrEqual(navbarBox!.y + navbarBox!.height);
   await page.goto("/");
-  const homeMargin = await page.locator("#work").evaluate((element) => Number.parseFloat(getComputedStyle(element).marginTop));
-  expect(homeMargin).toBeLessThan(0);
+  await expect(page.locator("a.project-row")).toHaveCount(0);
+  await expect(page.locator(".hero-index a.hero-index-project")).not.toHaveCount(0);
+  await expect(page.locator("#about, #work")).toHaveCount(0);
 });
 
 test("project outcome rows show complete sourced details without hover at desktop and phone widths", async ({ page }) => {
@@ -283,5 +284,6 @@ test("desktop navbar: off the home page items open their pages; the wordmark goe
   await expect(heading(page)).toHaveText("Projects");
   await page.locator("header.nav .wordmark").click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator("header.nav nav a").first()).toHaveAttribute("href", /#work$/);
+  // The navbar items are pages everywhere, home included (home no longer holds those sections).
+  await expect(page.locator("header.nav nav a").first()).toHaveAttribute("href", "/projects");
 });

@@ -47,7 +47,7 @@ test("the index hero shows sourced featured work and makes the CV action conditi
   const portfolio = storeFor(fixture).portfolio;
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(config(), registeredTypes) }));
   const hero = html.slice(html.indexOf('<section class="hero-index"'), html.indexOf('<section class="hero-index"') + 7000);
-  assert.match(hero, /Full-stack engineer/);
+  assert.match(hero, /Building software/);
   assert.match(hero, /Available for selected projects/);
   assert.match(hero, /href="\/projects"[^>]*>See all projects/);
   assert.match(hero, /href="\/projects\/code-sentinel"/);
@@ -198,7 +198,7 @@ test("a node that cannot render degrades to nothing in production while the rest
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(bundle) }));
   console.error = error;
   assert.match(html, /class="hero-index"/);
-  assert.match(html, /id="work"/);
+  assert.match(html, /id="results"/);
   assert.match(html, /<footer>/);
   assert.equal((html.match(/class="hero-index"/g) ?? []).length, 1, "the hero with an unsupported trigger is skipped");
   assert.doesNotMatch(html, /schema-diagnostic/, "no diagnostics in production");
@@ -215,7 +215,7 @@ test("page composition is data: reordering and removing nodes in JSON changes th
   children.splice(1, 0, contactNode);
   bundle.pages.home.children = children.filter((node) => node.id !== "stack");
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(bundle) }));
-  assert.ok(html.indexOf('id="contact"') < html.indexOf('id="work"'), "contact moved before work");
+  assert.ok(html.indexOf('id="contact"') < html.indexOf('id="results"'), "contact moved before results");
   assert.doesNotMatch(html, /stack-depths/, "the stack section is gone");
 });
 

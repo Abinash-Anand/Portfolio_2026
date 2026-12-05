@@ -24,14 +24,14 @@ async function showRow(page: Page, title: string) {
 }
 
 async function openFromIndex(page: Page, title: string) {
-  await page.goto("/");
+  await page.goto("/projects");
   await (await showRow(page, title)).click();
   await expect(overlay(page)).toBeVisible();
 }
 
 test("a row click opens the project at its own URL and Escape returns to the index where it was", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("/");
+  await page.goto("/projects");
   const target = await showRow(page, "Northstar");
   const scrollBefore = await page.evaluate(() => scrollY);
   await target.click();
@@ -45,7 +45,7 @@ test("a row click opens the project at its own URL and Escape returns to the ind
 
   await page.keyboard.press("Escape");
   await expect(overlay(page)).toHaveCount(0);
-  expect(path(page)).toBe("/");
+  expect(path(page)).toBe("/projects");
   await expect(page.locator("body")).not.toHaveClass(/overlay-open/);
   expect(await page.evaluate(() => scrollY)).toBe(scrollBefore);
   await expect(target).toBeFocused();
@@ -57,12 +57,12 @@ test("Back closes, Forward reopens, Close goes back exactly one entry", async ({
   await expect(page).toHaveURL(/\/projects\/code-sentinel$/);
   await page.goBack();
   await expect(overlay(page)).toHaveCount(0);
-  expect(path(page)).toBe("/");
+  expect(path(page)).toBe("/projects");
   await page.goForward();
   await expect(overlay(page).locator(".detail-title")).toHaveText("Code Sentinel");
   await overlay(page).getByRole("button", { name: /close/i }).click();
   await expect(overlay(page)).toHaveCount(0);
-  expect(path(page)).toBe("/");
+  expect(path(page)).toBe("/projects");
 });
 
 test("closing twice in a row never leaves the site", async ({ page }) => {
@@ -73,7 +73,7 @@ test("closing twice in a row never leaves the site", async ({ page }) => {
   await page.waitForTimeout(500);
   await expect(overlay(page)).toHaveCount(0);
   expect(new URL(page.url()).origin).toBe(origin);
-  expect(path(page)).toBe("/");
+  expect(path(page)).toBe("/projects");
 });
 
 test("a direct link loads the project, survives refresh, and closing returns to its first home source", async ({ page }) => {
@@ -97,14 +97,14 @@ test("a direct link loads the project, survives refresh, and closing returns to 
 
 test("an unknown project URL falls back to the index", async ({ page }) => {
   await page.goto("/projects/does-not-exist");
-  await expect(page.locator("#work")).toBeAttached();
+  await expect(page.locator("#results")).toBeAttached();
   await expect(overlay(page)).toHaveCount(0);
   expect(path(page)).toBe("/");
 });
 
 test("modified clicks keep native link behaviour; only a plain click is handled in place", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "modifier clicks are a desktop pointer behaviour");
-  await page.goto("/");
+  await page.goto("/projects");
   const target = await showRow(page, "Code Sentinel");
   // Whether the app called preventDefault decides whether the browser follows the link (new tab/window) natively.
   // Probed with a window listener that runs after React's handler and then cancels, so this page never navigates.
@@ -119,20 +119,21 @@ test("modified clicks keep native link behaviour; only a plain click is handled 
   }
   expect(await handled({ button: 1 }), "middle button").toBe(false);
   await expect(overlay(page)).toHaveCount(0);
-  expect(path(page)).toBe("/");
+  expect(path(page)).toBe("/projects");
   expect(await target.getAttribute("href")).toBe("/projects/code-sentinel");
   expect(await handled({})).toBe(true);
   await expect(overlay(page)).toBeVisible();
   await expect(page).toHaveURL(/\/projects\/code-sentinel$/);
 });
 
-test("hash navigation still works after a project has been opened and closed", async ({ page }, info) => {
-  test.skip(info.project.name === "mobile", "primary navigation links are hidden at ≤800 px by design");
+test("navigation still works after a project has been opened and closed", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "primary navigation links are behind the Menu button at ≤800 px");
   await openFromIndex(page, "Code Sentinel");
   await page.keyboard.press("Escape");
   await expect(overlay(page)).toHaveCount(0);
-  await page.locator(".nav nav a").first().click();
-  await expect(page).toHaveURL(/\/#[\w-]+$/);
+  await page.locator(".nav nav a", { hasText: "Experience" }).click();
+  await expect(page).toHaveURL(/\/experience$/);
+  await expect(page.locator("main h1")).toHaveText("Experience");
 });
 
 test("reduced motion: open and close still work and content is visible", async ({ browser }) => {
@@ -142,7 +143,7 @@ test("reduced motion: open and close still work and content is visible", async (
   await expect(overlay(page).locator(".detail-title")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(overlay(page)).toHaveCount(0);
-  expect(path(page)).toBe("/");
+  expect(path(page)).toBe("/projects");
   await context.close();
 });
 
