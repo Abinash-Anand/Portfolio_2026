@@ -14,6 +14,7 @@ import { validateGeneratedPortfolio, validatePortfolioDocument } from "../src/ap
 import { canonicalJson, snapshotHash } from "../src/app/application/canonicalJson.ts";
 import { mediaAssets } from "../src/app/application/mediaAssets.ts";
 import { upgradePortfolioDocument } from "../src/app/application/upgradeContent.ts";
+import { withDefaults } from "../src/app/application/withDefaults.ts";
 export { mediaAssets };
 import { configPresentation } from "../config/presentation.ts";
 import { parsePresentation, type Presentation } from "../src/schema/presentation.ts";
@@ -50,6 +51,24 @@ export async function contentSnapshot(raw: string, mode: "repository" | "fixture
     await access(resolve(publicDir, `.${resume.href}`)).catch(() => { throw new Error(`${source}: resume.href ${resume.href} does not exist in public/`); });
   }
   return {schemaVersion: 1 as const, source: {mode}, document};
+}
+
+/**
+ * The presentation a build renders. Only what the owner customised in the dashboard comes from the snapshot; every other
+ * document is this release's config/ (a snapshot stores copies of config/ as it was at publish time, and those must
+ * not hold back a new release's layout). A snapshot from before `customized` existed keeps only its theme, as the owner
+ * may have changed colours. A published theme gets every token it lacks from config/ (stored values win).
+ */
+export function presentationFor(published: Presentation | undefined, defaults: Presentation = configPresentation): Presentation {
+  if (!published) return defaults;
+  const customized = new Set(published.customized ?? ["theme"]);
+  const pages = { ...defaults.pages };
+  for (const [id, page] of Object.entries(published.pages)) if (customized.has(`page:${id}`)) pages[id] = page;
+  return {
+    theme: customized.has("theme") ? withDefaults(defaults.theme, published.theme) : defaults.theme,
+    site: customized.has("site") ? published.site : defaults.site,
+    pages,
+  };
 }
 
 async function atomicWrite(path: string, data: string): Promise<void> {
@@ -169,8 +188,9 @@ export async function main(argv: readonly string[], env: Env = process.env, requ
     }
   }
   // Presentation: the dashboard's published documents in api mode (config/ for snapshots published before they existed).
-  const presentation = (mode === "api" && (snapshot as { presentation?: Presentation }).presentation) || configPresentation;
-  parsePresentation(presentation, knownTypes, mode === "api" && presentation !== configPresentation ? "API snapshot presentation" : "config/");
+  const published = mode === "api" ? (snapshot as { presentation?: Presentation }).presentation : undefined;
+  const presentation = presentationFor(published);
+  parsePresentation(presentation, knownTypes, published ? "API snapshot presentation" : "config/");
   const { presentation: _presentation, ...content } = snapshot as Snapshot & { presentation?: Presentation };
   await atomicWrite(generatedPath, `${JSON.stringify(content, null, 2)}\n`);
   await atomicWrite(presentationPath, `${JSON.stringify(presentation, null, 2)}\n`);

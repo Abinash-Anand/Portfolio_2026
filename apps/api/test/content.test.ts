@@ -204,18 +204,18 @@ test("a stored theme gets tokens added to config/theme.json after it was saved; 
   assert.deepEqual(withDefaults(defaults, stored), { color: { ink: "#121212", paper: "#fff" }, text: { "11": "12px", "hero-index": "clamp(34px,6.3vw,92px)" }, list: [3] });
 });
 
-test("migration 0013 renames the untouched default 'Work' to 'Projects', keeping other wording", async () => {
-  const { ProjectsName1765756800000 } = await import("../src/database/migrations/0013-projects-name.ts");
+test("migration 0014 puts back the original 'Work' that 0013 renamed, keeping other wording", async () => {
+  const { WorkName1765843200000 } = await import("../src/database/migrations/0014-work-name.ts");
   const { DATA_SOURCE } = await import("../src/common/tokens.ts");
   const db = server.app.get(DATA_SOURCE) as import("typeorm").DataSource;
-  const navigation = { ...realDocument.navigation, links: realDocument.navigation.links.map((link: any) => (link.section === "work" ? { ...link, label: "Work" } : link)) };
+  const navigation = { ...realDocument.navigation, links: realDocument.navigation.links.map((link: any) => (link.section === "work" ? { ...link, label: "Projects" } : link)) };
   await db.query(`update site_sections set content = $1 where key = 'navigation'`, [JSON.stringify(navigation)]);
-  await db.query(`update site_sections set content = $1 where key = 'pages' and status = 'published'`, [JSON.stringify({ ...realDocument.pages, projects: { ...realDocument.pages.projects, eyebrow: "Work" } })]);
+  await db.query(`update site_sections set content = $1 where key = 'pages' and status = 'published'`, [JSON.stringify({ ...realDocument.pages, projects: { ...realDocument.pages.projects, eyebrow: "Projects" } })]);
   await db.query(`update site_sections set content = $1 where key = 'pages' and status <> 'published'`, [JSON.stringify({ ...realDocument.pages, projects: { ...realDocument.pages.projects, eyebrow: "Selected builds" } })]);
   const runner = db.createQueryRunner();
-  try { await new ProjectsName1765756800000().up(runner); } finally { await runner.release(); }
-  for (const row of await db.query(`select content from site_sections where key = 'navigation'`)) assert.equal(row.content.links.find((link: any) => link.section === "work").label, "Projects");
-  assert.equal((await db.query(`select content from site_sections where key = 'pages' and status = 'published'`))[0].content.projects.eyebrow, "Projects");
+  try { await new WorkName1765843200000().up(runner); } finally { await runner.release(); }
+  for (const row of await db.query(`select content from site_sections where key = 'navigation'`)) assert.equal(row.content.links.find((link: any) => link.section === "work").label, "Work");
+  assert.equal((await db.query(`select content from site_sections where key = 'pages' and status = 'published'`))[0].content.projects.eyebrow, "Work");
   for (const row of await db.query(`select content from site_sections where key = 'pages' and status <> 'published'`)) assert.equal(row.content.projects.eyebrow, "Selected builds", "owner wording is kept");
   assert.equal((await owner.request("GET", "/admin/preview")).status, 200, "the migrated content composes and validates");
 });
@@ -348,6 +348,7 @@ test("presentation documents: config defaults until edited, validated on save, p
   const snapshot = await build();
   assert.equal(snapshot.body.presentation.theme.color.ink, "#121212");
   assert.ok(snapshot.body.presentation.pages.home && snapshot.body.presentation.site.routes);
+  assert.deepEqual(snapshot.body.presentation.customized, ["theme"], "only the edited theme is marked customised; the build uses its own config/ for the rest");
   const { createHash } = await import("node:crypto");
   const { snapshotHash } = await import("../../../src/app/application/canonicalJson.ts");
   assert.equal(snapshot.body.source.hash, snapshotHash(snapshot.body.document, snapshot.body.presentation, (text: string) => createHash("sha256").update(text).digest("hex")));

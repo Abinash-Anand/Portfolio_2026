@@ -13,7 +13,7 @@ import { validatePortfolioDocument, validateGeneratedPortfolio } from "../src/ap
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
-import { apiSnapshot, contentSnapshot, downloadMediaAssets, downloadResumeAsset, firstDifference } from "../scripts/build-content.ts";
+import { apiSnapshot, contentSnapshot, downloadMediaAssets, downloadResumeAsset, firstDifference, presentationFor } from "../scripts/build-content.ts";
 import { canonicalJson } from "../src/app/application/canonicalJson.ts";
 import { createHash } from "node:crypto";
 import * as projectRoute from "../src/projectRoute.ts";
@@ -230,4 +230,16 @@ test("api source: the uploaded CV is downloaded into public/files and checked ag
   await downloadResumeAsset({document: realDocument}, apiEnv, fetch, dir);
   await assert.rejects(readdir(dir), "stale files are cleared");
   await assert.rejects(contentSnapshot(JSON.stringify({...realDocument, resume: {label: "CV", asset}}), "repository", "portfolio.json"), /only available when building from the dashboard/);
+});
+
+test("a build uses the snapshot only for what the owner customised; older snapshots keep their theme (fixTaskList X.4)", () => {
+  const defaults = { theme: { color: { ink: "#111", paper: "#fff" }, text: { "11": "11px", "detail-title": "clamp(48px,7vw,92px)" } }, site: { s: "release" }, pages: { home: { id: "home", v: "release" }, about: { id: "about", v: "release" } } };
+  const stale = { site: { s: "old" }, pages: { home: { id: "home", v: "old" }, about: { id: "about", v: "owner" } } };
+  const older = presentationFor({ ...stale, theme: { color: { ink: "#222" }, text: { "11": "12px" } } }, defaults);
+  assert.deepEqual(older.theme, { color: { ink: "#222", paper: "#fff" }, text: { "11": "12px", "detail-title": "clamp(48px,7vw,92px)" } }, "missing tokens filled, stored values win");
+  assert.deepEqual([older.site, older.pages.home, older.pages.about], [defaults.site, defaults.pages.home, defaults.pages.about], "copies of an older config/ are replaced");
+  const marked = presentationFor({ ...stale, theme: { color: { ink: "#333" } }, customized: ["page:about"] }, defaults);
+  assert.deepEqual(marked.pages.about, stale.pages.about, "a customised page is kept");
+  assert.deepEqual([marked.pages.home, marked.site, marked.theme], [defaults.pages.home, defaults.site, defaults.theme]);
+  assert.equal(presentationFor(undefined, defaults), defaults);
 });

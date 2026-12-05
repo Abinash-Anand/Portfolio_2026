@@ -312,8 +312,7 @@ test("saving visibility and links keeps unsaved edits; leaving with unsaved edit
 test("preview renders the real site from drafts", async () => {
   const preview = await context.newPage();
   await preview.goto("/admin/preview.html");
-  // Home lists the featured projects once, as the hero rows (F.4).
-  await expect(preview.locator("a.hero-index-project .hero-index-project-copy > b")).toHaveText(["SynthGraph", "ParkRabbit", "Eber"]);
+  await expect(preview.locator("a.project-row .project-title")).toHaveText(["SynthGraph", "ParkRabbit", "Eber", "FounderX", "Field Notes"], { ignoreCase: true });
   await preview.close();
 });
 
@@ -389,7 +388,7 @@ test("design and pages: change a colour, reorder and hide a section, preview sho
   await expect(preview.locator("main > section").first()).toBeAttached();
   expect(await preview.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-ink").trim())).toBe("#222222");
   const order = await preview.locator("main > section[id]").evaluateAll((sections) => sections.map((section) => section.id));
-  expect(order.indexOf("experience")).toBeLessThan(order.indexOf("results"));
+  expect(order.indexOf("experience")).toBeLessThan(order.indexOf("work"));
   expect(order).not.toContain("services");
   await preview.close();
 
@@ -399,7 +398,7 @@ test("design and pages: change a colour, reorder and hide a section, preview sho
   const { presentation } = await snapshot();
   expect(presentation.theme.color.ink).toBe("#222222");
   const home = presentation.pages.home.children.map((node: { id: string; hidden?: boolean }) => node.id);
-  expect(home.indexOf("experience")).toBeLessThan(home.indexOf("results"));
+  expect(home.indexOf("experience")).toBeLessThan(home.indexOf("work"));
   expect(presentation.pages.home.children.find((node: { id: string }) => node.id === "services").hidden).toBe(true);
 });
 

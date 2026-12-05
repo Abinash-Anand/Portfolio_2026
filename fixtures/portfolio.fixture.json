@@ -15,7 +15,7 @@
     "links": [
       {
         "section": "work",
-        "label": "Projects"
+        "label": "Work"
       },
       {
         "section": "about",
@@ -1221,7 +1221,7 @@
       ]
     },
     "projects": {
-      "eyebrow": "Projects",
+      "eyebrow": "Work",
       "title": "Projects",
       "intro": "Every project, with the problem, the decisions and what shipped.",
       "description": "Projects and case studies."

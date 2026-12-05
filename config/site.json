@@ -87,10 +87,6 @@
         "type": "navbar",
         "props": {
           "top": "top",
-          "menu": {
-            "open": "Menu",
-            "close": "Close"
-          },
           "pages": {
             "work": "/projects",
             "experience": "/experience",

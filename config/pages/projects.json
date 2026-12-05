@@ -17,11 +17,37 @@
           "type": "page_header",
           "bind": {
             "...": "content.pages.projects"
-          }
+          },
+          "children": [
+            {
+              "id": "projects-page-links",
+              "type": "page_links",
+              "bind": {
+                "label": "content.pages.links.label",
+                "items": "content.pages.links.items",
+                "current": "$route.path"
+              },
+              "actions": [
+                {
+                  "trigger": "onNavigate",
+                  "type": "navigate",
+                  "to": "{$item.to}"
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "project-list",
           "type": "project_list",
+          "props": {
+            "visualTravel": [
+              44,
+              52,
+              48,
+              58
+            ]
+          },
           "bind": {
             "projects": "content.projects",
             "labels": "content.labels"
@@ -41,10 +67,7 @@
                 "projectIndex": "$index"
               }
             }
-          ],
-          "props": {
-            "stackLimit": 4
-          }
+          ]
         }
       ]
     }

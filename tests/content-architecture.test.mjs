@@ -7,7 +7,7 @@ import test from "node:test";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { homeWithPages, loadApp, presentationFiles } from "./helpers/app.mjs";
+import { loadApp, presentationFiles } from "./helpers/app.mjs";
 import { validatePortfolioDocument, validateGeneratedPortfolio } from "../src/app/application/portfolioContract.ts";
 import { validatePortfolioMetadata } from "../src/app/application/repositoryContract.ts";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
@@ -19,10 +19,9 @@ const root = resolve(import.meta.dirname, "..");
 const fixture = JSON.parse(readFileSync(resolve(root, "fixtures/portfolio.fixture.json"), "utf8"));
 const clone = () => structuredClone(fixture);
 const storeFor = document => new PortfolioStore(createPortfolioRepository(document));
-const { App, load } = loadApp(storeFor(fixture));
+const { App } = loadApp(storeFor(fixture));
 const presentation = presentationFiles();
-const withProjects = homeWithPages(load, "projects");
-const render = document => renderToStaticMarkup(React.createElement(App, {store: storeFor(document), bundle: withProjects}));
+const render = document => renderToStaticMarkup(React.createElement(App, {store: storeFor(document)}));
 
 function alternateDocument() {
   const document = clone();
@@ -52,8 +51,7 @@ test("canonical JSON supplies every fixture narrative, visual and sparse case st
 
 test("the unchanged React components render a structurally different portfolio", () => {
   const html = render(alternateDocument());
-  for (const text of ["person.alternate", "hero.alternate", "hero.second-line", "portrait.alternate", "project-beta.title", "project-alpha.title", "company.alternate", "technology.alternate", "service.alternate", "contact@fixture.invalid", "contact.alternate", "social.alternate"]) assert.ok(html.includes(text), text);
-  assert.ok(!html.includes("stack.alternate"), "technology grouping labels are replaced by the content-driven depth tiers");
+  for (const text of ["person.alternate", "hero.alternate", "hero.second-line", "portrait.alternate", "project-beta.title", "project-alpha.title", "company.alternate", "stack.alternate", "technology.alternate", "service.alternate", "contact@fixture.invalid", "contact.alternate", "social.alternate"]) assert.ok(html.includes(text), text);
   assert.ok(html.indexOf("project-beta.title") < html.indexOf("project-alpha.title"));
   assert.equal((html.match(/class="project-row reveal"/g) ?? []).length, 2);
   assert.ok(!html.includes(fixture.person.name));

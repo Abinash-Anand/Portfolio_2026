@@ -3275,3 +3275,13 @@ risk and test plan were stated to the user before any edit.
 - Full suite green on the branch; dashboard e2e follows the new home (featured projects in the hero, results as
   the second section). Before/after screenshot sheets of every page were produced with `pnpm ux:sheets`.
 - Waiting on access: F.10 (Cloudflare analytics permissions) and F.11 (test bucket variables).
+
+## 2026-12-05 — Original look restored
+
+- At the owner's request the public website looks as it did before the redesign (`35535e2`): editorial hero, sticky
+  project rows with drawings, year timeline, stack wall, evidence matrix, principles, education, services, contact.
+  The dashboard, video upload, case-study and event pages and the API stay as they are.
+- Accessibility kept: inactive text no longer fades below readable contrast; narrow-phone overflows fixed.
+- Builds no longer use page layouts or site settings frozen in an older published snapshot: only what the owner
+  customised in the dashboard comes from the snapshot (the API now records it), the rest is the release's config.
+- API migration 0014 puts the navbar's "Work" back (0013 had renamed it).

@@ -84,13 +84,3 @@ export function loadApp(defaultStore) {
   return { App: load("src/App.tsx").default, load };
 }
 
-/**
- * The site bundle with other pages' blocks appended to the home page, so one server render at "/" covers them (the
- * home page no longer lists every project; `/projects` does).
- */
-export function homeWithPages(load, ...pageIds) {
-  const read = (path) => JSON.parse(readFileSync(resolve(root, path), "utf8"));
-  const pages = Object.fromEntries(readdirSync(resolve(root, "config/pages")).filter((name) => name.endsWith(".json")).map((name) => [name.slice(0, -5), read(`config/pages/${name}`)]));
-  pages.home = { ...pages.home, children: [...pages.home.children, ...pageIds.flatMap((id) => pages[id].children)] };
-  return load("src/schema/site.ts").parseSiteBundle({ site: read("config/site.json"), pages });
-}
