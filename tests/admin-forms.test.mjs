@@ -87,3 +87,12 @@ test("contrast warnings use the WCAG ratio, and every pair names real colour tok
   const theme = JSON.parse(readFileSync(resolve(root, "config/theme.json"), "utf8"));
   for (const pair of contrastPairs) assert.ok(theme.color[pair.text] && theme.color[pair.background], `${pair.text} on ${pair.background}`);
 });
+
+test("a code chunk missing after a deploy becomes a plain 'reload' message; other failures pass through (D0.1)", async () => {
+  const { loadModule, StaleDashboard, STALE_DASHBOARD } = await import("../admin/staleBuild.ts");
+  for (const text of ["Failed to fetch dynamically imported module: https://abinashanand.de/assets/video-old.js", "Importing a module script failed.", "error loading dynamically imported module"]) {
+    await assert.rejects(loadModule(() => Promise.reject(new TypeError(text))), (error) => error instanceof StaleDashboard && error.message === STALE_DASHBOARD);
+  }
+  await assert.rejects(loadModule(() => Promise.reject(new Error("disk full"))), /disk full/);
+  assert.equal(await loadModule(() => Promise.resolve(42)), 42);
+});

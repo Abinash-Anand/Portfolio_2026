@@ -1,0 +1,83 @@
+# Dashboard task list
+
+Owner request (2026-12-05): make the dashboard usable for **Projects, Events and Site content**: fix what is broken,
+turn the big forms into guided editors without raw JSON, then let an AI agent (Claude Code over MCP) write **drafts**
+that the owner reviews and publishes. Design and Pages are out of scope. The public site's look stays as restored in
+`fixTaskList.md`.
+
+Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` (needs the owner).
+
+## Loop protocol (every iteration)
+
+1. Pick the first `doing` task, else the first `todo` whose phase comes next in the order below.
+2. Set it to `doing`. Read only the code it touches, `AGENTS.md` rules apply (schema-driven, tokens, validation,
+   accessibility). Dashboard copy lives in `admin/` (it is the owner's tool, not site content).
+3. Plan in a few lines, implement the smallest complete change.
+4. Verify and record in the log: `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm build`, `pnpm test:api`,
+   `pnpm test:e2e:dashboard`, and `pnpm test:e2e` when shared code changes. Look at the changed screens in Playwright
+   (1440×900 and 390×844), keyboard path (Tab, Enter, Escape). Add or update tests for new behaviour.
+5. Review the diff (no dead code, no secrets, errors and empty states handled), update `CHANGELOG.md`, set the task to
+   `done`, one log line.
+6. Commit (`D<id>: <title>`), push to the working branch. **Never push to `main`.** Next task.
+7. When no task is left: run everything once more, write the summary for the owner.
+
+Order of phases: **0 → 3 → 5 → 4 → 1 → 2 → 6** (editors usable first; AI drafts then arrive in a working review
+screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
+
+## Phase 0 — Fix what is broken
+
+| ID | Status | Task | Done when |
+| --- | --- | --- | --- |
+| D0.1 | done | **Video upload "Failed to dynamically import module":** a dashboard opened before a deploy asks for a code chunk that no longer exists. Catch failed lazy imports, tell the owner to reload (button), and make sure the video chunk ships with every deploy | Test: a missing chunk shows the reload message instead of a raw error; video upload e2e still passes |
+| D0.2 | todo | **Delete project / event:** replace the browser `prompt()` with an in-page confirmation; show why a delete is refused (results, events or tools that still point at it) and offer *Hide* instead | e2e: delete works; a referenced project shows the reason and stays |
+
+## Phase 3 — Projects editor
+
+| ID | Status | Task | Done when |
+| --- | --- | --- | --- |
+| D3.1 | todo | **Tabs that follow the case-study page:** Essentials (title, outcome, role, year, kicker, category, stack, cover image/video, show on home) · Story · Architecture · Decisions · Learnings · Links & settings. Every field has a plain hint and "Shown on" | Keyboard-reachable tabs; unsaved-change guard still works; e2e saves fields from two tabs |
+| D3.2 | todo | **No raw JSON in projects:** "Result", "Results", "Diagrams and visuals", "Links" become structured fields; the old JSON box moves under "Advanced" | Saving each field round-trips through the API validation |
+| D3.3 | todo | **Completeness and preview:** a per-tab meter (e.g. "Story 2/3"); empty parts say they are left off the site; *Preview this project* opens the draft case study | Meter matches content; preview opens the project's case study with drafts |
+
+## Phase 5 — Site content
+
+| ID | Status | Task | Done when |
+| --- | --- | --- | --- |
+| D5.1 | todo | **Grouped like the website:** Home hero · Experience · Stack · Engineering principles · Education · Services · Contact · Footer, each with "Shown on" | Every section form reachable from its group |
+| D5.2 | todo | **JSON out of the way:** the hero diagram, implementation panel and chapter labels get proper fields; "Edit as JSON" moves under "Advanced" | No JSON box visible by default |
+| D5.3 | todo | **Fields the site does not show** (results row, outcomes, depth tiers from the redesign) grouped under "Not shown on the current site" | Owner can tell at a glance what is visible |
+
+## Phase 4 — Events
+
+| ID | Status | Task | Done when |
+| --- | --- | --- | --- |
+| D4.1 | todo | **Events editor like projects:** tabs Essentials · Story · Moments · Links & related project; hints, completeness, preview, the D0.2 delete | e2e: create, edit a moment, preview, delete |
+
+## Phase 1 — AI drafts
+
+| ID | Status | Task | Done when |
+| --- | --- | --- | --- |
+| D1.1 | todo | **Agent tokens:** table `api_tokens` (name, hash, scopes, last used, revoked); *Account → Agent tokens* create (shown once), list, revoke; scopes `content:read`, `drafts:write` only | API tests: token works, revoked token fails, no session powers |
+| D1.2 | todo | **MCP endpoint** `POST /api/mcp`: tools `get_content_guide`, `list_projects`, `get_project`, `save_project_draft`, `list_events`, `get_event`, `save_event_draft`, `get_site_section`, `save_site_section_draft`; prompt `draft_case_study`. Same validation as the forms; drafts only; no publish, delete or upload | API tests with the MCP client: read, save a valid draft, refuse an invalid one with the field path, refuse publish |
+| D1.3 | todo | **Sources and honesty:** drafts carry `sources` (file, commit) stored beside the draft, never published; an agent cannot set evidence to *verified*; revisions name the agent | API tests |
+| D1.4 | todo | **Guide:** `docs/dashboard/AGENT_DRAFTS.md`: connect Claude Code, the prompt to use, what the agent can and cannot do | Owner can follow it |
+
+## Phase 2 — Review
+
+| ID | Status | Task | Done when |
+| --- | --- | --- | --- |
+| D2.1 | todo | **Badges:** lists show "Draft by agent · 2 h ago" / "Unsaved draft" | Visible in projects, events and site content lists |
+| D2.2 | todo | **Review view:** per tab, published next to draft with changes marked; Accept (keep), Edit, Discard this part; sources shown | e2e: an agent draft is reviewed, one part discarded, publish shows the rest |
+
+## Phase 6 — Polish and safety
+
+| ID | Status | Task | Done when |
+| --- | --- | --- | --- |
+| D6.1 | todo | **Never lose typing:** unsaved form state kept in the browser and offered back after a reload | e2e: reload restores the unsaved edit |
+| D6.2 | todo | **Phone use and plain errors:** dashboard usable at 390 px; every error next to its field in plain words | Screenshots at 390 px; axe 0 on dashboard screens |
+| D6.3 | todo | **Finish:** full suite, an end-to-end trial (agent drafts SynthGraph over MCP against the local API, review, publish), summary for the owner | Owner has the summary |
+
+## Log
+
+- 2026-12-05: list created from the owner's request; defaults: JSON hidden under Advanced, editors before AI drafts.
+- 2026-12-05: D0.1 cause: a tab opened before a deploy (the live video chunk loads; the old one is gone). `admin/staleBuild.ts` turns a missing chunk into a reload message + button. Unit 105, dashboard e2e 12 (new stale-chunk test), build.

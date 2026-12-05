@@ -209,6 +209,17 @@ test("an event and a project's disciplines and case study are forms; both publis
   await preview.close();
 });
 
+test("a dashboard opened before a deploy explains a missing code chunk and offers a reload (D0.1)", async () => {
+  // A deploy replaces the build's chunks; an older tab then asks for a file that is gone.
+  await page.route(/\/admin\/forms\/video\.ts/, (route) => route.fulfill({ status: 404, contentType: "text/html", body: "<!doctype html>" }));
+  await page.goto("/admin/#/events/hack-days-2026");
+  const cover = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Cover image$/ }) }).first();
+  await cover.locator('input[type="file"][accept="video/*"]').setInputFiles({ name: "clip.webm", mimeType: "video/webm", buffer: Buffer.from("not a real video") });
+  await expect(cover.getByRole("status")).toHaveText(/The dashboard was updated after you opened this page/);
+  await expect(cover.getByRole("button", { name: "Reload dashboard" })).toBeVisible();
+  await page.unrouteAll();
+});
+
 test("a video is compressed in this browser and uploaded straight to storage, never through the API", async () => {
   const puts: { url: string; type: string | null; body: Buffer }[] = [];
   await page.route(/^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\//, async (route) => {

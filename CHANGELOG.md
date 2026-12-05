@@ -3285,3 +3285,9 @@ risk and test plan were stated to the user before any edit.
 - Builds no longer use page layouts or site settings frozen in an older published snapshot: only what the owner
   customised in the dashboard comes from the snapshot (the API now records it), the rest is the release's config.
 - API migration 0014 puts the navbar's "Work" back (0013 had renamed it).
+
+## 2026-12-05 — D0.1: Dashboard explains a stale tab instead of "Failed to fetch dynamically imported module"
+
+- A dashboard tab opened before a deploy asks for code from the previous build, which is gone (the video uploader
+  failed this way). It now says "The dashboard was updated after you opened this page…" with a *Reload dashboard*
+  button. The current live video chunk loads fine.

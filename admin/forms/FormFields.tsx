@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, uploadAsset, uploadPdf } from "../api";
 import { message } from "../ui";
 import { humanize, type Spec } from "./spec";
+import { loadModule, StaleDashboard } from "../staleBuild";
 
 // The form engine: renders a spec over a JSON value and returns a new value on every edit. Errors come from the
 // shared Zod schema, keyed by path ("2.end"), and are shown next to the field they belong to.
@@ -352,6 +353,7 @@ let videoStatus: Promise<{ video: boolean }> | null = null;
 
 function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, { kind: "media" }>; value: Json; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
   const [status, setStatus] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
   const [video, setVideo] = useState<boolean | null>(null);
   const [preset, setPreset] = useState<"preview" | "demo">("preview");
   const [start, setStart] = useState("0");
@@ -374,14 +376,14 @@ function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, 
   async function uploadVideo(file: File | undefined) {
     if (!file) return;
     try {
-      const { compressVideo, uploadToStorage } = await import("./video");
+      const { compressVideo, uploadToStorage } = await loadModule(() => import("./video"));
       setStatus("Compressing… 0%");
       const result = await compressVideo(file, preset, Number(start) || 0, (share) => setStatus(`Compressing… ${Math.round(share * 100)}%`));
       setStatus(`Compressed ${Math.round(file.size / 1024 / 1024)} MB to ${(result.video.size / 1024 / 1024).toFixed(1)} MB (${result.width} × ${result.height}, ${result.seconds} s). Uploading…`);
       const [src, poster] = await Promise.all([uploadToStorage("video", result.video), uploadToStorage("poster", result.poster)]);
       onChange({ kind: "video", src, poster, alt: value?.alt ?? "", width: result.width, height: result.height });
       setStatus(`Uploaded ${(result.video.size / 1024 / 1024).toFixed(1)} MB. Add the alt text below.`);
-    } catch (failure) { setStatus(message(failure)); }
+    } catch (failure) { setStale(failure instanceof StaleDashboard); setStatus(message(failure)); }
   }
   const preview = value?.kind === "video" ? value.poster : value?.asset ? `/api/admin/assets/${value.asset.id}/file` : value?.src;
   return (
@@ -416,6 +418,7 @@ function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, 
         </>
       )}
       {status && <span className="field-hint" role="status">{status}</span>}
+      {stale && <button type="button" className="button button--small" onClick={() => location.reload()}>Reload dashboard</button>}
       <ErrorText path={path} ctx={ctx} />
     </fieldset>
   );
