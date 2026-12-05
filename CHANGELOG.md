@@ -3002,6 +3002,8 @@ risk and test plan were stated to the user before any edit.
 
 - The dashboard suite now saves the signed-in cookie state after the first visit/passkey test and restores it for the
   dashboard editing tests. The sign-in and sign-out/passkey tests still exercise the real authentication flows.
+- Updated the page-order e2e assertion to use the current Experience and Work sections after B.7 removed Engineering
+  from the home page; the reorder and publish assertions remain covered.
 - Production throttles remain unchanged. The API tests continue to cover the magic-link request limit.
 - Verified with two consecutive dashboard e2e runs (9/9 each) and the API suite (24/24, including HTTP rate-limit coverage).
 

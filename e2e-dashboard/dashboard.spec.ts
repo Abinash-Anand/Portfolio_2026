@@ -256,7 +256,7 @@ test("design and pages: change a colour, reorder and hide a section, preview sho
 
   await page.goto("/admin/#/pages");
   await page.locator(".row-title", { hasText: "Home" }).click();
-  await page.getByRole("button", { name: "Move Engineering up" }).click();
+  await page.getByRole("button", { name: "Move Experience up" }).click();
   await page.locator(".page-sections li", { hasText: "Services" }).getByLabel("Shown").uncheck();
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();
@@ -266,7 +266,7 @@ test("design and pages: change a colour, reorder and hide a section, preview sho
   await expect(preview.locator("main > section").first()).toBeAttached();
   expect(await preview.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-ink").trim())).toBe("#222222");
   const order = await preview.locator("main > section[id]").evaluateAll((sections) => sections.map((section) => section.id));
-  expect(order.indexOf("engineering")).toBeLessThan(order.indexOf("stack"));
+  expect(order.indexOf("experience")).toBeLessThan(order.indexOf("work"));
   expect(order).not.toContain("services");
   await preview.close();
 
@@ -276,7 +276,7 @@ test("design and pages: change a colour, reorder and hide a section, preview sho
   const { presentation } = await snapshot();
   expect(presentation.theme.color.ink).toBe("#222222");
   const home = presentation.pages.home.children.map((node: { id: string; hidden?: boolean }) => node.id);
-  expect(home.indexOf("engineering")).toBeLessThan(home.indexOf("stack"));
+  expect(home.indexOf("experience")).toBeLessThan(home.indexOf("work"));
   expect(presentation.pages.home.children.find((node: { id: string }) => node.id === "services").hidden).toBe(true);
 });
 
