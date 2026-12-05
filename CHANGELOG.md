@@ -3109,3 +3109,9 @@ risk and test plan were stated to the user before any edit.
   on phones it is a chip bar. Parts without content are left out.
 - The case study loads as its own chunk (prefetched when idle), so the first page load got smaller (127.0 KB).
 - New content labels `labels.caseStudy`; older documents are upgraded with defaults.
+
+## 2026-12-05 — RE.5: Exploded architecture stack
+
+- The architecture of a case study is an exploded stack of its tiers next to the layer chapters: the planes fly in,
+  separate as you scroll, the tier you are reading lights up, and choosing a tier brings its chapter.
+- With reduced motion the stack is a flat list, top tier first. The same block will hold an event's moments.
