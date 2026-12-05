@@ -338,6 +338,25 @@ test("preview renders the real site from drafts", async () => {
   await preview.close();
 });
 
+test("tab badges count what the site shows, empty parts are named, and the project preview opens its case study (D3.3)", async () => {
+  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  await page.locator(".row-title", { hasText: "SynthGraph" }).click();
+  const essentials = page.getByRole("tab", { name: /^Essentials/ });
+  const count = async () => Number((await essentials.locator(".tab-badge").innerText()).split("/")[0]);
+  const before = await count();
+  await page.getByLabel("Year").fill("");
+  await expect.poll(count).toBe(before - 1);
+  await expect(page.locator(".tab-note", { hasText: "Empty, so left off the site" })).toContainText("Year");
+  await page.getByLabel("Year").fill("2026");
+  await expect.poll(count).toBe(before);
+  await expect(page.getByRole("tab", { name: /^Story/ }).locator(".tab-badge")).toHaveText(/^\d\/4$/);
+
+  const [preview] = await Promise.all([context.waitForEvent("page"), page.getByRole("link", { name: /Preview this project/ }).click()]);
+  await expect(preview).toHaveURL(/\/projects\/synthgraph$/);
+  await expect(preview.locator(".detail-title")).toHaveText("SynthGraph");
+  await preview.close();
+});
+
 test("every site section is a form: one field edited and saved per section, errors shown beside the field", async () => {
   test.setTimeout(120_000);
   const edits: [string, string, string][] = [

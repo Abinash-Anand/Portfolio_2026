@@ -3307,3 +3307,10 @@ risk and test plan were stated to the user before any edit.
 - Results, decisions, diagrams and visuals, and links are structured fields (a type picker for each visual and each
   decision result) instead of JSON boxes; the full JSON stays under Links & settings → Advanced.
 - Every repository case study fits the new fields (unit test), and saving from two tabs round-trips through the API.
+
+## 2026-12-05 — D3.3: Project completeness and preview
+
+- Each project tab shows how much of what the site displays is filled in (e.g. "Story 4/4"), and names the empty parts
+  that are left off the site.
+- *Preview this project* opens the draft preview straight on the project's case study (hidden projects say how to make
+  them previewable; unsaved edits are pointed out).

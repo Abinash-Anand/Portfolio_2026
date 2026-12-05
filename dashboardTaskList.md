@@ -37,7 +37,7 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 | --- | --- | --- | --- |
 | D3.1 | done | **Tabs that follow the case-study page:** Essentials (title, outcome, role, year, kicker, category, stack, cover image/video, show on home) · Story · Architecture · Decisions · Learnings · Links & settings. Every field has a plain hint and "Shown on" | Keyboard-reachable tabs; unsaved-change guard still works; e2e saves fields from two tabs |
 | D3.2 | done | **No raw JSON in projects:** "Result", "Results", "Diagrams and visuals", "Links" become structured fields; the old JSON box moves under "Advanced" | Saving each field round-trips through the API validation |
-| D3.3 | todo | **Completeness and preview:** a per-tab meter (e.g. "Story 2/3"); empty parts say they are left off the site; *Preview this project* opens the draft case study | Meter matches content; preview opens the project's case study with drafts |
+| D3.3 | done | **Completeness and preview:** a per-tab meter (e.g. "Story 2/3"); empty parts say they are left off the site; *Preview this project* opens the draft case study | Meter matches content; preview opens the project's case study with drafts |
 
 ## Phase 5 — Site content
 
@@ -83,3 +83,4 @@ screen). Owner defaults: raw JSON is hidden under "Advanced", not removed.
 - 2026-12-05: D0.1 cause: a tab opened before a deploy (the live video chunk loads; the old one is gone). `admin/staleBuild.ts` turns a missing chunk into a reload message + button. Unit 105, dashboard e2e 12 (new stale-chunk test), build.
 - 2026-12-05: D0.2 likely cause: delete had no reference check (a deleted project still named by results breaks every publish) and relied on `prompt()`. Now `ConfirmDialog` (modal, Escape cancels, focus on Cancel), 409 naming the results, *Hide instead*; events use the dialog. API 31, dashboard e2e 13.
 - 2026-12-05: D3.1/D3.2 tabs (WAI-ARIA, sticky), `number` and `variant` form kinds, structured visuals/decision results/links; JSON only under Advanced. tsc, unit 105, dashboard e2e 13; screenshots of every tab at 1440 and 390.
+- 2026-12-05: D3.3 `admin/completeness.ts` (pure, unit-tested) drives tab badges and "Empty, so left off the site"; preview takes `?open=/projects/<slug>` (same-site paths only). Unit 107, dashboard e2e 14, build.

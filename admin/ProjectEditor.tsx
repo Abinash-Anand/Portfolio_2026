@@ -6,6 +6,7 @@ import { FormField, FormFields, type FormContext } from "./forms/FormFields";
 import { architectureFields, architectureStoryFields, caseStudyLinkFields, decisionFields, learningFields, principleFields, projectFields, storyFields } from "./forms/content";
 import { ConfirmDialog, Field, Notice, PageHeader, Tabs, go, message, useLoad, useUnsavedGuard } from "./ui";
 import { statusLabel } from "./Projects";
+import { completeness, score, type Completeness } from "./completeness";
 
 type Link = { kind: "repository" | "demo" | "documentation" | "evidence" | "other"; label: string; href: string };
 const BASIC = ["title", "summary", "category", "kicker", "role", "year", "outcome", "result", "stack", "highlights", "links", "disciplines", "featured", "caseStudyContent", "tiers", "layers", "principles", "media"] as const;
@@ -82,6 +83,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
   }, [data, slug]);
 
   const built = useMemo(() => (form ? toMetadata(form) : {}), [form]);
+  const parts = useMemo(() => (built.metadata ? completeness(built.metadata) : null), [built]);
   const fieldErrors = useMemo(() => {
     const result = built.metadata ? ProjectMetadataSchema.safeParse(built.metadata) : null;
     return new Map(result && !result.success ? result.error.issues.map((issue) => [issue.path.join("."), issue.message] as const) : []);
@@ -150,6 +152,12 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
       <label className="check"><input type="checkbox" checked={false} onChange={() => update({ caseStudy: { projectSlug: slug } })} />This project has a case study</label>
     </div>
   );
+  // Empty parts are left off the site; say which, so the owner knows what a visitor will not see.
+  const missing = (id: keyof Completeness) => {
+    const empty = parts?.[id].filter((entry) => !entry.filled).map((entry) => entry.label) ?? [];
+    return empty.length ? <p className="tab-note">Empty, so left off the site: {empty.join(", ")}.</p> : null;
+  };
+  const tabs = TABS.map((entry) => (parts && entry.id !== "settings" ? { ...entry, badge: score(parts[entry.id]) } : entry));
   const study = (specs: Parameters<typeof FormFields>[0]["specs"]) => form.caseStudy
     ? <FormFields specs={specs} value={form.caseStudy} path={["caseStudyContent"]} ctx={ctx} onChange={(next) => update({ caseStudy: { ...next, projectSlug: slug } })} />
     : caseStudyOff;
@@ -164,8 +172,16 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       {validation && <Notice tone="error">{validation}</Notice>}
 
-      <Tabs label="Project parts" tabs={TABS} selected={tab} onSelect={(id) => setTab(id as TabId)}>
+      <p className="preview-row">
+        {settings.visible
+          ? <a className="button" href={`/admin/preview.html?open=${encodeURIComponent(`/projects/${slug}`)}`} target="_blank" rel="noopener">Preview this project ↗</a>
+          : <span className="muted">Hidden projects are not in the preview; show it under Links &amp; settings to preview it.</span>}
+        {dirty && settings.visible && <span className="muted"> The preview shows saved drafts: save first to see your latest edits.</span>}
+      </p>
+
+      <Tabs label="Project parts" tabs={tabs} selected={tab} onSelect={(id) => setTab(id as TabId)}>
         {tab === "essentials" && <>
+          {missing("essentials")}
           <Field label="Title" hint="Shown on: the project row and the case-study cover."><input value={form.title} onChange={(event) => update({ title: event.target.value })} /></Field>
           <Field label="Summary" hint="One or two sentences. Shown on: the project row (under the title) and the case-study cover."><textarea rows={3} value={form.summary} onChange={(event) => update({ summary: event.target.value })} /></Field>
           <div className="grid-3">
@@ -185,21 +201,24 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
         </>}
 
         {tab === "story" && (form.caseStudy ? <>
+          {missing("story")}
           <label className="check"><input type="checkbox" checked onChange={() => update({ caseStudy: undefined })} />This project has a case study</label>
           {study(storyFields)}
         </> : caseStudyOff)}
 
         {tab === "architecture" && <>
+          {missing("architecture")}
           <FormFields specs={architectureFields} value={form.architecture} path={[]} ctx={ctx} onChange={(next) => update({ architecture: next as Form["architecture"] })} />
           {study(architectureStoryFields)}
         </>}
 
         {tab === "decisions" && <>
+          {missing("decisions")}
           {study(decisionFields)}
           <FormFields specs={principleFields} value={form.architecture} path={[]} ctx={ctx} onChange={(next) => update({ architecture: next as Form["architecture"] })} />
         </>}
 
-        {tab === "learnings" && study(learningFields)}
+        {tab === "learnings" && <>{form.caseStudy && missing("learnings")}{study(learningFields)}</>}
 
         {tab === "settings" && <>
           <fieldset className="panel">

@@ -25,6 +25,9 @@ fetch("/api/admin/preview", { credentials: "same-origin" })
     applyTheme(presentation.theme);
     // The preview lives at /admin/preview.html, outside every site route: show the home page there, not the 404 page.
     const { notFound: _notFound, ...site } = presentation.bundle.site;
+    // "Preview this project" passes ?open=/projects/<slug>: start the site on that page (a same-site path only).
+    const open = new URLSearchParams(location.search).get("open");
+    if (open && /^\/(?!\/)[a-z0-9/_-]*$/i.test(open)) history.replaceState(null, "", open);
     root.render(<React.StrictMode><App bundle={{ ...presentation.bundle, site }} store={new PortfolioStore(createPortfolioRepository(preview.document))} /></React.StrictMode>);
   })
   .catch(() => notice("Could not reach the API."));

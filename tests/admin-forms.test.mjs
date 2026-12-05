@@ -118,3 +118,16 @@ test("project editor forms use no raw JSON, and every repository case study fits
   assert.ok(studies.length > 0);
   for (const [slug, study] of studies) for (const field of forms.caseStudyFields) check(field, study[field.key], ["projects", slug, "caseStudyContent", field.key]);
 });
+
+test("project completeness counts only what the site shows, per editor tab (D3.3)", async () => {
+  const { completeness, score, filled } = await import("../admin/completeness.ts");
+  assert.equal(filled(["", "  "]), false);
+  assert.equal(filled({ paragraphs: ["", "x"] }), true);
+  const empty = completeness({ title: "X" });
+  assert.equal(score(empty.essentials), "1/8");
+  assert.equal(score(empty.story), "0/4");
+  const synth = document.projects.find((project) => project.slug === "synthgraph").metadata;
+  const parts = completeness(synth);
+  assert.equal(score(parts.story), "4/4");
+  assert.equal(parts.architecture.find((part) => part.label === "Layer chapters").filled, Boolean(synth.layers?.length));
+});
