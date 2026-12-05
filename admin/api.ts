@@ -44,12 +44,17 @@ export type Me = { email: string; method: "passkey" | "magic_link"; expiresAt: s
 
 /** Uploads a PDF (the CV) as the raw request body; the API checks the signature and the 5 MB limit. */
 export async function uploadPdf(file: File): Promise<{ id: string; filename: string; sha256: string; size: number }> {
+  return uploadAsset(file, "application/pdf", file.name);
+}
+
+/** Uploads a file the API stores as an asset (a PDF CV or a WebP image); the API checks the bytes, not the name. */
+export async function uploadAsset(body: Blob, contentType: "application/pdf" | "image/webp", name: string): Promise<{ id: string; filename: string; sha256: string; size: number }> {
   const token = csrfToken();
   let response: Response;
   try {
     response = await fetch("/api/admin/assets", {
-      method: "POST", credentials: "same-origin", body: file, signal: AbortSignal.timeout(60_000),
-      headers: { "content-type": "application/pdf", "x-filename": encodeURIComponent(file.name), ...(token ? { "x-csrf-token": token } : {}) },
+      method: "POST", credentials: "same-origin", body, signal: AbortSignal.timeout(60_000),
+      headers: { "content-type": contentType, "x-filename": encodeURIComponent(name), ...(token ? { "x-csrf-token": token } : {}) },
     });
   } catch {
     throw new ApiError(0, UNREACHABLE);

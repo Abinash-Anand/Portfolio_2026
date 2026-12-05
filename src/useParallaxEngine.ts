@@ -96,6 +96,9 @@ export function useScrollSceneEngine() {
     let previousPointerTarget: HTMLElement | null = null;
     let cursorDirty = false;
     let cursor: HTMLElement | null = null;
+    let previewX = 0;
+    let previewY = 0;
+    let previewPlaced = false;
 
     const writeVariable = (element: HTMLElement, name: string, value: string) => {
       let values = renderedVariables.get(element);
@@ -259,6 +262,21 @@ export function useScrollSceneEngine() {
         });
       }
       previousPointerTarget = activeTarget;
+      // Floating preview (redesign SPEC §2.2): eases toward pointer + 24px, clamped 8px inside the viewport.
+      const preview = pointerPresent ? document.querySelector<HTMLElement>(".preview-card[data-anchor=\"pointer\"]") : null;
+      if (preview) {
+        const targetX = clamp(pointerX + 24, 8, Math.max(8, viewportWidth - preview.offsetWidth - 8));
+        const targetY = clamp(pointerY + 24, 8, Math.max(8, viewportHeight - preview.offsetHeight - 8));
+        if (!previewPlaced || reducedMotion.matches) { previewX = targetX; previewY = targetY; previewPlaced = true; }
+        else {
+          const amount = 1 - Math.pow(1 - 0.16, elapsed / (1000 / 60));
+          previewX = Math.abs(targetX - previewX) < 0.5 ? targetX : lerp(previewX, targetX, amount);
+          previewY = Math.abs(targetY - previewY) < 0.5 ? targetY : lerp(previewY, targetY, amount);
+          if (previewX !== targetX || previewY !== targetY) unsettled = true;
+        }
+        const x = previewX, y = previewY;
+        writes.push(() => { writeVariable(preview, "--preview-x", `${x}px`); writeVariable(preview, "--preview-y", `${y}px`); });
+      } else previewPlaced = false;
       if (cursorDirty && cursor) {
         const node = cursor;
         writes.push(() => {

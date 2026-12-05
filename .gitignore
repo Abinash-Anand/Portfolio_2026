@@ -28,3 +28,4 @@ playwright-report/
 
 # CV and other dashboard uploads, written by scripts/build-content.ts in api mode
 public/files/
+public/media/

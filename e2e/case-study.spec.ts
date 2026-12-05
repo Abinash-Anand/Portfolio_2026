@@ -1,0 +1,95 @@
+import { expect, test } from "@playwright/test";
+
+// Exploded stack (redesign SPEC §2.5): one plane per tier, the plane of the chapter being read is active, choosing a
+// plane brings its chapter, and with reduced motion the stack is a flat list in reading order. Simulated input only.
+
+const overlay = (page: import("@playwright/test").Page) => page.locator(".overlay.open");
+/** The overlay finishes opening (it then moves focus to Close) before anyone reads or scrolls it. */
+const opened = async (page: import("@playwright/test").Page) => { await expect(overlay(page).getByRole("button", { name: /close/i })).toBeFocused(); await expect(overlay(page).locator(".cs-plane").first()).toBeAttached(); };
+
+test("each tier is a plane; reading a chapter activates its plane; choosing a plane brings its chapter", async ({ page }) => {
+  await page.goto("/projects/code-sentinel");
+  await opened(page);
+  const planes = overlay(page).locator(".cs-plane");
+  await expect(planes).toHaveCount(3);
+  await expect(planes.first()).toHaveAccessibleName(/Presentation layer: Review console/);
+  await overlay(page).locator('[data-part="backend"]').evaluate((part) => {
+    const scroller = part.closest(".overlay-scroll")!;
+    scroller.scrollTo({ top: scroller.scrollTop + part.getBoundingClientRect().top - innerHeight * 0.3, behavior: "instant" });
+  });
+  // Wait until the index has caught up with the scroll and names an architecture chapter.
+  await expect.poll(async () => overlay(page).locator(`[data-part="${await overlay(page).locator('.cs-index a[aria-current="location"]').getAttribute("data-to")}"][data-tier]`).count()).toBe(1);
+  const current = await overlay(page).locator('.cs-index a[aria-current="location"]').getAttribute("data-to");
+  const tier = Number(await overlay(page).locator(`[data-part="${current}"]`).getAttribute("data-tier"));
+  await expect(planes.nth(tier)).toHaveAttribute("aria-pressed", "true");
+  await expect(overlay(page).locator('.cs-plane[aria-pressed="true"]')).toHaveCount(1);
+  // Planes overlap in 3D, so the click is dispatched on the plane itself rather than at screen coordinates.
+  await planes.first().evaluate((plane: HTMLElement) => plane.click());
+  await expect(overlay(page).locator('[data-part="frontend"]')).toBeFocused();
+  await expect(planes.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(overlay(page).locator('.cs-index a[data-to="frontend"]')).toHaveAttribute("aria-current", "location");
+});
+
+test("planes are reachable and usable from the keyboard", async ({ page }) => {
+  await page.goto("/projects/code-sentinel");
+  await opened(page);
+  const last = overlay(page).locator(".cs-plane").last();
+  await last.focus();
+  await page.keyboard.press("Enter");
+  await expect(overlay(page).locator('[data-part="tier-2"]')).toBeFocused();
+});
+
+test("reduced motion: the stack is a flat list, top tier first, nothing transformed", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects/code-sentinel");
+  await opened(page);
+  const planes = overlay(page).locator(".cs-plane");
+  await expect(planes).toHaveCount(3);
+  const boxes = await planes.evaluateAll((nodes) => nodes.map((node) => ({ top: node.getBoundingClientRect().top, transform: getComputedStyle(node).transform, opacity: getComputedStyle(node).opacity })));
+  expect(boxes[0]!.top).toBeLessThan(boxes[1]!.top);
+  expect(boxes[1]!.top).toBeLessThan(boxes[2]!.top);
+  for (const box of boxes) { expect(box.transform).toBe("none"); expect(box.opacity).toBe("1"); }
+});
+
+test("opening from a row carries the title into the header, then hands over to the real heading", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "fine pointer only");
+  await page.goto("/projects");
+  await page.evaluate(() => {
+    (window as unknown as { seen: number }).seen = 0;
+    new MutationObserver(() => { if (document.querySelector(".shared-title")) (window as unknown as { seen: number }).seen += 1; }).observe(document.body, { childList: true });
+  });
+  await page.locator("a.project-row", { hasText: "Code Sentinel" }).click();
+  await expect(overlay(page).locator(".detail-title")).toHaveText("Code Sentinel");
+  await expect(page.locator(".shared-title")).toHaveCount(0);
+  await expect(overlay(page).locator(".detail-title")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { seen: number }).seen)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => "sharedOpen" in document.documentElement.dataset)).toBe(false);
+});
+
+test("reduced motion and touch open without the travelling title", async ({ page }, info) => {
+  if (info.project.name === "desktop") await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects");
+  await page.evaluate(() => {
+    (window as unknown as { seen: number }).seen = 0;
+    new MutationObserver(() => { if (document.querySelector(".shared-title")) (window as unknown as { seen: number }).seen += 1; }).observe(document.body, { childList: true });
+  });
+  const row = page.locator("a.project-row", { hasText: "Code Sentinel" });
+  if (info.project.name === "mobile") await row.tap(); else await row.click();
+  await expect(overlay(page).locator(".detail-title")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { seen: number }).seen)).toBe(0);
+});
+
+test("a cover image shows in the hover preview and at the top of the case study, with its alt text", async ({ page }, info) => {
+  await page.goto("/projects");
+  if (info.project.name === "desktop") {
+    const box = (await page.locator("a.project-row", { hasText: "Code Sentinel" }).boundingBox())!;
+    await page.mouse.move(box.x + 300, box.y + 20);
+    await page.mouse.move(box.x + 310, box.y + 24);
+    await expect(page.locator(".preview-card .preview-media")).toHaveAttribute("src", "/images/portrait.jpg");
+  }
+  await page.goto("/projects/code-sentinel");
+  const cover = overlay(page).locator(".cs-cover-image");
+  await expect(cover).toHaveAttribute("alt", "Fixture cover image");
+  await expect(cover).toHaveAttribute("width", "800");
+  await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+});

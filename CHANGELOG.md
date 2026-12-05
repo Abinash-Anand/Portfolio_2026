@@ -3074,3 +3074,85 @@ risk and test plan were stated to the user before any edit.
 - Verified with TypeScript, 89 unit tests, build, UX check (0 axe violations, 125.8 KB gzip, 0 long tasks), focused
   engineering e2e (8/8) and full serial public e2e (71 passed, 3 skipped). Home measures 14.6 screens at desktop and
   14.1 on phone; browser checks used headless Chromium, with no physical-device testing performed.
+
+## 2026-12-05 — E.2 checkpoint (in progress)
+
+- Added the theme schema and token plumbing for the floating preview shadow and width, an `Open` label default, and an
+  API migration that backfills those defaults without replacing owner-edited values. The floating preview interaction
+  itself is not implemented yet; E.2 remains `doing`.
+- Reverified RB.0: dashboard e2e passed twice consecutively (9/9 each); API tests passed 24/24, including rate-limit
+  coverage. Also passed TypeScript, 89 unit tests, build, and the UX audit (0 axe violations, 126 KB gzip, 0 long tasks).
+  UX initially could not reach localhost in the restricted process sandbox; it passed when rerun with local-server
+  access. Browser checks used headless Chromium; no physical-device testing was performed.
+
+## 2026-12-05 — RE.1: Case-study content model
+
+- Projects: `tiers` (architecture tiers, top first, components that open a layer), `layers` (layer chapters) and
+  `principles` (statement, where applied, evidence). Events: `challenge` and `moments`.
+- Validation: tier components must reference an existing layer; layer ids are unique; principles need evidence.
+- SynthGraph, ParkRabbit and Eber get layers and tiers from their existing case-study text; principles are left for the owner.
+- Dashboard: "Architecture and principles" panel on projects; "The challenge" and "Moments" on events; a newly added
+  list item opens so its fields are reachable.
+
+## 2026-12-05 — RE.2: Floating preview
+
+- Hovering a project row shows a card with the project's architecture tiers; hovering an event row shows its moments.
+  The card eases after the pointer through the shared scene engine (no second loop) and is decorative (`aria-hidden`).
+- Keyboard focus places the card beside the row; touch never opens it; reduced motion shows it without movement.
+- Rows without tiers or moments get no card. Media joins the card in Phase D.
+
+## 2026-12-05 — RE.4: Case study as standard parts with a contents index
+
+- The case study now opens with a cover (what it is, role, stack, links) and the project's measured results, followed
+  by the standard parts: the problem, architecture with layer chapters, decisions, principles, learnings, next project.
+- A sticky contents index lists every part (layers nested under Architecture), follows the scroll and jumps on click;
+  on phones it is a chip bar. Parts without content are left out.
+- The case study loads as its own chunk (prefetched when idle), so the first page load got smaller (127.0 KB).
+- New content labels `labels.caseStudy`; older documents are upgraded with defaults.
+
+## 2026-12-05 — RE.5: Exploded architecture stack
+
+- The architecture of a case study is an exploded stack of its tiers next to the layer chapters: the planes fly in,
+  separate as you scroll, the tier you are reading lights up, and choosing a tier brings its chapter.
+- With reduced motion the stack is a flat list, top tier first. The same block will hold an event's moments.
+
+## 2026-12-05 — RE.3: Project title carries into the case study
+
+- Opening a project from its row moves the row's title into the case-study header while the case study fades in.
+- Reduced motion, touch and new-tab clicks open as before.
+
+## 2026-12-05 — RE.6: Event pages
+
+- Each event opens at `/events/<slug>` over the Field log: what it was, the challenge, its moments as a stack beside
+  their chapters, the outcome and the related project, with the same contents index as case studies.
+- Event titles in the Field log link to their page; Vercel and nginx serve `/events/*` from the app.
+
+## 2026-12-05 — Label backfill for existing dashboard content
+
+- API migration 0011 adds the new case-study and event labels to label documents already stored in the database,
+  so publishing keeps working for content created before the redesign. Edited labels are kept.
+
+## 2026-12-05 — RD.3: Images for projects, events and moments
+
+- Dashboard: a cover image for projects and events and a photo per moment. The browser resizes the file to WebP (at
+  most 1600 px wide) before upload; alt text is required.
+- API: accepts WebP images (checked by their bytes), serves the build only images the published site shows, and
+  refuses to delete an image that is still used. Migration 0012.
+- Build: downloads and checks the images into `public/media/`. Site: images in the hover preview, the case-study and
+  event covers, and the moments stack.
+
+## 2026-12-05 — RD.4: Video compression and direct upload to R2
+
+- Dashboard: once video storage is set up, a cover or moment can be a video. The browser trims and compresses it
+  (preview clip up to 6 s at 720p, or demo video up to 2 min at 1080p, silent), shows the result size, makes a poster
+  from the first frame, and uploads both straight to Cloudflare R2. The original never leaves the computer.
+- API: `GET /admin/media/status` and `POST /admin/media/uploads` sign short-lived upload URLs; the API never receives
+  video. Needs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `MEDIA_PUBLIC_BASE`.
+- Dashboard CSP allows uploads to R2 and posters from the media domain.
+
+## 2026-12-05 — RD.5: Videos on the site
+
+- Project and event videos play as silent loops in the hover preview, the case-study and event covers and moment
+  chapters, only while on screen. With reduced motion or data saver the poster stays and nothing downloads.
+- No download button or context menu; covers and chapters have controls so a loop can be paused.
+- Moment planes show the poster without repeating its description in the plane's name.

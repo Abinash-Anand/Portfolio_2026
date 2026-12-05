@@ -65,7 +65,7 @@ export function resolveRoute(routes: readonly Route[], path: string, scope: Scop
     }
     return { match: { route, params } };
   }
-  const space = routes.find((route) => route.space && (trim(path) === route.space || path.startsWith(`${route.space}/`)));
+  const space = routes.find((route) => route.space && (!route.visibleWhen || isPresent(resolvePath(route.visibleWhen, scope))) && (trim(path) === route.space || path.startsWith(`${route.space}/`)));
   if (space) return { match: defaultMatch(routes), redirect: space.fallback ?? "/" };
   if (notFound) return { match: { route: { path: "*", page: notFound.page, title: notFound.title, description: notFound.description }, params: {} } };
   return { match: defaultMatch(routes) };

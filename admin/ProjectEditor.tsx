@@ -3,25 +3,26 @@ import { validatePortfolioMetadata } from "../src/app/application/repositoryCont
 import { ProjectMetadataSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type ProjectDetail, type Section } from "./api";
 import { FormField, FormFields, type FormContext } from "./forms/FormFields";
-import { caseStudyFields, projectFields } from "./forms/content";
+import { architectureFields, caseStudyFields, projectFields } from "./forms/content";
 import { Field, Notice, PageHeader, go, message, useLoad } from "./ui";
 import { statusLabel } from "./Projects";
 
 type Link = { kind: "repository" | "demo" | "documentation" | "evidence" | "other"; label: string; href: string };
-const BASIC = ["title", "summary", "category", "kicker", "role", "year", "outcome", "result", "stack", "highlights", "links", "disciplines", "featured", "caseStudyContent"] as const;
+const BASIC = ["title", "summary", "category", "kicker", "role", "year", "outcome", "result", "stack", "highlights", "links", "disciplines", "featured", "caseStudyContent", "tiers", "layers", "principles", "media"] as const;
 const LINK_KINDS: Link["kind"][] = ["repository", "demo", "documentation", "evidence", "other"];
 
 type Highlight = string | { text: string; evidence: string; discipline?: string };
-type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; outcome: string; result: { value: string; label: string } | undefined; stack: string; highlights: Highlight[]; disciplines: string[]; featured: boolean; caseStudy: Record<string, unknown> | undefined; links: Link[]; advanced: string };
+type Form = { title: string; summary: string; category: string; kicker: string; role: string; year: string; outcome: string; result: { value: string; label: string } | undefined; media: Record<string, unknown> | undefined; stack: string; highlights: Highlight[]; disciplines: string[]; featured: boolean; caseStudy: Record<string, unknown> | undefined; architecture: Record<string, unknown[]>; links: Link[]; advanced: string };
 
 function toForm(metadata: Record<string, unknown>): Form {
   const advanced = Object.fromEntries(Object.entries(metadata).filter(([key]) => !(BASIC as readonly string[]).includes(key) && key !== "schemaVersion" && key !== "order"));
   const text = (key: string) => (typeof metadata[key] === "string" ? (metadata[key] as string) : "");
   return {
     title: text("title"), summary: text("summary"), category: text("category"), kicker: text("kicker"), role: text("role"), year: text("year"), outcome: text("outcome"),
-    result: metadata.result as Form["result"],
+    result: metadata.result as Form["result"], media: metadata.media as Form["media"],
     stack: ((metadata.stack as string[] | undefined) ?? []).join(", "), highlights: [...((metadata.highlights as Highlight[] | undefined) ?? [])],
     disciplines: [...((metadata.disciplines as string[] | undefined) ?? [])], featured: metadata.featured === true, caseStudy: metadata.caseStudyContent as Record<string, unknown> | undefined,
+    architecture: { tiers: (metadata.tiers as unknown[] | undefined) ?? [], layers: (metadata.layers as unknown[] | undefined) ?? [], principles: (metadata.principles as unknown[] | undefined) ?? [] },
     links: ((metadata.links as Link[] | undefined) ?? []).map((link) => ({ ...link })), advanced: JSON.stringify(advanced, null, 2),
   };
 }
@@ -38,6 +39,7 @@ function toMetadata(form: Form): { metadata?: Record<string, unknown>; error?: s
   const metadata: Record<string, unknown> = { schemaVersion: 1, ...advanced, title: form.title.trim() };
   for (const key of ["summary", "category", "kicker", "role", "year", "outcome"] as const) if (form[key].trim()) metadata[key] = form[key].trim();
   if (form.result?.value.trim() && form.result.label.trim()) metadata.result = { value: form.result.value.trim(), label: form.result.label.trim() };
+  if (form.media) metadata.media = form.media;
   metadata.featured = form.featured;
   const stack = form.stack.split(",").map((item) => item.trim()).filter(Boolean);
   if (stack.length) metadata.stack = stack;
@@ -45,6 +47,7 @@ function toMetadata(form: Form): { metadata?: Record<string, unknown>; error?: s
   if (highlights.length) metadata.highlights = highlights;
   if (form.disciplines.length) metadata.disciplines = form.disciplines;
   if (form.caseStudy) metadata.caseStudyContent = form.caseStudy;
+  for (const key of ["tiers", "layers", "principles"] as const) if (form.architecture[key]?.length) metadata[key] = form.architecture[key];
   const links = form.links.filter((link) => link.label.trim() || link.href.trim()).map((link) => ({ kind: link.kind, label: link.label.trim(), href: link.href.trim() }));
   if (links.length) metadata.links = links;
   return { metadata };
@@ -147,13 +150,19 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
         <Field label="Stack" hint="Comma-separated."><input value={form.stack} onChange={(event) => update({ stack: event.target.value })} /></Field>
         <FormField spec={{ kind: "refs", key: "disciplines", label: "Disciplines", source: "disciplines", hint: "The rows of “How I engineer” this project shows up in." }} value={form.disciplines} path={["disciplines"]} ctx={ctx} onChange={(next) => update({ disciplines: next ?? [] })} />
         <FormField spec={{ kind: "highlights", key: "highlights", label: "Highlights", hint: "A leading number (e.g. “230+ automated tests”) is shown large. Give a highlight an evidence level and discipline to fill its mark in “How I engineer”." }} value={form.highlights} path={["highlights"]} ctx={ctx} onChange={(next) => update({ highlights: next })} />
-        <FormFields specs={projectFields} value={form} path={[]} ctx={ctx} onChange={(next) => update({ outcome: next.outcome ?? "", result: next.result })} />
+        <FormFields specs={projectFields} value={form} path={[]} ctx={ctx} onChange={(next) => update({ outcome: next.outcome ?? "", result: next.result, media: next.media })} />
       </fieldset>
 
       <fieldset className="panel">
         <legend>Case study</legend>
         <label className="check"><input type="checkbox" checked={form.caseStudy !== undefined} onChange={(event) => update({ caseStudy: event.target.checked ? { projectSlug: slug } : undefined })} />This project has a case study</label>
         {form.caseStudy && <FormFields specs={caseStudyFields} value={form.caseStudy} path={["caseStudyContent"]} ctx={ctx} onChange={(next) => update({ caseStudy: { ...next, projectSlug: slug } })} />}
+      </fieldset>
+
+      <fieldset className="panel">
+        <legend>Architecture and principles</legend>
+        <p className="muted">The layer chapters and the architecture tiers drawn as the case study's layer stack; principles must cite evidence from this project.</p>
+        <FormFields specs={architectureFields} value={form.architecture} path={[]} ctx={ctx} onChange={(next) => update({ architecture: next as Form["architecture"] })} />
       </fieldset>
 
       <fieldset className="panel">

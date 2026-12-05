@@ -53,6 +53,23 @@
       "title": "{content.pages.events.title} — {content.person.name}",
       "description": "{content.pages.events.description}",
       "visibleWhen": "content.events"
+    },
+    {
+      "path": "/events/:slug",
+      "page": "events",
+      "title": "{$params.event.title} — {content.person.name}",
+      "params": {
+        "slug": {
+          "in": "content.events",
+          "key": "slug",
+          "as": "event"
+        }
+      },
+      "fallback": "/events",
+      "space": "/events",
+      "overlay": true,
+      "description": "{$params.event.title}",
+      "visibleWhen": "content.events"
     }
   ],
   "chrome": {
@@ -123,8 +140,61 @@
             "bind": {
               "project": "$item",
               "detail": "content.projectDetail",
+              "labels": "content.labels",
+              "projects": "content.projects",
+              "results": "content.results"
+            },
+            "actions": [
+              {
+                "trigger": "onNextOpen",
+                "type": "navigate",
+                "to": "/projects/{$item.metadata.slug}",
+                "overlay": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "event-overlay",
+        "type": "detail_overlay",
+        "bind": {
+          "$item": "$params.event",
+          "open": "$item",
+          "label": "content.labels.event.overlay",
+          "labels": "content.labels.overlay"
+        },
+        "actions": [
+          {
+            "trigger": "onClose",
+            "type": "back",
+            "fallback": "/events"
+          }
+        ],
+        "children": [
+          {
+            "id": "event-detail",
+            "type": "event_detail",
+            "bind": {
+              "event": "$item",
+              "events": "content.events",
+              "projects": "content.projects",
               "labels": "content.labels"
-            }
+            },
+            "actions": [
+              {
+                "trigger": "onProjectOpen",
+                "type": "navigate",
+                "to": "/projects/{$item.metadata.slug}",
+                "overlay": true
+              },
+              {
+                "trigger": "onNextOpen",
+                "type": "navigate",
+                "to": "/events/{$item.slug}",
+                "overlay": true
+              }
+            ]
           }
         ]
       },

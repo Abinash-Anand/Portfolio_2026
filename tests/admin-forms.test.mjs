@@ -71,6 +71,8 @@ test("project metadata fields match the shared schema and repository content", a
   const { ProjectMetadataSchema } = await import("../src/schema/content.ts");
   const keys = Object.keys(ProjectMetadataSchema.shape ?? ProjectMetadataSchema.def?.in?.shape ?? {});
   for (const field of projectFields) assert.ok(keys.includes(field.key), field.key);
+  const { architectureFields } = await import("../admin/forms/content.ts");
+  for (const field of architectureFields) assert.ok(keys.includes(field.key), field.key);
   for (const project of document.projects) {
     for (const field of projectFields) check(field, project.metadata[field.key], ["projects", project.slug, field.key]);
   }

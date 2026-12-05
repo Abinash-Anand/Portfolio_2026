@@ -3,6 +3,9 @@ import type { Portfolio, PortfolioEvent } from "../app/domain/portfolioData.ts";
 import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { entities, entity } from "../registry/props.ts";
 import { cx, useMotion } from "../engine/motion.ts";
+import { FloatingPreview, useFloatingPreview } from "./FloatingPreview.tsx";
+import { rememberSharedTitle } from "../engine/sharedTitle.ts";
+import { Media } from "./Media.tsx";
 
 // Field log (SCHEMA_DRIVEN_ARCHITECTURE.md §8.2): dated, ruled rows, newest first. Dates are a real sequence, so they
 // are the marker. Only the explicit links are interactive; a related project opens its case study (`onProjectOpen`).
@@ -19,7 +22,9 @@ const props = z.object({
 
 function EventsList({ events, projects, labels, limit, groupByYear, actions }: BlockProps<z.infer<typeof props>>) {
   const m = useMotion();
+  const { open, handlers } = useFloatingPreview();
   const shown = limit ? events.slice(0, limit) : events;
+  const active = open && shown.find((event) => event.slug === open.key);
   if (shown.length === 0) return null;
   return (
     <ol className="events-list">
@@ -29,13 +34,18 @@ function EventsList({ events, projects, labels, limit, groupByYear, actions }: B
         const project = event.project ? projects.find((entry) => entry.metadata.slug === event.project) : undefined;
         const payload = project ? { item: project, index: projects.indexOf(project) } : undefined;
         return (
-          <li key={event.slug} className={cx("event-row", m.reveal)} {...m.scene()}>
+          <li key={event.slug} className={cx("event-row", m.reveal)} {...m.scene()} {...(event.moments?.length || event.media ? handlers(event.slug) : {})}>
             <span className="event-date">
               <time dateTime={event.start}>{labels.months[Number(month) - 1]}{groupByYear ? null : ` ${year}`}</time>
               {groupByYear && firstOfYear && <span className="event-year">{year}</span>}
             </span>
             <div className="event-body">
-              <h3 className="event-title">{event.title}{event.location && <span className="event-place">{` — ${event.location}`}</span>}</h3>
+              <h3 className="event-title">
+                {actions.href("onEventOpen", { item: event, index: position })
+                  ? <a className="event-title-link" href={actions.href("onEventOpen", { item: event, index: position })} onClick={(click) => { if (click.button === 0 && !click.metaKey && !click.ctrlKey && !click.shiftKey && !click.altKey) rememberSharedTitle(click.currentTarget.querySelector(".event-title-text")); actions.link("onEventOpen", { item: event, index: position })(click); }}><span className="event-title-text">{event.title}</span></a>
+                  : event.title}
+                {event.location && <span className="event-place">{` — ${event.location}`}</span>}
+              </h3>
               {event.built && <p>{event.built}</p>}
               {(event.outcome || project || event.links.length > 0) && (
                 <p className="event-outcome">
@@ -50,8 +60,19 @@ function EventsList({ events, projects, labels, limit, groupByYear, actions }: B
           </li>
         );
       })}
+      {active && (
+        <FloatingPreview open={open}>
+          {active.media && <Media media={active.media} eager className="preview-media" />}
+          {active.moments && active.moments.length > 0 && <ol className="preview-tiers">
+            {active.moments?.map((moment) => (
+              <li key={`${moment.when}-${moment.title}`} className="preview-tier"><span className="preview-tier-name">{moment.when}</span><span className="preview-tier-parts">{moment.title}</span></li>
+            ))}
+          </ol>}
+          {active.built && <p className="preview-foot"><span>{active.built}</span></p>}
+        </FloatingPreview>
+      )}
     </ol>
   );
 }
 
-export const eventsList = defineComponent({ props, component: EventsList, triggers: ["onProjectOpen"] });
+export const eventsList = defineComponent({ props, component: EventsList, triggers: ["onProjectOpen", "onEventOpen"] });

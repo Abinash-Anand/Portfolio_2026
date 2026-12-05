@@ -112,6 +112,37 @@ const evidenceLevel = z.enum(["verified", "author_reported", "prototype"]);
 const disciplineId = text.refine((value) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value), "must be a discipline id (lowercase words joined by hyphens)");
 const highlight = z.union([text, z.strictObject({ text, evidence: evidenceLevel, discipline: disciplineId.optional() })], { error: "must be text or {text, evidence, discipline?}" });
 
+export const MAX_ASSET_BYTES = 5 * 1024 * 1024;
+/** A file uploaded in the dashboard (the CV as PDF, images as WebP); the build copies it into the site. */
+export const AssetRefSchema = z.strictObject({
+  id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, "must be an asset id"),
+  filename: z.string().regex(/^[a-z0-9][a-z0-9._-]{0,80}\.(pdf|webp)$/, "must be a lowercase PDF or WebP file name"),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/, "must be a SHA-256 hex digest"),
+  size: z.number().int().min(1).max(MAX_ASSET_BYTES),
+});
+
+const pixels = z.number().int().min(1).max(10_000);
+const videoUrl = text.refine((href) => localPath(/\.(mp4|webm)$/i)(href) || isHttps(href), "must be a local video path or an HTTPS URL");
+const captionsUrl = text.refine((href) => localPath(/\.vtt$/i)(href) || isHttps(href), "must be a local WebVTT path or an HTTPS URL");
+/** An image or a video shown with a project, an event or a moment (docs/redesign/MEDIA.md §1). Alt text is required. */
+export const MediaRefSchema = z.union([
+  z.strictObject({ kind: z.literal("image"), src: imageUrl.optional(), asset: AssetRefSchema.optional(), alt: text, width: pixels, height: pixels }),
+  z.strictObject({ kind: z.literal("video"), src: videoUrl, poster: imageUrl, alt: text, width: pixels, height: pixels, captions: captionsUrl.optional() }),
+], { error: "must be an image {kind, src or asset, alt, width, height} or a video {kind, src, poster, alt, width, height}" }).superRefine((media, context) => {
+  if (media.kind !== "image") return;
+  if (Boolean(media.src) === Boolean(media.asset)) context.addIssue({ code: "custom", message: "needs either an uploaded image or a src, not both", path: ["src"] });
+  if (media.asset && !media.asset.filename.endsWith(".webp")) context.addIssue({ code: "custom", message: "an uploaded image must be WebP", path: ["asset", "filename"] });
+});
+
+/** A component inside an architecture tier; `layer` opens that layer's chapter. */
+const tierComponent = z.strictObject({ label: text, detail: text.optional(), layer: slug.optional() });
+/** One architecture tier (presentation, application, data, delivery …), top first; `link` names the connection to the tier below. */
+export const TierSchema = z.strictObject({ name: text, components: z.array(tierComponent).min(1, "must list at least one component"), link: text.optional(), infra: z.boolean().optional() });
+/** A layer chapter of the case study (frontend, backend, data …). */
+export const LayerSchema = z.strictObject({ id: slug, name: text, title: text, what: text, stack: z.array(text).optional(), points: z.array(text).optional(), code: text.optional() });
+/** An engineering principle, tied to where it was applied and the fact in this project that shows it. */
+export const ProjectPrincipleSchema = z.strictObject({ statement: text, where: text, evidence: text });
+
 export const ProjectMetadataSchema = z.strictObject({
   schemaVersion: z.literal(1),
   title: text.optional(), summary: text.optional(), category: text.optional(), kicker: text.optional(), role: text.optional(), year: text.optional(),
@@ -129,7 +160,14 @@ export const ProjectMetadataSchema = z.strictObject({
   narrative: NarrativeSchema.optional(),
   implementation: ImplementationSchema.optional(),
   caseStudyContent: CaseStudySchema.optional(),
+  tiers: z.array(TierSchema).optional(), layers: z.array(LayerSchema).optional(), principles: z.array(ProjectPrincipleSchema).optional(),
+  media: MediaRefSchema.optional(),
 }).superRefine((metadata, context) => {
+  uniqueBy(metadata.layers ?? [], (layer) => layer.id, context, ["layers"], "must have unique identifiers");
+  const layerIds = new Set((metadata.layers ?? []).map((layer) => layer.id));
+  (metadata.tiers ?? []).forEach((tier, index) => tier.components.forEach((component, position) => {
+    if (component.layer && !layerIds.has(component.layer)) context.addIssue({ code: "custom", message: `refers to an unknown layer ${component.layer}`, path: ["tiers", index, "components", position, "layer"] });
+  }));
   if (metadata.caseStudy && metadata.caseStudyContent) context.addIssue({ code: "custom", message: "cannot coexist with a caseStudy file reference", path: ["caseStudyContent"] });
   uniqueBy(metadata.technicalVisuals ?? [], (item) => item.id, context, ["technicalVisuals"], "must have unique identifiers");
 });
@@ -142,13 +180,7 @@ export const ResultSchema = z.strictObject({ value: text, label: text, source: R
 
 // --- Files ------------------------------------------------------------------------------------------------------
 
-export const MAX_ASSET_BYTES = 5 * 1024 * 1024;
-export const AssetRefSchema = z.strictObject({
-  id: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, "must be an asset id"),
-  filename: z.string().regex(/^[a-z0-9][a-z0-9._-]{0,80}\.pdf$/, "must be a lowercase PDF file name"),
-  sha256: z.string().regex(/^[a-f0-9]{64}$/, "must be a SHA-256 hex digest"),
-  size: z.number().int().min(1).max(MAX_ASSET_BYTES),
-});
+// Uploaded files (the CV, images) and media references are defined with the project schema above.
 
 // --- Events -----------------------------------------------------------------------------------------------------
 
@@ -164,6 +196,11 @@ export const EventSchema = z.strictObject({
   links: z.array(z.strictObject({ label: text, href: https })),
   project: slug.optional(),
   disciplines: z.array(disciplineId).optional(),
+  /** What the event asked for, one paragraph per entry. */
+  challenge: z.array(text).optional(),
+  /** Moments in order (kickoff, first demo, pitch …); media is added in Phase D. */
+  moments: z.array(z.strictObject({ when: text, title: text, text, media: MediaRefSchema.optional() })).optional(),
+  media: MediaRefSchema.optional(),
 }).refine((event) => !event.end || event.end >= event.start, { message: "must not end before it starts", path: ["end"] });
 
 // --- Site document ------------------------------------------------------------------------------------------------
@@ -224,18 +261,20 @@ export const PortfolioDocumentSchema = z.strictObject({
   }),
   resume: z.union([
     z.strictObject({ label: text, href: resumeUrl }),
-    z.strictObject({ label: text, asset: AssetRefSchema }),
+    z.strictObject({ label: text, asset: AssetRefSchema.refine((asset) => asset.filename.endsWith(".pdf"), "the CV must be a PDF") }),
   ], { error: "must be {label, href} or {label, asset}" }).nullable(),
   footer: z.strictObject({ statement: text, backToTop: text }),
   pages: PagesSchema,
   labels: z.strictObject({
-    overlay: z.strictObject({ close: text, closeAria: text }), projectOverlay: text, experienceOverlay: text, serviceOverlay: text,
+    overlay: z.strictObject({ close: text, closeAria: text, previewOpen: text }), projectOverlay: text, experienceOverlay: text, serviceOverlay: text,
     projectCta: text, projectCursor: text, projectVisualPrefix: text, experienceCursor: text, serviceCursor: text, caseProgressAria: text,
     usedIn: text, experienceTechnologies: text, capability: text, discussProject: text, experienceTimelineAria: text,
     experienceScrollHint: text, experienceExpand: text, principleSelectorAria: text, educationLabel: text,
     present: text, months: z.array(text).length(12, "must contain 12 month names"),
     evidence: z.strictObject({ verified: text, author_reported: text, prototype: text }),
     legendEvidence: text, legendTagged: text, allEvents: text,
+    event: z.strictObject({ overlay: text, challenge: text, moments: text, momentsHint: text, outcome: text, related: text, openProject: text, next: text, role: text, organizer: text }),
+    caseStudy: z.strictObject({ contents: text, problem: text, context: text, myRole: text, constraints: text, architecture: text, layerSuffix: text, stackHint: text, decisions: text, why: text, considered: text, principles: text, learnings: text, next: text, role: text, stack: text }),
     eventKinds: z.strictObject({ hackathon: text, talk: text, competition: text, workshop: text, other: text }),
   }),
 }).superRefine((document, context) => {

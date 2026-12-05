@@ -182,6 +182,21 @@ test("content model v2 part 2: migration 0004 adds disciplines, project referenc
   assert.equal((await owner.request("GET", "/admin/preview")).status, 200, "the migrated content composes and validates");
 });
 
+test("migration 0011 adds the case-study and event labels to stored labels, keeping edited values", async () => {
+  const { CaseStudyLabels1765584000000 } = await import("../src/database/migrations/0011-case-study-labels.ts");
+  const { DATA_SOURCE } = await import("../src/common/tokens.ts");
+  const db = server.app.get(DATA_SOURCE) as import("typeorm").DataSource;
+  const { caseStudy, event, ...older } = realDocument.labels;
+  await db.query(`update site_sections set content = $1 where key = 'labels'`, [JSON.stringify({ ...older, caseStudy: { contents: "On this page" } })]);
+  const runner = db.createQueryRunner();
+  try { await new CaseStudyLabels1765584000000().up(runner); } finally { await runner.release(); }
+  const labels = (await db.query(`select content from site_sections where key = 'labels' and status = 'published'`))[0].content;
+  assert.equal(labels.caseStudy.contents, "On this page", "an edited label is kept");
+  assert.equal(labels.caseStudy.architecture, caseStudy.architecture);
+  assert.deepEqual(labels.event, event);
+  assert.equal((await owner.request("GET", "/admin/preview")).status, 200, "the migrated content composes and validates");
+});
+
 test("events: drafts are private until publish, are validated with the whole site, and deletions reach the site on the next publish", async () => {
   const hackathon = { slug: "spring-hack", kind: "hackathon", title: "Spring Hack", location: "Stuttgart", start: "2026-04-10", end: "2026-04-12", built: "A parking map.", outcome: { text: "2nd place", evidence: "verified" }, links: [], project: "synthgraph", disciplines: ["backend"] };
   assert.equal((await owner.request("POST", "/admin/events", { ...hackathon, start: "2026-02-30" })).status, 400, "not a real date");
@@ -208,6 +223,54 @@ test("events: drafts are private until publish, are validated with the whole sit
   assert.ok((await owner.request("GET", "/admin/overview")).body.pendingChanges >= 1, "a deletion counts as a pending change");
   assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
   assert.deepEqual((await build()).body.document.events.map((event: any) => event.slug), ["spring-hack"]);
+});
+
+test("image upload: WebP by signature, named by content, served to the build only once a publish shows it", async () => {
+  const webp = Buffer.concat([Buffer.from("RIFF"), Buffer.from([20, 0, 0, 0]), Buffer.from("WEBPVP8L"), Buffer.alloc(12, 1)]);
+  const upload = (bytes: Uint8Array, type = "image/webp") => owner.request("POST", "/admin/assets", bytes, { "content-type": type, "x-filename": encodeURIComponent("Team Photo.HEIC") });
+  assert.equal((await upload(Buffer.from("RIFF....AVI LIST"))).status, 415, "a RIFF file that is not WebP is refused");
+  const uploaded = await upload(webp);
+  assert.equal(uploaded.status, 201, JSON.stringify(uploaded.body));
+  assert.match(uploaded.body.filename, /^team-photo-[0-9a-f]{8}\.webp$/);
+  const file = await owner.request("GET", `/admin/assets/${uploaded.body.id}/file`);
+  assert.equal(file.status, 200);
+  const download = () => fetch(`${server.url}/public/assets/${uploaded.body.id}`, { headers: { authorization: `Bearer ${"b".repeat(40)}` } });
+  assert.equal((await download()).status, 404, "not shown by a publish yet");
+  const project = await owner.request("GET", "/admin/projects/synthgraph");
+  const metadata = { ...(project.body.draft ?? project.body.published), media: { kind: "image", asset: uploaded.body, alt: "The team at the demo", width: 1600, height: 900 } };
+  const saved = await owner.request("PUT", "/admin/projects/synthgraph/draft", { metadata }, { "if-match": String(project.body.version) });
+  assert.ok(saved.status < 300, JSON.stringify(saved.body));
+  assert.equal((await owner.request("DELETE", `/admin/assets/${uploaded.body.id}`)).status, 409, "a project draft shows it");
+  assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
+  const served = await download();
+  assert.equal(served.status, 200);
+  assert.equal(served.headers.get("content-type"), "image/webp");
+  assert.deepEqual(Buffer.from(await served.arrayBuffer()), webp);
+});
+
+test("video uploads: refused until R2 is configured; then a signed PUT for one object of exact type and size", async () => {
+  assert.deepEqual((await owner.request("GET", "/admin/media/status")).body, { video: false });
+  const request = { kind: "video", size: 1_500_000, sha256: "c".repeat(64) };
+  assert.equal((await owner.request("POST", "/admin/media/uploads", request)).status, 409);
+  assert.equal((await new Browser(server.url).request("POST", "/admin/media/uploads", request)).status, 401);
+  const { loadConfig } = await import("../src/config.ts");
+  const { MediaService } = await import("../src/content/media.service.ts");
+  const env = { ...process.env, PUBLIC_SITE_ORIGIN: "http://localhost:8443", ADMIN_EMAIL: "owner@example.dev", DATABASE_URL: "postgres://x", MAGIC_LINK_PEPPER: "p".repeat(40), BUILD_READ_TOKEN: "b".repeat(40), EMAIL_TRANSPORT: "console" };
+  const r2 = { R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef", R2_ACCESS_KEY_ID: "key", R2_SECRET_ACCESS_KEY: "s".repeat(40), R2_BUCKET: "portfolio", MEDIA_PUBLIC_BASE: "https://media.example.dev" };
+  assert.throws(() => loadConfig({ ...env, R2_BUCKET: "portfolio" }), /needs all of/);
+  assert.throws(() => loadConfig({ ...env, ...r2, MEDIA_PUBLIC_BASE: "https://pub-123.r2.dev" }), /not r2\.dev/);
+  const media = new MediaService(loadConfig({ ...env, ...r2 }));
+  const signed = media.sign(request, new Date("2026-12-05T10:00:00Z"));
+  const url = new URL(signed.uploadUrl);
+  assert.equal(url.host, "0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com");
+  assert.equal(url.pathname, `/portfolio/video/${"c".repeat(64)}.mp4`);
+  assert.equal(url.searchParams.get("X-Amz-Expires"), "600");
+  assert.equal(url.searchParams.get("X-Amz-SignedHeaders"), "content-length;content-type;host");
+  assert.equal(signed.publicUrl, `https://media.example.dev/video/${"c".repeat(64)}.mp4`);
+  const detail = (pattern: RegExp) => (error: any) => pattern.test(error.getResponse().detail);
+  assert.throws(() => media.sign({ ...request, size: 300 * 1024 * 1024 }), detail(/larger than 200 MB/));
+  assert.throws(() => media.sign({ ...request, kind: "zip" }), detail(/kind must be/));
+  assert.equal(media.sign({ kind: "poster", size: 2000, sha256: "d".repeat(64) }).headers["content-type"], "image/webp");
 });
 
 test("CV upload: PDFs only, the build downloads only the published file, and a linked file cannot be deleted", async () => {

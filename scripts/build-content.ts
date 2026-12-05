@@ -12,6 +12,8 @@ import { fileURLToPath } from "node:url";
 import type { PortfolioDocument } from "../src/app/domain/portfolioData.ts";
 import { validateGeneratedPortfolio, validatePortfolioDocument } from "../src/app/application/portfolioContract.ts";
 import { canonicalJson, snapshotHash } from "../src/app/application/canonicalJson.ts";
+import { mediaAssets } from "../src/app/application/mediaAssets.ts";
+export { mediaAssets };
 import { configPresentation } from "../config/presentation.ts";
 import { parsePresentation, type Presentation } from "../src/schema/presentation.ts";
 import { registeredTypeNames } from "../src/registry/registeredTypes.ts";
@@ -42,6 +44,7 @@ export async function contentSnapshot(raw: string, mode: "repository" | "fixture
   }
   const resume = document.resume;
   if (resume && "asset" in resume) throw new Error(`${source}: resume.asset (an uploaded file) is only available when building from the dashboard (PORTFOLIO_SOURCE=api)`);
+  if (mediaAssets(document).length) throw new Error(`${source}: uploaded images are only available when building from the dashboard (PORTFOLIO_SOURCE=api); use a src path or URL here`);
   if (resume?.href.startsWith("/")) {
     await access(resolve(publicDir, `.${resume.href}`)).catch(() => { throw new Error(`${source}: resume.href ${resume.href} does not exist in public/`); });
   }
@@ -104,6 +107,22 @@ export async function downloadResumeAsset(snapshot: Snapshot, env: Env, request:
   await writeFile(resolve(filesDir, resume.asset.filename), bytes);
 }
 
+/** Downloads every uploaded image the snapshot shows into public/media/, verifying size and sha256. */
+export async function downloadMediaAssets(snapshot: Snapshot, env: Env, request: typeof fetch = fetch, mediaDir = resolve(root, "public/media")): Promise<void> {
+  await rm(mediaDir, { recursive: true, force: true });
+  const assets = mediaAssets(snapshot.document);
+  if (!assets.length) return;
+  const base = env.PORTFOLIO_API_URL!.trim().replace(/\/+$/, "");
+  await mkdir(mediaDir, { recursive: true });
+  for (const asset of assets) {
+    const response = await request(`${base}/public/assets/${asset.id}`, { headers: { authorization: `Bearer ${env.PORTFOLIO_BUILD_TOKEN!.trim()}` }, signal: AbortSignal.timeout(30_000) });
+    if (!response.ok) throw new Error(`could not download the image ${asset.filename} (API responded ${response.status})`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (bytes.length !== asset.size || createHash("sha256").update(bytes).digest("hex") !== asset.sha256) throw new Error(`the image ${asset.filename} does not match its published hash; refusing to build`);
+    await writeFile(resolve(mediaDir, asset.filename), bytes);
+  }
+}
+
 /** First path at which two rendered portfolios differ, or null when they are identical. */
 export function firstDifference(left: unknown, right: unknown, path = "portfolio"): string | null {
   if (canonicalJson(left) === canonicalJson(right)) return null;
@@ -126,6 +145,7 @@ export async function main(argv: readonly string[], env: Env = process.env, requ
   if (mode === "api") {
     snapshot = await apiSnapshot(env, request);
     await downloadResumeAsset(snapshot, env, request);
+    await downloadMediaAssets(snapshot, env, request);
   } else {
     const source = fixture ? "fixtures/portfolio.fixture.json" : "portfolio.json";
     snapshot = await contentSnapshot(await readFile(resolve(root, source), "utf8"), fixture ? "fixture" : "repository", source);

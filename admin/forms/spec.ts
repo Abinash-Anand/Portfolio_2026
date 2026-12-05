@@ -27,6 +27,8 @@ export type Spec =
   | (Base & { readonly kind: "highlights" })
   /** The CV link: none, a URL or file path, or an uploaded PDF. */
   | (Base & { readonly kind: "resume" })
+  /** An image (uploaded, resized to WebP in the browser, or a path/URL) with alt text and its size. */
+  | (Base & { readonly kind: "media"; readonly optional?: boolean })
   /** Every key of an object of strings (and nested objects of strings), labelled from its key. */
   | (Base & { readonly kind: "auto" })
   /** Rare, structured values: edited as JSON. */

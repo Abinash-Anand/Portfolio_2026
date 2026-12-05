@@ -89,6 +89,51 @@
         "summary": "A review environment that turns repository context into precise, traceable engineering feedback.",
         "outcome": "Turns repository context into precise, traceable engineering feedback.",
         "result": { "value": "Under a minute", "label": "static analysis on every pull request" },
+        "media": {"kind": "image", "src": "/images/portrait.jpg", "alt": "Fixture cover image", "width": 800, "height": 800},
+        "layers": [
+          {
+            "id": "frontend",
+            "name": "Frontend",
+            "title": "Review console",
+            "what": "Shows findings to reviewers."
+          },
+          {
+            "id": "backend",
+            "name": "Backend",
+            "title": "Rule engine",
+            "what": "Runs the checks."
+          }
+        ],
+        "tiers": [
+          {
+            "name": "Presentation",
+            "components": [
+              {
+                "label": "Review console",
+                "layer": "frontend"
+              }
+            ],
+            "link": "REST"
+          },
+          {
+            "name": "Application",
+            "components": [
+              {
+                "label": "Rule engine",
+                "layer": "backend"
+              }
+            ]
+          },
+          {
+            "name": "Delivery",
+            "components": [
+              {
+                "label": "Docker"
+              }
+            ],
+            "infra": true
+          }
+        ],
         "year": "2026",
         "category": "AI engineering platform",
         "role": "Product engineering · System architecture",
@@ -1009,9 +1054,12 @@
       "workshop": "Workshop",
       "other": "Event"
     },
+    "event": {"overlay": "Event", "challenge": "The challenge", "moments": "Moments", "momentsHint": "Select a moment, or scroll", "outcome": "Outcome", "related": "Related project", "openProject": "Open case study", "next": "Next event", "role": "My role", "organizer": "Organiser"},
+    "caseStudy": {"contents": "Contents", "problem": "The problem", "context": "Context", "myRole": "My role", "constraints": "Constraints", "architecture": "Architecture", "layerSuffix": "layer", "stackHint": "Select a layer, or scroll the chapters", "decisions": "Decisions I made", "why": "Why", "considered": "Considered", "principles": "Principles I followed", "learnings": "What I learned", "next": "Next project", "role": "Role", "stack": "Stack"},
     "overlay": {
       "close": "Close",
-      "closeAria": "Close detail"
+      "closeAria": "Close detail",
+      "previewOpen": "Open"
     },
     "projectOverlay": "Project case study",
     "experienceOverlay": "Experience",
@@ -1092,6 +1140,19 @@
   "events": [
     {
       "slug": "stream-hack-2025",
+      "moments": [
+        {
+          "when": "Day 1",
+          "title": "Kickoff",
+          "text": "Teams formed.",
+          "media": {"kind": "video", "src": "https://media.fixture.test/clip.mp4", "poster": "/images/portrait.jpg", "alt": "Fixture clip of the venue", "width": 320, "height": 180}
+        },
+        {
+          "when": "Day 2",
+          "title": "Demo",
+          "text": "Showed the prototype."
+        }
+      ],
       "kind": "hackathon",
       "title": "Stream Hack 2025",
       "organizer": "Example Labs",
@@ -1100,6 +1161,7 @@
       "end": "2025-03-16",
       "role": "Backend and event pipeline",
       "built": "A live incident map fed by service events.",
+      "media": {"kind": "video", "src": "https://media.fixture.test/clip.mp4", "poster": "/images/portrait.jpg", "alt": "Fixture clip of the venue", "width": 320, "height": 180},
       "outcome": {
         "text": "1st place",
         "evidence": "verified"
