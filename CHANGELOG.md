@@ -3247,3 +3247,9 @@ risk and test plan were stated to the user before any edit.
   in the accessible name (WCAG 2.5.3), the longer label is read after it.
 - Experience steps are 40 svh (was 55), and the active role is chosen at a line 35 % down the screen so a deep link
   and a year click land on the right role.
+
+## 2026-12-05 — RF.7: Case-study and event titles on phones
+
+- On phones a case-study or event cover title shrinks until its longest word fits the column (container units and
+  the longest word's length), so SYNTHGRAPH no longer runs 8 px (390) to 17 px (320) into the gutter; words never
+  break. Desktop sizes are unchanged.

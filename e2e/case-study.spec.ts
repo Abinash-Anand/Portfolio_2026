@@ -93,3 +93,25 @@ test("a cover image shows in the hover preview and at the top of the case study,
   await expect(cover).toHaveAttribute("width", "800");
   await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 });
+
+test("cover titles fit their column at 320, 360 and 390 px without breaking words", async ({ browser }) => {
+  for (const width of [320, 360, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 800 } });
+    const page = await context.newPage();
+    for (const path of ["/projects/northstar", "/projects/code-sentinel", "/events/platform-meetup-talk"]) {
+      await page.goto(path);
+      const title = page.locator(".overlay.open .detail-title");
+      await expect(title).toBeVisible();
+      const fit = await title.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const text = [...range.getClientRects()];
+        const box = element.getBoundingClientRect();
+        return { right: Math.max(...text.map((rect) => rect.right)), limit: box.right - parseFloat(getComputedStyle(element).paddingRight), lines: new Set(text.map((rect) => Math.round(rect.top))).size, words: (element.textContent ?? "").trim().split(/\s+/).length };
+      });
+      expect(fit.right, `${path} at ${width}`).toBeLessThanOrEqual(fit.limit + 1);
+      expect(fit.lines, `${path} at ${width}: a word was broken`).toBeLessThanOrEqual(fit.words);
+    }
+    await context.close();
+  }
+});

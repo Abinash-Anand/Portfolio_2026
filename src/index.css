@@ -692,7 +692,10 @@ html[data-shared-open] .overlay.open { opacity:1; }
   .project-detail { width:100%; }
   .detail-intro,.detail-body { padding-left:var(--space-20);padding-right:var(--space-20); }
   .detail-art { margin:var(--space-50) var(--space-20); }
-  .detail-title { font-size:var(--text-vw-14); }
+  .cs .cs-cover { container-type:inline-size; }
+  /* Shrink until the longest word fits the cover column (Inter caps ≈ .66em per letter at this tracking). */
+  .detail-title { --title-fit:min(var(--text-vw-14), calc(100cqw / (var(--title-chars, 8) * 0.66)));font-size:var(--title-fit);overflow-wrap:normal; }
+  .cs .cs-event-title { --title-fit:min(var(--text-chapter-statement), calc(100cqw / (var(--title-chars, 8) * 0.56)));font-size:var(--title-fit); }
   .detail-body { display:block; }
   .case-progress { pointer-events:auto;position:sticky;top:0;z-index:2;flex-direction:row;gap:var(--space-24);overflow-x:auto;padding:var(--space-14) 0;margin:0 calc(var(--space-20) * -1) var(--space-40);padding-left:var(--space-20);background:var(--color-dark);border-bottom:1px solid var(--color-gray-58); }
   .case-progress span { flex-direction:row;align-items:center;gap:var(--space-8);padding-left:0;white-space:nowrap; }

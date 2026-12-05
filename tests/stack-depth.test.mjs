@@ -306,7 +306,7 @@ test("project detail renders the standard parts in order, each listed in the con
   assert.deepEqual(index, parts, "every part and layer chapter has exactly one index entry, in reading order");
   assert.equal(parts[0], "brief");
   assert.ok(parts.indexOf("architecture") < parts.indexOf("frontend") && parts.indexOf("frontend") < parts.indexOf("backend"), "layer chapters follow Architecture in tier order");
-  assert.match(html, /<h2 class="detail-title">Code Sentinel<\/h2>/);
+  assert.match(html, /<h2 class="detail-title" style="--title-chars:8">Code Sentinel<\/h2>/);
   assert.match(html, /class="cs-planes/);
   assert.equal((html.match(/class="cs-plane[ "]/g) ?? []).length, 3, "one plane per tier, top first");
   for (const absent of ["principles"]) assert.ok(!parts.includes(absent), `${absent} has no content in the fixture, so it is left out`);
