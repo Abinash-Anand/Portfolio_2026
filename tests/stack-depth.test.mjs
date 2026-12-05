@@ -276,12 +276,17 @@ const renderDetail = (document, slug) => {
   return renderToStaticMarkup(React.createElement(CaseStudy, {project, detail: portfolio.projectDetail, labels: portfolio.labels, actions: noActions}));
 };
 
-test("a case-study graph diagram replaces the narrative architecture strip instead of duplicating it", () => {
+test("a project without architecture tiers keeps its graph diagram or its narrative flow, never both", () => {
   const withGraph = renderDetail(fixture, "northstar");
   assert.match(withGraph, /class="cs-diagram"/, "the graph-shaped case-study visual still renders");
-  assert.ok(!withGraph.includes('class="architecture-flow"'), "the narrative strip must not render beside a graph visual of the same system");
-  const stripOnly = renderDetail(fixture, "code-sentinel");
-  assert.match(stripOnly, /class="architecture-flow"/, "a project without a graph visual keeps its narrative strip");
+  assert.ok(!withGraph.includes('class="cs-flow"'), "the narrative flow must not render beside a graph visual of the same system");
+  const document = structuredClone(fixture);
+  delete document.projects[0].metadata.tiers;
+  delete document.projects[0].metadata.layers;
+  const portfolio = storeFor(document).portfolio;
+  const project = portfolio.projects.find(item => item.metadata.slug === "code-sentinel");
+  const flowOnly = renderToStaticMarkup(React.createElement(CaseStudy, {project, detail: portfolio.projectDetail, labels: portfolio.labels, actions: noActions}));
+  assert.match(flowOnly, /class="cs-flow"/, "a project without tiers or a graph visual keeps its narrative flow");
 });
 
 test("unauthored project metadata renders as absent, never as a literal field-name placeholder", () => {
@@ -327,22 +332,34 @@ test("project rows are real links to their case-study route", () => {
   }
 });
 
-// Four-chapter case study: Thesis & context → System architecture → Decisions & trade-offs → Verification & outcomes.
-test("project detail renders exactly four chapters with content in the chapter that owns it", () => {
-  const html = renderDetail(fixture, "northstar");
-  const chapters = [...html.matchAll(/<section[^>]*data-story-step="(\d)"[^>]*>([\s\S]*?)<\/section>/g)].map(([, step, body]) => ({step: Number(step), body}));
-  assert.deepEqual(chapters.map(({step}) => step), [0, 1, 2, 3]);
-  const rail = html.match(/<nav class="case-progress"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
-  assert.equal((rail.match(/<span/g) ?? []).length, 4);
-  const labels = fixture.projectDetail.sectionLabels;
-  chapters.forEach(({body}, index) => assert.ok(body.includes(labels[index].replaceAll("&", "&amp;")), `chapter ${index} is labelled ${labels[index]}`));
-  const owner = (marker) => chapters.filter(({body}) => body.includes(marker)).map(({step}) => step);
-  assert.deepEqual(owner('class="cs-evidence-row'), [0], "role/category evidence belongs to Thesis & context");
-  assert.deepEqual(owner("chapter-thesis-problem"), [0], "the problem belongs to Thesis & context");
-  assert.deepEqual(owner('class="cs-diagram"'), [1], "the system diagram belongs to System architecture");
-  assert.deepEqual(owner('class="cs-decisions'), [2], "decision records belong to Decisions & trade-offs");
-  assert.deepEqual(owner('class="cs-code-block'), [2]);
-  assert.deepEqual(owner('class="result-statement'), [3], "the result belongs to Verification & outcomes");
+// Standard parts (redesign SPEC §2.1): cover, results, contents index, then brief → architecture (tiers + layer
+// chapters) → decisions → principles → learnings; parts without content are left out, index entries included.
+test("project detail renders the standard parts in order, each listed in the contents index", () => {
+  const html = renderDetail(fixture, "code-sentinel");
+  const parts = [...html.matchAll(/data-part="([^"]+)"/g)].map(([, id]) => id);
+  const index = [...(html.match(/<nav class="cs-index"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "").matchAll(/data-to="([^"]+)"/g)].map(([, id]) => id);
+  assert.deepEqual(index, parts, "every part and layer chapter has exactly one index entry, in reading order");
+  assert.equal(parts[0], "brief");
+  assert.ok(parts.indexOf("architecture") < parts.indexOf("frontend") && parts.indexOf("frontend") < parts.indexOf("backend"), "layer chapters follow Architecture in tier order");
+  assert.match(html, /<h2 class="detail-title">Code Sentinel<\/h2>/);
+  assert.match(html, /class="cs-tiers"/);
+  for (const absent of ["principles"]) assert.ok(!parts.includes(absent), `${absent} has no content in the fixture, so it is left out`);
+  const withPrinciple = structuredClone(fixture);
+  withPrinciple.projects[0].metadata.principles = [{ statement: "Fail fast", where: "Backend", evidence: "Every rule rejects bad input before analysis." }];
+  const portfolio = storeFor(withPrinciple).portfolio;
+  const project = portfolio.projects.find(item => item.metadata.slug === "code-sentinel");
+  const rendered = renderToStaticMarkup(React.createElement(CaseStudy, {project, detail: portfolio.projectDetail, labels: portfolio.labels, actions: noActions}));
+  assert.match(rendered, /data-part="principles"/);
+  assert.match(rendered, /Every rule rejects bad input before analysis\./);
+});
+
+test("the next project link points at the following listed project and wraps around", () => {
+  const portfolio = storeFor(fixture).portfolio;
+  const listed = portfolio.projects.filter(item => item.metadata.description);
+  const last = listed.at(-1);
+  const actions = { ...noActions, href: (trigger, payload) => trigger === "onNextOpen" ? `/projects/${payload.item.metadata.slug}` : undefined };
+  const html = renderToStaticMarkup(React.createElement(CaseStudy, {project: last, detail: portfolio.projectDetail, labels: portfolio.labels, projects: portfolio.projects, results: portfolio.results, actions}));
+  assert.match(html, new RegExp(`class="cs-next"[\\s\\S]*href="/projects/${listed[0].metadata.slug}"`));
 });
 
 test("the portfolio contract requires four chapter steps and questions", () => {

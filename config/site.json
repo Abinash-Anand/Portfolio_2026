@@ -123,8 +123,18 @@
             "bind": {
               "project": "$item",
               "detail": "content.projectDetail",
-              "labels": "content.labels"
-            }
+              "labels": "content.labels",
+              "projects": "content.projects",
+              "results": "content.results"
+            },
+            "actions": [
+              {
+                "trigger": "onNextOpen",
+                "type": "navigate",
+                "to": "/projects/{$item.metadata.slug}",
+                "overlay": true
+              }
+            ]
           }
         ]
       },

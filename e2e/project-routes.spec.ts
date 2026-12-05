@@ -155,18 +155,34 @@ test("no horizontal overflow on the index or an open project", async ({ page }) 
   expect(await overflow()).toBe(false);
 });
 
-test("the chapter rail advances through all four chapters as the overlay scrolls, and back", async ({ page }) => {
-  await page.goto("/projects/northstar");
+test("the contents index follows the overlay scroll in both directions and jumps to a part on click", async ({ page }) => {
+  await page.goto("/projects/code-sentinel");
   await expect(overlay(page)).toBeVisible();
-  const rail = overlay(page).locator(".case-progress span");
-  await expect(rail).toHaveCount(4);
-  const visit = async (step: number) => {
-    await overlay(page).locator(`[data-story-step="${step}"]`).evaluate((section) => {
-      const scroller = section.closest(".overlay-scroll")!;
-      scroller.scrollTo({ top: scroller.scrollTop + section.getBoundingClientRect().top - innerHeight * 0.3, behavior: "instant" });
+  const index = overlay(page).locator(".cs-index a");
+  await expect(index.first()).toBeAttached();
+  const ids = await index.evaluateAll((links) => links.map((link) => (link as HTMLElement).dataset.to!));
+  expect(ids.slice(0, 2)).toEqual(["brief", "architecture"]);
+  const current = overlay(page).locator('.cs-index a[aria-current="location"]');
+  const visit = async (id: string) => {
+    await overlay(page).locator(`[data-part="${id}"]`).evaluate((part) => {
+      const scroller = part.closest(".overlay-scroll")!;
+      scroller.scrollTo({ top: scroller.scrollTop + part.getBoundingClientRect().top - innerHeight * 0.3, behavior: "instant" });
     });
-    await expect(rail.nth(step)).toHaveClass(/active/);
+    await expect(current).toHaveAttribute("data-to", id);
   };
-  for (const step of [0, 1, 2, 3, 1, 0]) await visit(step);
+  // Parts near the end cannot reach the 40% line; at the end of the scroll the last part in view is current.
+  const reachable = await overlay(page).locator("[data-part]").evaluateAll((parts) => {
+    const scroller = parts[0]!.closest(".overlay-scroll")!;
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    return parts.filter((part) => part.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - innerHeight * 0.3 < max - 2).map((part) => (part as HTMLElement).dataset.part!);
+  });
+  for (const id of [...reachable, ...[...reachable].reverse()]) await visit(id);
+  await overlay(page).locator(".overlay-scroll").evaluate((scroller) => scroller.scrollTo({ top: scroller.scrollHeight, behavior: "instant" }));
+  await expect(current).toHaveAttribute("data-to", ids.at(-1)!);
+  if (await overlay(page).locator(".cs-index a").last().isVisible()) {
+    await index.last().click();
+    await expect(current).toHaveAttribute("data-to", ids.at(-1)!);
+    await expect(overlay(page).locator(`[data-part="${ids.at(-1)}"]`)).toBeFocused();
+  }
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });

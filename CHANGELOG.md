@@ -3100,3 +3100,12 @@ risk and test plan were stated to the user before any edit.
   The card eases after the pointer through the shared scene engine (no second loop) and is decorative (`aria-hidden`).
 - Keyboard focus places the card beside the row; touch never opens it; reduced motion shows it without movement.
 - Rows without tiers or moments get no card. Media joins the card in Phase D.
+
+## 2026-12-05 — RE.4: Case study as standard parts with a contents index
+
+- The case study now opens with a cover (what it is, role, stack, links) and the project's measured results, followed
+  by the standard parts: the problem, architecture with layer chapters, decisions, principles, learnings, next project.
+- A sticky contents index lists every part (layers nested under Architecture), follows the scroll and jumps on click;
+  on phones it is a chip bar. Parts without content are left out.
+- The case study loads as its own chunk (prefetched when idle), so the first page load got smaller (127.0 KB).
+- New content labels `labels.caseStudy`; older documents are upgraded with defaults.

@@ -133,6 +133,7 @@ export const defaultSectionHeadings = {
 };
 export const defaultSectionLabels = {
   overlay: { previewOpen: "Open" },
+  caseStudy: { contents: "Contents", problem: "The problem", context: "Context", myRole: "My role", constraints: "Constraints", architecture: "Architecture", layerSuffix: "layer", stackHint: "Select a layer, or scroll the chapters", decisions: "Decisions I made", why: "Why", considered: "Considered", principles: "Principles I followed", learnings: "What I learned", next: "Next project", role: "Role", stack: "Stack" },
   legendEvidence: "Written evidence", legendTagged: "Worked on, evidence to come", allEvents: "View all events",
   eventKinds: { hackathon: "Hackathon", talk: "Talk", competition: "Competition", workshop: "Workshop", other: "Event" },
 };
@@ -145,7 +146,7 @@ export function completeContentModel(input: unknown): unknown {
   if (!document || typeof document !== "object" || document.schemaVersion !== 3) return input;
   const firstTime = !Array.isArray(document.disciplines);
   const textUses = (document.technologies ?? []).some((group: Json) => (group.items ?? []).some((item: Json) => typeof item.usedIn === "string"));
-  if (!firstTime && !textUses && document.labels?.evidence && document.labels?.overlay?.previewOpen && Array.isArray(document.events) && Array.isArray(document.results) && document.pages?.events && document.sections?.engineering && document.sections?.events && document.labels?.allEvents && document.labels?.eventKinds) return input;
+  if (!firstTime && !textUses && document.labels?.evidence && document.labels?.overlay?.previewOpen && document.labels?.caseStudy && Array.isArray(document.events) && Array.isArray(document.results) && document.pages?.events && document.sections?.engineering && document.sections?.events && document.labels?.allEvents && document.labels?.eventKinds) return input;
   return {
     ...document,
     projects: firstTime ? (document.projects ?? []).map((project: Json) => ({ ...project, metadata: project.metadata?.disciplines ? project.metadata : { ...project.metadata, disciplines: suggestDisciplines(project.metadata ?? {}) } })) : document.projects,

@@ -63,6 +63,12 @@ export function loadApp(defaultStore) {
     "src/useParallaxEngine": { useScrollSceneEngine: () => {} },
     "react-dom": { createPortal: () => null },
     "src/app/application/portfolioProjects": { portfolioStore: defaultStore },
+    // The case study view is lazy-loaded in the browser; server rendering in tests uses it directly.
+    "src/blocks/CaseStudy": (loadFile) => {
+      const { defineComponent } = loadFile(resolve(root, "src/registry/types.ts"));
+      const { z } = nodeRequire("zod");
+      return { caseStudy: defineComponent({ props: z.looseObject({}), component: loadFile(resolve(root, "src/blocks/CaseStudyView.tsx")).default, triggers: ["onNextOpen"] }) };
+    },
     "src/app/application/siteBundle": (loadFile) => {
       const { parseSiteBundle } = loadFile(resolve(root, "src/schema/site.ts"));
       const { parseTheme } = loadFile(resolve(root, "src/schema/theme.ts"));
