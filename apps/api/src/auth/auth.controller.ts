@@ -24,7 +24,8 @@ export class AuthController {
   constructor(@Inject(CONFIG) private readonly config: Config, private readonly auth: AuthService, private readonly guard: AdminGuard) {}
 
   /** Answers "is a passkey enrolled, am I signed in?" without an error status, so the dashboard's first load is quiet. */
-  @Get("status")
+  // Read-only checks run on every dashboard load; they keep the app-wide limit, not the sign-in attempt limit.
+  @Get("status") @Throttle({ default: { limit: 120, ttl: 60_000 } })
   async status(@Req() request: AdminRequest) {
     return { ...(await this.auth.status()), signedIn: (await this.guard.authenticate(request, false)) !== null };
   }
@@ -78,7 +79,7 @@ export class AuthController {
     return { signedIn: true };
   }
 
-  @Get("me")
+  @Get("me") @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @UseGuards(AdminGuard)
   async me(@Admin() session: AdminSession) {
     return { email: this.config.adminEmail, method: session.method, expiresAt: session.expiresAt, passkeys: await this.auth.listPasskeys() };

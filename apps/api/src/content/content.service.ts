@@ -66,6 +66,10 @@ export class ContentService {
       projects.push({ slug, metadata: { ...(version.metadata as object), schemaVersion: 1, order: projects.length + 1 } as PortfolioProjectSource["metadata"], repositoryUrl: version.repository_url, liveUrl: version.live_url });
     }
     document.projects = projects;
+    // A result belongs to its project's case study; a hidden (or deleted) project has none, so its results are left
+    // out rather than blocking every publish. They come back when the project is shown again.
+    const shown = new Set(projects.map((project) => project.slug));
+    if (Array.isArray(document.results)) document.results = (document.results as { source?: { kind?: string; id?: string } }[]).filter((result) => result?.source?.kind !== "project" || shown.has(result.source.id ?? ""));
     const eventRows = await rows<{ slug: string; status: string; content: { start: string } }>(db, `select slug, status, content from events`);
     document.events = [...new Set(eventRows.map((row) => row.slug))]
       .map((slug) => {
@@ -101,6 +105,24 @@ export class ContentService {
     }
   }
 
+  // --- Agent notes (D1.3, D2) ----------------------------------------------------------------------------------------
+
+  /** Who drafted what: the agent's name, when, its summary and sources. Only while the draft exists. */
+  async agentNotes(entity: "project" | "event" | "section"): Promise<Map<string, { agent: string; summary: string | null; sources: unknown; updatedAt: string }>> {
+    const found = await rows(this.db, `select entity_key, agent, summary, sources, updated_at from draft_notes where entity = $1`, [entity]);
+    return new Map(found.map((row) => [row.entity_key, { agent: row.agent, summary: row.summary, sources: row.sources, updatedAt: row.updated_at }]));
+  }
+  async agentNote(entity: "project" | "event" | "section", key: string) {
+    return (await this.agentNotes(entity)).get(key) ?? null;
+  }
+  /** The owner has reviewed the agent's draft: the note goes, the draft stays. */
+  async clearAgentNote(entity: string, key: string, actorId: string) {
+    if (!["project", "event", "section"].includes(entity)) throw new ContractViolation(`unknown kind ${entity}`);
+    const deleted = await rows(this.db, `delete from draft_notes where entity = $1 and entity_key = $2 returning agent`, [entity, key]);
+    if (deleted.length) await revision(this.db, entity, key, "reviewed", null, { agent: deleted[0].agent }, actorId);
+    return { entity, key, cleared: deleted.length > 0 };
+  }
+
   // --- Overview -------------------------------------------------------------------------------------------------------
 
   async overview() {
@@ -108,7 +130,8 @@ export class ContentService {
     const projects = await this.listProjects();
     const events = await this.listEvents();
     const [job] = await rows(this.db, `select id, state, snapshot_hash, error, created_at, build_fetched_at from publish_jobs order by created_at desc limit 1`);
-    const sectionList = SECTION_KEYS.map((key) => ({ key, published: sections.some((row) => row.key === key && row.status === "published"), hasDraft: sections.some((row) => row.key === key && row.status === "draft") }));
+    const sectionNotes = await this.agentNotes("section");
+    const sectionList = SECTION_KEYS.map((key) => ({ key, published: sections.some((row) => row.key === key && row.status === "published"), hasDraft: sections.some((row) => row.key === key && row.status === "draft"), agentDraft: agentDraft(sectionNotes.get(key)) }));
     return {
       initialized: sectionList.filter((section) => section.key !== "results").every((section) => section.published || section.hasDraft),
       pendingChanges: sectionList.filter((section) => section.hasDraft).length + projects.filter((project) => project.hasDraft).length + events.filter((event) => event.hasDraft).length + (await this.pendingStructuralChanges()),
@@ -142,7 +165,7 @@ export class ContentService {
     return { key, published: published?.content ?? null, draft: draft?.content ?? null, version: draft?.version ?? published?.version ?? 0 };
   }
 
-  async saveSection(key: SectionKey, content: unknown, ifMatch: number | null, actorId: string) {
+  async saveSection(key: SectionKey, content: unknown, ifMatch: number | null, actorId: Actor) {
     return this.db.transaction(async (db) => {
       await db.query(`select pg_advisory_xact_lock(hashtext('content'))`);
       const current = await rows<{ status: string; content: unknown; version: number }>(db, `select status, content, version from site_sections where key = $1`, [key]);
@@ -150,6 +173,15 @@ export class ContentService {
       if (ifMatch !== null && ifMatch !== version) throw conflict(`section ${key} changed since you loaded it (version ${version}); reload`);
       const { document, missing } = await this.compose("preview", db);
       document[key] = content;
+      if (key === "results" && Array.isArray(content)) {
+        // A result may point at a hidden project (it shows again when the project does), never at an unknown one.
+        const known = new Set((await rows<{ slug: string }>(db, `select slug from projects`)).map((row) => row.slug));
+        const shown = new Set((document.projects as { slug: string }[]).map((project) => project.slug));
+        content.forEach((result: { source?: { kind?: string; id?: string } }, index) => {
+          if (result?.source?.kind === "project" && !known.has(result.source.id ?? "")) throw new ContractViolation(`site.results[${index}].source.id: unknown project ${result.source.id}`);
+        });
+        document.results = content.filter((result: { source?: { kind?: string; id?: string } }) => result?.source?.kind !== "project" || shown.has(result.source.id ?? ""));
+      }
       this.validateDocument(document, missing.filter((item) => item !== key));
       await db.query(
         `insert into site_sections (key, status, content, version, updated_at) values ($1, 'draft', $2, $3, now())
@@ -163,6 +195,7 @@ export class ContentService {
 
   async discardSectionDraft(key: SectionKey, actorId: string) {
     const deleted = await rows(this.db, `delete from site_sections where key = $1 and status = 'draft' returning content`, [key]);
+    await this.db.query(`delete from draft_notes where entity = 'section' and entity_key = $1`, [key]);
     if (deleted.length) await revision(this.db, "section", key, "discard", deleted[0].content, null, actorId);
     return { key, discarded: deleted.length > 0 };
   }
@@ -170,6 +203,7 @@ export class ContentService {
   // --- Projects ------------------------------------------------------------------------------------------------------------
 
   async listProjects() {
+    const notes = await this.agentNotes("project");
     const found = await rows(this.db,
       `select p.slug, p.visible, p.sort_order, p.repository_url, p.live_url, p.updated_at,
               d.metadata as draft, d.version as draft_version, pub.metadata as published, pub.version as published_version
@@ -180,7 +214,7 @@ export class ContentService {
     return found.map((row) => ({
       slug: row.slug, title: (row.draft ?? row.published)?.title ?? row.slug, visible: row.visible, hasSummary: Boolean((row.draft ?? row.published)?.summary?.trim()), sortOrder: row.sort_order,
       repositoryUrl: row.repository_url, liveUrl: row.live_url, published: row.published !== null, hasDraft: row.draft !== null,
-      version: row.draft_version ?? row.published_version ?? 0, updatedAt: row.updated_at,
+      version: row.draft_version ?? row.published_version ?? 0, updatedAt: row.updated_at, agentDraft: agentDraft(notes.get(row.slug)),
     }));
   }
 
@@ -211,7 +245,7 @@ export class ContentService {
     return candidate;
   }
 
-  async createProject(input: { slug?: unknown; title?: unknown }, actorId: string) {
+  async createProject(input: { slug?: unknown; title?: unknown }, actorId: Actor) {
     const slug = typeof input.slug === "string" ? input.slug.trim() : "";
     if (!SLUG.test(slug) || slug.length > 60) throw new ContractViolation("slug must be lowercase letters, digits, dot, dash or underscore (it becomes /projects/<slug>)");
     const metadata = this.validateMetadata(slug, { title: typeof input.title === "string" ? input.title.trim() : "" });
@@ -225,7 +259,7 @@ export class ContentService {
     });
   }
 
-  async saveProjectDraft(slug: string, metadata: unknown, ifMatch: number | null, actorId: string) {
+  async saveProjectDraft(slug: string, metadata: unknown, ifMatch: number | null, actorId: Actor) {
     const validated = this.validateMetadata(slug, metadata);
     return this.db.transaction(async (db) => {
       const [project] = await rows(db, `select id from projects where slug = $1 for update`, [slug]);
@@ -274,32 +308,44 @@ export class ContentService {
     const project = await this.getProject(slug);
     if (!project.published) throw conflict(`project ${slug} was never published; delete it instead`);
     await this.db.query(`delete from project_versions where status = 'draft' and project_id = (select id from projects where slug = $1)`, [slug]);
+    await this.db.query(`delete from draft_notes where entity = 'project' and entity_key = $1`, [slug]);
     await revision(this.db, "project", slug, "discard", project.draft, null, actorId);
     return { slug, discarded: project.draft !== null };
   }
 
   async deleteProject(slug: string, actorId: string) {
     const project = await this.getProject(slug);
+    // Results must name an existing project, so deleting one they point at would make every later publish fail.
+    // (Events and tool lists simply leave a missing project out.) Refuse, and say exactly what to change.
+    const { document } = await this.compose("preview");
+    const results = ((document.results ?? []) as { value: string; label: string; source: { kind: string; id: string } }[])
+      .filter((result) => result.source.kind === "project" && result.source.id === slug);
+    if (results.length) {
+      const named = results.map((result) => `“${result.value} ${result.label}”`).join(", ");
+      throw new ContractViolation(`${results.length === 1 ? "A result points" : `${results.length} results point`} at this project: ${named}. Remove ${results.length === 1 ? "it" : "them"} under Site content → Results first, or hide the project instead (hiding keeps everything).`, HttpStatus.CONFLICT);
+    }
     await this.db.query(`delete from projects where slug = $1`, [slug]);
+    await this.db.query(`delete from draft_notes where entity = 'project' and entity_key = $1`, [slug]);
     await revision(this.db, "project", slug, "delete", project, null, actorId);
     return { slug, deleted: true };
   }
 
   async revisions(entity: string | undefined, key: string | undefined) {
     return rows(this.db,
-      `select id, entity, entity_key, action, created_at from revisions where ($1::text is null or entity = $1) and ($2::text is null or entity_key = $2) order by created_at desc, id desc limit 50`,
+      `select id, entity, entity_key, action, actor_label, created_at from revisions where ($1::text is null or entity = $1) and ($2::text is null or entity_key = $2) order by created_at desc, id desc limit 50`,
       [entity ?? null, key ?? null]);
   }
 
   // --- Events ----------------------------------------------------------------------------------------------------------------
 
   async listEvents() {
+    const notes = await this.agentNotes("event");
     const found = await rows<{ slug: string; status: string; content: { title: string; start: string; kind: string }; version: number; updated_at: string }>(this.db, `select slug, status, content, version, updated_at from events`);
     return [...new Set(found.map((row) => row.slug))].map((slug) => {
       const draft = found.find((row) => row.slug === slug && row.status === "draft");
       const published = found.find((row) => row.slug === slug && row.status === "published");
       const current = (draft ?? published)!;
-      return { slug, title: current.content.title, kind: current.content.kind, start: current.content.start, published: published !== undefined, hasDraft: draft !== undefined, version: current.version, updatedAt: current.updated_at };
+      return { slug, title: current.content.title, kind: current.content.kind, start: current.content.start, published: published !== undefined, hasDraft: draft !== undefined, version: current.version, updatedAt: current.updated_at, agentDraft: agentDraft(notes.get(slug)) };
     }).sort((first, second) => (first.start < second.start ? 1 : -1));
   }
 
@@ -312,7 +358,7 @@ export class ContentService {
   }
 
   /** New event as a draft; it reaches the site on the next publish. */
-  async createEvent(input: Record<string, unknown>, actorId: string) {
+  async createEvent(input: Record<string, unknown>, actorId: Actor) {
     const event = { links: [], ...input };
     this.validateEvent(event, typeof input.slug === "string" ? input.slug : "new");
     const slug = (event as unknown as { slug: string }).slug;
@@ -327,7 +373,7 @@ export class ContentService {
     });
   }
 
-  async saveEventDraft(slug: string, content: unknown, ifMatch: number | null, actorId: string) {
+  async saveEventDraft(slug: string, content: unknown, ifMatch: number | null, actorId: Actor) {
     const event = this.validateEvent(content, slug);
     if (event.slug !== slug) throw new ContractViolation("the slug cannot change; create a new event instead");
     return this.db.transaction(async (db) => {
@@ -349,6 +395,7 @@ export class ContentService {
 
   async discardEventDraft(slug: string, actorId: string) {
     const deleted = await rows(this.db, `delete from events where slug = $1 and status = 'draft' returning content`, [slug]);
+    await this.db.query(`delete from draft_notes where entity = 'event' and entity_key = $1`, [slug]);
     if (deleted.length) await revision(this.db, "event", slug, "discard", deleted[0].content, null, actorId);
     return { slug, discarded: deleted.length > 0 };
   }
@@ -356,6 +403,7 @@ export class ContentService {
   /** Removes the event; the live site loses it on the next publish. */
   async deleteEvent(slug: string, actorId: string) {
     const deleted = await rows(this.db, `delete from events where slug = $1 returning status, content`, [slug]);
+    await this.db.query(`delete from draft_notes where entity = 'event' and entity_key = $1`, [slug]);
     if (deleted.length === 0) throw new ContractViolation(`unknown event ${slug}`, HttpStatus.NOT_FOUND);
     // Only removing a published event changes the live site; a draft-only event leaves nothing to publish.
     const wasPublished = deleted.some((row) => row.status === "published");
@@ -418,9 +466,17 @@ export class ContentService {
   }
 }
 
-export async function revision(db: Db, entity: string, key: string, action: string, before: unknown, after: unknown, actorId: string | null): Promise<void> {
-  await db.query(`insert into revisions (entity, entity_key, action, before, after, actor_id) values ($1, $2, $3, $4, $5, $6)`,
-    [entity, key, action, before === null || before === undefined ? null : JSON.stringify(before), after === null || after === undefined ? null : JSON.stringify(after), actorId]);
+/** `actor`: the signed-in owner's id, or an agent (its owner's id plus a label such as "agent: Claude Code laptop"). */
+export type Actor = string | { readonly userId: string; readonly label: string };
+export async function revision(db: Db, entity: string, key: string, action: string, before: unknown, after: unknown, actor: Actor | null): Promise<void> {
+  const [actorId, label] = actor === null ? [null, null] : typeof actor === "string" ? [actor, null] : [actor.userId, actor.label];
+  await db.query(`insert into revisions (entity, entity_key, action, before, after, actor_id, actor_label) values ($1, $2, $3, $4, $5, $6, $7)`,
+    [entity, key, action, before === null || before === undefined ? null : JSON.stringify(before), after === null || after === undefined ? null : JSON.stringify(after), actorId, label]);
+}
+
+/** What a list shows about an agent's draft: who and when (the sources are on the item itself). */
+function agentDraft(note: { agent: string; updatedAt: string } | undefined) {
+  return note ? { agent: note.agent, updatedAt: note.updatedAt } : null;
 }
 
 export function publishSummary(job: Record<string, any>) {

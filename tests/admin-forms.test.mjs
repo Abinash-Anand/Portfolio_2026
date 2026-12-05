@@ -16,15 +16,22 @@ const sectionKeys = Object.keys(PortfolioDocumentSchema.shape).filter((key) => !
 function check(spec, value, path) {
   const where = path.join(".") || "(root)";
   const optional = "optional" in spec && spec.optional;
-  if (value === undefined) { assert.ok(optional, `${where}: required by the form but missing in portfolio.json`); return; }
+  if (value === undefined) { assert.ok(optional || spec.kind === "list", `${where}: required by the form but missing in portfolio.json`); return; }
   switch (spec.kind) {
     case "text": case "textarea": case "url": case "email": case "date": case "select": assert.equal(typeof value, "string", where); break;
     case "month": assert.ok(typeof value === "string" || (value === null && spec.now), where); break;
     case "toggle": assert.equal(typeof value, "boolean", where); break;
     case "lines": case "chips": case "refs": assert.ok(Array.isArray(value) && value.every((item) => typeof item === "string"), where); if (spec.count) assert.equal(value.length, spec.count, where); break;
     case "usedIn": assert.ok(Array.isArray(value), where); break;
-    case "group": if (value !== null) for (const field of spec.fields) check(field, value[field.key], [...path, field.key]); break;
-    case "list": assert.ok(Array.isArray(value), where); value.forEach((item, index) => spec.fields.forEach((field) => check(field, item[field.key], [...path, index, field.key]))); break;
+    case "number": assert.equal(typeof value, "number", where); break;
+    case "group": if (value !== null) for (const field of spec.fields) check(field, field.key === "" ? value : value[field.key], field.key === "" ? path : [...path, field.key]); break;
+    case "list": assert.ok(Array.isArray(value), where); value.forEach((item, index) => spec.fields.forEach((field) => check(field, field.key === "" ? item : item[field.key], field.key === "" ? [...path, index] : [...path, index, field.key]))); break;
+    case "variant": {
+      const variant = spec.variants.find((entry) => entry.value === value[spec.discriminant]);
+      assert.ok(variant, `${where}: the form has no “${value[spec.discriminant]}” type`);
+      for (const field of variant.fields) check(field, value[field.key], [...path, field.key]);
+      break;
+    }
     case "auto": assert.equal(typeof value, "object", where); break;
     case "resume": assert.ok(value === null || typeof value === "object", where); break;
     case "json": break;
@@ -46,8 +53,16 @@ test("no form uses raw JSON for a whole section; JSON is limited to rare structu
     for (const field of spec.fields ?? []) walk(field, [...path, spec.key].filter(Boolean));
   };
   for (const form of sectionForms) { assert.notEqual(form.root.kind, "json", form.key); walk(form.root, [form.key]); }
-  const allowed = new Set(["hero.visual", "projectDetail.implementation", "projectDetail.caseStudyLabels"]);
-  assert.deepEqual(json.filter((path) => !allowed.has(path)), [], "only the hero diagram and two case-study panels are JSON");
+  assert.deepEqual(json, [], "no site section uses a JSON box (D5.2)");
+});
+
+test("site content is grouped like the website and every section says where it is shown (D5.1, D5.3)", async () => {
+  const { siteAreas } = await import("../admin/forms/sections.ts");
+  for (const form of sectionForms) {
+    assert.ok(siteAreas.includes(form.area), `${form.key}: unknown area ${form.area}`);
+    assert.match(form.shownOn, form.area === "Not shown on the current site" ? /^Not shown/ : /^Shown on: /, form.key);
+  }
+  assert.deepEqual(sectionForms.filter((form) => form.area.startsWith("Not shown")).map((form) => form.key), ["about"]);
 });
 
 test("labels read as words", () => {
@@ -86,4 +101,41 @@ test("contrast warnings use the WCAG ratio, and every pair names real colour tok
   assert.equal(contrastRatio("not a colour", "#fff"), null);
   const theme = JSON.parse(readFileSync(resolve(root, "config/theme.json"), "utf8"));
   for (const pair of contrastPairs) assert.ok(theme.color[pair.text] && theme.color[pair.background], `${pair.text} on ${pair.background}`);
+});
+
+test("a code chunk missing after a deploy becomes a plain 'reload' message; other failures pass through (D0.1)", async () => {
+  const { loadModule, StaleDashboard, STALE_DASHBOARD } = await import("../admin/staleBuild.ts");
+  for (const text of ["Failed to fetch dynamically imported module: https://abinashanand.de/assets/video-old.js", "Importing a module script failed.", "error loading dynamically imported module"]) {
+    await assert.rejects(loadModule(() => Promise.reject(new TypeError(text))), (error) => error instanceof StaleDashboard && error.message === STALE_DASHBOARD);
+  }
+  await assert.rejects(loadModule(() => Promise.reject(new Error("disk full"))), /disk full/);
+  assert.equal(await loadModule(() => Promise.resolve(42)), 42);
+});
+
+test("project editor forms use no raw JSON, and every repository case study fits their structured fields (D3.2)", async () => {
+  const forms = await import("../admin/forms/content.ts");
+  const json = [];
+  const walk = (spec, path) => {
+    if (spec.kind === "json") json.push([...path, spec.key].join("."));
+    for (const field of spec.fields ?? []) walk(field, [...path, spec.key]);
+    for (const variant of spec.variants ?? []) for (const field of variant.fields) walk(field, [...path, spec.key, variant.value]);
+  };
+  for (const spec of [...forms.projectFields, ...forms.caseStudyFields, ...forms.architectureFields, ...forms.principleFields]) walk(spec, []);
+  assert.deepEqual(json, []);
+  const studies = document.projects.map((project) => [project.slug, project.metadata.caseStudyContent]).filter(([, study]) => study);
+  assert.ok(studies.length > 0);
+  for (const [slug, study] of studies) for (const field of forms.caseStudyFields) check(field, study[field.key], ["projects", slug, "caseStudyContent", field.key]);
+});
+
+test("project completeness counts only what the site shows, per editor tab (D3.3)", async () => {
+  const { completeness, score, filled } = await import("../admin/completeness.ts");
+  assert.equal(filled(["", "  "]), false);
+  assert.equal(filled({ paragraphs: ["", "x"] }), true);
+  const empty = completeness({ title: "X" });
+  assert.equal(score(empty.essentials), "1/9");
+  assert.equal(score(empty.story), "0/4");
+  const synth = document.projects.find((project) => project.slug === "synthgraph").metadata;
+  const parts = completeness(synth);
+  assert.equal(score(parts.story), "4/4");
+  assert.equal(parts.architecture.find((part) => part.label === "Layer chapters").filled, Boolean(synth.layers?.length));
 });

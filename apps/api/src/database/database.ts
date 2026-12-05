@@ -13,11 +13,12 @@ import { CaseStudyLabels1765584000000 } from "./migrations/0011-case-study-label
 import { ImageAssets1765670400000 } from "./migrations/0012-image-assets.ts";
 import { ProjectsName1765756800000 } from "./migrations/0013-projects-name.ts";
 import { WorkName1765843200000 } from "./migrations/0014-work-name.ts";
+import { AgentDrafts1765929600000 } from "./migrations/0015-agent-drafts.ts";
 
 // TypeORM provides the connection pool, transactions and the migration runner. Queries are explicit SQL with bound
 // parameters; content shapes are validated by the site's own contracts, so no ORM entities duplicate them.
 export function createDataSource(databaseUrl: string): DataSource {
-  return new DataSource({ type: "postgres", url: databaseUrl, migrations: [Initial1764720000000, MagicLinks1764806400000, DatedContent1764892800000, Disciplines1764979200000, Events1765065600000, Assets1765152000000, Pages1765238400000, NewSections1765324800000, Documents1765411200000, FloatingPreviewTokens1765497600000, CaseStudyLabels1765584000000, ImageAssets1765670400000, ProjectsName1765756800000, WorkName1765843200000], migrationsTableName: "schema_migrations", extra: { max: 5 } });
+  return new DataSource({ type: "postgres", url: databaseUrl, migrations: [Initial1764720000000, MagicLinks1764806400000, DatedContent1764892800000, Disciplines1764979200000, Events1765065600000, Assets1765152000000, Pages1765238400000, NewSections1765324800000, Documents1765411200000, FloatingPreviewTokens1765497600000, CaseStudyLabels1765584000000, ImageAssets1765670400000, ProjectsName1765756800000, WorkName1765843200000, AgentDrafts1765929600000], migrationsTableName: "schema_migrations", extra: { max: 5 } });
 }
 
 /** Runs pending migrations under an advisory lock so two starting instances never migrate concurrently. */

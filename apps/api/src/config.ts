@@ -19,6 +19,8 @@ export type Config = {
   readonly deployHookUrl: string | null;
   /** Cloudflare R2 for video (docs/redesign/MEDIA.md §3); null until the owner sets all five R2 variables. */
   readonly media: { readonly accountId: string; readonly accessKeyId: string; readonly secretAccessKey: string; readonly bucket: string; readonly publicBase: string } | null;
+  /** App-wide requests per minute per route and client (120). Raised only for local browser tests; sign-in keeps its own lower limits. */
+  readonly requestsPerMinute: number;
 };
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -66,6 +68,8 @@ export function loadConfig(env: Env = process.env): Config {
     if (!/^[a-f0-9]{32}$/.test(required(env, "R2_ACCOUNT_ID"))) throw new Error("config: R2_ACCOUNT_ID must be the 32-character Cloudflare account id");
     media = { accountId: required(env, "R2_ACCOUNT_ID"), accessKeyId: required(env, "R2_ACCESS_KEY_ID"), secretAccessKey: secret(env, "R2_SECRET_ACCESS_KEY", 32), bucket: required(env, "R2_BUCKET"), publicBase };
   }
+  const rate = env.RATE_LIMIT_PER_MINUTE?.trim();
+  if (rate && (secureCookies || !/^[1-9][0-9]{1,4}$/.test(rate))) throw new Error("config: RATE_LIMIT_PER_MINUTE is for local tests only (a localhost origin), as a number of requests");
   return {
     port: Number(env.PORT ?? 3000),
     databaseUrl: required(env, "DATABASE_URL"),
@@ -85,5 +89,6 @@ export function loadConfig(env: Env = process.env): Config {
     buildReadToken: secret(env, "BUILD_READ_TOKEN"),
     deployHookUrl: deployHook,
     media,
+    requestsPerMinute: rate ? Number(rate) : 120,
   };
 }

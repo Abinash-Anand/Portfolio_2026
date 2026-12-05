@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api, type Overview, type ProjectSummary } from "./api";
-import { Field, Notice, PageHeader, go, message } from "./ui";
+import { AgentBadge, Field, Notice, PageHeader, go, message } from "./ui";
 
 export function statusLabel(project: { published: boolean; hasDraft: boolean }) {
   if (!project.published) return "Not published";
@@ -43,14 +43,14 @@ export function ProjectsPage({ overview, reload }: { overview: Overview; reload:
           <button className="button button--primary">Create draft</button>
         </form>
       )}
-      <ol className="rows">
+      <ol className="rows rows--projects">
         {projects.map((project, index) => (
           <li key={project.slug} className="row">
             <span className="row-order">
               <button className="icon" aria-label={`Move ${project.title} up`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
               <button className="icon" aria-label={`Move ${project.title} down`} disabled={index === projects.length - 1} onClick={() => move(index, 1)}>↓</button>
             </span>
-            <a className="row-title" href={`#/projects/${encodeURIComponent(project.slug)}`}>{project.title}<small>/projects/{project.slug}</small></a>
+            <a className="row-title" href={`#/projects/${encodeURIComponent(project.slug)}`}>{project.title}<small>/projects/{project.slug}</small><AgentBadge draft={project.agentDraft} /></a>
             <span className={`status status--${project.published ? (project.hasDraft ? "draft" : "live") : "new"}`}>{statusLabel(project)}</span>
             {!project.hasSummary && <span className="status status--new">Incomplete: not shown on the site</span>}
             <label className="toggle"><input type="checkbox" checked={project.visible} onChange={() => toggle(project)} /> Shown on site</label>

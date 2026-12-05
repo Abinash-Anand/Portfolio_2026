@@ -85,8 +85,8 @@ export function PageEditor({ id, onSignedOut, onChanged }: { id: string; onSigne
             <li key={node.id} data-hidden={node.hidden ? "" : undefined}>
               <span className="section-name">{name}<small>{humanize(node.type)}</small></span>
               <label className="check"><input type="checkbox" checked={!node.hidden} onChange={(event) => toggle(index, event.target.checked)} />Shown</label>
-              <button type="button" className="button button--small" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label={`Move ${name} up`}>Move up</button>
-              <button type="button" className="button button--small" onClick={() => move(index, index + 1)} disabled={index === sections.length - 1} aria-label={`Move ${name} down`}>Move down</button>
+              <button type="button" className="button button--small" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label={`Move up: ${name}`}>Move up</button>
+              <button type="button" className="button button--small" onClick={() => move(index, index + 1)} disabled={index === sections.length - 1} aria-label={`Move down: ${name}`}>Move down</button>
             </li>
           );
         })}

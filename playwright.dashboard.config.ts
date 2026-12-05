@@ -25,6 +25,9 @@ export default defineConfig({
       env: {
         PORT: String(apiPort), DATABASE_URL: database, PUBLIC_SITE_ORIGIN: `http://localhost:${sitePort}`, ADMIN_EMAIL: "owner@e2e-owner.dev",
         MAGIC_LINK_PEPPER: secret("p"), EMAIL_OUTBOX_FILE: outbox, BUILD_READ_TOKEN: secret("b"), EMAIL_TRANSPORT: "console",
+        // One simulated owner does a day's editing in about a minute; the app-wide limit is raised for that. The sign-in
+        // limits (stricter, per route) stay as in production.
+        RATE_LIMIT_PER_MINUTE: "1000",
         // Video storage with made-up credentials: the tests intercept every request to R2 and the media domain.
         R2_ACCOUNT_ID: "0".repeat(32), R2_ACCESS_KEY_ID: "e2e-key", R2_SECRET_ACCESS_KEY: secret("r"), R2_BUCKET: "portfolio-media", MEDIA_PUBLIC_BASE: "https://media.e2e-owner.dev",
       },

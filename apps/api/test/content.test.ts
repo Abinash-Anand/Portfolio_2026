@@ -102,7 +102,22 @@ test("reordering, hiding and deleting projects reach the site on the next publis
   assert.equal((await owner.request("PUT", "/admin/projects-order", { slugs: order.slice(1) })).status, 400, "must list every project");
   assert.equal((await owner.request("PUT", "/admin/projects-order", { slugs: order })).status, 200);
   assert.equal((await owner.request("PATCH", "/admin/projects/founderx", { visible: false })).status, 200);
-  const results = (await owner.request("GET", "/admin/sections/results")).body.published as { source: { id: string } }[];
+  const results = (await owner.request("GET", "/admin/sections/results")).body.published as { source: { kind: string; id: string } }[];
+  // Hiding is the safe alternative to deleting: results that point at a hidden project are left off the site instead
+  // of blocking the publish, and the results section stays editable; an unknown project is still refused.
+  assert.equal((await owner.request("PATCH", "/admin/projects/parkrabbit", { visible: false })).status, 200);
+  const hidden = await owner.request("GET", "/admin/preview");
+  assert.equal(hidden.body.error, null, hidden.body.error);
+  assert.ok(!hidden.body.document.results.some((result: { source: { id: string } }) => result.source.id === "parkrabbit"));
+  assert.equal((await owner.request("PUT", "/admin/sections/results", { content: results })).status, 200, "results naming a hidden project can be saved");
+  const unknown = await owner.request("PUT", "/admin/sections/results", { content: [...results, { value: "1", label: "x", source: { kind: "project", id: "no-such-project" } }] });
+  assert.equal(unknown.status, 400);
+  assert.match(unknown.body.detail, /results\[\d+\]\.source\.id: unknown project no-such-project/);
+  assert.equal((await owner.request("PATCH", "/admin/projects/parkrabbit", { visible: true })).status, 200);
+  const refused = await owner.request("DELETE", "/admin/projects/parkrabbit");
+  assert.equal(refused.status, 409, "a project that results point at is not deleted");
+  assert.match(refused.body.detail, /^2 results point at this project: .*“500\+ concurrent state updates”.*Site content → Results.*hide the project instead/);
+  assert.equal((await owner.request("GET", "/admin/projects/parkrabbit")).status, 200, "still there");
   assert.equal((await owner.request("PUT", "/admin/sections/results", { content: results.filter((item) => item.source.id !== "parkrabbit") })).status, 200, "remove references before deleting their source");
   assert.equal((await owner.request("DELETE", "/admin/projects/parkrabbit")).status, 200);
   assert.equal((await owner.request("POST", "/admin/publish")).status, 200);
@@ -280,6 +295,9 @@ test("video uploads: refused until R2 is configured; then a signed PUT for one o
   const { MediaService } = await import("../src/content/media.service.ts");
   const env = { ...process.env, PUBLIC_SITE_ORIGIN: "http://localhost:8443", ADMIN_EMAIL: "owner@example.dev", DATABASE_URL: "postgres://x", MAGIC_LINK_PEPPER: "p".repeat(40), BUILD_READ_TOKEN: "b".repeat(40), EMAIL_TRANSPORT: "console" };
   const r2 = { R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef", R2_ACCESS_KEY_ID: "key", R2_SECRET_ACCESS_KEY: "s".repeat(40), R2_BUCKET: "portfolio", MEDIA_PUBLIC_BASE: "https://media.example.dev" };
+  assert.equal(loadConfig(env).requestsPerMinute, 120, "production default");
+  assert.equal(loadConfig({ ...env, RATE_LIMIT_PER_MINUTE: "1000" }).requestsPerMinute, 1000, "raised for local browser tests");
+  assert.throws(() => loadConfig({ ...env, PUBLIC_SITE_ORIGIN: "https://example.dev", EMAIL_TRANSPORT: "brevo", BREVO_API_KEY: "k", EMAIL_FROM: "a@example.dev", RATE_LIMIT_PER_MINUTE: "1000" }), /local tests only/);
   assert.throws(() => loadConfig({ ...env, R2_BUCKET: "portfolio" }), /needs all of/);
   assert.throws(() => loadConfig({ ...env, ...r2, MEDIA_PUBLIC_BASE: "https://pub-123.r2.dev" }), /not r2\.dev/);
   const media = new MediaService(loadConfig({ ...env, ...r2 }));

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { startRegistration } from "@simplewebauthn/browser";
 import { api, type Me } from "./api";
-import { Field, Notice, PageHeader, formatTime, message, useLoad } from "./ui";
+import { ConfirmDialog, Field, Notice, PageHeader, formatTime, message, useLoad } from "./ui";
 
 /** Shown right after an email-link sign-in: add a passkey for this device, or skip. */
 export function AddDevice({ onDone }: { onDone: () => void }) {
@@ -82,6 +82,80 @@ export function AccountPage({ onSignedOut }: { onSignedOut: () => void }) {
         <button className="button" onClick={add}>Add passkey</button>
       </div>
       <p className="muted">Keep at least two passkeys on different devices so losing one never locks you out. The email code always works as a backup.</p>
+      <AgentTokens onSignedOut={onSignedOut} />
     </section>
+  );
+}
+
+type AgentToken = { id: string; name: string; scopes: string[]; createdAt: string; lastUsedAt: string | null; revokedAt: string | null };
+const SCOPE_LABELS: Record<string, string> = { "content:read": "Read content", "drafts:write": "Save drafts" };
+
+/**
+ * Agent tokens (D1.1): let an AI agent such as Claude Code read the content and save drafts over MCP. A token can
+ * never publish, delete, upload, change settings or sign in; the owner reviews every draft.
+ */
+function AgentTokens({ onSignedOut }: { onSignedOut: () => void }) {
+  const tokens = useLoad(() => api<AgentToken[]>("GET", "/admin/agent-tokens"), [], onSignedOut);
+  const [name, setName] = useState("");
+  const [canWrite, setCanWrite] = useState(true);
+  const [created, setCreated] = useState<{ name: string; token: string } | null>(null);
+  const [revoking, setRevoking] = useState<AgentToken | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const endpoint = `${location.origin}/api/mcp`;
+
+  async function create(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    try {
+      const result = await api<{ name: string; token: string }>("POST", "/admin/agent-tokens", { name: name.trim(), scopes: canWrite ? ["content:read", "drafts:write"] : ["content:read"] });
+      setCreated(result); setName(""); tokens.reload();
+    } catch (failure) { setError(message(failure)); }
+  }
+  async function revoke() {
+    if (!revoking) return;
+    try { await api("DELETE", `/admin/agent-tokens/${encodeURIComponent(revoking.id)}`); setRevoking(null); tokens.reload(); }
+    catch (failure) { setError(message(failure)); setRevoking(null); }
+  }
+  const active = (tokens.data ?? []).filter((token) => !token.revokedAt);
+  const command = created ? `claude mcp add --transport http portfolio ${endpoint} --header "Authorization: Bearer ${created.token}"` : "";
+
+  return (
+    <>
+      <h2 className="subhead">Agent tokens</h2>
+      <p className="muted">Let an AI agent (for example Claude Code on your laptop) read your content and save <strong>drafts</strong>. It cannot publish, delete, upload or change settings: you review every draft here first. See the guide in docs/dashboard/AGENT_DRAFTS.md.</p>
+      {error && <Notice tone="error">{error}</Notice>}
+      {tokens.error && <Notice tone="error">{tokens.error}</Notice>}
+      {created && (
+        <div className="panel" role="status">
+          <p><strong>Token “{created.name}” created. Copy it now: it is not shown again.</strong></p>
+          <label className="field-label" htmlFor="new-token">Token</label>
+          <input id="new-token" className="input code" readOnly value={created.token} onFocus={(event) => event.target.select()} />
+          <label className="field-label" htmlFor="new-token-command">Connect Claude Code (run in a terminal)</label>
+          <textarea id="new-token-command" className="code" rows={3} readOnly value={command} onFocus={(event) => event.target.select()} />
+          <div className="panel-actions">
+            <button type="button" className="button" onClick={() => void navigator.clipboard?.writeText(command)}>Copy command</button>
+            <button type="button" className="link" onClick={() => setCreated(null)}>Done, hide it</button>
+          </div>
+        </div>
+      )}
+      {active.length > 0 && (
+        <table className="table">
+          <thead><tr><th>Name</th><th>Can</th><th>Created</th><th>Last used</th><th /></tr></thead>
+          <tbody>{active.map((token) => (
+            <tr key={token.id}><td>{token.name}</td><td>{token.scopes.map((scope) => SCOPE_LABELS[scope] ?? scope).join(", ")}</td><td>{formatTime(token.createdAt)}</td><td>{token.lastUsedAt ? formatTime(token.lastUsedAt) : "Never"}</td>
+              <td><button className="link" onClick={() => setRevoking(token)}>Revoke</button></td></tr>
+          ))}</tbody>
+        </table>
+      )}
+      {tokens.data && active.length === 0 && !created && <p className="muted">No agent tokens yet.</p>}
+      <form className="inline-form" onSubmit={create}>
+        <Field label="New agent token" hint="Name it after where it is used, e.g. “Claude Code on my laptop”."><input placeholder="Token name" maxLength={60} required value={name} onChange={(event) => setName(event.target.value)} /></Field>
+        <label className="check"><input type="checkbox" checked={canWrite} onChange={(event) => setCanWrite(event.target.checked)} />Can save drafts (off: read only)</label>
+        <button className="button">Create token</button>
+      </form>
+      <ConfirmDialog open={revoking !== null} title={`Revoke “${revoking?.name ?? ""}”?`} confirmLabel="Revoke token" onConfirm={() => void revoke()} onCancel={() => setRevoking(null)}>
+        <p>The agent using it stops working at once. Drafts it already saved stay for your review.</p>
+      </ConfirmDialog>
+    </>
   );
 }

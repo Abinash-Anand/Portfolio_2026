@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, uploadAsset, uploadPdf } from "../api";
 import { message } from "../ui";
 import { humanize, type Spec } from "./spec";
+import { loadModule, StaleDashboard } from "../staleBuild";
 
 // The form engine: renders a spec over a JSON value and returns a new value on every edit. Errors come from the
 // shared Zod schema, keyed by path ("2.end"), and are shown next to the field they belong to.
@@ -56,7 +57,10 @@ function DraftInput({ value, parse, format, multiline, ...props }: { value: unkn
 }
 
 export function FormFields({ specs, value, path, ctx, onChange }: { specs: readonly Spec[]; value: Json; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
-  return <>{specs.map((spec) => <FormField key={spec.key} spec={spec} value={value?.[spec.key]} path={[...path, spec.key]} ctx={ctx} onChange={(next) => onChange(set(value, spec.key, next))} />)}</>;
+  // A spec with key "" edits the value itself (e.g. the shape of a list item), at the same path.
+  return <>{specs.map((spec) => spec.key === ""
+    ? <FormField key="__self" spec={spec} value={value} path={path} ctx={ctx} onChange={onChange} />
+    : <FormField key={spec.key} spec={spec} value={value?.[spec.key]} path={[...path, spec.key]} ctx={ctx} onChange={(next) => onChange(set(value, spec.key, next))} />)}</>;
 }
 
 /** One field. `onChange(undefined)` removes an optional key. */
@@ -69,6 +73,31 @@ export function FormField({ spec, value, path, ctx, onChange }: { spec: Spec; va
         ? <textarea {...common} className="input" rows={3} value={value ?? ""} onChange={(event) => onChange(spec.optional && !event.target.value ? undefined : event.target.value)} />
         : <input {...common} className="input" type={type} value={value ?? ""} onChange={(event) => onChange(spec.optional && !event.target.value ? undefined : event.target.value)} />;
       return <Labelled spec={spec} path={path} ctx={ctx}>{input}</Labelled>;
+    }
+    case "number":
+      return (
+        <Labelled spec={spec} path={path} ctx={ctx}>
+          <input {...common} className="input input--short" type="number" step="any" value={value ?? ""} onChange={(event) => onChange(event.target.value === "" ? (spec.optional ? undefined : 0) : Number(event.target.value))} />
+        </Labelled>
+      );
+    case "variant": {
+      const current = spec.variants.find((variant) => variant.value === value?.[spec.discriminant]);
+      return (
+        <fieldset className="group">
+          {spec.label && <legend>{spec.label}</legend>}
+          {spec.hint && <p className="field-hint">{spec.hint}</p>}
+          <label className="field-label" htmlFor={idFor(path)}>Type</label>
+          <select id={idFor(path)} className="input" value={current?.value ?? ""} onChange={(event) => {
+            const chosen = spec.variants.find((variant) => variant.value === event.target.value);
+            onChange(chosen ? { ...chosen.empty(), [spec.discriminant]: chosen.value } : undefined);
+          }}>
+            {(spec.optional || !current) && <option value="">{spec.optional ? "None" : "—"}</option>}
+            {spec.variants.map((variant) => <option key={variant.value} value={variant.value}>{variant.label}</option>)}
+          </select>
+          {current && <FormFields specs={current.fields} value={value} path={path} ctx={ctx} onChange={onChange} />}
+          <ErrorText path={path} ctx={ctx} />
+        </fieldset>
+      );
     }
     case "month": {
       const now = spec.now !== undefined && value === null;
@@ -175,9 +204,17 @@ export function FormField({ spec, value, path, ctx, onChange }: { spec: Spec; va
     }
     case "group": {
       const included = value !== undefined && value !== null;
+      if (spec.collapsed) return (
+        <details className="group group--collapsed">
+          <summary>{spec.label}</summary>
+          {spec.hint && <p className="field-hint">{spec.hint}</p>}
+          <FormFields specs={spec.fields} value={value ?? {}} path={path} ctx={ctx} onChange={onChange} />
+        </details>
+      );
       return (
         <fieldset className="group">
           {spec.label && <legend>{spec.label}</legend>}
+          {spec.hint && <p className="field-hint">{spec.hint}</p>}
           {spec.optional && <label className="check"><input type="checkbox" checked={included} onChange={(event) => onChange(event.target.checked ? spec.optional!() : undefined)} />Include</label>}
           {(included || !spec.optional) && <FormFields specs={spec.fields} value={value ?? {}} path={path} ctx={ctx} onChange={onChange} />}
           <ErrorText path={path} ctx={ctx} />
@@ -205,15 +242,16 @@ function ListField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, {
   return (
     <fieldset className="group list">
       {spec.label && <legend>{spec.label}</legend>}
+      {spec.hint && <p className="field-hint">{spec.hint}</p>}
       <ErrorText path={path} ctx={ctx} />
       {value.map((item, index) => (
         <details key={index} className="list-item" open={value.length <= 3 || index === 0 || index === value.length - 1}>
           <summary>{name(item, index)}</summary>
           {!spec.fixed && (
             <div className="list-actions">
-              <button type="button" className="button button--small" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label={`Move ${name(item, index)} up`}>Move up</button>
-              <button type="button" className="button button--small" onClick={() => move(index, index + 1)} disabled={index === value.length - 1} aria-label={`Move ${name(item, index)} down`}>Move down</button>
-              <button type="button" className="button button--small" onClick={() => confirm(`Remove “${name(item, index)}”?`) && onChange(value.filter((_, position) => position !== index))} aria-label={`Remove ${name(item, index)}`}>Remove</button>
+              <button type="button" className="button button--small" onClick={() => move(index, index - 1)} disabled={index === 0} aria-label={`Move up: ${name(item, index)}`}>Move up</button>
+              <button type="button" className="button button--small" onClick={() => move(index, index + 1)} disabled={index === value.length - 1} aria-label={`Move down: ${name(item, index)}`}>Move down</button>
+              <button type="button" className="button button--small" onClick={() => confirm(`Remove “${name(item, index)}”?`) && onChange(value.filter((_, position) => position !== index))} aria-label={`Remove: ${name(item, index)}`}>Remove</button>
             </div>
           )}
           <FormFields specs={spec.fields} value={item} path={[...path, index]} ctx={ctx} onChange={(next) => onChange(value.map((entry, position) => (position === index ? next : entry)))} />
@@ -279,7 +317,7 @@ function HighlightsField({ spec, value, path, ctx, onChange }: { spec: Spec; val
                 <option value="">No discipline</option>
                 {ctx.disciplines.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
               </select>
-              <button type="button" className="button button--small" onClick={() => onChange(value.filter((_, position) => position !== index))} aria-label={`Remove highlight ${index + 1}`}>Remove</button>
+              <button type="button" className="button button--small" onClick={() => onChange(value.filter((_, position) => position !== index))} aria-label={`Remove: highlight ${index + 1}`}>Remove</button>
             </span>
             <ErrorText path={[...path, index]} ctx={ctx} />
           </div>
@@ -352,6 +390,7 @@ let videoStatus: Promise<{ video: boolean }> | null = null;
 
 function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, { kind: "media" }>; value: Json; path: readonly (string | number)[]; ctx: FormContext; onChange: (value: Json) => void }) {
   const [status, setStatus] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
   const [video, setVideo] = useState<boolean | null>(null);
   const [preset, setPreset] = useState<"preview" | "demo">("preview");
   const [start, setStart] = useState("0");
@@ -374,14 +413,14 @@ function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, 
   async function uploadVideo(file: File | undefined) {
     if (!file) return;
     try {
-      const { compressVideo, uploadToStorage } = await import("./video");
+      const { compressVideo, uploadToStorage } = await loadModule(() => import("./video"));
       setStatus("Compressing… 0%");
       const result = await compressVideo(file, preset, Number(start) || 0, (share) => setStatus(`Compressing… ${Math.round(share * 100)}%`));
       setStatus(`Compressed ${Math.round(file.size / 1024 / 1024)} MB to ${(result.video.size / 1024 / 1024).toFixed(1)} MB (${result.width} × ${result.height}, ${result.seconds} s). Uploading…`);
       const [src, poster] = await Promise.all([uploadToStorage("video", result.video), uploadToStorage("poster", result.poster)]);
       onChange({ kind: "video", src, poster, alt: value?.alt ?? "", width: result.width, height: result.height });
       setStatus(`Uploaded ${(result.video.size / 1024 / 1024).toFixed(1)} MB. Add the alt text below.`);
-    } catch (failure) { setStatus(message(failure)); }
+    } catch (failure) { setStale(failure instanceof StaleDashboard); setStatus(message(failure)); }
   }
   const preview = value?.kind === "video" ? value.poster : value?.asset ? `/api/admin/assets/${value.asset.id}/file` : value?.src;
   return (
@@ -416,6 +455,7 @@ function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, 
         </>
       )}
       {status && <span className="field-hint" role="status">{status}</span>}
+      {stale && <button type="button" className="button button--small" onClick={() => location.reload()}>Reload dashboard</button>}
       <ErrorText path={path} ctx={ctx} />
     </fieldset>
   );

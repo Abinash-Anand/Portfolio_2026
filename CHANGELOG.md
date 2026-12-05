@@ -3285,3 +3285,112 @@ risk and test plan were stated to the user before any edit.
 - Builds no longer use page layouts or site settings frozen in an older published snapshot: only what the owner
   customised in the dashboard comes from the snapshot (the API now records it), the rest is the release's config.
 - API migration 0014 puts the navbar's "Work" back (0013 had renamed it).
+
+## 2026-12-05 — D0.1: Dashboard explains a stale tab instead of "Failed to fetch dynamically imported module"
+
+- A dashboard tab opened before a deploy asks for code from the previous build, which is gone (the video uploader
+  failed this way). It now says "The dashboard was updated after you opened this page…" with a *Reload dashboard*
+  button. The current live video chunk loads fine.
+
+## 2026-12-05 — D0.2: Delete that explains itself
+
+- Deleting a project or an event asks in the page (no browser prompt): what happens, that it cannot be undone, and for
+  a shown project a *Hide instead* button that keeps everything.
+- The API refuses to delete a project that results still point at (that would make every later publish fail) and
+  names the results and where to remove them.
+
+## 2026-12-05 — D3.1/D3.2: Tabbed project editor without raw JSON
+
+- The project editor follows the case-study page in tabs: Essentials · Story · Architecture · Decisions · Learnings ·
+  Links & settings (keyboard: arrow keys, Home, End). Fields say where they show on the site; fields the current site
+  does not show are grouped under "Not shown on the current site".
+- Results, decisions, diagrams and visuals, and links are structured fields (a type picker for each visual and each
+  decision result) instead of JSON boxes; the full JSON stays under Links & settings → Advanced.
+- Every repository case study fits the new fields (unit test), and saving from two tabs round-trips through the API.
+
+## 2026-12-05 — D3.3: Project completeness and preview
+
+- Each project tab shows how much of what the site displays is filled in (e.g. "Story 4/4"), and names the empty parts
+  that are left off the site.
+- *Preview this project* opens the draft preview straight on the project's case study (hidden projects say how to make
+  them previewable; unsaved edits are pointed out).
+
+## 2026-12-05 — D5.1–D5.3: Site content grouped like the website
+
+- Site content is listed by where it appears: Home hero · Projects and case studies · Experience · Stack · Engineering
+  principles · Education · Services · Contact · Footer · Across the site, each with a "Shown on" line. The About
+  section, which the current site does not show, is listed last under "Not shown on the current site".
+- No JSON boxes left in Site content: the default project drawing, the implementation panel and the chapter labels are
+  fields. Case-study labels the current site does not use are folded under "Not shown on the current site". "Edit as
+  JSON" stays under Advanced.
+- Projects get a *Row drawing* field (it was only reachable as JSON) and it counts toward Essentials.
+
+## 2026-12-05 — D4.1: Events editor in tabs
+
+- Events are edited in tabs like projects: Essentials · Story · Moments · Links & related project, each counting what
+  the site shows and naming the empty parts. A tab with an invalid field says "needs attention".
+- Every event field says where it shows (field-log row, event page, hover preview, About).
+- *Preview this event* opens the draft preview on the event page. Delete sits under Links & related project.
+
+## 2026-12-05 — D1.1–D1.4: AI drafts over MCP
+
+- **Agent tokens** (Account → Agent tokens): create (shown once, with the `claude mcp add` command), list with last
+  use, revoke. Scopes: read content, save drafts. Stored as SHA-256 hashes (migration 0015, `api_tokens`). A token is
+  not a session: it works only on the MCP endpoint and cannot publish, delete, upload, change settings or tokens.
+- **MCP endpoint** `POST /api/mcp` (Streamable HTTP, JSON responses): `get_content_guide`, `list_projects`,
+  `get_project`, `save_project_draft`, `list_events`, `get_event`, `save_event_draft`, `get_site_section`,
+  `save_site_section_draft`, and the `draft_case_study` prompt. Saves go through the dashboard's validation and
+  optimistic versioning; refusals name the field path. Requests from another site's page are refused.
+- **Honesty:** every save names its sources (files, commits, https links), kept in `draft_notes` beside the draft and
+  cleared on publish or discard, never published. An agent cannot add `evidence: "verified"`. Revisions name the
+  agent (`actor_label`). New projects from an agent start hidden.
+- Guide for the owner: `docs/dashboard/AGENT_DRAFTS.md`.
+
+## 2026-12-05 — D2.1/D2.2: Review an agent's draft
+
+- Projects, Events and Site content lists mark items an agent drafted: "Draft by agent “name” · 2 h ago · review
+  before publishing".
+- Opening such an item shows a review panel: the agent's summary and sources, then each changed part with what the
+  site has now beside the draft (changed lines struck through / underlined). Per part: *Keep*, *Edit* (jumps to its
+  tab), *Discard this part* (back to the published version as an unsaved change). *Done reviewing* clears the agent's
+  note; the draft stays until publish or discard.
+
+### Fixed
+
+- Hiding a project that results point at (the D0.2 *Hide instead* path) made every later publish fail ("unknown
+  project"). Results of a hidden project are now left off the site (they had nowhere to show) and come back when it is
+  shown again; Site content → Results stays saveable, and a result naming a project that does not exist is still
+  refused with its path.
+- Project rows with an extra badge no longer wrap the "Shown on site" toggle onto a second line.
+
+## 2026-12-05 — D6.1: Never lose typing
+
+- Unsaved edits in a project, event or site section are kept in this browser while you type. After a reload, a crash
+  or a closed tab, the editor offers them back (*Restore my edits* / *Discard them*), and says when the draft was saved
+  again in the meantime. Saving or discarding the draft clears the copy. Without browser storage the editors work as
+  before.
+
+### Fixed
+
+- The sign-in status checks that run on every dashboard load shared the 20-per-minute sign-in attempt limit, so quick
+  reloads could leave the *Sign in* button disabled. They now use the app-wide limit; sign-in attempts keep theirs.
+
+## 2026-12-05 — D6.2: Phone use, plain errors, accessibility
+
+- New dashboard e2e sweep: every project and event tab, the Projects/Events/Site content lists, three section
+  editors, Account and Publish, at 1440 and 390 px. axe (WCAG 2.0/2.1 A and AA): 0 violations; no sideways scrolling
+  at 390 px.
+- List buttons are named "Move up: Frontend" / "Remove: Frontend" instead of "Move Frontend up", so the visible words
+  are part of the name (WCAG 2.5.3).
+- "ThrottlerException: Too Many Requests" now reads "Too many requests in a short time. Wait a minute, then try
+  again; nothing was lost."
+- `RATE_LIMIT_PER_MINUTE` (local origins only; production stays 120 per route) lets the dashboard browser tests run
+  a whole editing session in a minute; the sign-in limits are unchanged.
+
+## 2026-12-05 — D6.3: Dashboard workflow finished
+
+- Full run on the branch: tsc, unit 108, build, API 37, dashboard e2e 18, public e2e 84, `pnpm ux:check` (129.7 KB
+  JS of 130, layout guard and axe clean). The public site is unchanged by this work.
+- Real Claude Code 2.1 connected to a local API with an agent token (`claude mcp add … --header`, `claude mcp list`:
+  Connected). The draft → review → publish path is covered end to end by the dashboard e2e test with MCP calls; no
+  model-driven draft was run here.

@@ -13,6 +13,9 @@ version (`35535e2`); see **`fixTaskList.md`**. Do not reintroduce the redesign's
 outcome rows, stack tiers, evidence list) without the owner's request. The case-study and event pages, media and the
 dashboard from the redesign stay. `redesignTaskList.md` and `docs/redesign/` are kept as a record.
 
+**2026-12-05: dashboard workflow** (`dashboardTaskList.md`, done): tabbed editors without JSON boxes, Site content
+grouped like the website, AI drafts over MCP with owner review. Agents only ever write drafts; keep it that way.
+
 ## Required reading before any code change
 
 - `SCHEMA_DRIVEN_ARCHITECTURE.md` — the architecture (layers, node contract, registry, actions, tokens, validation).
@@ -32,7 +35,8 @@ as reference for how existing visuals and motion behave, not as constraints on s
 - `src/registry/` — component registry (type → component + props schema).
 - `src/engine/` — `SchemaRenderer`, action dispatcher, router, theme injection.
 - `src/blocks/`, `src/primitives/` — registered components (pure, props-only).
-- `apps/api/` — NestJS API (dashboard, publishing). `admin/` — owner-only dashboard.
+- `apps/api/` — NestJS API (dashboard, publishing; `src/agent/` is the MCP endpoint for AI drafts). `admin/` — owner-only
+  dashboard. `docs/dashboard/AGENT_DRAFTS.md` — how the owner connects an AI agent that writes drafts.
 - `scripts/` — build steps (bundle, share pages). `docker/`, `docker-compose.yml` — containers.
 
 ## Non-negotiable rules

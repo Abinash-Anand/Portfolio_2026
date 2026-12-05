@@ -33,7 +33,7 @@ export class ContentController {
   @Get("overview") overview() { return this.content.overview(); }
   @Get("preview") async preview() { return { ...(await this.content.preview()), presentation: await this.documents.compose("preview") }; }
 
-  @Get("sections/:key") getSection(@Param("key") key: string) { return this.content.getSection(sectionKey(key)); }
+  @Get("sections/:key") async getSection(@Param("key") key: string) { return { ...(await this.content.getSection(sectionKey(key))), agentNote: await this.content.agentNote("section", key) }; }
   @Put("sections/:key") saveSection(@Param("key") key: string, @Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
     return this.content.saveSection(sectionKey(key), field(body, "content"), version(ifMatch), admin.userId);
   }
@@ -42,7 +42,7 @@ export class ContentController {
   @Get("projects") projects() { return this.content.listProjects(); }
   @Post("projects") createProject(@Body() body: Record<string, unknown>, @Admin() admin: AdminSession) { return this.content.createProject(body ?? {}, admin.userId); }
   @Put("projects-order") reorder(@Body() body: unknown, @Admin() admin: AdminSession) { return this.content.reorderProjects(field(body, "slugs"), admin.userId); }
-  @Get("projects/:slug") project(@Param("slug") slug: string) { return this.content.getProject(slug); }
+  @Get("projects/:slug") async project(@Param("slug") slug: string) { return { ...(await this.content.getProject(slug)), agentNote: await this.content.agentNote("project", slug) }; }
   @Put("projects/:slug/draft") saveProject(@Param("slug") slug: string, @Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
     return this.content.saveProjectDraft(slug, field(body, "metadata"), version(ifMatch), admin.userId);
   }
@@ -52,7 +52,7 @@ export class ContentController {
 
   @Get("events") events() { return this.content.listEvents(); }
   @Post("events") createEvent(@Body() body: Record<string, unknown>, @Admin() admin: AdminSession) { return this.content.createEvent(body ?? {}, admin.userId); }
-  @Get("events/:slug") event(@Param("slug") slug: string) { return this.content.getEvent(slug); }
+  @Get("events/:slug") async event(@Param("slug") slug: string) { return { ...(await this.content.getEvent(slug)), agentNote: await this.content.agentNote("event", slug) }; }
   @Put("events/:slug/draft") saveEvent(@Param("slug") slug: string, @Body() body: unknown, @Headers("if-match") ifMatch: string | undefined, @Admin() admin: AdminSession) {
     return this.content.saveEventDraft(slug, field(body, "content"), version(ifMatch), admin.userId);
   }
@@ -82,6 +82,9 @@ export class ContentController {
     response.end(file.bytes);
   }
   @Delete("assets/:id") deleteAsset(@Param("id") id: string, @Admin() admin: AdminSession) { return this.files.remove(id, admin.userId); }
+
+  /** Done reviewing an agent's draft (D2.2): its note and sources go; the draft itself stays until publish or discard. */
+  @Delete("agent-notes/:entity/:key") reviewed(@Param("entity") entity: string, @Param("key") key: string, @Admin() admin: AdminSession) { return this.content.clearAgentNote(entity, key, admin.userId); }
 
   @Get("revisions") revisions(@Query("entity") entity?: string, @Query("key") key?: string) { return this.content.revisions(entity, key); }
 

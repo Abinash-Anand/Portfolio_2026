@@ -16,6 +16,10 @@ import { ContentService } from "./content/content.service.ts";
 import { PublicController } from "./publish/public.controller.ts";
 import { PublishService } from "./publish/publish.service.ts";
 import { HealthController } from "./health/health.controller.ts";
+import { TokensController } from "./agent/tokens.controller.ts";
+import { TokensService } from "./agent/tokens.service.ts";
+import { McpController } from "./agent/mcp.controller.ts";
+import { AgentDraftsService } from "./agent/agent-drafts.service.ts";
 
 @Module({})
 export class AppModule {
@@ -23,8 +27,8 @@ export class AppModule {
     return {
       module: AppModule,
       // Default limit for every route; stricter per-route limits are set with @Throttle where needed.
-      imports: [ThrottlerModule.forRoot({ throttlers: [{ name: "default", ttl: 60_000, limit: 120 }], skipIf: () => !throttle })],
-      controllers: [HealthController, AuthController, ContentController, PublicController],
+      imports: [ThrottlerModule.forRoot({ throttlers: [{ name: "default", ttl: 60_000, limit: config.requestsPerMinute }], skipIf: () => !throttle })],
+      controllers: [HealthController, AuthController, ContentController, PublicController, TokensController, McpController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: DATA_SOURCE, useValue: dataSource },
@@ -36,6 +40,8 @@ export class AppModule {
         MediaService,
         DocumentsService,
         PublishService,
+        TokensService,
+        AgentDraftsService,
         { provide: APP_GUARD, useClass: ThrottlerGuard },
       ],
     };
