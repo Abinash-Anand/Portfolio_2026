@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { endSharedOpen, takeSharedTitle } from "../engine/sharedTitle.ts";
 import type { Portfolio, PortfolioResult } from "../app/domain/portfolioData.ts";
 import type { CaseStudy, CaseStudySection as CaseStudySectionData, CaseStudyVisual } from "../app/domain/caseStudy.ts";
 import type { ProjectLayer, ProjectTier } from "../app/domain/repositoryProject.ts";
@@ -228,8 +229,31 @@ function Architecture({ project, labels, caseStudy, detail, chapters, active }: 
   );
 }
 
+/** Moves a copy of the clicked row's title into this page's header (SPEC §2.3), with the Web Animations API. */
+function useSharedTitle(article: React.RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const from = takeSharedTitle();
+    const target = article.current?.querySelector<HTMLElement>(".detail-title");
+    if (!from || !target) { from?.copy.remove(); endSharedOpen(); return; }
+    const to = target.getBoundingClientRect();
+    const tokens = getComputedStyle(document.documentElement);
+    const { copy } = from;
+    target.style.visibility = "hidden";
+    const scale = parseFloat(getComputedStyle(target).fontSize) / parseFloat(copy.style.fontSize);
+    const animation = copy.animate(
+      [{ transform: "none", color: getComputedStyle(copy).color }, { transform: `translate(${to.left - from.rect.left}px, ${to.top - from.rect.top}px) scale(${scale})`, color: getComputedStyle(target).color }],
+      { duration: parseFloat(tokens.getPropertyValue("--duration-650")) || 650, easing: tokens.getPropertyValue("--ease-default").trim() || "ease-out", fill: "forwards" },
+    );
+    const finish = () => { copy.remove(); target.style.visibility = ""; endSharedOpen(); };
+    animation.onfinish = finish;
+    animation.oncancel = finish;
+    return () => animation.cancel();
+  }, [article]);
+}
+
 export default function CaseStudyView({ project, detail, labels, projects = [], results = [], actions }: CaseStudyViewProps) {
   const article = useRef<HTMLElement>(null);
+  useSharedTitle(article);
   const l = labels.caseStudy;
   const { metadata } = project;
   const caseStudy = project.caseStudy;

@@ -3115,3 +3115,8 @@ risk and test plan were stated to the user before any edit.
 - The architecture of a case study is an exploded stack of its tiers next to the layer chapters: the planes fly in,
   separate as you scroll, the tier you are reading lights up, and choosing a tier brings its chapter.
 - With reduced motion the stack is a flat list, top tier first. The same block will hold an event's moments.
+
+## 2026-12-05 — RE.3: Project title carries into the case study
+
+- Opening a project from its row moves the row's title into the case-study header while the case study fades in.
+- Reduced motion, touch and new-tab clicks open as before.

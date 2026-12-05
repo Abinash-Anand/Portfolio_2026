@@ -6,6 +6,7 @@ import { entities, entity } from "../registry/props.ts";
 import type { NodeActions } from "../engine/actions.ts";
 import { cx, useMotion } from "../engine/motion.ts";
 import { FloatingPreview, useFloatingPreview } from "./FloatingPreview.tsx";
+import { rememberSharedTitle } from "../engine/sharedTitle.ts";
 
 // Project rows. Each row is a real link built from the node's `onItemOpen` navigate action; a plain click opens it in
 // place, modified clicks open a new tab.
@@ -27,7 +28,7 @@ function ProjectRow({ project, index, labels, actions, preview }: { project: Pro
   const { metadata } = project;
   const categoryYear = [metadata.category, metadata.year].filter(Boolean).join(" · ");
   return (
-    <a className={cx("project-row", m.reveal)} href={actions.href("onItemOpen", payload)} onClick={actions.link("onItemOpen", payload)} data-cursor={labels.projectCursor} {...preview}>
+    <a className={cx("project-row", m.reveal)} href={actions.href("onItemOpen", payload)} onClick={(event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) rememberSharedTitle(event.currentTarget.querySelector(".project-title")); actions.link("onItemOpen", payload)(event); }} data-cursor={labels.projectCursor} {...preview}>
       <span className="project-index" aria-hidden="true">0{index + 1}</span>
       <span className="project-copy"><span className="project-title">{metadata.title}</span>
         {categoryYear && <span className="project-meta">{categoryYear}</span>}

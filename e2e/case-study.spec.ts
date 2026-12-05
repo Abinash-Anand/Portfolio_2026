@@ -17,6 +17,8 @@ test("each tier is a plane; reading a chapter activates its plane; choosing a pl
     const scroller = part.closest(".overlay-scroll")!;
     scroller.scrollTo({ top: scroller.scrollTop + part.getBoundingClientRect().top - innerHeight * 0.3, behavior: "instant" });
   });
+  // Wait until the index has caught up with the scroll and names an architecture chapter.
+  await expect.poll(async () => overlay(page).locator(`[data-part="${await overlay(page).locator('.cs-index a[aria-current="location"]').getAttribute("data-to")}"][data-tier]`).count()).toBe(1);
   const current = await overlay(page).locator('.cs-index a[aria-current="location"]').getAttribute("data-to");
   const tier = Number(await overlay(page).locator(`[data-part="${current}"]`).getAttribute("data-tier"));
   await expect(planes.nth(tier)).toHaveAttribute("aria-pressed", "true");
@@ -47,4 +49,32 @@ test("reduced motion: the stack is a flat list, top tier first, nothing transfor
   expect(boxes[0]!.top).toBeLessThan(boxes[1]!.top);
   expect(boxes[1]!.top).toBeLessThan(boxes[2]!.top);
   for (const box of boxes) { expect(box.transform).toBe("none"); expect(box.opacity).toBe("1"); }
+});
+
+test("opening from a row carries the title into the header, then hands over to the real heading", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "fine pointer only");
+  await page.goto("/projects");
+  await page.evaluate(() => {
+    (window as unknown as { seen: number }).seen = 0;
+    new MutationObserver(() => { if (document.querySelector(".shared-title")) (window as unknown as { seen: number }).seen += 1; }).observe(document.body, { childList: true });
+  });
+  await page.locator("a.project-row", { hasText: "Code Sentinel" }).click();
+  await expect(overlay(page).locator(".detail-title")).toHaveText("Code Sentinel");
+  await expect(page.locator(".shared-title")).toHaveCount(0);
+  await expect(overlay(page).locator(".detail-title")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { seen: number }).seen)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => "sharedOpen" in document.documentElement.dataset)).toBe(false);
+});
+
+test("reduced motion and touch open without the travelling title", async ({ page }, info) => {
+  if (info.project.name === "desktop") await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects");
+  await page.evaluate(() => {
+    (window as unknown as { seen: number }).seen = 0;
+    new MutationObserver(() => { if (document.querySelector(".shared-title")) (window as unknown as { seen: number }).seen += 1; }).observe(document.body, { childList: true });
+  });
+  const row = page.locator("a.project-row", { hasText: "Code Sentinel" });
+  if (info.project.name === "mobile") await row.tap(); else await row.click();
+  await expect(overlay(page).locator(".detail-title")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { seen: number }).seen)).toBe(0);
 });

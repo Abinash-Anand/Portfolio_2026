@@ -453,6 +453,11 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
 .project-detail { width:min(1180px,calc(100vw - 48px));margin:0 auto;padding:7vw 0 10vw; }
 .detail-intro { padding:0 var(--space-48); }
 .detail-kicker { margin:0;text-transform:uppercase;font-size:var(--text-10);letter-spacing:var(--tracking-140);font-weight:var(--font-weight-medium);color:var(--color-gray-142); }
+/* Shared-element title (redesign SPEC §2.3): the overlay fades instead of sliding while the title travels. */
+html[data-shared-open] .overlay { transform:none;opacity:0;transition:opacity var(--duration-350) var(--ease-default),visibility var(--duration-350); }
+html[data-shared-open] .overlay.open { opacity:1; }
+.shared-title { position:fixed;z-index:var(--z-progress);margin:0;pointer-events:none;transform-origin:0 0;white-space:nowrap;transition:color var(--duration-350) var(--ease-default); }
+.shared-title.is-on-overlay { color:var(--color-light) !important; }
 /* Case study: standard parts with a contents index (redesign SPEC §2.1, §2.4) */
 .cs .cs-cover { padding-bottom:var(--space-40); }
 .cs-label,.cs-kicker,.cs-index-label,.cs-chapter-tier,.cs-layer-name { margin:0;font-size:var(--text-11);letter-spacing:var(--tracking-120);text-transform:uppercase;color:var(--color-gray-142); }
