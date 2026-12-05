@@ -16,7 +16,6 @@ import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
 import { apiSnapshot, contentSnapshot, downloadMediaAssets, downloadResumeAsset, firstDifference } from "../scripts/build-content.ts";
 import { canonicalJson } from "../src/app/application/canonicalJson.ts";
 import { createHash } from "node:crypto";
-import * as educationMotion from "../src/educationMotion.ts";
 import * as projectRoute from "../src/projectRoute.ts";
 
 // Content pipeline: the site's production content is this repository's portfolio.json, validated at build time into

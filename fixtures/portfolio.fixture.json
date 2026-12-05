@@ -45,8 +45,7 @@
   "sections": {
     "engineering": {
       "eyebrow": "How I engineer",
-      "title": "Every layer, with evidence.",
-      "note": "Each mark opens the project where the work happened."
+      "title": "Every layer, with evidence."
     },
     "events": {
       "eyebrow": "Field log",

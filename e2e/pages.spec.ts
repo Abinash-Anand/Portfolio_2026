@@ -194,7 +194,8 @@ test("the shorter experience scene still lets every year select its role", async
 
 test("About shows complete education ranges and the home copy avoids interaction instructions", async ({ page }) => {
   await page.goto("/about");
-  await expect(page.locator(".education-year")).toHaveText(["2016–2019", "2019–2021"]);
+  await expect(page.locator(".education-year")).toHaveText([/^2016–2019 · /, /^2019–2021 · /]);
+  await expect(page.locator(".education-indicator, .education-track")).toHaveCount(0); // compact list, no scroll track
   await page.goto("/");
   await expect(page.getByText(/scroll to explore|hover or focus|scroll to change year/i)).toHaveCount(0);
 });

@@ -3225,3 +3225,14 @@ risk and test plan were stated to the user before any edit.
   padding is 100 px (64 on phones) instead of 11vw, which removes the near-empty screens.
 - The experience panel sticks under the navbar at its own height instead of a full, mostly empty screen; the hero
   ends with its content; stack tiers show two tools per row on phones.
+
+## 2026-12-05 — RF.5: About redo
+
+- `/about` uses the same paper background as every page; the principles and *How I engineer* no longer touch
+  (the 1440 overlap is gone; the guard checks it).
+- *How I engineer* is the Evidence → A list: one ruled row per piece of written evidence (discipline, evidence,
+  project link, evidence level); disciplines that are only tagged share one "Also worked on" line. The table, its
+  empty marks and the blank FounderX column are gone. Repository copy: the "Each mark opens…" note is removed.
+- Education is a compact two-column list (years · stage, institution, degree, facts in one line) without the sticky
+  scroll track, oversized years or the progress dot (`src/educationMotion.ts` removed).
+- The principle statement fits at 320 px (phone size token `principle-statement-mobile`).

@@ -83,6 +83,7 @@
     "metric-value": "clamp(22px,2.4vw,34px)",
     "principle-evidence": "clamp(14px,1.2vw,18px)",
     "principle-statement": "clamp(40px,5.5vw,72px)",
+    "principle-statement-mobile": "clamp(30px,9vw,40px)",
     "project-title": "clamp(30px,4vw,65px)",
     "result-statement": "clamp(38px,5.5vw,84px)",
     "result-value": "clamp(40px,4.4vw,64px)",

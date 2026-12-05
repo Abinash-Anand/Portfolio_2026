@@ -282,7 +282,7 @@ test("engineering matrix: filled marks need discipline-tagged evidence, outlined
   assert.equal([...nodes(pages.home.children)].filter((node) => node.type === "engineering_matrix").length, 0, "home no longer contains the matrix");
   assert.equal([...nodes(pages.about.children)].filter((node) => node.type === "engineering_matrix").length, 1, "about contains one matrix");
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture) }));
-  assert.doesNotMatch(html, /engineering-table/, "the default home page has no matrix markup");
+  assert.doesNotMatch(html, /class="engineering/, "the default home page has no evidence markup");
 });
 
 test("visibleWhen: empty events hide the Field log section and the /events route; events show both", () => {

@@ -13,7 +13,6 @@ import { validatePortfolioMetadata } from "../src/app/application/repositoryCont
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { noAnalytics, analyticsPayload } from "../src/app/application/AnalyticsPort.ts";
-import * as educationMotion from "../src/educationMotion.ts";
 import * as projectRoute from "../src/projectRoute.ts";
 
 const root = resolve(import.meta.dirname, "..");

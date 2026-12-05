@@ -13,13 +13,11 @@ import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
 import { validatePortfolioDocument } from "../src/app/application/portfolioContract.ts";
 import { normalizePortfolio } from "../src/app/application/normalizePortfolio.ts";
 import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
-import * as educationMotion from "../src/educationMotion.ts";
 import * as projectRoute from "../src/projectRoute.ts";
 import { dampenWheelDelta, wheelPassThrough, wheelSoftRange } from "../src/useParallaxEngine.ts";
 
 // Stack-by-depth rendering and motion-policy checks.
 
-const { educationChapterMotion, educationIndicatorHeight, educationMarkerTravel } = educationMotion;
 const root = resolve(import.meta.dirname, "..");
 const read = path => readFileSync(resolve(root, path), "utf8");
 const fixture = JSON.parse(read("fixtures/portfolio.fixture.json"));
@@ -150,39 +148,6 @@ test("structural parallax travel is small, and no content layer scales or rotate
   }
   assert.ok(travel.length > 15, "expected the structural layers to be found");
   for (const [layer, axis, amount] of travel) assert.ok(amount <= 60, `${layer} ${axis} travels ${amount}px`);
-});
-
-test("education chapter crossfade motion stays bounded, mirrors across the two chapters, and never settles both chapters equally dim", () => {
-  // `EducationProgression` is exempted from the two generic structural-layer tests above for the reason noted there
-  // -- this test enforces the equivalent invariants directly against the pure `educationChapterMotion()` function.
-  const floor = 0.2;
-  const foundation = educationChapterMotion(0);
-  const depth = educationChapterMotion(1);
-  for (const [role, motion] of [["foundation", foundation], ["depth", depth]]) {
-    assert.ok(!("scale" in motion) && !("rotate" in motion), `${role}: education chapter motion must never include scale or rotate`);
-    const opacityFrames = motion.opacity.split(",").map(Number);
-    assert.equal(opacityFrames.length, 3, `${role} opacity: must be a 3-point entry,middle,exit keyframe`);
-    assert.ok(opacityFrames.every(Number.isFinite), `${role} opacity: values must be numeric`);
-    assert.ok(opacityFrames.every(frame => frame >= floor), `${role} opacity dips to ${Math.min(...opacityFrames)}, below the ${floor} readable floor`);
-    assert.ok(opacityFrames.some(frame => frame >= 0.9), `${role}: must reach near-full opacity somewhere in its range, so it is never permanently dim`);
-    const yFrames = motion.y.split(",").map(Number);
-    assert.equal(yFrames.length, 3, `${role} y: must be a 3-point entry,middle,exit keyframe`);
-    assert.ok(yFrames.every(frame => Math.abs(frame) <= 20), `${role} y travels ${Math.max(...yFrames.map(Math.abs))}px, above the small ceiling this subtle layer should use`);
-  }
-  // The two chapters must be true mirrors of each other -- one emphasized exactly where the other recedes -- not
-  // independently authored curves that could drift out of sync with each other.
-  const foundationOpacity = foundation.opacity.split(",").map(Number);
-  const depthOpacityReversed = depth.opacity.split(",").map(Number).reverse();
-  assert.deepEqual(foundationOpacity, depthOpacityReversed, "the depth chapter's opacity curve must be the exact mirror of the foundation chapter's");
-  assert.equal(foundationOpacity[0], 1, "foundation must start fully emphasized (progress 0 = foundation active)");
-  assert.equal(depth.opacity.split(",").map(Number)[2], 1, "depth must end fully emphasized (progress 1 = depth active)");
-
-  const markerFrames = educationMarkerTravel.split(",").map(Number);
-  assert.equal(markerFrames.length, 3, "education marker travel must be a 3-point entry,middle,exit keyframe");
-  assert.equal(markerFrames[0], 0, "the progression marker starts at the foundation end of its track");
-  assert.equal(markerFrames[2], educationIndicatorHeight, "the progression marker ends at the depth end of its track");
-  assert.equal(markerFrames[1], educationIndicatorHeight / 2, "the progression marker passes the track's midpoint exactly halfway through the scroll range");
-  assert.ok(educationIndicatorHeight > 0 && educationIndicatorHeight <= 220, "the progression indicator should stay a subtle, editorial-scale element, not a tall UI widget");
 });
 
 test("reveals are enter-triggered once; reduced motion and the capability hold state are covered by the stylesheet", () => {
