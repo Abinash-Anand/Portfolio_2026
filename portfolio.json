@@ -1286,7 +1286,8 @@
     },
     "overlay": {
       "close": "Close",
-      "closeAria": "Close detail"
+      "closeAria": "Close detail",
+      "previewOpen": "Open"
     },
     "projectOverlay": "Project case study",
     "experienceOverlay": "Experience",

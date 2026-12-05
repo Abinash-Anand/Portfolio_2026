@@ -182,11 +182,15 @@
     "gutter": "3.2vw",
     "hairline": "1px",
     "hero-portrait": "140px",
-    "hero-portrait-mobile": "104px"
+    "hero-portrait-mobile": "104px",
+    "preview-width": "360px"
   },
   "radius": {
     "sm": "6px",
     "round": "50%"
+  },
+  "shadow": {
+    "preview": "0 24px 48px -24px color-mix(in srgb, var(--color-ink) 45%, transparent)"
   },
   "z": {
     "nav": 50,

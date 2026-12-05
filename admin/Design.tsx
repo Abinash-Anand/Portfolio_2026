@@ -15,6 +15,7 @@ const GROUPS: readonly Group[] = [
   { title: "Colours", path: ["color"], hint: "Hex (#111111) or rgb()/rgba().", kind: "color" },
   { title: "Type sizes", path: ["text"], hint: "A length (16px, 1rem) or clamp(min, fluid, max).", kind: "value" },
   { title: "Spacing", path: ["space"], hint: "A length such as 24px.", kind: "value" },
+  { title: "Shadows", path: ["shadow"], hint: "Approved token shapes only; colours reference theme tokens.", kind: "value" },
   { title: "Motion durations", path: ["motion", "duration"], hint: "Milliseconds, e.g. 350ms.", kind: "value" },
   { title: "Motion easing", path: ["motion", "ease"], hint: "A CSS easing, e.g. cubic-bezier(0.16, 1, 0.3, 1).", kind: "value" },
 ];

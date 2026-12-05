@@ -229,7 +229,7 @@ export const PortfolioDocumentSchema = z.strictObject({
   footer: z.strictObject({ statement: text, backToTop: text }),
   pages: PagesSchema,
   labels: z.strictObject({
-    overlay: z.strictObject({ close: text, closeAria: text }), projectOverlay: text, experienceOverlay: text, serviceOverlay: text,
+    overlay: z.strictObject({ close: text, closeAria: text, previewOpen: text }), projectOverlay: text, experienceOverlay: text, serviceOverlay: text,
     projectCta: text, projectCursor: text, projectVisualPrefix: text, experienceCursor: text, serviceCursor: text, caseProgressAria: text,
     usedIn: text, experienceTechnologies: text, capability: text, discussProject: text, experienceTimelineAria: text,
     experienceScrollHint: text, experienceExpand: text, principleSelectorAria: text, educationLabel: text,

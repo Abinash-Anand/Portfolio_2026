@@ -3074,3 +3074,13 @@ risk and test plan were stated to the user before any edit.
 - Verified with TypeScript, 89 unit tests, build, UX check (0 axe violations, 125.8 KB gzip, 0 long tasks), focused
   engineering e2e (8/8) and full serial public e2e (71 passed, 3 skipped). Home measures 14.6 screens at desktop and
   14.1 on phone; browser checks used headless Chromium, with no physical-device testing performed.
+
+## 2026-12-05 — E.2 checkpoint (in progress)
+
+- Added the theme schema and token plumbing for the floating preview shadow and width, an `Open` label default, and an
+  API migration that backfills those defaults without replacing owner-edited values. The floating preview interaction
+  itself is not implemented yet; E.2 remains `doing`.
+- Reverified RB.0: dashboard e2e passed twice consecutively (9/9 each); API tests passed 24/24, including rate-limit
+  coverage. Also passed TypeScript, 89 unit tests, build, and the UX audit (0 axe violations, 126 KB gzip, 0 long tasks).
+  UX initially could not reach localhost in the restricted process sandbox; it passed when rerun with local-server
+  access. Browser checks used headless Chromium; no physical-device testing was performed.
