@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { EventSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type Section } from "./api";
-import { Field, Notice, PageHeader, go, message, useLoad } from "./ui";
+import { Field, Notice, PageHeader, go, message, useLoad, useUnsavedGuard } from "./ui";
 import { FormFields, type FormContext } from "./forms/FormFields";
 import { eventFields, eventKinds } from "./forms/content";
 import { statusLabel } from "./Projects";
@@ -66,6 +66,7 @@ export function EventEditor({ slug, overview, onSignedOut, onChanged }: { slug: 
   const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   useEffect(() => { if (data) { setValue(data[0].draft ?? data[0].published); setDirty(false); } }, [data]);
+  useUnsavedGuard(dirty);
   const errors = useMemo(() => {
     const result = value ? EventSchema.safeParse(value) : null;
     return new Map(result && !result.success ? result.error.issues.map((issue) => [issue.path.join("."), issue.message] as const) : []);

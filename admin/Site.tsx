@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { z } from "zod";
 import { PortfolioDocumentSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type Section } from "./api";
-import { Notice, PageHeader, message, useLoad } from "./ui";
+import { Notice, PageHeader, message, useLoad, useUnsavedGuard } from "./ui";
 import { FormField, type FormContext } from "./forms/FormFields";
 import { sectionForms } from "./forms/sections";
 
@@ -103,19 +103,4 @@ export function SectionEditor({ sectionKey, overview, onSignedOut, onChanged }: 
       </details>
     </section>
   );
-}
-
-/** Warns before leaving a screen with unsaved changes (closing the tab or following a dashboard link). */
-function useUnsavedGuard(dirty: boolean) {
-  useEffect(() => {
-    if (!dirty) return;
-    const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); };
-    const click = (event: MouseEvent) => {
-      const link = (event.target as Element | null)?.closest?.("a[href^='#/']");
-      if (link && !confirm("You have unsaved changes. Leave without saving?")) { event.preventDefault(); event.stopPropagation(); }
-    };
-    addEventListener("beforeunload", unload);
-    document.addEventListener("click", click, true);
-    return () => { removeEventListener("beforeunload", unload); document.removeEventListener("click", click, true); };
-  }, [dirty]);
 }

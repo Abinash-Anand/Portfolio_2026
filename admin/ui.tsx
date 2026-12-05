@@ -13,6 +13,21 @@ export function useHashRoute(): string[] {
 }
 export const go = (path: string) => { window.location.hash = `#/${path}`; };
 
+/** Warns before leaving a screen with unsaved changes (closing the tab or following a dashboard link). */
+export function useUnsavedGuard(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return;
+    const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    const click = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.("a[href^='#/']");
+      if (link && !confirm("You have unsaved changes. Leave without saving?")) { event.preventDefault(); event.stopPropagation(); }
+    };
+    addEventListener("beforeunload", unload);
+    document.addEventListener("click", click, true);
+    return () => { removeEventListener("beforeunload", unload); document.removeEventListener("click", click, true); };
+  }, [dirty]);
+}
+
 /** Loads data, exposes reload, and turns a lost session into the sign-in screen. */
 export function useLoad<T>(load: () => Promise<T>, deps: unknown[], onSignedOut: () => void) {
   const [state, setState] = useState<{ data?: T; error?: string; loading: boolean }>({ loading: true });

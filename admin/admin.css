@@ -30,7 +30,7 @@ code { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .sidebar-link:hover { color: var(--ink); }
 .content { padding: 40px clamp(20px, 4vw, 56px) 80px; max-width: 1000px; width: 100%; }
 
-.page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding-bottom: 24px; border-bottom: 1px solid var(--line); margin-bottom: 24px; flex-wrap: wrap; }
+.page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding: 16px 0 24px; border-bottom: 1px solid var(--line); margin: -16px 0 24px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; background: var(--paper); }
 .page-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
 .button { appearance: none; border: 1px solid var(--ink); background: transparent; color: var(--ink); font: inherit; font-size: 13px; padding: 9px 16px; cursor: pointer; transition: background 200ms var(--ease), color 200ms var(--ease); }

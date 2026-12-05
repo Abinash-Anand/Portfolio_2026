@@ -3164,3 +3164,13 @@ risk and test plan were stated to the user before any edit.
   defaults exactly as the dashboard import does; values the owner edited are kept.
 - A snapshot that is actually invalid now fails the build at once with "publish again from the dashboard", instead of
   retrying for two minutes.
+
+## 2026-12-05 — Dashboard: unsaved edits are kept; video upload fix
+
+- Saving a project's visibility and links no longer reloads the form and silently drops unsaved edits (for example a
+  just-uploaded cover image). The button is now named "Save visibility and links", and it says when other changes
+  still need Save draft.
+- Projects and events now ask before a dashboard link leaves unsaved changes (Site content already did); the header
+  with Save draft stays visible while scrolling.
+- Video compression no longer fails with "addVideoChunkRaw's fourth argument (duration)…" in browsers whose encoder
+  reports no frame duration.

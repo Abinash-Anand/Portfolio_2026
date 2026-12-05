@@ -4,7 +4,7 @@ import { ProjectMetadataSchema } from "../src/schema/content.ts";
 import { api, ApiError, type Overview, type ProjectDetail, type Section } from "./api";
 import { FormField, FormFields, type FormContext } from "./forms/FormFields";
 import { architectureFields, caseStudyFields, projectFields } from "./forms/content";
-import { Field, Notice, PageHeader, go, message, useLoad } from "./ui";
+import { Field, Notice, PageHeader, go, message, useLoad, useUnsavedGuard } from "./ui";
 import { statusLabel } from "./Projects";
 
 type Link = { kind: "repository" | "demo" | "documentation" | "evidence" | "other"; label: string; href: string };
@@ -90,11 +90,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   });
-  useEffect(() => {
-    const onLeave = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault(); };
-    addEventListener("beforeunload", onLeave);
-    return () => removeEventListener("beforeunload", onLeave);
-  }, [dirty]);
+  useUnsavedGuard(dirty);
 
   if (error) return <Notice tone="error">{error}</Notice>;
   if (!data || !form) return <p className="muted">Loading…</p>;
@@ -114,7 +110,13 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
   }
   async function saveSettings() {
     setNotice(null);
-    try { await api("PATCH", `/admin/projects/${encodeURIComponent(slug)}`, { visible: settings.visible, repositoryUrl: settings.repositoryUrl.trim() || null, liveUrl: settings.liveUrl.trim() || null }); setNotice({ tone: "ok", text: "Settings saved." }); reload(); onChanged(); }
+    // Settings are saved on their own; the form is not reloaded, so unsaved content edits above stay in place.
+    try {
+      const saved = await api<{ visible: boolean; repositoryUrl: string | null; liveUrl: string | null }>("PATCH", `/admin/projects/${encodeURIComponent(slug)}`, { visible: settings.visible, repositoryUrl: settings.repositoryUrl.trim() || null, liveUrl: settings.liveUrl.trim() || null });
+      setSettings({ visible: saved.visible, repositoryUrl: saved.repositoryUrl ?? "", liveUrl: saved.liveUrl ?? "" });
+      setNotice({ tone: "ok", text: dirty ? "Settings saved. Your other changes are not saved yet: use Save draft." : "Settings saved." });
+      onChanged();
+    }
     catch (failure) { setNotice({ tone: "error", text: message(failure) }); }
   }
   async function discard() {
@@ -191,7 +193,7 @@ export function ProjectEditor({ slug, overview, onSignedOut, onChanged }: { slug
           <Field label="Repository URL" hint="Optional link; nothing is read from it."><input value={settings.repositoryUrl} onChange={(event) => setSettings({ ...settings, repositoryUrl: event.target.value })} /></Field>
           <Field label="Live URL"><input value={settings.liveUrl} onChange={(event) => setSettings({ ...settings, liveUrl: event.target.value })} /></Field>
         </div>
-        <div className="panel-actions"><button className="button" onClick={saveSettings}>Save settings</button><button className="button button--danger" onClick={remove}>Delete project</button></div>
+        <div className="panel-actions"><button className="button" onClick={saveSettings}>Save visibility and links</button><button className="button button--danger" onClick={remove}>Delete project</button></div>
       </fieldset>
     </section>
   );
