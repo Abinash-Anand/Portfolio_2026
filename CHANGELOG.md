@@ -3018,6 +3018,16 @@ risk and test plan were stated to the user before any edit.
   (63 passed, 3 skipped).
   Browser checks used simulated input in headless Chromium; no physical-device testing was performed.
 
+## 2026-12-05 — B.2: Reverify the index hero after RB.0
+
+- Reopened B.2 after the dashboard auth throttling fix. The existing hero met the desktop/phone first-screen criteria;
+  expanded its unit test to verify both absent and published resume behavior. No production design or content changes
+  were needed.
+- Verified with TypeScript, 89 unit tests, build, UX (0 axe violations across routes and widths, 125.8 KB gzip, 0 long
+  tasks), focused hero e2e at 1440×900 and 390×844, and full serial public e2e (71 passed, 3 skipped). The hero e2e
+  also checks first-result visibility, keyboard activation, Escape dismissal, and reduced motion. Headless Chromium;
+  no physical-device testing was performed.
+
 ## 2026-12-05 — B.5: Numbers first
 
 - Added a registered, Zod-validated results block after the home hero. It renders all values from the validated results

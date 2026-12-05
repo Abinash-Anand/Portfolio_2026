@@ -43,7 +43,7 @@ test("the repository's site bundle is valid and every node is renderable by the 
   assert.ok(bundle.site.routes.some((route) => route.path === "/"), "a root route exists");
 });
 
-test("the index hero shows sourced featured work and hides the CV action until a CV exists", () => {
+test("the index hero shows sourced featured work and makes the CV action conditional on a published resume", () => {
   const portfolio = storeFor(fixture).portfolio;
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(config(), registeredTypes) }));
   const hero = html.slice(html.indexOf('<section class="hero-index"'), html.indexOf('<section class="hero-index"') + 7000);
@@ -54,6 +54,14 @@ test("the index hero shows sourced featured work and hides the CV action until a
   assert.match(hero, /Under a minute/);
   assert.doesNotMatch(hero, /Download CV/);
   assert.equal(portfolio.projects.filter((project) => project.metadata.featured).length, 1);
+
+  const withResume = structuredClone(fixture);
+  withResume.resume = { label: "Download CV", href: "https://resume.example.test/cv.pdf" };
+  const resumeStore = storeFor(withResume);
+  const resumedHtml = renderToStaticMarkup(React.createElement(App, { store: resumeStore, bundle: parseSiteBundle(config(), registeredTypes) }));
+  const resumedHero = resumedHtml.slice(resumedHtml.indexOf('<section class="hero-index"'), resumedHtml.indexOf('<section class="hero-index"') + 7000);
+  assert.match(resumedHero, /href="https:\/\/resume\.example\.test\/cv\.pdf"[^>]*download/);
+  assert.match(resumedHero, /Download CV/);
 });
 
 test("numbers first renders repository results with case-study and role links", () => {
