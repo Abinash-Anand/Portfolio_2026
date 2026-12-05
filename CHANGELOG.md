@@ -3193,3 +3193,15 @@ risk and test plan were stated to the user before any edit.
 - The projects page is called *Projects* everywhere: navbar, page eyebrow, dashboard section list. API migration 0013
   renames the stored default "Work" (draft and published) and keeps any other wording; the live site shows it after
   the next publish.
+
+## 2026-12-05 — RF.2: Home hero as concept B
+
+- The first screen follows prototype B: a short statement ("I build web products end to end."; 3 lines at 1440), one
+  facts line ending with the availability, *See all projects* and *Download CV* (when a CV is published) as plain
+  buttons, and on the right the portrait with *Selected work* under it and three numbered rows (01–03) with outcome
+  and a right-aligned result. Rows no longer carry a separate "Case study" label; the whole row opens the case study.
+- Phones keep the prototype's three-column rows; below 360 px the result moves under the outcome.
+- Repository copy: statement, facts line and availability shortened to the prototype's wording (the dashboard content
+  is the owner's to change; see the F.8 copy list).
+- API: a theme customised in the dashboard now picks up tokens added to `config/theme.json` later (new
+  `hero-index` sizes), instead of rendering without them.

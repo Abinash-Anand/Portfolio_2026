@@ -115,6 +115,14 @@ test("the index hero keeps availability, an action and the first sourced result 
     await expect(project).toContainText("Under a minute");
     await expect(project).toBeInViewport();
     await expect(hero.locator(".hero-index-action")).toHaveCount(1);
+    // Concept B: numbered rows, portrait at the top of the right column with "Selected work" under it, no extra
+    // per-row link label.
+    await expect(hero.locator(".hero-index-project-number").first()).toHaveText("01");
+    await expect(hero.locator("a.hero-index-project small")).toHaveCount(0);
+    const portraitBox = (await hero.locator(".hero-index-portrait").boundingBox())!;
+    const labelBox = (await hero.locator(".hero-index-work-label").boundingBox())!;
+    expect(labelBox.y).toBeGreaterThan(portraitBox.y + portraitBox.height - 1);
+    expect(Math.abs(labelBox.x - portraitBox.x)).toBeLessThan(2);
     expect(await hero.locator(".hero-index-portrait").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(project).toBeVisible();

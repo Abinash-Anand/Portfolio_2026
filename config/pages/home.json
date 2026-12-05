@@ -9,8 +9,7 @@
         "variant": "index",
         "anchor": "top",
         "selectedWorkLabel": "Selected work",
-        "seeProjectsLabel": "See all projects",
-        "openProjectLabel": "Case study"
+        "seeProjectsLabel": "See all projects"
       },
       "bind": {
         "person": "content.person",

@@ -78,6 +78,7 @@
     "evidence-value": "clamp(22px,2vw,32px)",
     "experience-company": "clamp(34px,4vw,56px)",
     "hero": "clamp(40px,5.3vw,82px)",
+    "hero-index": "clamp(34px,6.3vw,92px)",
     "hero-summary": "clamp(15px,1.1vw,17px)",
     "metric-value": "clamp(22px,2.4vw,34px)",
     "principle-evidence": "clamp(14px,1.2vw,18px)",
@@ -181,6 +182,8 @@
     "120": "120px",
     "gutter": "3.2vw",
     "hairline": "1px",
+    "hero-index-facts": "520px",
+    "hero-index-result": "150px",
     "hero-portrait": "140px",
     "hero-portrait-mobile": "104px",
     "preview-width": "360px"

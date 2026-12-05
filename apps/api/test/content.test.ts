@@ -197,6 +197,13 @@ test("migration 0011 adds the case-study and event labels to stored labels, keep
   assert.equal((await owner.request("GET", "/admin/preview")).status, 200, "the migrated content composes and validates");
 });
 
+test("a stored theme gets tokens added to config/theme.json after it was saved; its own values win", async () => {
+  const { withDefaults } = await import("../src/content/documents.service.ts");
+  const defaults = { color: { ink: "#111", paper: "#fff" }, text: { "11": "11px", "hero-index": "clamp(34px,6.3vw,92px)" }, list: [1, 2] };
+  const stored = { color: { ink: "#121212" }, text: { "11": "12px" }, list: [3] };
+  assert.deepEqual(withDefaults(defaults, stored), { color: { ink: "#121212", paper: "#fff" }, text: { "11": "12px", "hero-index": "clamp(34px,6.3vw,92px)" }, list: [3] });
+});
+
 test("migration 0013 renames the untouched default 'Work' to 'Projects', keeping other wording", async () => {
   const { ProjectsName1765756800000 } = await import("../src/database/migrations/0013-projects-name.ts");
   const { DATA_SOURCE } = await import("../src/common/tokens.ts");

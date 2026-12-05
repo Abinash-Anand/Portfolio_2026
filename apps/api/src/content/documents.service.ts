@@ -9,6 +9,15 @@ import { registeredTypeNames } from "../../../../src/registry/registeredTypes.ts
 import { revision } from "./content.service.ts";
 
 type Db = DataSource | EntityManager;
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+/** `stored` with every key it lacks taken from `defaults`, recursively; stored values always win. */
+export function withDefaults<T>(defaults: T, stored: unknown): T {
+  if (!isRecord(defaults) || !isRecord(stored)) return stored as T;
+  const merged: Record<string, unknown> = { ...defaults };
+  for (const [key, value] of Object.entries(stored)) merged[key] = key in defaults ? withDefaults(defaults[key as keyof T], value) : value;
+  return merged as T;
+}
 const knownTypes = new Set(registeredTypeNames);
 export const documentKey = /^(theme|site|page:[a-z][a-z0-9-]{0,40})$/;
 
@@ -27,7 +36,9 @@ export class DocumentsService {
     const pick = (key: string) => (view === "preview" ? found.find((row) => row.key === key && row.status === "draft") : undefined) ?? found.find((row) => row.key === key && row.status === "published");
     const pages: Record<string, unknown> = { ...configPresentation.pages };
     for (const key of new Set(found.map((row) => row.key).filter((key) => key.startsWith("page:")))) pages[key.slice(5)] = pick(key)!.content;
-    return { theme: pick("theme")?.content ?? configPresentation.theme, site: pick("site")?.content ?? configPresentation.site, pages };
+    const theme = pick("theme")?.content;
+    // A customised theme is stored whole; tokens added to config/theme.json after it was saved come from the defaults.
+    return { theme: theme ? withDefaults(configPresentation.theme, theme) : configPresentation.theme, site: pick("site")?.content ?? configPresentation.site, pages };
   }
 
   validate(presentation: Presentation): Presentation {

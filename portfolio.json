@@ -5,8 +5,8 @@
     "name": "Abinash Anand",
     "role": "Full-Stack Software Engineer",
     "location": "Stuttgart / Germany",
-    "statement": "Full-stack engineer. I build web products end to end: interface, API, data and deployment.",
-    "summary": "3 engineering roles since 2023 · Angular, React, NestJS, PostgreSQL · M.Sc. Software Technology, HFT Stuttgart (2027). Open to full-stack roles in Germany.",
+    "statement": "I build web products end to end.",
+    "summary": "Angular, React, NestJS, PostgreSQL. 3 roles since 2023. M.Sc. at HFT Stuttgart.",
     "portrait": "/images/portrait.jpg"
   },
   "navigation": {
@@ -1544,7 +1544,7 @@
       "detail": "15 MIN · CALENDLY",
       "accessibleLabel": "Book a 15-minute conversation (opens in a new tab)"
     },
-    "availability": "Open to new opportunities",
+    "availability": "Open to full-stack roles in Germany.",
     "location": "Stuttgart · CET",
     "headingLines": [
       "Let’s build",
