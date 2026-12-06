@@ -157,6 +157,12 @@
           },
           "actions": [
             {
+              "trigger": "onEventOpen",
+              "type": "navigate",
+              "to": "/events/{$item.slug}",
+              "overlay": true
+            },
+            {
               "trigger": "onProjectOpen",
               "type": "navigate",
               "to": "/projects/{$item.metadata.slug}",

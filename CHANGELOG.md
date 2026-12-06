@@ -3402,3 +3402,7 @@ risk and test plan were stated to the user before any edit.
 - The Render deploy after the dashboard-workflow merge failed: `apps/api/Dockerfile` did not copy `admin/forms/`,
   which the agent guide (`apps/api/src/agent/guide.ts`) imports, so `tsc` stopped with "Cannot find module". The
   image now copies it. Checked by building from only the files the Dockerfile copies.
+
+## 2026-12-06 — M0.1: Events open from home
+
+- The home field log's event titles now open the event page (the action existed only on /events).

@@ -10,6 +10,9 @@ it tells you which board to build (with a link), the motion spec, which files ex
 content it uses, and when it is done. [Shared context](#shared-context) holds what every task needs (tokens, engine,
 file map, checks); read it once per session.
 
+**Scope (owner, 2026-12-06): website frontend only.** No changes to the dashboard (`admin/`), the API (`apps/api/`)
+or the shared content schema (`src/schema/content.ts`); designs use the content fields that exist today.
+
 Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` (needs the owner).
 
 ## Decisions
@@ -24,7 +27,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 
 | ID | Task | Board | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| [M0.1](#m0-1) | Events open from home | B05 | — | todo |
+| [M0.1](#m0-1) | Events open from home | B05 | — | done |
 | [M0.2](#m0-2) | Ambient video (no controls, pause button) | B03, B05 | — | todo |
 | [M0.3](#m0-3) | Tablet overflow in the stack wall | B06 | — | todo |
 | [M0.4](#m0-4) | Cursor readable on dark surfaces | B09 | — | todo |
@@ -379,9 +382,9 @@ hover also works on focus and tap · 0 axe violations · every existing feature 
   columns, chips scroll sideways.
 - **Today:** `src/blocks/StackWall.tsx`, `src/stackLayout.ts`, `tests/stack-bricks.test.mjs`.
 - **Build:** bands + filter chips + "used in" card (preview-card style, M1.8).
-- **Data:** `content.technologies` (label, items, usedIn). **New, optional:** a one-line note per `usedIn` entry
-  ("Relational lineage + JSONB"), in `src/schema/content.ts` and the dashboard form; old content stays valid.
-- **Done when:** [shared](#done-when-every-scene-task) + dashboard edits the note (dashboard e2e).
+- **Data:** `content.technologies` (label, items, usedIn) as today. No per-usage note (frontend-only scope): the card
+  shows each project's title and category.
+- **Done when:** [shared](#done-when-every-scene-task).
 
 <a id="m2-6"></a>
 ### M2.6 How I engineer
@@ -415,9 +418,9 @@ hover also works on focus and tap · 0 axe violations · every existing feature 
 - **Motion:** rows reveal with masked lines (no pale start). Hover/focus/tap opens a row (grid-rows 0 → auto, 360 ms)
   with one line, related work and "Discuss a project"; the arrow turns ↘ → ↗. Click still opens the capability pop-up.
 - **Today:** `src/blocks/ServicesList.tsx`, `ServiceDetail.tsx`.
-- **Data:** `content.services` (title, description, story). **New, optional:** related project slugs per service
-  (schema + dashboard field).
-- **Done when:** [shared](#done-when-every-scene-task) + keyboard opens rows; dashboard edits related projects.
+- **Data:** `content.services` (title, description, story) as today; no related-projects field (frontend-only scope),
+  the open row shows the description and "Discuss a project".
+- **Done when:** [shared](#done-when-every-scene-task) + keyboard opens rows.
 
 <a id="m2-9"></a>
 ### M2.9 Contact finale
@@ -525,3 +528,5 @@ projects per capability (M2.8).
 - 2026-12-06: audit (`docs/makeover/AUDIT.md`) and canvas B00–B10 done.
 - 2026-12-06: owner approved the canvas; Q1 = A, Q2 = A, Q3 = load on demand (Claude's choice, owner can switch).
   List restructured: index + self-contained task sections.
+- 2026-12-06: owner: run the loop through every task, frontend only (no dashboard, API or content schema). M2.5/M2.8 lose their optional new fields.
+- 2026-12-06: M0.1 home events_list gets onEventOpen; e2e added (event-page 8 pass).

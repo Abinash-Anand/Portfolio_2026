@@ -39,3 +39,14 @@ test("the related project opens its case study from the event page", async ({ pa
   await expect(page).toHaveURL(/\/projects\/northstar$/);
   await expect(overlay(page).locator(".detail-title")).toHaveText("Northstar");
 });
+
+test("the home Field log opens events too, and closing returns home (M0.1)", async ({ page }) => {
+  await page.goto("/");
+  const title = page.locator("#events .event-title-link, .event-title-link").first();
+  await title.scrollIntoViewIfNeeded();
+  await title.click();
+  await expect(page).toHaveURL(/\/events\/[a-z0-9-]+$/);
+  await expect(overlay(page).locator(".detail-title")).toBeVisible();
+  await overlay(page).getByRole("button", { name: /close/i }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
