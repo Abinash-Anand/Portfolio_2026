@@ -1,134 +1,527 @@
 # Makeover task list
 
-Owner request (2026-12-06): a makeover of the whole public site: motion-led, parallax-rich, scroll-told, in the
-spirit of Apple's product pages, keeping the editorial monochrome identity. Nothing is removed. Brief: the owner's
-makeover prompt. Evidence: `docs/makeover/AUDIT.md`.
+Owner request (2026-12-06): a makeover of the whole public site, motion-led and parallax-rich in the spirit of
+Apple's product pages, keeping the editorial monochrome identity. Nothing is removed. The owner approved the designs
+on the canvas **"Portfolio makeover"**: https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ. Audit:
+`docs/makeover/AUDIT.md`.
 
-**Designs:** canvas "Portfolio makeover" — https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ. Every task below names
-the board it builds (B00–B10) and links to it. The yellow note beside each board is the motion spec for that task
-(what moves, triggered by what, how far); it is part of the task's "done when".
-
-| Board | Link |
-| --- | --- |
-| B00 Design language | [#artboard-Main](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Main) |
-| B01 Navigation + hero | [#artboard-Hero](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Hero) |
-| B02A Products, one scene per project | [#artboard-WorkA](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-WorkA) |
-| B02B Products, card stack | [#artboard-WorkB](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-WorkB) |
-| B03 Case study | [#artboard-CaseStudy](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-CaseStudy) |
-| B04 Experience | [#artboard-Experience](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Experience) |
-| B05 Field log + event page | [#artboard-FieldLog](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-FieldLog) |
-| B06 Engineering stack | [#artboard-Stack](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Stack) |
-| B07A How I engineer, discipline → evidence | [#artboard-EngineerA](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-EngineerA) |
-| B07B How I engineer, evidence tiles | [#artboard-EngineerB](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-EngineerB) |
-| B08 Principles + education | [#artboard-About](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-About) |
-| B09 Capabilities + contact | [#artboard-Finale](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Finale) |
-| B10 Projects and Events pages | [#artboard-Pages](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Pages) |
+**How this file works.** The [index](#index) lists every task. Each task section below is self-contained: open it and
+it tells you which board to build (with a link), the motion spec, which files exist today, what to build, which
+content it uses, and when it is done. [Shared context](#shared-context) holds what every task needs (tokens, engine,
+file map, checks); read it once per session.
 
 Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` (needs the owner).
 
-## Decisions before building (owner)
+## Decisions
 
-| ID | Status | Question | Affects |
-| --- | --- | --- | --- |
-| Q1 | owner | Products: **A** one pinned scene per project (B02A) or **B** card stack / phone carousel (B02B)? | M2.2, M3.4 |
-| Q2 | owner | How I engineer: **A** discipline → evidence panel (B07A) or **B** evidence tiles (B07B)? | M2.6 |
-| Q3 | owner | JS budget: raise the 130 KB initial-JS limit (Claude proposes a number with reasons), or stay under it by loading section scenes on demand? | M1.10, every scene |
-| Q4 | owner | Anything to change on any board (canvas comments welcome). | all |
+| ID | Decision | Why |
+| --- | --- | --- |
+| Q1 | **Products = option A**, one pinned scene per project ([B02A](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-WorkA)). Option B ([B02B](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-WorkB)) stays on the canvas as an alternative, not built. | The owner approved the canvas without picking; A is the most cinematic and suits 1–5 projects. Owner can switch before M2.2 starts. |
+| Q2 | **How I engineer = option A**, discipline → evidence ([B07A](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-EngineerA)). B ([B07B](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-EngineerB)) not built. | Reads well with 1 project or 10; uses today's data unchanged. Owner can switch before M2.6. |
+| Q3 | **JS budget:** keep the 130 KB initial-JS limit by loading each section's scene code when it nears the viewport. If that is not enough, propose a new limit with numbers (owner decides). | No budget change without the owner. |
+
+## Index
+
+| ID | Task | Board | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| [M0.1](#m0-1) | Events open from home | B05 | — | todo |
+| [M0.2](#m0-2) | Ambient video (no controls, pause button) | B03, B05 | — | todo |
+| [M0.3](#m0-3) | Tablet overflow in the stack wall | B06 | — | todo |
+| [M0.4](#m0-4) | Cursor readable on dark surfaces | B09 | — | todo |
+| [M0.5](#m0-5) | Phone glitches from the audit | — | — | todo |
+| [M1.1](#m1-1) | Type scale tokens + migration | B00 | — | todo |
+| [M1.2](#m1-2) | Spacing scale + section rhythm | B00 | M1.1 | todo |
+| [M1.3](#m1-3) | Motion tokens | B00 | — | todo |
+| [M1.4](#m1-4) | Engine: multi-stop keyframes | B00 | — | todo |
+| [M1.5](#m1-5) | Engine: pinned scrubbed scenes | B00 | M1.4 | todo |
+| [M1.6](#m1-6) | Engine: depth on phones | B00 | M1.4 | todo |
+| [M1.7](#m1-7) | Reveal, count-up and odometer primitives | B00 | M1.3 | todo |
+| [M1.8](#m1-8) | Preview card | B00, B10 | M1.3 | todo |
+| [M1.9](#m1-9) | Browser/device frame | B00 | M0.2 | todo |
+| [M1.10](#m1-10) | Load scene code on demand (JS budget) | B00 | M1.5 | todo |
+| [M1.11](#m1-11) | Navigation | B01 | M1.1, M1.3 | todo |
+| [M2.1](#m2-1) | Hero | B01 | M1.5, M1.7 | todo |
+| [M2.2](#m2-2) | Products, one scene per project | B02A | M1.5, M1.7, M1.9 | todo |
+| [M2.3](#m2-3) | Experience | B04 | M1.5, M1.7 | todo |
+| [M2.4](#m2-4) | Field log | B05 | M0.1, M1.8 | todo |
+| [M2.5](#m2-5) | Engineering stack | B06 | M0.3, M1.8 | todo |
+| [M2.6](#m2-6) | How I engineer | B07A | M1.1 | todo |
+| [M2.7](#m2-7) | Principles + education | B08 | M1.5, M1.7 | todo |
+| [M2.8](#m2-8) | Capabilities | B09 | M1.7 | todo |
+| [M2.9](#m2-9) | Contact finale | B09 | M1.5, M1.7 | todo |
+| [M3.1](#m3-1) | Case study | B03 | M1.5, M1.7, M1.9 | todo |
+| [M3.2](#m3-2) | Event page | B05 | M0.2, M1.9 | todo |
+| [M3.3](#m3-3) | Pop-ups (experience story, capability) | B00 | M1.1, M1.7 | todo |
+| [M3.4](#m3-4) | Projects and Events pages, other subpages | B10 | M2.2, M2.4 | todo |
+| [M3.5](#m3-5) | Page transitions | B10 | M3.4 | todo |
+| [M4.1](#m4-1) | Reduced-motion pass | all | phase 3 | todo |
+| [M4.2](#m4-2) | Phone pass | all | phase 3 | todo |
+| [M4.3](#m4-3) | Performance pass | all | phase 3 | todo |
+| [M4.4](#m4-4) | Accessibility pass | all | phase 3 | todo |
+| [M4.5](#m4-5) | Handover to the owner | all | M4.1–M4.4 | todo |
 
 ## Loop protocol (every iteration)
 
-1. Pick the first `doing` task, else the first `todo` in phase order 0 → 1 → 2 → 3 → 4. Never start a task whose
-   decision (Q1–Q3) is still `owner`.
-2. Set it to `doing`. Open its board and note on the canvas; read only the code it touches. AGENTS.md rules apply:
-   schema-driven (layouts and copy in JSON, new UI = a registered component with a Zod props schema), tokens only,
-   declarative actions, validation, source-agnostic.
-3. Plan in a few lines (affected layers, transform owner, risks), implement the smallest complete change.
-4. Verify: `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm build`, `pnpm test:e2e`, `pnpm ux:check`, plus
-   `pnpm test:api` and `pnpm test:e2e:dashboard` when content schemas or the dashboard change. Screenshots at 390 and
-   1440 px compared with the board; a scroll-motion sheet (frames at 0 / 25 / 50 / 75 / 100 % of each scene); a
-   reduced-motion screenshot. Headless Chromium only, stated as such.
-5. Review the diff, update `CHANGELOG.md`, set the task to `done`, one log line.
-6. Commit (`M<id>: <title>`), push to `claude/website-makeover`. **Never push to `main`.** The owner reviews on the
-   Vercel preview of the branch.
-7. When no task is left: run everything once more, write the owner summary (phase 4).
+1. Pick the first `doing` task, else the first `todo` in index order whose dependencies are `done`.
+2. Set it to `doing`. Read its section here, open its board, read only the files it names.
+3. Plan in a few lines (affected layers, which element owns each transform, risks); build the smallest complete change.
+4. Verify (see [Checks](#checks)), compare screenshots with the board at 390 and 1440 px, make a motion sheet.
+5. Review the diff, update `CHANGELOG.md`, set the task to `done`, add one log line.
+6. Commit `M<id>: <title>` and push to `claude/website-makeover`. **Never push to `main`.** The owner reviews on the
+   branch's Vercel preview.
+7. When no task is left: everything once more, then [M4.5](#m4-5).
 
-Global "done when" for every scene task: matches its board at 390 and 1440 px; follows its motion note; no
-sideways overflow at 320–1440 px; text at full contrast throughout its animation (masked reveal, no pale start);
-reduced motion = static and complete; keyboard reachable with visible focus; anything only on hover also works on
-focus and tap; 0 axe violations; nothing that existed is gone.
+---
 
-## Phase 0 — Fixes that should not wait for the makeover
+## Shared context
 
-| ID | Status | Board | Task | Done when |
-| --- | --- | --- | --- | --- |
-| M0.1 | todo | B05 | **Events open from home.** Add the `onEventOpen` action to the home field log (`config/pages/home.json`), as `/events` has | e2e: clicking an event title on home opens its event page |
-| M0.2 | todo | B03, B05 | **Ambient video.** Case-study and event covers: no browser controls, muted loop, plays only while visible, one accessible pause button (≥44 px, labelled), poster under reduced motion | e2e: no `controls`; pause works by mouse and keyboard; reduced motion shows the poster |
-| M0.3 | todo | B06 | **Tablet overflow.** Stack tiles stay inside the grid at 768 px | `ux:check` layout guard: 0 px sideways scroll at 320/360/390/768/1024/1440 |
-| M0.4 | todo | B01 (nav), B09 | **Cursor on dark surfaces** (pop-ups, contact): readable, never a dark dot over text | screenshot of the capability pop-up with the cursor over text |
-| M0.5 | todo | — | **Phone details from the audit:** project-drawing labels overlap; capability arrow touches the text; Education's stray dot and line | screenshots at 390 px, no overlaps |
+### Boards
 
-## Phase 1 — Foundation (B00)
+| Board | Link | Covers |
+| --- | --- | --- |
+| B00 | [Design language](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Main) | type, colour, spacing, motion tokens, card family |
+| B01 | [Navigation + hero](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Hero) | nav bar, hero scene, sheet transition into Products |
+| B02A | [Products, one scene per project](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-WorkA) | home Products section |
+| B03 | [Case study](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-CaseStudy) | case-study overlay |
+| B04 | [Experience](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Experience) | experience timeline |
+| B05 | [Field log + event page](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-FieldLog) | events list, event overlay |
+| B06 | [Engineering stack](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Stack) | stack wall |
+| B07A | [How I engineer](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-EngineerA) | engineering matrix replacement (clickable board) |
+| B08 | [Principles + education](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-About) | principles, education |
+| B09 | [Capabilities + contact](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Finale) | services list, contact |
+| B10 | [Projects and Events pages](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Pages) | subpages with few items, preview card, page transitions |
 
-| ID | Status | Board | Task | Done when |
-| --- | --- | --- | --- | --- |
-| M1.1 | todo | B00 | **Type scale:** 8 styles (Display, Title, Heading, Subhead, Lead, Body, Small, Label) as tokens in `config/theme.json` → CSS variables, fluid for the three large ones; migrate every block | type-style audit ≤ 14 combinations (today 60); no text under 11 px (today ~300 elements) |
-| M1.2 | todo | B00 | **Spacing scale and section rhythm** (8 px base; section padding 128/72 px; gutters 61/20 px) as tokens | every section uses the tokens; screenshot sheet shows even rhythm |
-| M1.3 | todo | B00 | **Motion tokens:** durations (120/220/360/700 ms), easings, depth multipliers (0.6 / 1 / 1.15, media scale 1.06→1) in `theme.json` | no raw durations or easings left in CSS outside the token layer |
-| M1.4 | todo | B00 note | **Engine: multi-stop keyframes** (e.g. `0:…, .2:…, .6:…, 1:…`), backwards compatible with today's three values | unit tests for sampling; existing scenes unchanged (screenshot diff) |
-| M1.5 | todo | B00 note | **Engine: scrubbed pinned scenes:** a registered `pinned_scene` (sticky track of N svh) whose layers follow scroll 1:1 (no smoothing lag); depth layers keep soft damping 0.16–0.2 | scene progress is exact at 0/50/100 %; no "swimmy" lag (measured settle time ≤ 1 frame for scrubbed layers); native scroll untouched |
-| M1.6 | todo | B00 note | **Engine: phone depth:** per-layer opt-in strength 0.6 below 600 px (today 0.26 for all) | phone motion sheet shows visible depth on opted-in layers only |
-| M1.7 | todo | B00 | **Primitives:** masked line reveal (full contrast), count-up number (once, on view), odometer digits | used by B01/B02/B04/B08; reduced motion shows final state |
-| M1.8 | todo | B00, B10 note | **Preview card:** hover/focus/tap card (image or film, one line, key fact), 480 px, follows the cursor with 120 ms lag, flips at the screen edge, never covers the row text; loaded only for fine pointers | e2e: appears on hover and focus; tap on touch opens the item; no layout shift |
-| M1.9 | todo | B00 | **Frames:** browser/device frame primitive for films and screenshots (shared with M0.2) | used on B02, B03, B05, B10 |
-| M1.10 | blocked | B00 | **JS budget** per Q3: lazy-load scene chunks per section and/or the agreed new limit in `ux:check` | `ux:check` passes with the agreed budget |
-| M1.11 | todo | B01 | **Navigation:** translucent bar, current section name, 2 px progress line; phone menu button (44 px) | matches B01 nav at both sizes; section name updates while scrolling |
+Each board shows desktop (1440) on the left and phone (390) on the right. The yellow note beside it is that
+section's motion spec; each task below repeats it.
 
-## Phase 2 — Home sections, top to bottom
+### Design tokens (from B00, go into `config/theme.json`)
 
-| ID | Status | Board | Task | Done when |
-| --- | --- | --- | --- | --- |
-| M2.1 | todo | B01 | **Hero:** pinned 180 svh: statement lines rise, portrait separates from its plates, hero scales to 0.92 while Products slides up over it as a sheet; phone 120 svh | motion sheet matches the B01 note |
-| M2.2 | blocked | B02A or B02B | **Products** per Q1. A: one pinned scene per project (title, framed film, outcome, count-up result, next title pushes in; index rail). B: card deck dealt by scroll; phone carousel with snap | matches the chosen board; works with 1 and with 4 projects (fixture) |
-| M2.3 | todo | B04 | **Experience:** pinned 60 svh per role, odometer year, role cards slide in with depth, metrics as stat chips, progress list; phone: stacked cards with sticky year | motion sheet matches B04; story overlay still opens |
-| M2.4 | todo | B05 | **Field log:** whole card is a link; photo scales on hover; moments slide up over it; staggered entry | matches B05 top half; works with sparse events (no moments, no photo) |
-| M2.5 | todo | B06 | **Stack:** category bands at three depths, filter chips, "used in" side card that lights up projects; phone 2 columns + horizontal chips. Content: optional one-line note per `usedIn` entry (schema + dashboard field) | matches B06; dashboard edits the note; old content without notes still valid |
-| M2.6 | blocked | B07A or B07B | **How I engineer** per Q2, from today's disciplines/highlights data (no new content needed) | matches the chosen board; right with 1 project and with 4 (fixture) |
-| M2.7 | todo | B08 | **Principles:** pinned 240 svh, tabs advance with scroll (click still works), masked statement swap, facet cards. **Education:** pinned 120 svh, odometer years, chapters cross with depth | matches B08; tab buttons keep ARIA behaviour |
-| M2.8 | todo | B09 | **Capabilities:** rows open on hover/focus/tap with one line + related work + "Discuss a project". Content: optional related projects per service (schema + dashboard field) | matches B09 top; keyboard opens rows |
-| M2.9 | todo | B09 | **Contact finale:** scrubbed darkening, word-by-word headline reveal, grid at 0.6×, magnetic actions (≤ 8 px, fine pointer only) | matches B09 bottom |
+- **Type (Inter only, nothing under 11 px):** Display clamp(56px, 9vw, 136px) / 500 / −6 % / uppercase where used
+  today · Title clamp(44px, 6vw, 84px) / 500 / −5 % · Heading clamp(32px, 3.4vw, 56px) / 500 / −4 % · Subhead 24–28 px
+  / 500 / −2 % · Lead 20–22 px / 400 / line 1.35 · Body 17 px / 400 / line 1.55 · Small 14 px / line 1.45 · Label 11 px
+  / 500 / +12 % / uppercase.
+- **Colour (unchanged):** paper #f4f4f0, surface #ecece7, sunken #e9e9e3, line #d8d8d2, muted #686863, dark #1d1d1b,
+  ink #111111. On dark: text #f4f4ef, secondary #a4a49e / #d6d6d1, lines #383836.
+- **Spacing:** 8 px base (8, 16, 24, 32, 48, 64, 96, 128). Section padding 128 px desktop / 72 px phone. Gutter
+  61 px desktop / 20 px phone. Touch targets ≥ 44 px.
+- **Motion:** micro 120 ms (press) · quick 220 ms (hover, underline, cross-fade) · base 360 ms (expand, preview card)
+  · reveal 700 ms (masked lines, 60 ms stagger) · ease-out cubic-bezier(.16, 1, .3, 1) · ease-in-out
+  cubic-bezier(.65, 0, .35, 1) · depth multipliers back 0.6×, text 1×, media 1.15× with scale 1.06 → 1.
+- **Cards:** preview card (1 px ink border, shadow 0 24 48 rgba(17,17,17,.14), image or film on top), stat tile (dark
+  for the headline number, outlined for the rest), row (index · title · arrow, ink top rule), chip (1 px line border),
+  browser frame (14 px radius, 26 px bar, deep shadow).
 
-## Phase 3 — Detail pages and subpages
+### Motion rules
 
-| ID | Status | Board | Task | Done when |
-| --- | --- | --- | --- | --- |
-| M3.1 | todo | B03 | **Case study:** framed cover film with media depth, stat row with count-up, sticky contents rail, architecture planes separating in a pinned 220 svh scene beside the active chapter, expandable decision cards, next-project teaser | matches B03 at both sizes; existing case-study e2e still pass |
-| M3.2 | todo | B05 | **Event page:** cover with depth, challenge / built columns, moments timeline whose line draws on scroll, links; empty fields left out | matches B05 bottom; a sparse event still looks complete |
-| M3.3 | todo | B00 (no own board) | **Pop-ups in the new language:** experience story and capability overlays get the type scale, masked reveals, frames | screenshot review with the owner (not drawn on the canvas) |
-| M3.4 | blocked | B10 (+ Q1) | **Subpages:** Projects and Events pages lay out well with one item (full-width feature) and with many (list + preview card); About, Experience, Contact pages reuse the home scenes | matches B10; fixture with 4 projects and 3 events |
-| M3.5 | todo | B10 note | **Page transitions:** the title carries over from list to detail (shared-element morph, 450 ms); none under reduced motion | e2e: navigation still works with Back/Escape |
+- One shared loop: `src/useParallaxEngine.ts` (scenes `[data-scroll-scene]`, layers `[data-scroll-layer]` with
+  `data-x/y/scale/opacity/rotate/blur`, `data-phase`, `data-damping`). Helpers: `src/engine/motion.ts` (`useMotion`,
+  `m.scene()`, `m.layer()`). Native scroll always; pins are `position: sticky` tracks.
+- Two kinds of motion: **scrubbed** (inside pinned scenes, follows scroll 1:1, no smoothing lag) and **depth** (soft
+  damping 0.16–0.2). History: damping 0.08 made scrolling "swimmy" and was rolled back (`MOTION_SYSTEM.md`); never go
+  below 0.13. Structural travel ≤ 60 px.
+- Text never fades from pale grey: masked line reveal, full contrast from the first visible pixel.
+- Animate transform and opacity (clip-path where cheap). One owner per element's transform (`MOTION_SYSTEM.md`,
+  Transform Ownership).
+- Reduced motion: static, complete layout; pins removed; videos show their poster.
 
-## Phase 4 — Polish and handover
+### File map
 
-| ID | Status | Board | Task | Done when |
-| --- | --- | --- | --- | --- |
-| M4.1 | todo | all | **Reduced-motion pass** on every scene | sheet of every page with reduced motion |
-| M4.2 | todo | all | **Phone pass** (320–390 px, touch): every hover has a tap/focus equivalent; no pins on very short screens | sheets at 320 and 390 |
-| M4.3 | todo | all | **Performance:** 60 fps on scroll (frame timing), LCP < 2.5 s, CLS < 0.1, INP < 200 ms, JS within budget | numbers in the log |
-| M4.4 | todo | all | **Accessibility:** axe 0, contrast during animation, keyboard paths, pause controls | `ux:check` + manual keyboard pass logged |
-| M4.5 | todo | all | **Handover:** before/after sheets for every page, list of [placeholders] to fill in the dashboard, what to test on a real phone | owner has the summary |
+| Area | Files |
+| --- | --- |
+| Theme tokens | `config/theme.json`, `src/schema/theme.ts`, `src/engine/theme.ts` (CSS variables), `src/index.css` (874 lines, 189 font-size rules today) |
+| Page layouts | `config/pages/home.json`, `projects.json`, `about.json`, `experience.json`, `contact.json`, `events.json`, `not-found.json`; chrome and overlays in `config/site.json` |
+| Registry | `src/registry/componentRegistry.ts` (type → component + props schema), `src/registry/registeredTypes.ts` |
+| Content schemas | `src/schema/content.ts` (projects, events, technologies, services…); dashboard forms `admin/forms/content.ts`, `admin/forms/sections.ts` |
+| Chrome | `src/chrome/Navbar.tsx`, `Footer.tsx`, `Cursor.tsx`, `ScrollProgress.tsx` |
+| Blocks | `src/blocks/*.tsx` (named per task below); `src/stackLayout.ts`, `src/educationMotion.ts` |
+| Tests | `tests/*.test.mjs` (unit), `e2e/*.spec.ts` (public), `e2e-dashboard/`, `scripts/ux-check.mjs` (layout guard, axe, JS budget) |
 
-## Not on the canvas yet (built from the design language, shown to the owner as screenshots)
+### Checks
 
-Experience-story and capability pop-ups (M3.3), the 404 page, the footer, page headers of About / Experience /
-Contact. If the owner wants boards for these first, add them before M3.
+`pnpm exec tsc --noEmit` · `pnpm test` · `pnpm build` · `pnpm test:e2e` · `pnpm ux:check` (after build) · plus
+`pnpm test:api` and `pnpm test:e2e:dashboard` when a content schema or the dashboard changes. Screenshots at 390 and
+1440 px next to the board; a motion sheet (frames at 0, 25, 50, 75, 100 % of each scene); one reduced-motion
+screenshot. Headless Chromium only, stated as such; never claim a physical-device test.
+
+### Done when (every scene task)
+
+Matches its board at 390 and 1440 px · follows its motion spec · no sideways overflow at 320–1440 px · full-contrast
+text throughout animation · reduced motion static and complete · keyboard reachable with visible focus · anything on
+hover also works on focus and tap · 0 axe violations · every existing feature and content field still works.
+
+---
+
+## Phase 0: fixes that do not wait
+
+<a id="m0-1"></a>
+### M0.1 Events open from home
+
+- **Board:** [B05](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-FieldLog): the whole event card leads
+  to the event page.
+- **Today:** `config/pages/home.json` field log (`events_list`) has no `onEventOpen` action; `config/pages/events.json`
+  has it (navigate to `/events/{$item.slug}`, overlay). `src/blocks/EventsList.tsx` renders the title as a link only
+  when that action exists.
+- **Build:** add the same `onEventOpen` action to the home `events_list` node.
+- **Done when:** e2e clicks an event title on home and lands on its event page; Back returns to home at the same scroll.
+
+<a id="m0-2"></a>
+### M0.2 Ambient video
+
+- **Board:** [B03](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-CaseStudy) cover and
+  [B05](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-FieldLog) event cover: film plays silently, no
+  browser controls, one small round pause button.
+- **Today:** `src/blocks/Media.tsx` adds `controls` when asked; `CaseStudyView.tsx` (cover) and `EventDetailView.tsx`
+  (cover and moments) pass `controls`.
+- **Build:** a `Video` mode without browser controls: muted, loop, `playsInline`, plays only while on screen
+  (IntersectionObserver), one pause/play button (≥ 44 px, `aria-label`, `aria-pressed`), poster only under reduced
+  motion. Keep `controls` available for content that needs it.
+- **Done when:** e2e: no `controls` attribute on covers; the button pauses and resumes by mouse and keyboard; reduced
+  motion shows the poster and no playback.
+
+<a id="m0-3"></a>
+### M0.3 Tablet overflow in the stack wall
+
+- **Board:** [B06](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Stack).
+- **Today:** at 768 px the page scrolls 2 px sideways; `.stack-tile-motion` sits at −16 px (`src/blocks/StackWall.tsx`,
+  `src/stackLayout.ts`, rules in `src/index.css`).
+- **Build:** clip or limit the assembly travel at the grid edge so no tile leaves the grid at any width.
+- **Done when:** `ux:check` and a 768 px run report 0 px sideways scroll; `tests/stack-bricks.test.mjs` passes.
+
+<a id="m0-4"></a>
+### M0.4 Cursor readable on dark surfaces
+
+- **Board:** [B09](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Finale) (dark finale), pop-ups.
+- **Today:** `src/chrome/Cursor.tsx` draws a dark dot that sits over text on dark overlays (seen on the capability
+  pop-up).
+- **Build:** invert the cursor on dark surfaces (e.g. `mix-blend-mode: difference` or a surface-aware class).
+- **Done when:** screenshot of the capability pop-up and contact with the cursor over text, both readable.
+
+<a id="m0-5"></a>
+### M0.5 Phone glitches from the audit
+
+- **Today:** at 390 px the project drawing's three labels overlap (`src/blocks/TechnicalVisual.tsx`,
+  `ProjectList.tsx`); the capability ↗ touches the text (`ServicesList.tsx`); Education shows a stray dot and line on
+  desktop (`Education.tsx`, `src/educationMotion.ts`).
+- **Build:** fix each in place; later tasks replace these sections, so keep the fixes small.
+- **Done when:** screenshots at 390 and 1440 px without the three issues.
+
+## Phase 1: foundation (B00)
+
+<a id="m1-1"></a>
+### M1.1 Type scale tokens + migration
+
+- **Board:** [B00](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Main), left column.
+- **Today:** 60 type styles, ~30 sizes from 7 to 137 px, about 300 elements at 7–9 px; sizes are raw values across
+  `src/index.css`.
+- **Build:** the eight styles from [Design tokens](#design-tokens-from-b00-go-into-configthemejson) as tokens in
+  `config/theme.json` (+ `src/schema/theme.ts`), exposed as CSS variables by `src/engine/theme.ts`; utility classes or
+  mixins in `src/index.css`; replace every raw font-size; bump 7–9 px labels to the 11 px Label style; dashboard
+  Design page still edits the new tokens.
+- **Done when:** a type-style audit finds ≤ 14 combinations and nothing under 11 px; screenshot sheets of every page
+  show no overflow from the larger small text; `pnpm ux:check` layout guard clean.
+
+<a id="m1-2"></a>
+### M1.2 Spacing scale + section rhythm
+
+- **Board:** B00, middle column.
+- **Build:** spacing tokens (8 px base), section padding 128 / 72 px, gutters 61 / 20 px; replace raw paddings and
+  gaps in section-level rules.
+- **Done when:** every section uses the tokens; full-page sheets at 390 and 1440 show even rhythm; the Products and
+  Education empty bands from the audit are gone.
+
+<a id="m1-3"></a>
+### M1.3 Motion tokens
+
+- **Board:** B00, "Motion tokens".
+- **Build:** durations, easings and depth multipliers in `config/theme.json` → CSS variables; replace raw transition
+  durations and easings.
+- **Done when:** no raw durations or cubic-beziers outside the token layer (grep); reduced motion still zeroes them.
+
+<a id="m1-4"></a>
+### M1.4 Engine: multi-stop keyframes
+
+- **Board:** B00 note "Motion vocabulary".
+- **Today:** `src/useParallaxEngine.ts` samples three values (enter, middle, exit) with smoothstep (`sample()`).
+- **Build:** accept N stops (`"0:40, .2:0, .6:0, 1:-60"`); the three-value form keeps working unchanged; `m.layer()`
+  in `src/engine/motion.ts` accepts both.
+- **Done when:** unit tests for N-stop sampling; screenshot diff of today's scenes shows no change.
+
+<a id="m1-5"></a>
+### M1.5 Engine: pinned scrubbed scenes
+
+- **Board:** B00 note; used by B01, B02A, B03, B04, B08, B09.
+- **Build:** a registered `pinned_scene` primitive (Zod props: track length in svh, phone length, `pinOnPhone`)
+  rendering a sticky inner stage inside a tall track; its layers are **scrubbed** (follow scroll 1:1, no damping),
+  while depth layers elsewhere keep damping. `--scene-progress` 0 → 1 across the pinned range. Pins are removed under
+  reduced motion and on very short screens (< 560 px tall).
+- **Done when:** unit/e2e: progress is 0 / .5 / 1 at the track's start / middle / end; a scrubbed layer settles within
+  one frame; wheel, keyboard and touch scrolling stay native; the home scroll budget is reviewed (today 12 desktop
+  screens) and recorded.
+
+<a id="m1-6"></a>
+### M1.6 Engine: depth on phones
+
+- **Today:** every layer runs at 26 % strength below 600 px, 66 % below 1100 px.
+- **Build:** per-layer opt-in (`data-phone="0.6"`) used by the layers the boards mark for phones; others keep today's
+  attenuation.
+- **Done when:** a 390 px motion sheet shows visible depth on opted-in layers only.
+
+<a id="m1-7"></a>
+### M1.7 Reveal, count-up and odometer primitives
+
+- **Board:** B00; used on B01 (statement), B02A/B03 (numbers), B04/B08 (years), B09 (headline).
+- **Build:** masked line reveal (lines rise from a clip, 700 ms, 60 ms stagger, full contrast), count-up number (once,
+  when visible; keeps suffixes like "+" and "%"), odometer digits (scrubbed by scene progress). Each registered with a
+  Zod schema or used inside blocks.
+- **Done when:** unit tests for number parsing; reduced motion shows the final state; screen readers read the final
+  text (no counting announced).
+
+<a id="m1-8"></a>
+### M1.8 Preview card
+
+- **Board:** B00 card family, [B10](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Pages) note; used by
+  B02A lists, B05, B06, B09.
+- **Today:** `src/blocks/FloatingPreview.tsx` (small hover card used by the field log).
+- **Build:** grow it into the shared preview card: 480 px, image or silent film, one line, key fact; follows the cursor
+  with a 120 ms lag, sits right of the cursor and flips at the screen edge, never covers the row text; scales in from
+  0.96 (base 360 ms). Fine pointers only; focus shows it beside the item; touch opens the item directly. Loaded on
+  demand.
+- **Done when:** e2e: appears on hover and on keyboard focus, hides on Escape and blur; no layout shift; JS budget held.
+
+<a id="m1-9"></a>
+### M1.9 Browser/device frame
+
+- **Board:** B00 card family; used on B02A, B03, B05, B10.
+- **Build:** a frame primitive around images and films (browser bar with three dots, 14 px radius, deep shadow); media
+  depth (1.15× + scale 1.06 → 1) on the frame, not the media.
+- **Done when:** used by M2.2, M3.1, M3.2; matches the boards.
+
+<a id="m1-10"></a>
+### M1.10 Load scene code on demand
+
+- **Decision:** Q3.
+- **Build:** each section's scene logic loads when the section is about to enter the viewport (dynamic import), with
+  the static layout rendered first; `scripts/ux-check.mjs` keeps the 130 KB initial limit.
+- **Done when:** `pnpm ux:check` passes at ≤ 130 KB; if not possible, a written proposal with numbers for the owner
+  (status `owner`).
+
+<a id="m1-11"></a>
+### M1.11 Navigation
+
+- **Board:** [B01](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Hero), top bar.
+- **Motion:** translucent from the first scroll; current section name appears next to the name; 2 px progress line.
+- **Today:** `src/chrome/Navbar.tsx`, `src/chrome/ScrollProgress.tsx`; items from `config/site.json`.
+- **Build:** translucent bar (paper at 78 % with backdrop blur), section name from the section in view (labels from
+  the existing section eyebrows), progress line under the bar; phone: name + 44 px MENU button opening the links.
+- **Done when:** matches B01 at both sizes; section name updates while scrolling; menu works by keyboard.
+
+## Phase 2: home sections, top to bottom
+
+<a id="m2-1"></a>
+### M2.1 Hero
+
+- **Board:** [B01](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Hero).
+- **Motion:** pinned 180 svh. 0–20 %: statement lines rise one by one (60 ms apart). 20–60 %: portrait separates from
+  its plates (plates 0.6×, portrait 1.15×, +40 px gap), grid drifts back. 60–100 %: the hero scales to 0.92 and
+  darkens slightly while Products slides up over it as a sheet with rounded top corners. Phone: same order, 120 svh,
+  no pin on very short screens.
+- **Today:** `src/blocks/Hero.tsx`; content `person`, `hero.scrollCue`; home order in `config/pages/home.json`.
+- **Build:** hero inside a `pinned_scene`; masked statement; the Products section header becomes the rising sheet.
+- **Data:** unchanged (`content.person`, portrait).
+- **Done when:** [shared](#done-when-every-scene-task) + motion sheet matches the spec.
+
+<a id="m2-2"></a>
+### M2.2 Products, one scene per project
+
+- **Board:** [B02A](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-WorkA).
+- **Motion:** pinned 200 svh per project. 0–25 %: giant title slides in from the right edge; framed cover film rises
+  120 px and settles 1.06 → 1. 25–60 %: outcome and stack chips reveal; the key number counts up. 60–100 %: the frame
+  shrinks toward the corner, the next project's title pushes in. Index rail 01/04 fills. Phone: no pin; one full-screen
+  card per project with the film on top.
+- **Today:** `src/blocks/ProjectList.tsx` (rows with drawings, sticky tracks), `TechnicalVisual.tsx`; home
+  `project_list` node.
+- **Build:** a new registered block (e.g. `project_scenes`) used on home; the row list stays for the Projects page
+  (M3.4). Film = project `media` in the frame (M1.9); without media, the project drawing in the frame.
+- **Data:** `metadata.title`, `category`, `year`, `role`, `outcome`, `stack`, `result` (key number), `media`.
+- **Done when:** [shared](#done-when-every-scene-task) + works with 1 project (live) and 4 (fixture); each scene opens
+  the case study.
+
+<a id="m2-3"></a>
+### M2.3 Experience
+
+- **Board:** [B04](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Experience).
+- **Motion:** pinned 60 svh per role. Year rolls like an odometer (digits slide 100 %). Role cards slide in from the
+  right with depth (card 1×, metric chips 1.15×). Progress list fills per role. Clicking a card opens the story
+  overlay. Phone: no pin; stacked cards, the year sticks at the top of each.
+- **Today:** `src/blocks/ExperienceTimeline.tsx` (scroll-stepped sticky timeline, no depth layers),
+  `ExperienceStory.tsx`.
+- **Build:** rebuild inside a `pinned_scene`; metrics as stat chips; keep the existing story overlay action.
+- **Data:** `content.experience` (company, role, period, stack, summary, metrics).
+- **Done when:** [shared](#done-when-every-scene-task) + "Read the full story" still opens the overlay.
+
+<a id="m2-4"></a>
+### M2.4 Field log
+
+- **Board:** [B05](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-FieldLog), top half.
+- **Motion:** whole card is a link; hover/focus: photo scales 1.04, moments slide up over it; list enters with an 80 ms
+  stagger. Phone: full-width cards, first moment under the photo.
+- **Today:** `src/blocks/EventsList.tsx` (rows + `FloatingPreview`).
+- **Build:** card layout (photo left, text right; one event = full-width feature); preview of moments inside the card.
+- **Data:** `content.events` (title, kind, start, location, project, role, organizer, media, moments, links, outcome).
+- **Done when:** [shared](#done-when-every-scene-task) + a sparse event (no photo, no moments) still looks complete.
+
+<a id="m2-5"></a>
+### M2.5 Engineering stack
+
+- **Board:** [B06](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Stack).
+- **Motion:** tiles assemble by category band; bands at three depths (0.8×, 1×, 1.2×). Filter chips: tiles outside the
+  category drop to 30 % and step back 20 px. Hover/tap a tile: the "used in" card lights up its projects. Phone: two
+  columns, chips scroll sideways.
+- **Today:** `src/blocks/StackWall.tsx`, `src/stackLayout.ts`, `tests/stack-bricks.test.mjs`.
+- **Build:** bands + filter chips + "used in" card (preview-card style, M1.8).
+- **Data:** `content.technologies` (label, items, usedIn). **New, optional:** a one-line note per `usedIn` entry
+  ("Relational lineage + JSONB"), in `src/schema/content.ts` and the dashboard form; old content stays valid.
+- **Done when:** [shared](#done-when-every-scene-task) + dashboard edits the note (dashboard e2e).
+
+<a id="m2-6"></a>
+### M2.6 How I engineer
+
+- **Board:** [B07A](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-EngineerA) (press Play to try it).
+- **Motion:** pick a discipline on the left (inside a 140 svh pin the selection also advances with scroll); the
+  evidence panel cross-fades (220 ms); evidence cards rise 24 px. Phone: disciplines as a horizontal chip row.
+- **Today:** `src/blocks/EngineeringMatrix.tsx` (disciplines × projects matrix of squares).
+- **Build:** replace the matrix layout with list + evidence panel; evidence card = project poster, claim, evidence
+  level, link to the case study; empty disciplines say "written evidence to come".
+- **Data:** unchanged: `content.disciplines`, project `disciplines` and `highlights` (evidence level, discipline).
+- **Done when:** [shared](#done-when-every-scene-task) + correct with 1 project and with 4 (fixture); buttons expose
+  `aria-pressed`.
+
+<a id="m2-7"></a>
+### M2.7 Principles + education
+
+- **Board:** [B08](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-About).
+- **Motion:** Principles pinned 240 svh: the four tabs advance with scroll (click still works), the statement swaps by
+  masked line reveal, facets slide in as small cards. Education pinned 120 svh: years roll 2020 → 2025 like an
+  odometer; chapter cards cross with depth (0.8× / 1.2×). Phone: no pins; tabs as a chip row, chapters stacked.
+- **Today:** `src/blocks/Principles.tsx` (selector), `Education.tsx`, `src/educationMotion.ts`.
+- **Build:** both inside `pinned_scene`s; keep the tab ARIA behaviour.
+- **Data:** `content.engineeringPrinciples`, `content.education` unchanged.
+- **Done when:** [shared](#done-when-every-scene-task) + tab keyboard behaviour unchanged.
+
+<a id="m2-8"></a>
+### M2.8 Capabilities
+
+- **Board:** [B09](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Finale), top.
+- **Motion:** rows reveal with masked lines (no pale start). Hover/focus/tap opens a row (grid-rows 0 → auto, 360 ms)
+  with one line, related work and "Discuss a project"; the arrow turns ↘ → ↗. Click still opens the capability pop-up.
+- **Today:** `src/blocks/ServicesList.tsx`, `ServiceDetail.tsx`.
+- **Data:** `content.services` (title, description, story). **New, optional:** related project slugs per service
+  (schema + dashboard field).
+- **Done when:** [shared](#done-when-every-scene-task) + keyboard opens rows; dashboard edits related projects.
+
+<a id="m2-9"></a>
+### M2.9 Contact finale
+
+- **Board:** [B09](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Finale), bottom.
+- **Motion:** background darkens as you enter (scrubbed); headline reveals word by word and scales from 0.96; grid
+  drifts at 0.6×; email and booking buttons are magnetic (≤ 8 px, fine pointer only). Phone: no magnetism.
+- **Today:** `src/blocks/Contact.tsx`; `content.contact`.
+- **Done when:** [shared](#done-when-every-scene-task).
+
+## Phase 3: detail pages and subpages
+
+<a id="m3-1"></a>
+### M3.1 Case study
+
+- **Board:** [B03](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-CaseStudy).
+- **Motion:** cover film rises with media depth; title lines reveal; stats count up. Contents rail sticky, current
+  chapter fills. Architecture pinned 220 svh: layer planes start stacked and separate as you scroll (60 px further
+  each), the active plane's chapter fades in beside it. Decisions expand on click (360 ms). End: next project's title
+  grows from the bottom. Phone: planes become a vertical list with a sticky plane name.
+- **Today:** `src/blocks/CaseStudyView.tsx` (346 lines: cover, results, contents, problem, 3D stack + chapters,
+  decisions, learnings), `ExplodedStack.tsx`, `CaseStudy.tsx`; overlay route in `config/site.json`.
+- **Data:** project metadata and `caseStudyContent` (unchanged); stats from `result`, Site content → Results and
+  highlights.
+- **Done when:** [shared](#done-when-every-scene-task) + existing case-study e2e pass.
+
+<a id="m3-2"></a>
+### M3.2 Event page
+
+- **Board:** [B05](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-FieldLog), bottom half.
+- **Motion:** cover with media depth; moments timeline whose line draws as you scroll; outcome counts up if numeric.
+- **Today:** `src/blocks/EventDetailView.tsx`, `EventDetail.tsx`.
+- **Build:** cover + facts row, challenge / built columns, moments timeline, links; empty fields left out.
+- **Done when:** [shared](#done-when-every-scene-task) + the live (sparse) event looks complete.
+
+<a id="m3-3"></a>
+### M3.3 Pop-ups
+
+- **Board:** none of their own; follow [B00](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Main).
+- **Today:** `src/blocks/ExperienceStory.tsx`, `ServiceDetail.tsx`, `src/primitives/DetailOverlay.tsx`.
+- **Build:** type scale, masked reveals, stat chips, frames where media exists.
+- **Done when:** screenshots shown to the owner before closing the task.
+
+<a id="m3-4"></a>
+### M3.4 Projects and Events pages, other subpages
+
+- **Board:** [B10](https://claude.ai/artifact/CRFhZD95yxTrr7QE4mUiyQ#artboard-Pages).
+- **Build:** Projects page: one project = full-width feature card (dark, film right, count-up result, "Open case
+  study"); several = rows with the preview card (M1.8). Events page: one event = feature card; several = the field-log
+  cards. About, Experience and Contact pages reuse the home scenes.
+- **Today:** `config/pages/projects.json`, `events.json`, `about.json`, `experience.json`, `contact.json`;
+  `src/primitives/PageHeader.tsx`, `PageLinks.tsx`.
+- **Done when:** [shared](#done-when-every-scene-task) + fixtures with 1 and 4 projects, 1 and 3 events.
+
+<a id="m3-5"></a>
+### M3.5 Page transitions
+
+- **Board:** B10 note.
+- **Motion:** the title carries over from list to detail (shared-element morph, 450 ms); none under reduced motion.
+- **Today:** `src/engine/sharedTitle.ts` (remembers the clicked title), router in `src/engine/router.ts`.
+- **Done when:** e2e: navigation, Back and Escape still work; reduced motion has no morph.
+
+## Phase 4: polish and handover
+
+<a id="m4-1"></a>
+### M4.1 Reduced-motion pass
+
+Every page with `prefers-reduced-motion: reduce`: static, complete, no pins, posters instead of films. **Done when:**
+a sheet of every page.
+
+<a id="m4-2"></a>
+### M4.2 Phone pass
+
+320 and 390 px, touch: every hover has a tap or focus equivalent; no pins on short screens; no overflow. **Done
+when:** sheets at 320 and 390 px.
+
+<a id="m4-3"></a>
+### M4.3 Performance pass
+
+Frame timing while scrolling (target 60 fps), LCP < 2.5 s, CLS < 0.1, INP < 200 ms, JS within the Q3 budget.
+**Done when:** numbers in the log.
+
+<a id="m4-4"></a>
+### M4.4 Accessibility pass
+
+axe 0, contrast during animation, keyboard paths through every scene, pause controls, focus order. **Done when:**
+`pnpm ux:check` plus a logged keyboard pass.
+
+<a id="m4-5"></a>
+### M4.5 Handover
+
+Before/after sheets of every page; the list of [placeholders] to fill in the dashboard; what to try on a real phone.
+**Done when:** the owner has the summary.
+
+---
 
 ## Content the owner fills in the dashboard (not code)
 
 SynthGraph outcome (currently test text) and headline result; Hack-Nation event notes, moments and photos (its cover
-is a SynthGraph screenshot); SynthGraph cover-video alt text; optional one-line "how" notes for stack usage (M2.5) and
-related projects for capabilities (M2.8).
+is a SynthGraph screenshot); SynthGraph cover-video alt text; optional notes per stack usage (M2.5) and related
+projects per capability (M2.8).
 
 ## Log
 
-- 2026-12-06: audit (`docs/makeover/AUDIT.md`) and canvas B00–B10 done; this list maps every task to a board. Waiting
-  for Q1–Q3.
+- 2026-12-06: audit (`docs/makeover/AUDIT.md`) and canvas B00–B10 done.
+- 2026-12-06: owner approved the canvas; Q1 = A, Q2 = A, Q3 = load on demand (Claude's choice, owner can switch).
+  List restructured: index + self-contained task sections.
