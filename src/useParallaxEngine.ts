@@ -1,6 +1,7 @@
 import { useEffect } from "react";
+import { parseKeyframes, sampleKeyframes, type Keyframes } from "./engine/keyframes.ts";
 
-type Frames = [number, number, number];
+type Frames = Keyframes;
 type LayerState = { x: number; y: number; scale: number; opacity: number; rotate: number; blur: number };
 type ScrollLayer = {
   element: HTMLElement;
@@ -24,23 +25,10 @@ type ScrollScene = {
 
 const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 const lerp = (from: number, to: number, amount: number) => from + (to - from) * amount;
-const smoothstep = (value: number) => value * value * (3 - 2 * value);
 const keys: (keyof LayerState)[] = ["x", "y", "scale", "opacity", "rotate", "blur"];
 const defaults: LayerState = { x: 0, y: 0, scale: 1, opacity: 1, rotate: 0, blur: 0 };
 
-function frames(value: string | undefined, fallback: number): Frames {
-  const values = value?.split(",").map(Number).filter(Number.isFinite) ?? [];
-  if (values.length === 1) return [-values[0], 0, values[0]];
-  if (values.length === 2) return [values[0], values[1], values[1]];
-  if (values.length >= 3) return [values[0], values[1], values[2]];
-  return [fallback, fallback, fallback];
-}
-
-function sample(values: Frames, progress: number) {
-  return progress <= 0.5
-    ? lerp(values[0], values[1], smoothstep(progress * 2))
-    : lerp(values[1], values[2], smoothstep((progress - 0.5) * 2));
-}
+const frames = parseKeyframes;
 
 // Extreme wheel/trackpad input dampening: a single native wheel event can report a deltaY of 1000px+ during an
 // aggressive flick, letting the browser jump several sections almost instantly. Below this threshold every wheel
@@ -213,11 +201,11 @@ export function useScrollSceneEngine() {
           const target = { ...defaults };
           keys.forEach((key) => {
             const values = layer.frames[key];
-            const sampled = sample(values, layerProgress);
+            const sampled = sampleKeyframes(values, layerProgress);
             target[key] = reducedMotion.matches ? defaults[key] : key === "opacity"
               ? clamp(1 + (sampled - 1) * strength)
               : key === "blur" ? Math.max(0, sampled * strength)
-              : values[1] + (sampled - values[1]) * strength * layer.strength;
+              : values.rest + (sampled - values.rest) * strength * layer.strength;
           });
           const amount = 1 - Math.pow(1 - layer.damping, elapsed / (1000 / 60));
           if (!layer.current || reducedMotion.matches) layer.current = { ...target };

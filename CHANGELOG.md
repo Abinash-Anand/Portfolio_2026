@@ -3434,3 +3434,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M1.3: Motion tokens
 
 - Motion tokens from B00: durations `stagger` 60 ms, `micro` 120, `quick` 220, `base` 360, `reveal` 700 and eases `out` / `in-out` replace the 23 old duration tokens. Staggered reveals are multiples of the stagger step. No raw durations or cubic-beziers remain outside `config/theme.json`; reduced motion still zeroes them.
+
+## 2026-12-06 — M1.4: Engine: multi-stop keyframes
+
+- Scroll layers accept any number of keyframe stops (`"0:40, .2:0, .6:0, 1:-60"`) next to the three-value form, which samples exactly as before (`src/engine/keyframes.ts`, `tests/keyframes.test.mjs`). `m.layer()` also takes `blur`.

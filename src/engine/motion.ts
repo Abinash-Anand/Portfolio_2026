@@ -15,6 +15,7 @@ export type LayerSpec = {
   readonly scale?: string;
   readonly rotate?: string;
   readonly opacity?: string;
+  readonly blur?: string;
   readonly pointer?: string;
   readonly damping?: string;
   readonly phase?: string;
