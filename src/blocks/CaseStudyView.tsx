@@ -245,7 +245,7 @@ export function useSharedTitle(article: React.RefObject<HTMLElement | null>) {
     const scale = parseFloat(getComputedStyle(target).fontSize) / parseFloat(copy.style.fontSize);
     const animation = copy.animate(
       [{ transform: "none", color: getComputedStyle(copy).color }, { transform: `translate(${to.left - from.rect.left}px, ${to.top - from.rect.top}px) scale(${scale})`, color: getComputedStyle(target).color }],
-      { duration: parseFloat(tokens.getPropertyValue("--duration-650")) || 650, easing: tokens.getPropertyValue("--ease-default").trim() || "ease-out", fill: "forwards" },
+      { duration: parseFloat(tokens.getPropertyValue("--duration-reveal")) || 700, easing: tokens.getPropertyValue("--ease-out").trim() || "ease-out", fill: "forwards" },
     );
     const finish = () => { copy.remove(); target.style.visibility = ""; endSharedOpen(); };
     animation.onfinish = finish;
