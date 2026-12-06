@@ -3494,3 +3494,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M2.7: Principles + education
 
 - Principles (B08): pinned on larger screens, where scrolling steps through the four lenses (clicks and arrow keys work as before); the statement rises from a mask and the facets slide in as small cards. On phones the lenses are a row of chips.\n- Education (B08): pinned briefly; the second chapter's start year rolls up from the first's as you scroll, and the two chapters cross at different depths.
+
+## 2026-12-06 — M2.8: Capabilities
+
+- Capabilities (B09): each row's title rises from a mask. Hovering a row, or reaching it with Tab, opens it beneath with its one line and "Discuss a project"; the arrow turns. A click or Enter still opens the capability pop-up.

@@ -485,10 +485,11 @@ a { text-decoration: none; }
 /* B09 (M2.8): a row opens beneath on hover or keyboard focus (grid rows 0fr -> 1fr) with its one line and "Discuss a
    project"; the arrow turns. A click still opens the capability pop-up. */
 .service-open { display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--duration-base) var(--ease-out); }
-.service-open-inner { min-height:0;overflow:hidden;display:grid;grid-template-columns:8% minmax(0,1fr) auto;align-items:baseline;gap:var(--space-24); }
+.service-open-inner { min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s linear var(--duration-base);display:grid;grid-template-columns:8% minmax(0,1fr) auto;align-items:baseline;gap:var(--space-24); }
 .service-line { grid-column:2;margin:0;padding:var(--space-24) 0;max-width:46ch;font-size:var(--text-lead);line-height:var(--leading-145);letter-spacing:var(--tracking-none); }
 .service-discuss { grid-column:3;padding:var(--space-24) 0;font-size:var(--text-action);letter-spacing:var(--tracking-120);text-transform:uppercase;border-bottom:var(--space-hairline) solid currentColor;align-self:center; }
 .service-item:hover .service-open,.service-item:has(.service-row:focus-visible) .service-open,.service-item:focus-within:has(.service-discuss:focus) .service-open { grid-template-rows:1fr; }
+.service-item:hover .service-open-inner,.service-item:has(.service-row:focus-visible) .service-open-inner,.service-item:focus-within:has(.service-discuss:focus) .service-open-inner { visibility:visible;transition-delay:0s; }
 .service-item:hover .service-open,.service-item:focus-within .service-open { border-bottom:var(--space-hairline) solid var(--color-line); }
 .service-row i { transition:rotate var(--duration-base) var(--ease-out); }
 .service-item:not(:hover):not(:focus-within) .service-row i { rotate:90deg; }

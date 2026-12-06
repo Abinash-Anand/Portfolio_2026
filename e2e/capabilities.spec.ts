@@ -32,3 +32,16 @@ test("hovering a row opens it and turns the arrow", async ({ page }, info) => {
   await expect.poll(async () => Math.round((await item.locator(".service-open").boundingBox())?.height ?? 0)).toBeGreaterThan(40);
   await expect.poll(() => arrow.evaluate((element) => getComputedStyle(element).rotate)).toBe("none");
 });
+
+test("Tab from an open row reaches Discuss a project and keeps the row open", async ({ page }) => {
+  await page.goto("/");
+  const item = page.locator(".service-item").first();
+  const row = item.locator(".service-row");
+  await row.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  await row.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(item.locator(".service-discuss")).toBeFocused();
+  await expect.poll(async () => Math.round((await item.locator(".service-open").boundingBox())?.height ?? 0)).toBeGreaterThan(40);
+});

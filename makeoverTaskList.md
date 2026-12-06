@@ -50,7 +50,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M2.5](#m2-5) | Engineering stack | B06 | M0.3, M1.8 | done |
 | [M2.6](#m2-6) | How I engineer | B07A | M1.1 | done |
 | [M2.7](#m2-7) | Principles + education | B08 | M1.5, M1.7 | done |
-| [M2.8](#m2-8) | Capabilities | B09 | M1.7 | todo |
+| [M2.8](#m2-8) | Capabilities | B09 | M1.7 | done |
 | [M2.9](#m2-9) | Contact finale | B09 | M1.5, M1.7 | todo |
 | [M3.1](#m3-1) | Case study | B03 | M1.5, M1.7, M1.9 | todo |
 | [M3.2](#m3-2) | Event page | B05 | M0.2, M1.9 | todo |
@@ -556,3 +556,4 @@ projects per capability (M2.8).
 - 2026-12-06: M2.5 done: filter chips (allLabel, optional) with 30 % + step-back for other categories; category bands at 0.8/1/1.2 depth via data-strength; used-in card beside the wall (hover, focus, tap) naming projects with title + category and linking them (onProjectOpen, optional projects prop); phone: chips scroll sideways, card under the wall. ProjectList view now loads on demand (JS 123.8 KB). e2e/stack.spec.ts.
 - 2026-12-06: M2.6 done: matrix replaced by a discipline list (aria-pressed, evidence counts) + evidence panel (cards: poster, claim, evidence level, case-study link; tagged-only = evidence to come); pinned 140 svh, scroll advances the discipline only while pinned; panel cross-fades 220 ms, cards rise 24 px; phone: chip row. e2e/engineering.spec.ts rewritten.
 - 2026-12-06: M2.7 done: principles pinned 240 svh, tabs advance with scroll only while pinned (tablist ARIA and keys unchanged), statement swaps with a masked rise, facets slide in as cards, phone chips; education pinned 120 svh, the second chapter's start year rolls up from the first's (scrubbed odometer), chapters at 0.8x/1.2x depth, marker runs the rule; phones/short/reduced: no pins.
+- 2026-12-06: M2.8 done: capability rows (button + disclosure): titles masked; hover/keyboard focus opens the row (grid rows 0fr->1fr, 360 ms) with the description and Discuss a project (discussLabel + email, optional; tracked), arrow turns; closed panels are visibility:hidden; click/Enter still opens the pop-up. Home and contact. e2e/capabilities.spec.ts.
