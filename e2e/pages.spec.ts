@@ -43,6 +43,8 @@ test("an unknown path renders the not-found page with a link home", async ({ pag
 
 test("page links navigate in place, move focus to the heading, announce the page and keep Back/Forward scroll", async ({ page }) => {
   await page.goto("/projects");
+  // The rows load on demand (src/registry/lazy.tsx); scroll once the page has its height.
+  await expect(page.locator("a.project-row").first()).toBeAttached();
   const before = await page.evaluate(() => performance.getEntriesByType("navigation").length);
   await page.evaluate(() => scrollTo({ top: 200, behavior: "instant" }));
   // The position saved in this history entry once scrolling has settled (layout may nudge it from 200).

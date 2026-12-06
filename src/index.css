@@ -332,6 +332,7 @@ a { text-decoration: none; }
 .stack-wall:has(.stack-used) { display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--space-32);align-items:start; }
 .stack-filters { grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:var(--space-8);margin-bottom:var(--space-24); }
 .stack-wall:has(.stack-used) .stack-filters { margin-bottom:0; }
+.stack-wall:has(.stack-used) .stack-tile-name { font-size:var(--text-lead);letter-spacing:var(--tracking-none);overflow-wrap:normal; }
 .stack-chip { display:inline-flex;align-items:center;gap:var(--space-4);min-height:var(--space-44);padding:0 var(--space-16);border:var(--space-hairline) solid var(--color-line);background:transparent;color:var(--color-ink);font-size:var(--text-action);letter-spacing:var(--tracking-120);text-transform:uppercase;white-space:nowrap;transition:background var(--duration-quick) var(--ease-out),color var(--duration-quick) var(--ease-out),border-color var(--duration-quick) var(--ease-out); }
 .stack-chip span { color:var(--color-muted); }
 .stack-chip[aria-pressed="true"] { background:var(--color-ink);border-color:var(--color-ink);color:var(--color-paper); }
