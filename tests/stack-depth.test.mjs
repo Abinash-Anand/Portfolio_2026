@@ -111,10 +111,12 @@ function scrollLayers(exempt) {
 const computedOrOverlay = ["CaseStudyView", "ArchitectureDiagram", "StackWall", "Education"];
 
 test("content layers may carry a subtle scroll-mapped opacity that settles at full visibility and never drops below a readable floor", () => {
-  const decorative = /\b(hero-grid|hero-art|scroll-cue|project-overlay|contact-grid)\b/;
+  const decorative = /\b(hero-grid|hero-art|hero-shade|scroll-cue|project-overlay|contact-grid)\b/;
   const floor = 0.2;
+  // Since the makeover (B00) text no longer fades with scroll at all (masked reveal instead); layers that still carry a
+  // scroll opacity must keep to the floor and rest at full visibility.
   const structural = scrollLayers(computedOrOverlay).filter((layer) => "opacity" in layer.values && !decorative.test(layer.className));
-  assert.ok(structural.length > 10, "expected structural content layers configured with scroll-opacity to be found");
+  assert.ok(structural.length > 0, "expected the remaining scroll-opacity layers to be found");
   for (const { name, values } of structural) {
     const raw = values.opacity;
     assert.notEqual(raw, null, `${name}: opacity must be a static literal so it can be checked`);
@@ -127,11 +129,14 @@ test("content layers may carry a subtle scroll-mapped opacity that settles at fu
 });
 
 test("structural parallax travel is small, and no content layer scales or rotates with scroll", () => {
-  const decorative = /\b(hero-grid|hero-art|scroll-cue|project-visual-backdrop|project-art-layer|project-overlay|contact-grid|detail-art-layer)\b/;
+  // hero-stage and hero-shade: the pinned hero's stage settling to 0.92 under the rising sheet (B01, M2.1).
+  const decorative = /\b(hero-grid|hero-art|hero-stage|hero-shade|scroll-cue|project-visual-backdrop|project-art-layer|project-overlay|contact-grid|detail-art-layer)\b/;
   const travel = [];
+  // Keyframes are "a,b,c" or "progress:value" stops (src/engine/keyframes.ts); travel is the largest value either way.
+  const amounts = (raw) => raw.split(",").map((part) => Math.abs(Number(part.includes(":") ? part.split(":")[1] : part)));
   for (const { name, className, values } of scrollLayers(computedOrOverlay)) {
     if (decorative.test(className)) continue;
-    for (const axis of ["x", "y"]) if (values[axis]) travel.push([name, axis, Math.max(...values[axis].split(",").map(value => Math.abs(Number(value))))]);
+    for (const axis of ["x", "y"]) if (values[axis]) travel.push([name, axis, Math.max(...amounts(values[axis]))]);
     assert.ok(!values.scale && !values.rotate, `${name}: a structural layer scales or rotates with scroll`);
   }
   assert.ok(travel.length > 15, "expected the structural layers to be found");

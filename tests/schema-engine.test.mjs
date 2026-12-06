@@ -198,10 +198,10 @@ test("a node that cannot render degrades to nothing in production while the rest
   console.error = (message) => errors.push(String(message));
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(bundle) }));
   console.error = error;
-  assert.match(html, /class="hero"/);
+  assert.match(html, /class="hero pinned-track"/);
   assert.match(html, /id="work"/);
   assert.match(html, /<footer>/);
-  assert.equal((html.match(/class="hero"/g) ?? []).length, 1, "the hero with an unsupported trigger is skipped");
+  assert.equal((html.match(/class="hero pinned-track"/g) ?? []).length, 1, "the hero with an unsupported trigger is skipped");
   assert.doesNotMatch(html, /schema-diagnostic/, "no diagnostics in production");
   assert.ok(errors.some((message) => /mystery.*unregistered/.test(message)));
   assert.ok(errors.some((message) => /broken-header.*(index|eyebrow|title)/.test(message)));

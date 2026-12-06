@@ -163,7 +163,8 @@
   "radius": {
     "sm": "6px",
     "round": "50%",
-    "frame": "14px"
+    "frame": "14px",
+    "sheet": "28px"
   },
   "z": {
     "nav": 50,
