@@ -3470,3 +3470,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M2.1: Hero
 
 - Home hero (B01): pinned for 180 svh. The statement's lines rise one by one; then the portrait separates from its plates while the grid drifts back; then the hero settles to 0.92 and darkens slightly as Products rises over it as a sheet with rounded top corners. Phones keep the stacked hero without the pin (it is taller than one screen there). Under reduced motion there is no pin and no overlap.
+
+## 2026-12-06 — M2.2: Products, one scene per project
+
+- Products on home (B02A): one pinned scene per project. The giant title slides in from the right, the framed cover film rises and settles, then the outcome, stack chips, counting key number and case-study link are unmasked, and the frame shrinks toward the corner as the next project follows. On phones each project is a card with its film on top. A project without media shows its drawing in the frame. The Projects page keeps its row list.
