@@ -151,7 +151,10 @@
                 "to": "/projects/{$item.metadata.slug}",
                 "overlay": true
               }
-            ]
+            ],
+            "props": {
+              "videoPause": "Pause video"
+            }
           }
         ]
       },
@@ -194,7 +197,10 @@
                 "to": "/events/{$item.slug}",
                 "overlay": true
               }
-            ]
+            ],
+            "props": {
+              "videoPause": "Pause video"
+            }
           }
         ]
       },

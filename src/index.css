@@ -687,6 +687,14 @@ html[data-shared-open] .overlay.open { opacity:1; }
 .cs-cover-media { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-48);align-items:end; }
 .cs-cover-image,.cs-chapter-image { display:block;width:100%;height:auto;border:var(--space-hairline) solid var(--color-gray-63); }
 .cs-chapter-image { margin-top:var(--space-16); }
+.ambient-video { position:relative;display:block; }
+.ambient-video:has(.cs-chapter-image) { margin-top:var(--space-16); }
+.ambient-video .cs-chapter-image { margin-top:0; }
+.ambient-video-toggle { position:absolute;right:var(--space-12);bottom:var(--space-12);display:grid;place-items:center;width:var(--space-44);height:var(--space-44);padding:0;border:var(--space-hairline) solid var(--color-line-veil);border-radius:var(--radius-round);background:var(--color-dark-veil);color:var(--color-light);opacity:.72;transition:opacity var(--duration-200) var(--ease-default); }
+.ambient-video:hover .ambient-video-toggle,.ambient-video-toggle:focus-visible,.ambient-video-toggle[aria-pressed="true"] { opacity:1; }
+.ambient-video-toggle:focus-visible { outline:var(--space-2) solid var(--color-light);outline-offset:var(--space-2); }
+.ambient-video-icon { display:block;width:var(--space-12);height:var(--space-14);border-left:var(--space-4) solid currentColor;border-right:var(--space-4) solid currentColor;box-sizing:border-box; }
+.ambient-video-icon.is-play { width:0;height:0;border-right:0;border-top:var(--space-7) solid transparent;border-bottom:var(--space-7) solid transparent;border-left:var(--space-12) solid currentColor;margin-left:var(--space-3); }
 .cs-plane-photo { position:absolute;inset:0;width:100%;height:100%;object-fit:cover; }
 .preview-media { display:block;width:100%;height:auto;margin-bottom:var(--space-12);border:var(--space-hairline) solid var(--color-line); }
 .cs-label,.cs-kicker,.cs-index-label,.cs-chapter-tier,.cs-layer-name { margin:0;font-size:var(--text-11);letter-spacing:var(--tracking-120);text-transform:uppercase;color:var(--color-gray-142); }

@@ -3406,3 +3406,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M0.1: Events open from home
 
 - The home field log's event titles now open the event page (the action existed only on /events).
+
+## 2026-12-06 — M0.2: Ambient video
+
+- Case-study and event cover videos (and event moment clips) no longer show browser controls. They play muted and looped while on screen, with one round 44 px pause/play button (`aria-pressed`, label from `config/site.json` `videoPause`). A visitor's pause sticks when scrolling back. Under reduced motion or Save-Data the poster stays and no button shows. `Media` keeps its `controls` option. e2e: `e2e/video.spec.ts` (no controls; mouse and keyboard toggle; reduced motion).
