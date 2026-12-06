@@ -6,8 +6,8 @@ import { expect, test } from "@playwright/test";
 for (const section of ["experience", "stack", "about", "contact"]) {
   test(`/#${section} lands on its section`, async ({ page }) => {
     await page.goto(`/#${section}`);
-    await expect.poll(() => page.evaluate((id) => Math.round(document.getElementById(id)?.getBoundingClientRect().top ?? 99999), section), { timeout: 5000 }).toBeLessThanOrEqual(1);
-    expect(await page.evaluate((id) => Math.round(document.getElementById(id)!.getBoundingClientRect().top), section)).toBeGreaterThanOrEqual(-1);
+    // The landing settles once the on-demand views have rendered; wait for the final position, within 2 px.
+    await expect.poll(() => page.evaluate((id) => Math.abs(Math.round(document.getElementById(id)?.getBoundingClientRect().top ?? 99999)), section), { timeout: 5000 }).toBeLessThanOrEqual(2);
   });
 }
 

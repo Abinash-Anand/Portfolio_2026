@@ -3514,3 +3514,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M3.3: Pop-ups
 
 - Pop-ups (experience story, capability): the title rises from a mask and the parts follow; highlights with a figure are stat chips and technologies are chips. Titles fit on narrow phones.
+
+## 2026-12-06 — M3.4: Projects and Events pages, other subpages
+
+- Projects page (B10): a single project shows as a dark full-width feature card with its film, its counting result and a case-study button; several projects keep the rows with the preview card. The Events page does the same with its cards.
