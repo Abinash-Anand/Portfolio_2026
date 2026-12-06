@@ -258,8 +258,9 @@ export function startScrollSceneEngine(): () => void {
         const offsetX = pointerEnabled ? pointerX - pointerRect.left - pointerRect.width / 2 : 0;
         const offsetY = pointerEnabled ? pointerY - pointerRect.top - pointerRect.height / 2 : 0;
         writes.push(() => {
-          writeVariable(activeTarget, project ? "--project-x" : "--mag-x", `${project ? offsetX / Math.max(1, pointerRect.width) * 10 : offsetX * 0.12}px`);
-          writeVariable(activeTarget, project ? "--project-y" : "--mag-y", `${project ? offsetY / Math.max(1, pointerRect.height) * 8 : offsetY * 0.12}px`);
+          // Magnetic buttons lean toward the pointer by at most 8 px (B09).
+          writeVariable(activeTarget, project ? "--project-x" : "--mag-x", `${project ? offsetX / Math.max(1, pointerRect.width) * 10 : clamp(offsetX * 0.12, -8, 8)}px`);
+          writeVariable(activeTarget, project ? "--project-y" : "--mag-y", `${project ? offsetY / Math.max(1, pointerRect.height) * 8 : clamp(offsetY * 0.12, -8, 8)}px`);
         });
       }
       previousPointerTarget = activeTarget;
@@ -306,7 +307,7 @@ export function startScrollSceneEngine(): () => void {
       pointerX = event.clientX;
       pointerY = event.clientY;
       pointerPresent = true;
-      pointerTarget = (event.target as Element).closest<HTMLElement>(".project-row, .magnetic-anchor .magnetic");
+      pointerTarget = (event.target as Element).closest<HTMLElement>(".project-row, .magnetic-anchor .magnetic, .contact-action.magnetic");
       cursorDirty = true;
       requestRender();
     };
