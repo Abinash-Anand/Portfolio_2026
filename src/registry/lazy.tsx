@@ -15,6 +15,8 @@ export function lazyView<P extends object>(load: () => Promise<{ default: Compon
   loading.add(pending);
   const View = lazy(() => pending);
   return function LazyBlock(props: P) {
-    return <Suspense fallback={null}><View {...props} /></Suspense>;
+    // Until the view arrives, hold a screen of space so the content after it starts below the fold and does not
+    // jump into view (no layout shift, M4.3).
+    return <Suspense fallback={<div className="lazy-view-placeholder" aria-hidden="true" />}><View {...props} /></Suspense>;
   };
 }

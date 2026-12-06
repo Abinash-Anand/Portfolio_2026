@@ -319,6 +319,7 @@ export function startScrollSceneEngine(): () => void {
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey) return; // pinch-zoom gesture, never intercept
       if ((event.target as Element | null)?.closest?.(".overlay-scroll")) return; // the overlay's own nested scroll container handles itself
+      if (document.body.classList.contains("overlay-open")) return; // an open overlay: never scroll the page behind it
       const raw = normalizedWheelDelta(event);
       if (Math.abs(raw) <= wheelPassThrough) return; // slow/normal/fast scrolling: untouched, native handles it
       event.preventDefault();

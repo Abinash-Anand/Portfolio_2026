@@ -1120,3 +1120,6 @@ html[data-shared-open] .cs-title-rise { animation:none; }
   .project-feature-foot { flex-direction:column;align-items:stretch; }
   .project-feature-cta { text-align:center; }
 }
+
+/* On-demand block views (src/registry/lazy.tsx): a screen of space while the view loads, so nothing after it shifts. */
+.lazy-view-placeholder { min-height:100svh; }

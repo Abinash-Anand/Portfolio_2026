@@ -5,6 +5,9 @@ import { expect, test } from "@playwright/test";
 
 test("keyboard focus opens a row with its line and Discuss a project; Enter opens the pop-up", async ({ page }) => {
   await page.goto("/");
+  // Sections above load on demand; act once they have rendered so the rows stay put.
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator(".contact-title")).toBeAttached();
   const row = page.locator(".service-row").first();
   await row.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
   const open = page.locator(".service-item").first().locator(".service-open");
@@ -24,6 +27,9 @@ test("keyboard focus opens a row with its line and Discuss a project; Enter open
 test("hovering a row opens it and turns the arrow", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "fine pointer only");
   await page.goto("/");
+  // Sections above load on demand; act once they have rendered so the rows stay put.
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator(".contact-title")).toBeAttached();
   const item = page.locator(".service-item").nth(1);
   await item.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
   const arrow = item.locator(".service-row i");
@@ -35,6 +41,9 @@ test("hovering a row opens it and turns the arrow", async ({ page }, info) => {
 
 test("Tab from an open row reaches Discuss a project and keeps the row open", async ({ page }) => {
   await page.goto("/");
+  // Sections above load on demand; act once they have rendered so the rows stay put.
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator(".contact-title")).toBeAttached();
   const item = page.locator(".service-item").first();
   const row = item.locator(".service-row");
   await row.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
