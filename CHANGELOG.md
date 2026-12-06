@@ -3438,3 +3438,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M1.4: Engine: multi-stop keyframes
 
 - Scroll layers accept any number of keyframe stops (`"0:40, .2:0, .6:0, 1:-60"`) next to the three-value form, which samples exactly as before (`src/engine/keyframes.ts`, `tests/keyframes.test.mjs`). `m.layer()` also takes `blur`.
+
+## 2026-12-06 — M1.5: Engine: pinned scrubbed scenes
+
+- New `pinned_scene` primitive: a tall track with a sticky stage. While it is held, `--scene-progress` runs 0 → 1 and its layers follow scroll 1:1 with no lag. Scrolling stays native. The pin is removed under reduced motion, on screens under 560 px tall, and on phones when `pinOnPhone` is false. e2e: `e2e/pinned-scene.spec.ts`.

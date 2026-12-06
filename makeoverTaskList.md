@@ -36,7 +36,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M1.2](#m1-2) | Spacing scale + section rhythm | B00 | M1.1 | done |
 | [M1.3](#m1-3) | Motion tokens | B00 | — | done |
 | [M1.4](#m1-4) | Engine: multi-stop keyframes | B00 | — | done |
-| [M1.5](#m1-5) | Engine: pinned scrubbed scenes | B00 | M1.4 | todo |
+| [M1.5](#m1-5) | Engine: pinned scrubbed scenes | B00 | M1.4 | done |
 | [M1.6](#m1-6) | Engine: depth on phones | B00 | M1.4 | todo |
 | [M1.7](#m1-7) | Reveal, count-up and odometer primitives | B00 | M1.3 | todo |
 | [M1.8](#m1-8) | Preview card | B00, B10 | M1.3 | todo |
@@ -542,3 +542,4 @@ projects per capability (M2.8).
 - 2026-12-06: M1.2 done: section padding 128/72 px and gutters 61/20 px via --section-y/--page-gutter; section-level gaps snapped to the 8 px scale; last project track and the education track shortened (empty bands).
 - 2026-12-06: M1.3 done: durations stagger/micro/quick/base/reveal and eases out/in-out; stagger sequences are multiples of 60 ms; no raw durations or curves outside the token layer.
 - 2026-12-06: M1.4 done: src/engine/keyframes.ts parses N progress:value stops; the three-value form samples identically (tests/keyframes.test.mjs compares with the old sampler); home pixel diff equal to run-to-run noise; LayerSpec gains blur.
+- 2026-12-06: M1.5 done: pinned_scene primitive (length/phoneLength svh, pinOnPhone); engine 'pinned' origin runs --scene-progress 0→1 while the stage is held, layers scrubbed (no damping, full strength); pin removed under reduced motion, <560 px tall, phone opt-out. e2e/pinned-scene.spec.ts. Home scroll budget recorded: 15.7 screens desktop, 15.2 phone (ux:check). Note: registeredTypes.ts gained pinned_scene, so the API needs the same release to accept it in published pages. JS at 130.0 KB; M1.10 next.
