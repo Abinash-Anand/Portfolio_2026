@@ -113,3 +113,31 @@ test("cover titles fit their column at 320, 360 and 390 px without breaking word
     await context.close();
   }
 });
+
+test("the title morph takes 450 ms and works from the home scenes; Back and Escape still close (M3.5)", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "fine pointer only");
+  await page.goto("/");
+  await page.evaluate(() => {
+    (window as unknown as { durations: number[] }).durations = [];
+    new MutationObserver(() => {
+      const copy = document.querySelector(".shared-title");
+      for (const animation of copy?.getAnimations() ?? []) (window as unknown as { durations: number[] }).durations.push(Number(animation.effect?.getTiming().duration));
+    }).observe(document.body, { childList: true, subtree: true, attributes: true });
+  });
+  const link = page.locator(".project-scene-title a", { hasText: "Code Sentinel" });
+  await link.evaluate((element) => {
+    const scene = element.closest(".project-scene") as HTMLElement;
+    scrollTo({ top: scene.getBoundingClientRect().top + scrollY + (scene.offsetHeight - innerHeight) * 0.3, behavior: "instant" });
+  });
+  await link.click();
+  await expect(overlay(page).locator(".detail-title")).toHaveText("Code Sentinel");
+  await expect(page.locator(".shared-title")).toHaveCount(0);
+  const durations = await page.evaluate(() => (window as unknown as { durations: number[] }).durations);
+  expect(durations).toContain(450);
+  await page.goBack();
+  await expect(overlay(page)).toHaveCount(0);
+  await page.goForward();
+  await expect(overlay(page).locator(".detail-title")).toHaveText("Code Sentinel");
+  await page.keyboard.press("Escape");
+  await expect(overlay(page)).toHaveCount(0);
+});

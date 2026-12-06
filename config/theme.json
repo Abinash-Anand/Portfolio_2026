@@ -182,7 +182,8 @@
       "micro": "120ms",
       "quick": "220ms",
       "base": "360ms",
-      "reveal": "700ms"
+      "reveal": "700ms",
+      "morph": "450ms"
     }
   },
   "shadow": {

@@ -234,7 +234,7 @@ function Architecture({ project, labels, caseStudy, detail, chapters, active }: 
   );
 }
 
-/** Moves a copy of the clicked row's title into this page's header (SPEC §2.3), with the Web Animations API. */
+/** Moves a copy of the clicked row's title into this page's header (SPEC §2.3, B10: 450 ms), with the Web Animations API. */
 export function useSharedTitle(article: React.RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const from = takeSharedTitle();
@@ -247,7 +247,7 @@ export function useSharedTitle(article: React.RefObject<HTMLElement | null>) {
     const scale = parseFloat(getComputedStyle(target).fontSize) / parseFloat(copy.style.fontSize);
     const animation = copy.animate(
       [{ transform: "none", color: getComputedStyle(copy).color }, { transform: `translate(${to.left - from.rect.left}px, ${to.top - from.rect.top}px) scale(${scale})`, color: getComputedStyle(target).color }],
-      { duration: parseFloat(tokens.getPropertyValue("--duration-reveal")) || 700, easing: tokens.getPropertyValue("--ease-out").trim() || "ease-out", fill: "forwards" },
+      { duration: parseFloat(tokens.getPropertyValue("--duration-morph")) || 450, easing: tokens.getPropertyValue("--ease-out").trim() || "ease-out", fill: "forwards" },
     );
     const finish = () => { copy.remove(); target.style.visibility = ""; endSharedOpen(); };
     animation.onfinish = finish;
