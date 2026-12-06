@@ -6,6 +6,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function addScene(page: Page, attributes = "") {
   await page.goto("/");
+  // Block views load on demand (src/registry/lazy.tsx); measure once the page has its full height.
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator(".contact, #contact").first()).toBeAttached();
   await page.evaluate((extra) => {
     const host = document.createElement("div");
     host.innerHTML = `<div class="pinned-track" id="pin-test" data-scroll-scene data-scene-origin="pinned" style="--pin-length:300svh;--pin-length-phone:200svh" ${extra}>`

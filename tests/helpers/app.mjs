@@ -1,3 +1,4 @@
+import React from "react";
 // Loads the real presentation layer (src/App.tsx and everything it imports) for server-side rendering in node:test,
 // transpiling TypeScript/TSX on demand. Only true platform seams are replaced: the scroll engine (a browser effect),
 // createPortal (no DOM), and the two modules that use Vite's import.meta.glob (content snapshot, site bundle).
@@ -61,6 +62,16 @@ export function createLoader(mocks = {}) {
 export function loadApp(defaultStore) {
   const load = createLoader({
     "src/useParallaxEngine": { useScrollSceneEngine: () => {} },
+    "src/engine/sceneEngine": { useScrollSceneEngine: () => {} },
+    // Block views load on demand in the browser (src/registry/lazy.tsx); here each view resolves before the tests render.
+    "src/registry/lazy": () => ({
+      viewsLoaded: () => Promise.resolve(),
+      lazyView: (load) => {
+        let View = null;
+        void load().then((module) => { View = module.default; });
+        return (props) => (View ? React.createElement(View, props) : null);
+      },
+    }),
     "react-dom": { createPortal: () => null },
     "src/app/application/portfolioProjects": { portfolioStore: defaultStore },
     // The case study view is lazy-loaded in the browser; server rendering in tests uses it directly.

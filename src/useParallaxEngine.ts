@@ -64,8 +64,9 @@ function layoutTop(element: HTMLElement) {
   return top;
 }
 
-export function useScrollSceneEngine() {
-  useEffect(() => {
+/** Starts the shared scene engine on the current document; returns the function that stops it. */
+export function startScrollSceneEngine(): () => void {
+  {
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const finePointer = matchMedia("(pointer: fine)");
     const layerCache = new WeakMap<HTMLElement, ScrollLayer>();
@@ -352,7 +353,12 @@ export function useScrollSceneEngine() {
       document.fonts.removeEventListener("loadingdone", invalidateGeometry);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, []);
+  }
+}
+
+/** The engine as a hook, for code that bundles it eagerly. The site loads it on demand (src/engine/sceneEngine.ts). */
+export function useScrollSceneEngine() {
+  useEffect(() => startScrollSceneEngine(), []);
 }
 
 export const useParallaxEngine = useScrollSceneEngine;
