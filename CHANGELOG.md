@@ -3498,3 +3498,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M2.8: Capabilities
 
 - Capabilities (B09): each row's title rises from a mask. Hovering a row, or reaching it with Tab, opens it beneath with its one line and "Discuss a project"; the arrow turns. A click or Enter still opens the capability pop-up.
+
+## 2026-12-06 — M2.9: Contact finale
+
+- Contact finale (B09): the background darkens as the section arrives; the headline rises word by word and settles into place; the grid drifts slower behind it; the email and booking buttons lean toward a mouse pointer by at most 8 px (never on touch).
