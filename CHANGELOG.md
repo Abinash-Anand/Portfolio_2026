@@ -3534,3 +3534,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M4.3: Performance pass
 
 - Performance (headless Chromium): largest paint under 0.5 s, layout shift at most 0.035, interaction at most 128 ms, scrolling at 60 fps median, 124 KB of initial script. Sections that load on demand no longer push content down while they load.\n- The mouse wheel over an open case study's top bar no longer scrolls the page behind it.
+
+## 2026-12-06 — M4.4: Accessibility pass
+
+- Accessibility: no axe findings on any page; a keyboard pass through every page finds each focused element on screen with a visible focus style. The principles panel now shows its keyboard focus.

@@ -60,7 +60,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M4.1](#m4-1) | Reduced-motion pass | all | phase 3 | done |
 | [M4.2](#m4-2) | Phone pass | all | phase 3 | done |
 | [M4.3](#m4-3) | Performance pass | all | phase 3 | done |
-| [M4.4](#m4-4) | Accessibility pass | all | phase 3 | todo |
+| [M4.4](#m4-4) | Accessibility pass | all | phase 3 | done |
 | [M4.5](#m4-5) | Handover to the owner | all | M4.1–M4.4 | todo |
 
 ## Loop protocol (every iteration)
@@ -566,3 +566,4 @@ projects per capability (M2.8).
 - 2026-12-06: M4.1 done: reduced-motion sheets of every page at 1440 and 390 (UX_SHEETS_REDUCED=1 pnpm ux:sheets reduced, test-results/sheets/reduced): static, complete, no pins, posters. Found and fixed: the hero shade turned black (reduced motion forces scroll layers to opacity 1), now hidden. /events shows Not found in the repository build because it has no visible events (visibleWhen, existing behaviour).
 - 2026-12-06: M4.2 done: 320 and 390 px with touch on every page: no sideways scroll (scrollWidth check per page), screens checked (phone-320/390 sheets in the scratchpad), no sticky pinned stage on a 740x390 screen. Hover equivalents: preview card fine-pointer only (rows open on tap), stack tiles tap to fill the used-in card, capability rows tap to the pop-up, event cards show the first moment, cursor hidden on touch.
 - 2026-12-06: M4.3 done (production build, headless Chromium, no GPU; tab-scrolled with 40 wheel steps, one click): LCP 152-492 ms; CLS 0-0.035 (was 0.17-0.35 on /projects and /about: on-demand views now hold 100svh while loading); INP 0-128 ms; frame time median 16.7 ms on every page, p95 16.7-33.3 ms, home desktop 12 of 256 frames over 33 ms; initial JS 124.3 KB of 130. Also fixed: wheel damping scrolled the page behind an open overlay when the pointer was over the overlay bar.
+- 2026-12-06: M4.4 done: ux:check axe 0 on every page at 1440 and 390; keyboard pass (Tab through /, /projects, /about, /events, a case study and an event page at both sizes): every stop comes into view and sits in front, focus styles present (event cards ring the whole card, planes come forward); fixed: the principle panel hid its keyboard focus ring. Contrast during motion: text never fades (masked reveals), contact background mixes from gray-85 (light text 7:1). Pause control on every ambient film; no infinite animation under reduced motion.
