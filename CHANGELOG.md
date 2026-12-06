@@ -3418,3 +3418,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M0.4: Cursor readable on dark surfaces
 
 - The cursor dot uses the light colour with `mix-blend-mode: difference`, so it shows dark on paper and light on dark surfaces (capability pop-up, contact). Checked with screenshots at 1440 px in headless Chromium.
+
+## 2026-12-06 — M0.5: Phone glitches from the audit
+
+- Phone project rows: the small drawings no longer show their tiny labels, which overlapped and were cut off. The capability arrow has a 12 px gap from its title. Education's progress marker now sits between the two chapters instead of in a stray third column on desktop.
