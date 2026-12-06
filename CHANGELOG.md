@@ -3458,3 +3458,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M1.8: Preview card
 
 - Preview card (B00, B10): 480 px with a 16:9 image or film, one line and a key fact. It follows the pointer with a 120 ms lag, flips left at the screen edge, and sits below or above the row so it never covers it. Keyboard focus shows it under the row; Escape or blur hides it; touch opens the row directly. The event card no longer lists moments, which made it too tall; they stay on the event page.
+
+## 2026-12-06 — M1.9: Browser/device frame
+
+- `Frame` primitive: a browser frame (bar with three dots, 14 px corners, card shadow) around images and films. With `depth`, the frame itself carries the parallax (1.15× travel, scale 1.06 → 1).
