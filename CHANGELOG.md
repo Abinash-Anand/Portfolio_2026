@@ -3450,3 +3450,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M1.10: Load scene code on demand
 
 - Initial JS 130.0 → 124.5 KB gzip: the scroll-scene engine and the views of eight home sections (events, engineering, experience, principles, education, contact, results, stack) load on demand. Their props schemas stay in the main bundle, so pages are still validated before they render. A first visit to a section link (`/#experience`) lands on it once the views have rendered; `/#contact` did not scroll at all before. `pnpm ux:check` now runs axe once on-demand views have settled.
+
+## 2026-12-06 — M1.7: Reveal, count-up and odometer primitives
+
+- Masked reveal: headings, labels and notes rise from a clip at full contrast instead of fading from pale grey. Section-header and contact text no longer fade with scroll; that fade also failed colour contrast off-screen.\n- `CountUp` (headline results on home and case studies) counts once when seen, keeps prefixes and suffixes (230+, €1.2M, 12,000), and is read as the final text. Reduced motion shows the final value at once.\n- `Odometer` digits roll with their scene's progress, ready for the experience and education scenes.
