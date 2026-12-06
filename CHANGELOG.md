@@ -3522,3 +3522,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M3.5: Page transitions
 
 - Page transitions (B10): the title travels from the list into the page header in 450 ms; under reduced motion and on touch the page simply opens.
+
+## 2026-12-06 — M4.1: Reduced-motion pass
+
+- Reduced motion: every page checked static and complete. Fixed the hero turning black under reduced motion.

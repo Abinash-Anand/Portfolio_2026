@@ -1040,7 +1040,7 @@ html[data-shared-open] .overlay.open { opacity:1; }
   .project-scene-copy { clip-path:none;transform:none; }
   .project-scene-cta { align-self:stretch;justify-content:center; }
 }
-@media (prefers-reduced-motion: reduce) { .project-scene-copy { clip-path:none;transform:none; } .hero + .projects { margin-top:0; } }
+@media (prefers-reduced-motion: reduce) { .project-scene-copy { clip-path:none;transform:none; } .hero + .projects { margin-top:0; } .hero-shade { display:none; } }
 
 /* Experience on phones and under reduced motion: every role as a card, its year sticking to the top (B04). */
 @media (max-width: 800px), (prefers-reduced-motion: reduce) {

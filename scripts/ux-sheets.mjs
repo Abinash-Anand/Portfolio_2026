@@ -1,6 +1,7 @@
 // Before/after screenshot sheets for the owner (redesignTaskList.md F.0, F.12). Run after `pnpm build`:
 //   pnpm ux:sheets before        # on the old build
 //   pnpm ux:sheets after         # on the new build
+//   UX_SHEETS_REDUCED=1 pnpm ux:sheets reduced   # with reduced motion
 // Every page (and every case-study / event page) at 1440×900 and 390×844 is captured screen by screen, as a visitor
 // scrolling through it sees it (motion on). test-results/sheets/index.html puts all captured labels side by side.
 // Headless Chromium, not a physical device.
@@ -31,7 +32,8 @@ async function waitForServer() {
 }
 
 async function capture(browser, route, [name, width, height]) {
-  const context = await browser.newContext({ viewport: { width, height } });
+  // UX_SHEETS_REDUCED=1 captures with prefers-reduced-motion: reduce (makeoverTaskList.md M4.1).
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: process.env.UX_SHEETS_REDUCED ? "reduce" : "no-preference" });
   const page = await context.newPage();
   await page.goto(BASE + route, { waitUntil: "load" });
   await page.waitForTimeout(900);
