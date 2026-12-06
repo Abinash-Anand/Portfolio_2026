@@ -3414,3 +3414,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M0.3: Tablet overflow in the stack wall
 
 - The stack wall clips its tiles while they assemble (`overflow: clip` on `.stack-field`), so the page no longer scrolls 2 px sideways at 768 px. `pnpm ux:check` now also measures 768 px.
+
+## 2026-12-06 — M0.4: Cursor readable on dark surfaces
+
+- The cursor dot uses the light colour with `mix-blend-mode: difference`, so it shows dark on paper and light on dark surfaces (capability pop-up, contact). Checked with screenshots at 1440 px in headless Chromium.
