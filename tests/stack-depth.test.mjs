@@ -130,7 +130,8 @@ test("content layers may carry a subtle scroll-mapped opacity that settles at fu
 
 test("structural parallax travel is small, and no content layer scales or rotates with scroll", () => {
   // hero-stage and hero-shade: the pinned hero's stage settling to 0.92 under the rising sheet (B01, M2.1).
-  const decorative = /\b(hero-grid|hero-art|hero-stage|hero-shade|scroll-cue|project-visual-backdrop|project-art-layer|project-overlay|contact-grid|detail-art-layer)\b/;
+  // project-scene-title/-cover: the scrubbed project scenes' title slide and frame settle (B02A, M2.2).
+  const decorative = /\b(hero-grid|hero-art|hero-stage|hero-shade|project-scene-title|project-scene-cover|scroll-cue|project-visual-backdrop|project-art-layer|project-overlay|contact-grid|detail-art-layer)\b/;
   const travel = [];
   // Keyframes are "a,b,c" or "progress:value" stops (src/engine/keyframes.ts); travel is the largest value either way.
   const amounts = (raw) => raw.split(",").map((part) => Math.abs(Number(part.includes(":") ? part.split(":")[1] : part)));
@@ -252,9 +253,10 @@ test("project routes round-trip slugs under any base and reject everything else"
   assert.equal(projectPath("/", "a b"), "/projects/a%20b");
 });
 
-test("project rows are real links to their case-study route", () => {
+test("project scenes on home are real links to their case-study route", () => {
   const html = render(fixture);
-  const rows = [...html.matchAll(/<a class="project-row reveal" href="([^"]+)"/g)].map(([, href]) => href);
+  // Home renders one scene per project (M2.2); its title is the link (the Projects page keeps the row list).
+  const rows = [...html.matchAll(/<h3 class="project-scene-title[^"]*"[^>]*><a href="([^"]+)"/g)].map(([, href]) => href);
   const slugs = storeFor(fixture).portfolio.projects.map((project) => project.metadata.slug);
   assert.deepEqual(rows, slugs.map((slug) => projectRoute.projectPath("/", slug)));
   assert.doesNotMatch(html, /<button class="project-row/);

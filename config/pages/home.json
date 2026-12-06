@@ -31,15 +31,10 @@
           }
         },
         {
-          "id": "project-list",
-          "type": "project_list",
+          "id": "project-scenes",
+          "type": "project_scenes",
           "props": {
-            "visualTravel": [
-              44,
-              52,
-              48,
-              58
-            ]
+            "length": 200
           },
           "bind": {
             "projects": "content.projects",
