@@ -399,30 +399,33 @@ a { text-decoration: none; }
 .event-first-moment b { font-weight:var(--font-weight-medium);color:var(--color-ink); }
 .event-body .event-outcome { position:relative;z-index:1;margin:auto 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-12) var(--space-24);color:var(--color-ink);font-size:var(--text-small); }
 .events-list + .text-link { margin-top:var(--space-24); }
-/* How I engineer (engineering_matrix) */
-.engineering-table { width:100%;border-collapse:collapse;table-layout:fixed; }
-.engineering-table th,.engineering-table td { padding:0;border-bottom:1px solid var(--color-line);text-align:center;vertical-align:middle; }
-.engineering-table thead th { padding:0 var(--space-8) var(--space-16);font-size:var(--text-label);font-weight:var(--font-weight-medium);letter-spacing:var(--tracking-120);text-transform:uppercase;color:var(--color-muted);border-bottom:1px solid var(--color-ink); }
-.engineering-table thead td { width:34%;border-bottom:1px solid var(--color-ink); }
-.engineering-table tbody th { padding:var(--space-16) 0;text-align:left;font-size:var(--text-subhead);line-height:var(--leading-105);letter-spacing:var(--tracking-neg-20);font-weight:var(--font-weight-medium);transition:color var(--duration-base) var(--ease-out); }
-.engineering-table[data-active] tbody tr:not([data-on]) th { color:var(--color-muted); }
-.engineering-table thead th[data-on] { color:var(--color-ink); }
-.engineering-mark { display:inline-grid;place-items:center;width:var(--space-44);height:var(--space-44);color:var(--color-ink);vertical-align:middle; }
-.engineering-mark::before { content:"";width:var(--space-12);height:var(--space-12);border:1px solid currentColor;box-sizing:border-box; }
-.engineering-mark--evidence::before { background:currentColor; }
-.engineering-mark:focus-visible { outline:1px solid var(--color-ink);outline-offset:calc(var(--space-4) * -1); }
-.engineering-detail { min-height:var(--space-44);margin:var(--space-24) 0 0;color:var(--color-muted);display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-12); }
-.engineering-legend { display:flex;gap:var(--space-32);margin:var(--space-8) 0 0;padding:0;list-style:none;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;color:var(--color-muted);font-weight:var(--font-weight-medium) }
-.engineering-legend li { display:flex;align-items:center; }
-.engineering-legend .engineering-mark { width:var(--space-24);height:var(--space-24);justify-items:start; }
-.engineering-list { display:none;margin:0;padding:0;list-style:none; }
-.engineering-list > li { padding:var(--space-24) 0;border-top:1px solid var(--color-line); }
-.engineering-list h3 { margin:0;font-size:var(--text-body);font-weight:var(--font-weight-medium);letter-spacing:var(--tracking-none) }
-.engineering-list p { margin:var(--space-8) 0 var(--space-12);color:var(--color-muted); }
-.engineering-list ul { margin:0;padding:0;list-style:none; }
-.engineering-list ul li { display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8); }
-.engineering-line { color:inherit;padding:var(--space-12) 0;border-bottom:1px solid transparent; }
-.engineering-line:hover,.engineering-line:focus-visible { border-bottom-color:currentColor; }
+/* How I engineer (B07A, M2.6): disciplines on the left, the evidence panel on the right, pinned for 140 svh. */
+.engineering { position:relative; }
+.engineering-steps { position:absolute;inset:0;pointer-events:none; }
+.engineering-stage { display:grid;grid-template-columns:minmax(0,384px) minmax(0,1fr);align-content:center;gap:0;padding:var(--space-96) 0 var(--space-48); }
+.engineering-disciplines { display:flex;flex-direction:column;border-top:var(--space-hairline) solid var(--color-ink);padding-right:var(--space-48); }
+.engineering-discipline { display:grid;grid-template-columns:var(--space-32) 1fr auto;align-items:baseline;gap:var(--space-12);min-height:var(--space-48);padding:var(--space-12) 0;border:0;border-bottom:var(--space-hairline) solid var(--color-line);background:transparent;color:var(--color-muted);text-align:left;transition:color var(--duration-quick) var(--ease-out); }
+.engineering-discipline-index,.engineering-discipline-count { font-size:var(--text-label);letter-spacing:var(--tracking-120);font-weight:var(--font-weight-medium); }
+.engineering-discipline-label { font-size:var(--text-lead);letter-spacing:var(--tracking-none);font-weight:var(--font-weight-medium);transition:font-size var(--duration-quick) var(--ease-out); }
+.engineering-discipline[aria-pressed="true"] { color:var(--color-ink); }
+.engineering-discipline[aria-pressed="true"] .engineering-discipline-label { font-size:var(--text-subhead);letter-spacing:var(--tracking-neg-20); }
+.engineering-discipline:hover,.engineering-discipline:focus-visible { color:var(--color-ink); }
+.engineering-discipline:focus-visible { outline:var(--space-2) solid var(--color-ink);outline-offset:var(--space-2); }
+.engineering-panel { display:flex;flex-direction:column;gap:var(--space-24);padding:var(--space-32) 0 0 var(--space-48);border-top:var(--space-hairline) solid var(--color-ink);border-left:var(--space-hairline) solid var(--color-line);animation:engineering-in var(--duration-quick) var(--ease-out); }
+@keyframes engineering-in { from { opacity:0; } }
+.engineering-panel-head h3 { margin:0;font-size:var(--text-heading);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium); }
+.engineering-summary { margin:0;max-width:560px;font-size:var(--text-lead);line-height:var(--leading-155);letter-spacing:var(--tracking-none);color:var(--color-muted); }
+.engineering-card { display:grid;grid-template-columns:220px minmax(0,1fr) auto;gap:var(--space-24);align-items:center;padding:var(--space-16);background:var(--color-surface-sunken);border:var(--space-hairline) solid transparent;animation:engineering-card-in var(--duration-reveal) var(--ease-out) backwards;animation-delay:calc(var(--i, 0) * var(--duration-stagger));transition:border-color var(--duration-quick) var(--ease-out); }
+@keyframes engineering-card-in { from { transform:translateY(var(--space-24)); } }
+.engineering-card:hover,.engineering-card:focus-visible { border-color:var(--color-ink); }
+.engineering-card-poster { position:relative;display:block;aspect-ratio:16/9;overflow:clip;background:var(--color-paper); }
+.engineering-card-media { position:absolute;inset:0;width:100%;height:100%;object-fit:cover; }
+.engineering-card-poster .tech-visual { border:0; }
+.engineering-card-copy { display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-8); }
+.engineering-card-project { font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-muted); }
+.engineering-card-claim { font-size:var(--text-lead);line-height:var(--leading-130);letter-spacing:var(--tracking-none);font-weight:var(--font-weight-medium); }
+.engineering-card-arrow { font-size:var(--text-lead); }
+.engineering-to-come { margin:0;padding:var(--space-16) var(--space-24);border:var(--space-hairline) dashed var(--color-gray-183);font-size:var(--text-body);letter-spacing:var(--tracking-none);color:var(--color-muted); }
 .evidence-label { display:inline-block;padding:var(--space-2) var(--space-6);border:1px solid currentColor;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;color:var(--color-ink);font-weight:var(--font-weight-medium) }
 
 .about .section-header h2 { font-size:var(--text-subhead);line-height:var(--leading-130);font-weight:var(--font-weight-medium);max-width:620px;letter-spacing:var(--tracking-neg-20); }
@@ -656,7 +659,7 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
 
 @media (max-width: 800px) {
   .event-row{grid-template-columns:1fr}.event-photo{min-height:0;aspect-ratio:16/10}.event-moments{display:none}.event-row.has-photo .event-first-moment{display:block}.event-body{padding:var(--space-24) var(--space-16)}.event-year{padding:var(--space-16) var(--space-16) 0}
-  .engineering-table,.engineering-legend,.engineering-detail{display:none}.engineering-list{display:block}
+  .engineering-stage{display:block;padding:0}.engineering-disciplines{flex-direction:row;overflow-x:auto;gap:var(--space-8);padding:0 var(--page-gutter) var(--space-16) 0;margin-right:calc(var(--page-gutter) * -1);border-top:0;scrollbar-width:none}.engineering-discipline{display:inline-flex;flex:none;min-height:var(--space-44);padding:0 var(--space-16);border:var(--space-hairline) solid var(--color-line);color:var(--color-ink)}.engineering-discipline-index,.engineering-discipline-count{display:none}.engineering-discipline-label,.engineering-discipline[aria-pressed="true"] .engineering-discipline-label{font-size:var(--text-action);letter-spacing:var(--tracking-120);text-transform:uppercase}.engineering-discipline[aria-pressed="true"]{background:var(--color-ink);color:var(--color-paper);border-color:var(--color-ink)}.engineering-panel{padding:var(--space-24) 0 0;border-left:0}.engineering-card{grid-template-columns:1fr;gap:var(--space-12)}.engineering-card-arrow{display:none}
   .project-detail { width:100%; }
   .detail-intro,.detail-body { padding-left:var(--space-24);padding-right:var(--space-24); }
   .detail-art { margin:var(--space-48) var(--space-24); }

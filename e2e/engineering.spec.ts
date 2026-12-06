@@ -1,46 +1,51 @@
 import { expect, test } from "@playwright/test";
 
-// "How I engineer" (SCHEMA_DRIVEN_ARCHITECTURE.md §8.1): each mark opens the case study it names; hover/focus fills the
-// detail line; below 800 px the same marks are a list.
+// "How I engineer" (B07A, makeoverTaskList.md M2.6): pick a discipline and the panel shows its evidence cards, each
+// opening the case study it names; the buttons expose aria-pressed; projects only tagged show "evidence to come".
+// Simulated input in headless Chromium, not a physical device.
 
-const wide = (width: number | undefined) => (width ?? 0) > 800;
-
-test("each mark opens its project's case study, and focus describes it in the detail line", async ({ page }) => {
+test("picking a discipline shows its evidence, and a card opens the case study", async ({ page }) => {
   await page.goto("/");
-  const desktop = wide(page.viewportSize()?.width);
-  const marks = page.locator(desktop ? ".engineering-table a.engineering-mark" : ".engineering-list a.engineering-line");
-  await expect(marks.first()).toBeAttached();
-  const first = marks.first();
-  const href = await first.getAttribute("href");
+  const buttons = page.locator(".engineering-discipline");
+  await expect(buttons.first()).toBeAttached();
+  await buttons.first().evaluate((element) => element.closest(".engineering")!.scrollIntoView({ block: "start", behavior: "instant" }));
+  // Pick a discipline that has written evidence.
+  const withEvidence = page.locator(".engineering-discipline", { has: page.locator(".engineering-discipline-count:not(:empty)") }).first();
+  await withEvidence.click();
+  await expect(withEvidence).toHaveAttribute("aria-pressed", "true");
+  expect(await buttons.evaluateAll((all) => all.filter((button) => button.getAttribute("aria-pressed") === "true").length)).toBe(1);
+  const label = (await withEvidence.locator(".engineering-discipline-label").textContent())!;
+  await expect(page.locator(".engineering-panel h3")).toHaveText(label);
+  const card = page.locator(".engineering-card").first();
+  await expect(card.locator(".evidence-label")).toBeVisible();
+  const href = await card.getAttribute("href");
   expect(href).toMatch(/^\/projects\/[a-z0-9-]+$/);
-  if (desktop) {
-    await first.focus();
-    await expect(page.locator(".engineering-detail")).toContainText(" · ");
-    await expect(page.locator(".engineering-detail .evidence-label")).toBeVisible();
-  }
-  await first.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
-  await first.click();
+  await card.click();
   await expect(page.locator(".overlay.open")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`${href}$`));
   await page.keyboard.press("Escape");
   await expect(page.locator(".overlay.open")).toHaveCount(0);
 });
 
-test("the matrix is a labelled table on desktop and a list on mobile, never both", async ({ page }) => {
+test("a discipline without written evidence says so, and the buttons work by keyboard", async ({ page }) => {
   await page.goto("/about");
-  const desktop = wide(page.viewportSize()?.width);
-  await expect(page.locator(".engineering-table")).toBeVisible({ visible: desktop });
-  await expect(page.locator(".engineering-list")).toBeVisible({ visible: !desktop });
-  await expect(page.locator(".engineering-table caption")).toHaveText("Every layer, with evidence.");
-  expect(await page.locator(".engineering-table th[scope=row]").count()).toBeGreaterThan(0);
-  for (const label of await page.locator(".engineering-table a.engineering-mark").evaluateAll((links) => links.map((link) => link.getAttribute("aria-label")))) expect(label).toMatch(/ · .+ — /);
+  const empty = page.locator(".engineering-discipline", { has: page.locator(".engineering-discipline-count:empty") }).first();
+  test.skip(!(await empty.count()), "every discipline has evidence in this content");
+  await empty.focus();
+  await page.keyboard.press("Enter");
+  await expect(empty).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".engineering-to-come")).toBeVisible();
+  await expect(page.locator(".engineering-card")).toHaveCount(0);
 });
 
-test("reduced motion: the matrix is fully visible", async ({ browser }) => {
+test("reduced motion: the section is fully visible and still switches", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.goto("/");
   await page.evaluate(() => document.getElementById("engineering")?.scrollIntoView({ behavior: "instant" }));
   await expect(page.locator("#engineering h2")).toBeVisible();
+  const second = page.locator(".engineering-discipline").nth(1);
+  await second.click();
+  await expect(second).toHaveAttribute("aria-pressed", "true");
   await context.close();
 });

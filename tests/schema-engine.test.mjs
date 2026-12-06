@@ -280,8 +280,10 @@ test("engineering matrix: filled marks need discipline-tagged evidence, outlined
   }));
   assert.ok(matrix.flat().some((mark) => mark?.level === "evidence"), "the fixture exercises filled marks");
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture) }));
-  assert.match(html, /<table class="engineering-table"><caption class="visually-hidden">/);
-  assert.match(html, /<th scope="row">/);
+  // B07A (M2.6): disciplines as toggle buttons and the first one's evidence panel.
+  assert.match(html, /<div class="engineering-disciplines" role="group" aria-label="[^"]+">/);
+  assert.equal((html.match(/class="engineering-discipline" aria-pressed="true"/g) ?? []).length, 1);
+  assert.equal((html.match(/class="engineering-discipline"/g) ?? []).length, portfolio.disciplines.length);
 });
 
 test("visibleWhen: empty events hide the Field log section and the /events route; events show both", () => {
