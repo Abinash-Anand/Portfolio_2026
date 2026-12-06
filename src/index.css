@@ -69,7 +69,7 @@
 }
 
 @property --reveal-y {
-  syntax: "<length>";
+  syntax: "<length-percentage>";
   inherits: false;
   initial-value: 0px;
 }
@@ -196,7 +196,11 @@ a { text-decoration: none; }
 .page-links a,.text-link { color: inherit; text-decoration: none; text-transform: uppercase; font-size: var(--text-label); letter-spacing:var(--tracking-120); border-bottom: 1px solid transparent; padding: var(--space-12) 0; display: inline-block;font-weight:var(--font-weight-medium) }
 .page-links a:hover,.page-links a:focus-visible,.page-links a[aria-current="page"],.text-link:hover,.text-link:focus-visible { border-bottom-color: currentColor; }
 .not-found p { max-width: 400px; margin: 0 0 var(--space-24); color: var(--color-muted); }
-.reveal .reveal-label,.reveal .reveal-heading,.reveal .reveal-meta,.principle-layout.reveal { --reveal-opacity: 0; --reveal-y: 26px; transition: --reveal-opacity var(--duration-reveal) var(--ease-out), --reveal-y var(--duration-reveal) var(--ease-out); }
+/* Masked reveal (B00): text rises by its own height while a clip at its resting edge shrinks by the same amount, so
+   it is either hidden or at full contrast, never faded. One variable drives both (translate % and inset % are both
+   of the element's height). */
+.reveal .reveal-label,.reveal .reveal-heading,.reveal .reveal-meta { --reveal-y: 100%; clip-path: inset(-0.2em -0.6em var(--reveal-y) -0.6em); transition: --reveal-y var(--duration-reveal) var(--ease-out); }
+.principle-layout.reveal { --reveal-opacity: 0; --reveal-y: 26px; transition: --reveal-opacity var(--duration-reveal) var(--ease-out), --reveal-y var(--duration-reveal) var(--ease-out); }
 .project-row.reveal,.service-row.reveal { opacity: 0; transition: opacity var(--duration-reveal) var(--ease-out), padding var(--duration-base) var(--ease-out); }
 .stack-tile.reveal { opacity: 0; transition: opacity var(--duration-reveal) var(--ease-out) calc(min(var(--tile-col, 0), 5) * var(--duration-stagger)); }
 .reveal .contact-actions { opacity: 0; transition: opacity var(--duration-reveal) var(--ease-out) var(--duration-quick); }
@@ -901,3 +905,11 @@ html[data-shared-open] .overlay.open { opacity:1; }
   .pinned-track { height:auto; }
   .pinned-stage { position:relative;height:auto; }
 }
+
+/* Odometer digits (src/primitives/CountUp.tsx): each column rolls from its start digit to its digit as the scene's
+   --scene-progress runs 0 → 1. Under reduced motion the final digit shows. */
+.odometer { display:inline-block; }
+.odometer-digits { display:inline-flex; }
+.odometer-digit { display:inline-block;height:1em;line-height:var(--leading-100);overflow:clip; }
+.odometer-column { display:flex;flex-direction:column;line-height:var(--leading-100);transform:translateY(calc(-1em * (var(--odometer-from) + (var(--odometer-to) - var(--odometer-from)) * var(--scene-progress, 1)))); }
+@media (prefers-reduced-motion: reduce) { .odometer-column { transform:translateY(calc(-1em * var(--odometer-to))); } }

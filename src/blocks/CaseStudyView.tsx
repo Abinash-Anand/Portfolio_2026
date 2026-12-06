@@ -10,6 +10,7 @@ import { ExplodedStack } from "./ExplodedStack.tsx";
 import { Media } from "./Media.tsx";
 import { hasProjectSummary } from "./ProjectList.tsx";
 import { titleFit } from "./titleFit.ts";
+import { CountUp } from "../primitives/CountUp.tsx";
 
 // A project's case study in the standard parts (redesign SPEC §2.1): cover, results, then brief, architecture with
 // its layer chapters, decisions, principles and learnings, each listed in a sticky contents index that follows the
@@ -297,7 +298,7 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
         </div>
         {metadata.media && <Media media={metadata.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" />}
       </header>
-      {headline.length > 0 && <ul className="cs-results">{headline.map((result) => <li key={`${result.value}-${result.label}`}><b>{result.value}</b><span>{result.label}</span></li>)}</ul>}
+      {headline.length > 0 && <ul className="cs-results">{headline.map((result) => <li key={`${result.value}-${result.label}`}><b><CountUp value={result.value} /></b><span>{result.label}</span></li>)}</ul>}
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>
         {parts.length > 0 && <ContentsIndex parts={parts} active={active ?? ids[0]!} label={l.contents} />}
         <div className="cs-parts">

@@ -91,7 +91,10 @@ async function measure(browser, route, [name, width, height]) {
       .observe({ type: "longtask", buffered: true });
   });
   await page.goto(BASE + route, { waitUntil: "load" });
-  await page.waitForTimeout(500);
+  // Block views load on demand (src/registry/lazy.tsx); check the page once they have rendered and their colour
+  // transitions have finished, not mid-fade.
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(900);
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const screens = await page.evaluate(() => +((document.querySelector(".overlay.open .overlay-scroll") ?? document.documentElement).scrollHeight / innerHeight).toFixed(1));
   await page.evaluate(() => { window.__longTasks.length = 0; });

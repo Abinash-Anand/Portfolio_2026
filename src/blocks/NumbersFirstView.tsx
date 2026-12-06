@@ -2,6 +2,7 @@ import type { Portfolio, PortfolioResult } from "../app/domain/portfolioData.ts"
 import { cx, useMotion } from "../engine/motion.ts";
 import { shownInHero } from "./featuredProjects.ts";
 import type { NumbersFirstProps } from "./NumbersFirst.tsx";
+import { CountUp } from "../primitives/CountUp.tsx";
 
 type Project = Portfolio["projects"][number];
 type Experience = Portfolio["experience"][number];
@@ -27,7 +28,7 @@ export default function NumbersFirst({ eyebrow, title, results, projects, experi
             return (
               <li key={`${result.source.kind}:${result.source.id}:${index}`}>
                 <a className={cx("result-item", motion.reveal)} href={actions.href("onProjectOpen", payload)} onClick={actions.link("onProjectOpen", payload)}>
-                  <b>{result.value}</b><span>{result.label}</span><small>{source} <span aria-hidden="true">↗</span></small>
+                  <b><CountUp value={result.value} /></b><span>{result.label}</span><small>{source} <span aria-hidden="true">↗</span></small>
                 </a>
               </li>
             );
@@ -39,7 +40,7 @@ export default function NumbersFirst({ eyebrow, title, results, projects, experi
           return (
             <li key={`${result.source.kind}:${result.source.id}:${index}`}>
               <a className={cx("result-item", motion.reveal)} href={actions.href("onExperienceOpen", payload)} onClick={actions.link("onExperienceOpen", payload)}>
-                <b>{result.value}</b><span>{result.label}</span><small>{source} <span aria-hidden="true">↗</span></small>
+                <b><CountUp value={result.value} /></b><span>{result.label}</span><small>{source} <span aria-hidden="true">↗</span></small>
               </a>
             </li>
           );

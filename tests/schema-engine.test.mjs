@@ -70,8 +70,9 @@ test("numbers first renders repository results with case-study and role links", 
   const store = storeFor(realDocument);
   const html = renderToStaticMarkup(React.createElement(App, { store, bundle: parseSiteBundle(redesignConfig(), registeredTypes) }));
   assert.match(html, /class="results page-section" id="results"/);
-  assert.match(html, /href="\/projects\/parkrabbit"[^>]*><b>500\+<\/b>/);
-  assert.match(html, /href="\/experience#letstream"[^>]*><b>40%<\/b>/);
+  // Values count up (src/primitives/CountUp.tsx); screen readers get the final text, which the markup carries as written.
+  assert.match(html, /href="\/projects\/parkrabbit"[^>]*><b><span><span aria-hidden="true" class="count-up-digits">500\+<\/span><span class="visually-hidden">500\+<\/span>/);
+  assert.match(html, /href="\/experience#letstream"[^>]*><b><span><span aria-hidden="true" class="count-up-digits">40%<\/span><span class="visually-hidden">40%<\/span>/);
   assert.match(html, /Letstream · Software Development Engineer I/);
   // That layout sets no limit: the first six results in content order.
   assert.equal((html.match(/class="result-item/g) ?? []).length, 6);
