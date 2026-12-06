@@ -3502,3 +3502,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M2.9: Contact finale
 
 - Contact finale (B09): the background darkens as the section arrives; the headline rises word by word and settles into place; the grid drifts slower behind it; the email and booking buttons lean toward a mouse pointer by at most 8 px (never on touch).
+
+## 2026-12-06 — M3.1: Case study
+
+- Case study (B03): the cover film sits in a browser frame with depth and the title rises in. Each technical decision shows its title and decision, with the reasoning and alternatives behind a toggle. The next project's title grows in at the end. On phones each layer's name sticks above its chapters.
