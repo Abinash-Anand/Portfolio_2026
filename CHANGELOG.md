@@ -3478,3 +3478,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M2.3: Experience
 
 - Experience (B04): pinned for 60 svh per role. The year rolls like an odometer as the role changes, the role list fills, and the role card slides in from the right with its metrics as stat chips. The next role waits behind it. On phones and under reduced motion every role is a card with its year sticking to the top. "Read full story" opens the same overlay as before.
+
+## 2026-12-06 — M2.4: Field log
+
+- Field log (B05): every event is a card that opens its event page; the project and outside links inside it keep their own targets. Hovering or focusing a card eases its photo in and slides the moments up over it. An event without a photo or moments is a text card. On phones the first moment sits under the photo.\n- The preview card now appears on the Projects page rows (cover, outcome, key number), as on B10.
