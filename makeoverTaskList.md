@@ -42,7 +42,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M1.8](#m1-8) | Preview card | B00, B10 | M1.3 | done |
 | [M1.9](#m1-9) | Browser/device frame | B00 | M0.2 | done |
 | [M1.10](#m1-10) | Load scene code on demand (JS budget) | B00 | M1.5 | done |
-| [M1.11](#m1-11) | Navigation | B01 | M1.1, M1.3 | todo |
+| [M1.11](#m1-11) | Navigation | B01 | M1.1, M1.3 | done |
 | [M2.1](#m2-1) | Hero | B01 | M1.5, M1.7 | todo |
 | [M2.2](#m2-2) | Products, one scene per project | B02A | M1.5, M1.7, M1.9 | todo |
 | [M2.3](#m2-3) | Experience | B04 | M1.5, M1.7 | todo |
@@ -548,3 +548,4 @@ projects per capability (M2.8).
 - 2026-12-06: M1.7 done: masked reveal (rise by own height under a matching clip, 700 ms, 60 ms stagger, full contrast); section-header and contact text layers lose their opacity fades (axe found them at 30-40 % once the scan waited for settle); CountUp (results, case-study headline numbers; screen readers read the final text) and Odometer (CSS columns on --scene-progress) in src/primitives/CountUp.tsx; parser tests/countable.test.mjs; e2e/count-up.spec.ts.
 - 2026-12-06: M1.8 done: FloatingPreview grown into the shared card: 480 px (token preview-card), 16:9 media, one line + key fact (PreviewBody); right of the pointer, flips at the edge, anchored below/above the row so it never covers it; 120 ms lag; scale-in from .96; Escape and blur hide it; touch opens the row. Event moments moved out of the card (too tall); still on the event page. e2e/preview.spec.ts.
 - 2026-12-06: M1.9 done: src/primitives/Frame.tsx (bar with three dots, 14 px radius token frame, 26 px bar token frame-bar, approved preview shadow since the theme schema allows only that shadow); depth on the frame (1.15x travel, scale 1.06 -> 1, phone 0.6). tests/frame.test.mjs. Used from M2.2, M3.1, M3.2.
+- 2026-12-06: M1.11 done: translucent once scrolled; the section in view (its own eyebrow on the page) next to the wordmark; progress line under the bar; phone: 44 px MENU button (menuLabel in site.json, optional) opening the links plus contact, keyboard and Escape. e2e/navigation.spec.ts.

@@ -3462,3 +3462,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M1.9: Browser/device frame
 
 - `Frame` primitive: a browser frame (bar with three dots, 14 px corners, card shadow) around images and films. With `depth`, the frame itself carries the parallax (1.15× travel, scale 1.06 → 1).
+
+## 2026-12-06 — M1.11: Navigation
+
+- Navigation (B01): once scrolled, the section in view is named next to the wordmark and the 2 px progress line sits under the bar. On phones a 44 px MENU button opens the links (contact included); it works by keyboard and Escape closes it. The label is `menuLabel` in `config/site.json`; without it phones keep today's bar.
