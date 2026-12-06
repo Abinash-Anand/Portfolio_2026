@@ -248,45 +248,54 @@ a { text-decoration: none; }
 .project-overlay i { position:absolute;right:0;top:-3px;width:6px;height:6px;border-radius:var(--radius-round);background:currentColor; }
 .project-overlay b { position:absolute;right:0;bottom:0;font-size:var(--text-label);font-weight:var(--font-weight-medium);letter-spacing:var(--tracking-120); }
 
-/* Experience: a sticky, scroll-stepped year selector (left) paired with the active entry's content (right).
+/* Experience (B04, M2.3): a pinned scene, 60 svh per role (src/blocks/ExperienceTimelineView.tsx). Older notes:
+   a sticky, scroll-stepped year selector (left) paired with the active entry's content (right).
    One tall track per entry-count gives the sticky panel its scroll runway; equal-height step markers inside it
    are watched by an IntersectionObserver (not a competing scroll loop) to decide which year is "active" as its
    marker crosses the vertical center — the same technique ProjectDetail already uses for chapter progress,
    applied to the main page instead of a nested overlay scroller. */
 .experience-track { position:relative; }
 .experience-steps { position:absolute;inset:0;pointer-events:none; }
-.experience-sticky { position:sticky;top:0;height:100svh;display:flex;align-items:center;border-top:1px solid var(--color-line); }
-.experience-grid { width:100%;display:grid;grid-template-columns:minmax(200px,30%) 1fr;gap:var(--space-64); }
-.experience-selector { position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--space-32);padding-right:var(--space-48);border-right:1px solid var(--color-line);height:100%;justify-content:center; }
-.experience-years-window { --year-row:104px; position:relative;height:calc(var(--year-row) * 3);overflow:hidden;width:100%; }
-.experience-years-window::before,.experience-years-window::after { content:"";position:absolute;left:12%;right:12%;height:1px;background:var(--color-line); }
-.experience-years-window::before { top:var(--year-row); }
-.experience-years-window::after { top:calc(var(--year-row) * 2); }
-.experience-years { transition:transform var(--duration-reveal) var(--ease-out);transform:translateY(calc((1 - var(--active-index, 0)) * var(--year-row))); }
-.experience-year { display:flex;width:100%;height:var(--year-row);align-items:center;justify-content:center;border:0;background:transparent;font-family:inherit;cursor:pointer;font-weight:var(--font-weight-medium);letter-spacing:var(--tracking-none);font-size:var(--text-lead);color:var(--color-muted);opacity:.3;transform:scale(.82);transition:opacity var(--duration-reveal) var(--ease-out),transform var(--duration-reveal) var(--ease-out),color var(--duration-reveal) var(--ease-out),font-size var(--duration-reveal) var(--ease-out); }
-.experience-year[data-distance="0"] { font-size:var(--text-heading);color:var(--color-ink);opacity:1;transform:scale(1);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium) }
-.experience-year[data-distance="-1"],.experience-year[data-distance="1"] { opacity:1;transform:scale(.88); }
-.experience-selector-hint { text-transform:uppercase;font-size:var(--text-label);letter-spacing:var(--tracking-120);color:var(--color-muted);font-weight:var(--font-weight-medium) }
-.experience-selector-state { font-size:var(--text-label);letter-spacing:var(--tracking-120);color:var(--color-muted);font-weight:var(--font-weight-medium) }
-.experience-panel { max-width:620px;opacity:0;transform:translateY(28px);transition:opacity var(--duration-reveal) var(--ease-out),transform var(--duration-reveal) var(--ease-out); }
-.experience-panel.is-entered { opacity:1;transform:translateY(0); }
-.experience-panel-period,.experience-panel-company,.experience-panel-role,.experience-panel-tech,.experience-panel-description,.experience-panel-highlights,.experience-panel-expand { transform:translateY(16px);transition:transform var(--duration-reveal) var(--ease-out); }
-.experience-panel.is-entered .experience-panel-period { transform:translateY(0);transition-delay:0ms; }
-.experience-panel.is-entered .experience-panel-company { transform:translateY(0);transition-delay:calc(var(--duration-stagger) * 0.5); }
-.experience-panel.is-entered .experience-panel-role { transform:translateY(0);transition-delay:calc(var(--duration-stagger) * 1); }
-.experience-panel.is-entered .experience-panel-tech { transform:translateY(0);transition-delay:calc(var(--duration-stagger) * 1.5); }
-.experience-panel.is-entered .experience-panel-description { transform:translateY(0);transition-delay:calc(var(--duration-stagger) * 2); }
-.experience-panel.is-entered .experience-panel-highlights { transform:translateY(0);transition-delay:calc(var(--duration-stagger) * 2.5); }
-.experience-panel.is-entered .experience-panel-expand { transform:translateY(0);transition-delay:calc(var(--duration-stagger) * 3); }
-.experience-panel-period { display:block;text-transform:uppercase;font-size:var(--text-label);letter-spacing:var(--tracking-120);color:var(--color-muted);font-weight:var(--font-weight-medium) }
+.experience-sticky { top:0;display:flex;align-items:center;border-top:var(--space-hairline) solid var(--color-line); }
+.experience-grid { width:100%;display:grid;grid-template-columns:minmax(240px,32%) 1fr;gap:var(--space-64);align-items:center; }
+.experience-selector { display:flex;flex-direction:column;gap:var(--space-32); }
+.experience-year-roll { font-size:var(--text-display);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium); }
+.experience-year-roll .odometer-column { transition:transform var(--duration-reveal) var(--ease-out); }
+.experience-roles { margin:0;padding:0;list-style:none; }
+.experience-roles li { border-top:var(--space-hairline) solid var(--color-line); }
+.experience-roles li:last-child { border-bottom:var(--space-hairline) solid var(--color-line); }
+.experience-roles li[data-state="active"] { border-top-color:var(--color-ink); }
+.experience-year { display:grid;grid-template-columns:var(--space-16) 1fr auto;gap:var(--space-12);align-items:center;width:100%;min-height:var(--space-48);padding:0;border:0;background:transparent;text-align:left;color:var(--color-muted);font-size:var(--text-body);letter-spacing:var(--tracking-none);transition:color var(--duration-quick) var(--ease-out); }
+.experience-year i { width:var(--space-10);height:var(--space-10);border-radius:var(--radius-round);border:var(--space-hairline) solid currentColor;transition:background var(--duration-quick) var(--ease-out); }
+.experience-roles li[data-state] .experience-year i { background:currentColor; }
+.experience-roles li[data-state="active"] .experience-year { color:var(--color-ink);font-weight:var(--font-weight-medium); }
+.experience-year:hover,.experience-year:focus-visible { color:var(--color-ink); }
+.experience-role-year { font-size:var(--text-label);letter-spacing:var(--tracking-120);font-weight:var(--font-weight-medium); }
+.experience-selector-state { font-size:var(--text-label);letter-spacing:var(--tracking-120);color:var(--color-muted);font-weight:var(--font-weight-medium); }
+.experience-stage { position:relative; }
+/* The role card slides in from the right; its metric chips travel a little further (1.15×) for depth. */
+.experience-panel { position:relative;z-index:1;max-width:780px;padding:var(--space-48);background:var(--color-paper);border:var(--space-hairline) solid var(--color-ink);box-shadow:var(--shadow-preview);opacity:0;transform:translateX(var(--space-48));transition:opacity var(--duration-reveal) var(--ease-out),transform var(--duration-reveal) var(--ease-out); }
+.experience-panel.is-entered { opacity:1;transform:none; }
+.experience-panel-chips { transform:translateX(calc(var(--space-48) * .15));transition:transform var(--duration-reveal) var(--ease-out) var(--duration-stagger); }
+.experience-panel.is-entered .experience-panel-chips { transform:none; }
+.experience-panel-top { display:flex;justify-content:space-between;gap:var(--space-24); }
+.experience-panel-period,.experience-panel-tech { margin:0;text-transform:uppercase;font-size:var(--text-label);letter-spacing:var(--tracking-120);color:var(--color-muted);font-weight:var(--font-weight-medium); }
 .experience-panel-company { margin:var(--space-16) 0 0;font-size:var(--text-heading);line-height:var(--leading-98);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium); }
-.experience-panel-role { margin:var(--space-16) 0 0;font-size:var(--text-body);color:var(--color-muted);letter-spacing:var(--tracking-none) }
-.experience-panel-tech { margin:var(--space-24) 0 0;text-transform:uppercase;font-size:var(--text-label);letter-spacing:var(--tracking-120);color:var(--color-muted);font-weight:var(--font-weight-medium) }
-.experience-panel-description { margin:var(--space-24) 0 0;max-width:46ch;font-size:var(--text-lead);line-height:var(--leading-150);letter-spacing:var(--tracking-none); }
-.experience-panel-highlights { list-style:none;margin:var(--space-32) 0 0;padding:var(--space-24) 0 0;border-top:1px solid var(--color-line);display:flex;flex-wrap:wrap;gap:var(--space-12) var(--space-32); }
-.experience-panel-highlights li { font-size:var(--text-small);letter-spacing:var(--tracking-none);color:var(--color-muted); }
-.experience-panel-expand { display:inline-flex;align-items:center;gap:var(--space-6);margin-top:var(--space-32);border:0;background:transparent;padding:0;font-family:inherit;font-size:var(--text-action);letter-spacing:var(--tracking-120);cursor:pointer;color:var(--color-ink);border-bottom:1px solid var(--color-ink);padding-bottom:var(--space-2); }
+.experience-panel-role { margin:var(--space-12) 0 0;font-size:var(--text-body);color:var(--color-muted);letter-spacing:var(--tracking-none); }
+.experience-panel-description { margin:var(--space-24) 0 0;max-width:46ch;font-size:var(--text-lead);line-height:var(--leading-145);letter-spacing:var(--tracking-none); }
+.experience-panel-chips { margin-top:var(--space-24); }
+.experience-stats { display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--space-8);margin:0;padding:0;list-style:none; }
+.experience-stats li { display:flex;flex-direction:column;gap:var(--space-4);padding:var(--space-12) var(--space-16);border:var(--space-hairline) solid var(--color-line);background:var(--color-paper); }
+.experience-stats b { font-size:var(--text-subhead);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-20);font-weight:var(--font-weight-medium); }
+.experience-stats span { font-size:var(--text-small);letter-spacing:var(--tracking-none);color:var(--color-muted); }
+.experience-panel-highlights { list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-8); }
+.experience-panel-highlights li { font-size:var(--text-small);letter-spacing:var(--tracking-none); }
+.experience-panel-expand { display:inline-flex;align-items:center;gap:var(--space-6);min-height:var(--space-44);margin-top:var(--space-24);border:0;border-bottom:var(--space-hairline) solid var(--color-ink);background:transparent;padding:0;color:var(--color-ink);font-size:var(--text-action);letter-spacing:var(--tracking-120);text-transform:uppercase; }
 .experience-panel-expand b { font-weight:var(--font-weight-regular); }
+.experience-next { position:absolute;right:calc(var(--page-gutter) * -1 - var(--space-96));bottom:calc(var(--space-64) * -1);width:min(60%,520px);display:flex;flex-direction:column;gap:var(--space-8);padding:var(--space-32);background:var(--color-surface-sunken);border:var(--space-hairline) solid var(--color-line);transform:rotate(-1.5deg); }
+.experience-next span { font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-muted); }
+.experience-next b { font-size:var(--text-heading);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium);color:var(--color-muted); }
+.experience-cards { display:none; }
 
 /* Engineering stack: a brick wall. Tile widths come from the data (see src/stackLayout.ts); each row fills the grid exactly.
    Every tile draws its own right and bottom hairline and the field draws the top and left edge, so neighbouring tiles share
@@ -631,15 +640,6 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
   .hero-sticky{position:relative;height:auto;overflow:visible}.hero-stage{height:auto;padding:18vh var(--space-24) var(--space-48);display:block}.hero-copy{max-width:none}.hero-title{font-size:var(--text-title);line-height:var(--leading-98);letter-spacing:var(--tracking-neg-50);font-weight:var(--font-weight-medium)}.hero-summary{margin-top:var(--space-32);max-width:none;font-size:var(--text-body);letter-spacing:var(--tracking-none)}.hero-portrait-zone{position:relative;right:auto;top:auto;transform:none;width:min(62vw,280px);margin:var(--space-44) auto 0}.hero-meta{position:relative;top:auto;right:auto;width:auto;margin-top:var(--space-32);align-items:flex-start;text-align:left}.scroll-cue{position:relative;right:auto;bottom:auto;margin-top:var(--space-48)}
   .page-section{padding:var(--section-y) var(--page-gutter)}.section-header{display:block;margin-bottom:var(--space-48)}.section-kicker{margin-bottom:var(--space-48)}.section-header h2{font-size:var(--text-title);letter-spacing:var(--tracking-neg-50);font-weight:var(--font-weight-medium)}.section-note{margin-top:var(--space-24)}
   .hero + .projects{margin-top:-7svh}.project-track{min-height:auto}.project-row{position:relative;top:auto;min-height:310px;grid-template-columns:12% 1fr;padding:var(--space-24) 0}.project-copy{grid-column:2}.project-title{font-size:var(--text-heading);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium)}.project-description{opacity:1;transform:none;font-size:var(--text-small);letter-spacing:var(--tracking-none)}.project-cta{opacity:1}.project-meta{grid-column:2;margin-top:var(--space-16)}.project-visual{position:absolute;right:0;bottom:24px;width:36%;height:96px;opacity:.65}.project-visual .nodes span,.project-visual .pipeline span,.project-visual .radar b,.project-overlay b{display:none}.project-visual .retrieval span{font-size:0;padding:var(--space-5)}
-  .experience-track{height:auto!important}.experience-steps{display:none}.experience-sticky{position:relative;height:auto;display:block;border-top:1px solid var(--color-line);padding:var(--space-32) 0}.experience-grid{display:block}
-  .experience-selector{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:var(--space-24);border-right:0;padding-right:0;height:auto;padding-bottom:var(--space-24);border-bottom:1px solid var(--color-line);margin-bottom:var(--space-32)}
-  .experience-years-window{height:auto;width:auto;overflow:visible}
-  .experience-years-window::before,.experience-years-window::after{content:none}
-  .experience-years{display:flex;flex-direction:row;gap:var(--space-24);transform:none!important;transition:none}
-  .experience-year{width:auto;height:auto;font-size:var(--text-lead);opacity:1;transform:none;padding:var(--space-4) 0;letter-spacing:var(--tracking-none)}
-  .experience-year[data-distance="0"]{font-size:var(--text-lead);opacity:1;font-weight:var(--font-weight-semibold);border-bottom:2px solid var(--color-ink);letter-spacing:var(--tracking-none)}
-  .experience-selector-hint{display:none}
-  .experience-panel{max-width:none}
   .stack-field{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(96px,auto)}.stack-tile{grid-column:span var(--span-sm,1)}.stack-tile button{min-height:96px}.stack-tile-motion{padding:var(--space-12) var(--space-16)}.stack-tile-name{font-size:var(--text-body);letter-spacing:var(--tracking-none)}.stack-tile-foot .stack-tile-ref{display:none}
   .principle-layout{display:block}
   .principle-selector{flex-direction:row;flex-wrap:wrap;gap:var(--space-24) var(--space-32)}
@@ -922,7 +922,7 @@ html[data-shared-open] .overlay.open { opacity:1; }
 .odometer { display:inline-block; }
 .odometer-digits { display:inline-flex; }
 .odometer-digit { display:inline-block;height:1em;line-height:var(--leading-100);overflow:clip; }
-.odometer-column { display:flex;flex-direction:column;line-height:var(--leading-100);transform:translateY(calc(-1em * (var(--odometer-from) + (var(--odometer-to) - var(--odometer-from)) * var(--scene-progress, 1)))); }
+.odometer-column { display:flex;flex-direction:column;line-height:var(--leading-100);transform:translateY(calc(-1em * (var(--odometer-from) + (var(--odometer-to) - var(--odometer-from)) * var(--odometer-progress, var(--scene-progress, 1))))); }
 @media (prefers-reduced-motion: reduce) { .odometer-column { transform:translateY(calc(-1em * var(--odometer-to))); } }
 
 /* Browser frame (src/primitives/Frame.tsx, B00 card family). */
@@ -968,3 +968,9 @@ html[data-shared-open] .overlay.open { opacity:1; }
   .project-scene-cta { align-self:stretch;justify-content:center; }
 }
 @media (prefers-reduced-motion: reduce) { .project-scene-copy { clip-path:none;transform:none; } .hero + .projects { margin-top:0; } }
+
+/* Experience on phones and under reduced motion: every role as a card, its year sticking to the top (B04). */
+@media (max-width: 800px), (prefers-reduced-motion: reduce) {
+  .experience-track{display:none}.experience-cards{display:flex;flex-direction:column;gap:var(--space-16);margin:0;padding:0;list-style:none}.experience-card{position:relative}.experience-card-year{position:sticky;top:58px;z-index:2;display:flex;justify-content:space-between;align-items:baseline;padding:var(--space-12) var(--space-16) var(--space-8);background:var(--color-paper);border:var(--space-hairline) solid var(--color-ink);border-bottom:0}.experience-card-year span:first-child{font-size:var(--text-display-phone);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium)}.experience-card-year span:last-child{font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-muted)}.experience-card .experience-panel{max-width:none;padding:var(--space-16) var(--space-16) var(--space-24);box-shadow:none;border-top:0}.experience-card .experience-panel-top{flex-direction:column;gap:var(--space-4)}.experience-stats{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 801px) { .experience-card-year { top:68px; } }
