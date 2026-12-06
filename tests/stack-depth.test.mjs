@@ -131,8 +131,8 @@ test("content layers may carry a subtle scroll-mapped opacity that settles at fu
 test("structural parallax travel is small, and no content layer scales or rotates with scroll", () => {
   // hero-stage and hero-shade: the pinned hero's stage settling to 0.92 under the rising sheet (B01, M2.1).
   // project-scene-title/-cover: the scrubbed project scenes' title slide and frame settle (B02A, M2.2).
-  // contact-title: the finale headline settling from 0.96 (B09, M2.9).
-  const decorative = /\b(hero-grid|hero-art|hero-stage|hero-shade|project-scene-title|project-scene-cover|contact-title|scroll-cue|project-visual-backdrop|project-art-layer|project-overlay|contact-grid|detail-art-layer)\b/;
+  // contact-title: the finale headline settling from 0.96 (B09, M2.9). cs-next-title: the case study's next title (B03).
+  const decorative = /\b(hero-grid|hero-art|hero-stage|hero-shade|project-scene-title|project-scene-cover|contact-title|cs-next-title|scroll-cue|project-visual-backdrop|project-art-layer|project-overlay|contact-grid|detail-art-layer)\b/;
   const travel = [];
   // Keyframes are "a,b,c" or "progress:value" stops (src/engine/keyframes.ts); travel is the largest value either way.
   const amounts = (raw) => raw.split(",").map((part) => Math.abs(Number(part.includes(":") ? part.split(":")[1] : part)));
@@ -280,7 +280,7 @@ test("project detail renders the standard parts in order, each listed in the con
   assert.deepEqual(index, parts, "every part and layer chapter has exactly one index entry, in reading order");
   assert.equal(parts[0], "brief");
   assert.ok(parts.indexOf("architecture") < parts.indexOf("frontend") && parts.indexOf("frontend") < parts.indexOf("backend"), "layer chapters follow Architecture in tier order");
-  assert.match(html, /<h2 class="detail-title" style="--title-chars:8">Code Sentinel<\/h2>/);
+  assert.match(html, /<h2 class="detail-title" style="--title-chars:8"><span class="cs-title-rise">Code Sentinel<\/span><\/h2>/);
   assert.match(html, /class="cs-planes/);
   assert.equal((html.match(/class="cs-plane[ "]/g) ?? []).length, 3, "one plane per tier, top first");
   for (const absent of ["principles"]) assert.ok(!parts.includes(absent), `${absent} has no content in the fixture, so it is left out`);
@@ -310,4 +310,12 @@ test("the portfolio contract requires four chapter steps and questions", () => {
   const five = structuredClone(fixture);
   five.projectDetail.storySteps = [...five.projectDetail.storySteps, "Result"];
   assert.throws(() => storeFor(five), /storySteps/);
+});
+
+// B03 (M3.1): a technical decision shows its title and decision; why and the alternatives open from a button.
+test("case-study decisions open their reasoning from a toggle button", () => {
+  const html = renderDetail(realDocument, "synthgraph");
+  const toggles = [...html.matchAll(/<button type="button" class="cs-decision-toggle" aria-expanded="false" aria-controls="(cs-decision-more-[^"]+)">/g)];
+  assert.ok(toggles.length > 0, "the real SynthGraph case study has decisions");
+  for (const [, id] of toggles) assert.match(html, new RegExp(`<div class="cs-decision-more" id="${id}">`));
 });

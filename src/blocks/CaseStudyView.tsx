@@ -11,6 +11,7 @@ import { Media } from "./Media.tsx";
 import { hasProjectSummary } from "./ProjectList.tsx";
 import { titleFit } from "./titleFit.ts";
 import { CountUp } from "../primitives/CountUp.tsx";
+import { Frame } from "../primitives/Frame.tsx";
 
 // A project's case study in the standard parts (redesign SPEC §2.1): cover, results, then brief, architecture with
 // its layer chapters, decisions, principles and learnings, each listed in a sticky contents index that follows the
@@ -255,7 +256,31 @@ export function useSharedTitle(article: React.RefObject<HTMLElement | null>) {
   }, [article]);
 }
 
+/** A technical decision (B03, M3.1): title and decision always shown; why and what else was considered open on click. */
+function Decision({ decision, labels }: { decision: NonNullable<CaseStudy["technicalDecisions"]>[number]; labels: Portfolio["labels"]["caseStudy"] }) {
+  const [open, setOpen] = useState(false);
+  const more = Boolean(decision.rationale || decision.alternatives?.length);
+  const id = `cs-decision-more-${decision.id}`;
+  return (
+    <div className={cx("cs-decision", open && "is-open")}>
+      <div>
+        <h4>{more ? <button type="button" className="cs-decision-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>{decision.title}<i aria-hidden="true">+</i></button> : decision.title}</h4>
+        <Paragraphs section={decision.decision} />
+      </div>
+      {more && (
+        <div className="cs-decision-more" id={id}>
+          <div className="cs-decision-more-inner">
+            {decision.rationale && <><p className="cs-kicker">{labels.why}</p><Paragraphs section={decision.rationale} /></>}
+            {decision.alternatives?.map((alternative) => <p className="cs-considered" key={alternative.approach}>{`${labels.considered}: ${alternative.approach}. ${alternative.tradeOff}`}</p>)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function CaseStudyView({ project, detail, labels, projects = [], results = [], videoPause, actions }: CaseStudyViewProps) {
+  const m = useMotion();
   const article = useRef<HTMLElement>(null);
   useSharedTitle(article);
   const l = labels.caseStudy;
@@ -285,10 +310,10 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
   const links = caseStudy?.links ?? metadata.links ?? [];
   return (
     <article className="project-detail cs" ref={article}>
-      <header className={cx("cs-cover", metadata.media && "cs-cover-media")}>
+      <header className={cx("cs-cover", metadata.media && "cs-cover-media")} {...m.scene()}>
         <div>
         <p className="cs-label">{[metadata.kicker ?? metadata.category, metadata.year].filter(Boolean).join(" · ")}</p>
-        <h2 className="detail-title" style={titleFit(metadata.title)}>{metadata.title}</h2>
+        <h2 className="detail-title" style={titleFit(metadata.title)}><span className="cs-title-rise">{metadata.title}</span></h2>
         {(metadata.outcome ?? metadata.description) && <p className="cs-outcome">{metadata.outcome ?? metadata.description}</p>}
         <dl className="cs-meta">
           {metadata.role && <><dt>{l.role}</dt><dd>{metadata.role}</dd></>}
@@ -296,7 +321,7 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
         </dl>
         {links.length > 0 && <ul className="cs-cover-links">{links.map((link) => <li key={link.href}><a href={link.href} target="_blank" rel="noopener noreferrer">{`${link.label} ↗`}</a></li>)}</ul>}
         </div>
-        {metadata.media && <Media media={metadata.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" />}
+        {metadata.media && <Frame depth travel={32} className="cs-cover-frame"><Media media={metadata.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" /></Frame>}
       </header>
       {headline.length > 0 && <ul className="cs-results">{headline.map((result) => <li key={`${result.value}-${result.label}`}><b><CountUp value={result.value} /></b><span>{result.label}</span></li>)}</ul>}
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>
@@ -317,15 +342,7 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
           {hasArchitecture && <PartSection id="architecture" title={l.architecture}><Architecture project={project} labels={l} caseStudy={caseStudy} detail={detail} chapters={chapters} active={active ?? ids[0]!} /></PartSection>}
           {decisions.length > 0 && (
             <PartSection id="decisions" title={l.decisions}>
-              {decisions.map((decision) => (
-                <div className="cs-decision" key={decision.id}>
-                  <div><h4>{decision.title}</h4><Paragraphs section={decision.decision} /></div>
-                  <div>
-                    {decision.rationale && <><p className="cs-kicker">{l.why}</p><Paragraphs section={decision.rationale} /></>}
-                    {decision.alternatives?.map((alternative) => <p className="cs-considered" key={alternative.approach}>{`${l.considered}: ${alternative.approach}. ${alternative.tradeOff}`}</p>)}
-                  </div>
-                </div>
-              ))}
+              {decisions.map((decision) => <Decision key={decision.id} decision={decision} labels={l} />)}
             </PartSection>
           )}
           {principles.length > 0 && (
@@ -341,7 +358,7 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
         </div>
       </div>
       {next && nextPayload && (
-        <p className="cs-next"><span>{l.next}</span><a href={actions.href("onNextOpen", nextPayload)} onClick={actions.link("onNextOpen", nextPayload)}>{`${next.metadata.title} →`}</a></p>
+        <p className="cs-next" {...m.scene()}><span>{l.next}</span><a className="cs-next-title scroll-layer" {...m.layer({ y: "48,0,0", scale: "0.7,1,1", damping: "0.16" })} href={actions.href("onNextOpen", nextPayload)} onClick={actions.link("onNextOpen", nextPayload)}>{`${next.metadata.title} →`}</a></p>
       )}
     </article>
   );

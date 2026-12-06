@@ -1047,3 +1047,28 @@ html[data-shared-open] .overlay.open { opacity:1; }
   .experience-track{display:none}.experience-cards{display:flex;flex-direction:column;gap:var(--space-16);margin:0;padding:0;list-style:none}.experience-card{position:relative}.experience-card-year{position:sticky;top:58px;z-index:2;display:flex;justify-content:space-between;align-items:baseline;padding:var(--space-12) var(--space-16) var(--space-8);background:var(--color-paper);border:var(--space-hairline) solid var(--color-ink);border-bottom:0}.experience-card-year span:first-child{font-size:var(--text-display-phone);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium)}.experience-card-year span:last-child{font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-muted)}.experience-card .experience-panel{max-width:none;padding:var(--space-16) var(--space-16) var(--space-24);box-shadow:none;border-top:0}.experience-card .experience-panel-top{flex-direction:column;gap:var(--space-4)}.experience-stats{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
 }
 @media (prefers-reduced-motion: reduce) and (min-width: 801px) { .experience-card-year { top:68px; } }
+
+/* Case study (B03, M3.1): the cover film in a dark browser frame with depth; the title rises on arrival (not while the
+   shared title travels in); decisions open their reasoning on click; the next project's title grows in at the end;
+   on phones each tier's name sticks above its chapters. */
+.cs .frame { background:var(--color-surface-deep);border-color:var(--color-gray-63); }
+.cs .frame-bar { background:var(--color-gray-56);border-color:var(--color-gray-63); }
+.cs .frame-bar i { background:var(--color-gray-85); }
+.cs-cover-frame .cs-cover-image { border:0; }
+.cs .detail-title { overflow:clip;padding-bottom:.06em; }
+.cs-title-rise { display:block;animation:line-rise var(--duration-reveal) var(--ease-out) backwards;animation-delay:var(--duration-stagger); }
+html[data-shared-open] .cs-title-rise { animation:none; }
+.cs-decision { grid-template-columns:minmax(0,1fr); }
+.cs-decision-toggle { all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-16);width:100%; }
+.cs-decision-toggle i { font-style:normal;transition:rotate var(--duration-base) var(--ease-out); }
+.cs-decision.is-open .cs-decision-toggle i { rotate:45deg; }
+.cs-decision-toggle:focus-visible { outline:var(--space-2) solid var(--color-light);outline-offset:var(--space-4); }
+.cs-decision-more { display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--duration-base) var(--ease-out); }
+.cs-decision.is-open .cs-decision-more { grid-template-rows:1fr; }
+.cs-decision-more-inner { min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s linear var(--duration-base); }
+.cs-decision.is-open .cs-decision-more-inner { visibility:visible;transition-delay:0s;padding-top:var(--space-16); }
+.cs-next { flex-direction:column;align-items:flex-start;gap:var(--space-16);padding:var(--space-96) 0; }
+.cs-next-title { display:inline-block;transform-origin:0 100%;font-size:var(--text-title);line-height:var(--leading-95);letter-spacing:var(--tracking-neg-50);border-bottom:0 !important; }
+@media (max-width: 800px) {
+  .cs-chapter-tier { position:sticky;top:0;z-index:1;padding:var(--space-8) 0;background:var(--color-dark); }
+}

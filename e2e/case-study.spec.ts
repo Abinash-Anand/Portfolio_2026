@@ -96,9 +96,14 @@ test("cover titles fit their column at 320, 360 and 390 px without breaking word
       const title = page.locator(".overlay.open .detail-title");
       await expect(title).toBeVisible();
       const fit = await title.evaluate((element) => {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        const text = [...range.getClientRects()];
+        // Line boxes of the title's text only (the title may wrap its text in a span that rises in, M3.1).
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        const text: DOMRect[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          text.push(...range.getClientRects());
+        }
         const box = element.getBoundingClientRect();
         return { right: Math.max(...text.map((rect) => rect.right)), limit: box.right - parseFloat(getComputedStyle(element).paddingRight), lines: new Set(text.map((rect) => Math.round(rect.top))).size, words: (element.textContent ?? "").trim().split(/\s+/).length };
       });
