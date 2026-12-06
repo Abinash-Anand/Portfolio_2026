@@ -3446,3 +3446,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M1.6: Engine: depth on phones
 
 - Layers can keep their depth on phones with `phone` in `m.layer()` (`data-phone`). The hero portrait and grid, project drawings and contact grid keep 60 % of their travel; every other layer keeps today's attenuation.
+
+## 2026-12-06 — M1.10: Load scene code on demand
+
+- Initial JS 130.0 → 124.5 KB gzip: the scroll-scene engine and the views of eight home sections (events, engineering, experience, principles, education, contact, results, stack) load on demand. Their props schemas stay in the main bundle, so pages are still validated before they render. A first visit to a section link (`/#experience`) lands on it once the views have rendered; `/#contact` did not scroll at all before. `pnpm ux:check` now runs axe once on-demand views have settled.

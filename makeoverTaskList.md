@@ -41,7 +41,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M1.7](#m1-7) | Reveal, count-up and odometer primitives | B00 | M1.3 | todo |
 | [M1.8](#m1-8) | Preview card | B00, B10 | M1.3 | todo |
 | [M1.9](#m1-9) | Browser/device frame | B00 | M0.2 | todo |
-| [M1.10](#m1-10) | Load scene code on demand (JS budget) | B00 | M1.5 | todo |
+| [M1.10](#m1-10) | Load scene code on demand (JS budget) | B00 | M1.5 | done |
 | [M1.11](#m1-11) | Navigation | B01 | M1.1, M1.3 | todo |
 | [M2.1](#m2-1) | Hero | B01 | M1.5, M1.7 | todo |
 | [M2.2](#m2-2) | Products, one scene per project | B02A | M1.5, M1.7, M1.9 | todo |
@@ -544,3 +544,4 @@ projects per capability (M2.8).
 - 2026-12-06: M1.4 done: src/engine/keyframes.ts parses N progress:value stops; the three-value form samples identically (tests/keyframes.test.mjs compares with the old sampler); home pixel diff equal to run-to-run noise; LayerSpec gains blur.
 - 2026-12-06: M1.5 done: pinned_scene primitive (length/phoneLength svh, pinOnPhone); engine 'pinned' origin runs --scene-progress 0→1 while the stage is held, layers scrubbed (no damping, full strength); pin removed under reduced motion, <560 px tall, phone opt-out. e2e/pinned-scene.spec.ts. Home scroll budget recorded: 15.7 screens desktop, 15.2 phone (ux:check). Note: registeredTypes.ts gained pinned_scene, so the API needs the same release to accept it in published pages. JS at 130.0 KB; M1.10 next.
 - 2026-12-06: M1.6 done: data-phone on layers keeps that share of travel below 1100 px; opted in: hero grid and portrait, project drawing, contact grid (0.6). e2e/phone-depth.spec.ts.
+- 2026-12-06: M1.10 done: scene engine (src/engine/sceneEngine.ts) and eight below-the-fold block views (src/registry/lazy.tsx) load on demand, schemas stay eager; initial JS 130.0 → 124.5 KB; first visits to /#section re-land after views render (also fixes /#contact, broken before); ux:check scans after views settle. e2e/deep-link.spec.ts.
