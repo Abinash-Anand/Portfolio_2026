@@ -23,7 +23,7 @@ export type CaseStudyViewProps = {
   readonly labels: Portfolio["labels"];
   readonly projects?: readonly Project[];
   readonly results?: readonly PortfolioResult[];
-  readonly videoPause: string;
+  readonly videoPause?: string;
   readonly actions: NodeActions;
 };
 
@@ -295,7 +295,7 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
         </dl>
         {links.length > 0 && <ul className="cs-cover-links">{links.map((link) => <li key={link.href}><a href={link.href} target="_blank" rel="noopener noreferrer">{`${link.label} ↗`}</a></li>)}</ul>}
         </div>
-        {metadata.media && <Media media={metadata.media} eager pausable={videoPause} className="cs-cover-image" />}
+        {metadata.media && <Media media={metadata.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" />}
       </header>
       {headline.length > 0 && <ul className="cs-results">{headline.map((result) => <li key={`${result.value}-${result.label}`}><b>{result.value}</b><span>{result.label}</span></li>)}</ul>}
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>

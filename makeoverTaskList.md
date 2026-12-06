@@ -534,3 +534,7 @@ projects per capability (M2.8).
 - 2026-12-06: M0.3 done: .stack-field clips its assembling tiles (overflow: clip); ux:check now also checks 768 px, 0 px sideways at all widths.
 - 2026-12-06: M0.4 done: the cursor dot is light with difference blending, so it reads dark on paper and light on dark pop-ups and the contact finale.
 - 2026-12-06: M0.5 done: phone project drawings hide their 7-8 px labels; capability arrow gets a 12 px gap; education marker sits in the middle column. Note: e2e/event-page.spec.ts:8 (mobile) flakes once under full-suite load (focus timing); passes 6/6 alone.
+- 2026-12-06: note for M4.5: a build keeps the dashboard's published copy of `site.json` and of any page the owner
+  customised (`scripts/build-content.ts` `presentationFor`); theme tokens are merged. New layout from this makeover
+  shows live only for pages that are not customised. New block props stay optional so an older published copy still
+  renders (M0.2 `videoPause` falls back to browser controls).

@@ -17,7 +17,7 @@ export type EventDetailViewProps = {
   readonly events?: readonly PortfolioEvent[];
   readonly projects?: readonly PortfolioProjectView[];
   readonly labels: Portfolio["labels"];
-  readonly videoPause: string;
+  readonly videoPause?: string;
   readonly actions: NodeActions;
 };
 
@@ -63,7 +63,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
         </dl>
         {event.links.length > 0 && <ul className="cs-cover-links">{event.links.map((link) => <li key={link.href}><a href={link.href} target="_blank" rel="noopener noreferrer">{`${link.label} ↗`}</a></li>)}</ul>}
         </div>
-        {event.media && <Media media={event.media} eager pausable={videoPause} className="cs-cover-image" />}
+        {event.media && <Media media={event.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" />}
       </header>
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>
         {parts.length > 0 && <ContentsIndex parts={parts} active={active ?? ids[0]!} label={labels.caseStudy.contents} />}
@@ -92,7 +92,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
                       <p className="cs-chapter-tier">{moment.when}</p>
                       <h4 className="cs-layer-title">{moment.title}</h4>
                       <div className="cs-prose"><p>{moment.text}</p></div>
-                      {moment.media && <Media media={moment.media} pausable={videoPause} className="cs-chapter-image" />}
+                      {moment.media && <Media media={moment.media} controls={!videoPause} pausable={videoPause} className="cs-chapter-image" />}
                     </div>
                   ))}
                 </div>

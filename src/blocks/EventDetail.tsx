@@ -12,8 +12,8 @@ const props = z.object({
   events: entities<PortfolioEvent>().optional(),
   projects: entities<PortfolioProjectView>().optional(),
   labels: entity<Portfolio["labels"]>(),
-  /** Accessible name of the pause button on an ambient cover video. */
-  videoPause: z.string().min(1),
+  /** Accessible name of the pause button on an ambient cover video; without it the video shows browser controls (an older published site.json). */
+  videoPause: z.string().min(1).optional(),
 });
 
 const View = lazy(() => import("./EventDetailView.tsx"));
