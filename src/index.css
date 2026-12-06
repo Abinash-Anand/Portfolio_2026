@@ -1080,3 +1080,17 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .cs-timeline .cs-chapter::before { content:"";position:absolute;left:calc(var(--space-24) * -1 - var(--space-4));top:var(--space-24);width:var(--space-8);height:var(--space-8);border-radius:var(--radius-round);background:var(--color-light); }
 @media (min-width: 801px) { .cs-event .cs-meta { display:flex;flex-wrap:wrap;gap:var(--space-8) var(--space-32); } .cs-event .cs-meta dt::after { content:" "; } .cs-event .cs-meta dd { margin-right:var(--space-16); } }
 @media (prefers-reduced-motion: reduce) { .cs-timeline::before { background:var(--color-light); } }
+
+/* Pop-ups (M3.3, B00 rules): the title rises from a mask, the parts follow in turn at full contrast; stats are chips. */
+.simple-detail h2 { overflow:clip;padding-bottom:.06em; }
+.overlay.open .simple-detail > :not(h2) { animation:detail-part-in var(--duration-reveal) var(--ease-out) backwards; }
+.overlay.open .simple-detail > :nth-child(3) { animation-delay:var(--duration-stagger); }
+.overlay.open .simple-detail > :nth-child(4) { animation-delay:calc(var(--duration-stagger) * 2); }
+.overlay.open .simple-detail > :nth-child(n+5) { animation-delay:calc(var(--duration-stagger) * 3); }
+@keyframes detail-part-in { from { transform:translateY(var(--space-24)); } }
+.simple-detail-stats { margin:var(--space-32) 0 0;max-width:620px; }
+.simple-detail-stats li { background:transparent;border-color:var(--color-gray-63); }
+.simple-detail-stats span { color:var(--color-gray-164); }
+.simple-detail-lines { margin:var(--space-24) 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--space-8); }
+.simple-detail-chips { display:flex;flex-wrap:wrap;gap:var(--space-6);margin:0;padding:0;list-style:none; }
+.simple-detail-chips li { padding:var(--space-4) var(--space-8);border:var(--space-hairline) solid var(--color-gray-63);font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium); }

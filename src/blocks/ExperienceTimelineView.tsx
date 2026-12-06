@@ -3,6 +3,7 @@ import type { Experience as ExperienceEntry, Portfolio } from "../app/domain/por
 import { useMotion } from "../engine/motion.ts";
 import { Odometer } from "../primitives/CountUp.tsx";
 import type { ExperienceTimelineProps } from "./ExperienceTimeline.tsx";
+import { statOf } from "./statChips.ts";
 
 // Experience (B04, makeoverTaskList.md M2.3): a pinned scene, 60 svh per role. The year rolls like an odometer when the
 // role changes; the progress list fills role by role; the role card slides in from the right, its metric chips a little
@@ -12,15 +13,9 @@ import type { ExperienceTimelineProps } from "./ExperienceTimeline.tsx";
 
 const yearOf = (period: string) => /\d{4}/.exec(period)?.[0] ?? period;
 
-/** A highlight such as "200+ records processed" as a stat chip: the leading figure and the rest. */
-function stat(highlight: string): { value: string; label: string } | null {
-  const match = /^(\S*\d\S*)\s+(.+)$/.exec(highlight.trim());
-  return match ? { value: match[1]!, label: match[2]! } : null;
-}
-
 function Highlights({ entry }: { entry: ExperienceEntry }) {
   if (!entry.highlights?.length) return null;
-  const stats = entry.highlights.map(stat);
+  const stats = entry.highlights.map(statOf);
   return stats.every(Boolean)
     ? <ul className="experience-stats">{stats.map((item) => <li key={`${item!.value}${item!.label}`}><b>{item!.value}</b><span>{item!.label}</span></li>)}</ul>
     : <ul className="experience-panel-highlights">{entry.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}</ul>;
