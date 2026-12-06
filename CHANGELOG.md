@@ -3490,3 +3490,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M2.6: How I engineer
 
 - How I engineer (B07A): a list of disciplines and an evidence panel replace the matrix. Each evidence card shows the project's poster, the claim, its evidence level and opens the case study; projects only tagged with a discipline say evidence is to come. Pinned on larger screens, where scrolling also steps through the disciplines; on phones the disciplines are a row of chips.
+
+## 2026-12-06 — M2.7: Principles + education
+
+- Principles (B08): pinned on larger screens, where scrolling steps through the four lenses (clicks and arrow keys work as before); the statement rises from a mask and the facets slide in as small cards. On phones the lenses are a row of chips.\n- Education (B08): pinned briefly; the second chapter's start year rolls up from the first's as you scroll, and the two chapters cross at different depths.
