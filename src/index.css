@@ -341,15 +341,36 @@ a { text-decoration: none; }
    interaction" instruction. */
 .about { background:var(--color-surface-sunken); }
 /* Field log (events_list) */
-.events-list { margin:0;padding:0;list-style:none;border-top:1px solid var(--color-ink); }
-.event-row { display:grid;grid-template-columns:8% 1fr auto;gap:var(--space-24);padding:var(--space-32) 0;border-bottom:1px solid var(--color-line); }
-.event-date { display:flex;flex-direction:column;gap:var(--space-6);font-size:var(--text-label);text-transform:uppercase;letter-spacing:var(--tracking-120);color:var(--color-muted);font-weight:var(--font-weight-medium) }
-.event-year { color:var(--color-ink); }
-.event-title { margin:0;font-size:var(--text-subhead);line-height:var(--leading-105);letter-spacing:var(--tracking-neg-20);font-weight:var(--font-weight-medium); }
-.event-place { color:var(--color-muted); }
-.event-body p { margin:var(--space-12) 0 0;max-width:640px;color:var(--color-muted); }
-.event-body .event-outcome { display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-12) var(--space-24);color:var(--color-ink); }
-.event-kind { font-size:var(--text-label);text-transform:uppercase;letter-spacing:var(--tracking-120);color:var(--color-muted);font-weight:var(--font-weight-medium) }
+/* Field log cards (src/blocks/EventsListView.tsx, B05, M2.4): the title link stretches over the card; inner links sit
+   above it. Hover or focus eases the photo in and slides the moments up over it. */
+.events-list { margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--space-24); }
+.event-row { position:relative;display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);border:var(--space-hairline) solid var(--color-line);background:var(--color-paper);transition:border-color var(--duration-quick) var(--ease-out),box-shadow var(--duration-base) var(--ease-out),opacity var(--duration-reveal) var(--ease-out),translate var(--duration-reveal) var(--ease-out);transition-delay:0ms,0ms,calc(var(--i, 0) * var(--duration-stagger)),calc(var(--i, 0) * var(--duration-stagger)); }
+.event-row.reveal { opacity:0;translate:0 var(--space-24); }
+.event-row.reveal.is-visible { opacity:1;translate:none; }
+.event-row.no-photo { grid-template-columns:minmax(0,1fr); }
+.event-row:hover,.event-row:focus-within { border-color:var(--color-ink);box-shadow:var(--shadow-preview); }
+.event-year { grid-column:1 / -1;padding:var(--space-16) var(--space-48) 0;font-size:var(--text-label);letter-spacing:var(--tracking-120);font-weight:var(--font-weight-medium);color:var(--color-ink); }
+.event-photo { position:relative;overflow:clip;min-height:280px;background:var(--color-surface-deep); }
+.event-photo-media { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform var(--duration-reveal) var(--ease-out); }
+.event-row:hover .event-photo-media,.event-row:focus-within .event-photo-media { transform:scale(1.04); }
+.event-moments { position:absolute;left:var(--space-16);right:var(--space-16);bottom:var(--space-16);display:flex;flex-direction:column;gap:var(--space-8);padding:var(--space-16);background:var(--color-dark-veil);color:var(--color-light);transform:translateY(calc(100% + var(--space-16)));transition:transform var(--duration-base) var(--ease-out); }
+.event-row:hover .event-moments,.event-row:focus-within .event-moments { transform:none; }
+.event-moments p { margin:0;font-size:var(--text-small);line-height:var(--leading-145);letter-spacing:var(--tracking-none); }
+.event-moments b { font-weight:var(--font-weight-medium); }
+.event-moments .event-moments-label { font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-gray-164); }
+.event-body { display:flex;flex-direction:column;gap:var(--space-16);padding:var(--space-32) var(--space-48); }
+.event-top { display:flex;justify-content:space-between;gap:var(--space-16); }
+.event-date,.event-kind { font-size:var(--text-label);text-transform:uppercase;letter-spacing:var(--tracking-120);font-weight:var(--font-weight-medium);color:var(--color-muted); }
+.event-kind { color:var(--color-ink); }
+.event-title { margin:0;font-size:var(--text-heading);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium); }
+.events-list:not(.events-list--single) .event-title { font-size:var(--text-subhead);letter-spacing:var(--tracking-neg-20); }
+.event-title-link::after { content:"";position:absolute;inset:0; }
+.event-title-link:focus-visible { outline:none; }
+.event-row:has(.event-title-link:focus-visible) { outline:var(--space-2) solid var(--color-ink);outline-offset:var(--space-4); }
+.event-credits,.event-first-moment { margin:0;font-size:var(--text-body);color:var(--color-muted);letter-spacing:var(--tracking-none); }
+.event-row.has-photo .event-first-moment { display:none; }
+.event-first-moment b { font-weight:var(--font-weight-medium);color:var(--color-ink); }
+.event-body .event-outcome { position:relative;z-index:1;margin:auto 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-12) var(--space-24);color:var(--color-ink);font-size:var(--text-small); }
 .events-list + .text-link { margin-top:var(--space-24); }
 /* How I engineer (engineering_matrix) */
 .engineering-table { width:100%;border-collapse:collapse;table-layout:fixed; }
@@ -607,7 +628,7 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
 }
 
 @media (max-width: 800px) {
-  .event-row{grid-template-columns:1fr;gap:var(--space-8)}.event-date{flex-direction:row}
+  .event-row{grid-template-columns:1fr}.event-photo{min-height:0;aspect-ratio:16/10}.event-moments{display:none}.event-row.has-photo .event-first-moment{display:block}.event-body{padding:var(--space-24) var(--space-16)}.event-year{padding:var(--space-16) var(--space-16) 0}
   .engineering-table,.engineering-legend,.engineering-detail{display:none}.engineering-list{display:block}
   .project-detail { width:100%; }
   .detail-intro,.detail-body { padding-left:var(--space-24);padding-right:var(--space-24); }
