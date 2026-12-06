@@ -45,7 +45,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M1.11](#m1-11) | Navigation | B01 | M1.1, M1.3 | done |
 | [M2.1](#m2-1) | Hero | B01 | M1.5, M1.7 | done |
 | [M2.2](#m2-2) | Products, one scene per project | B02A | M1.5, M1.7, M1.9 | done |
-| [M2.3](#m2-3) | Experience | B04 | M1.5, M1.7 | todo |
+| [M2.3](#m2-3) | Experience | B04 | M1.5, M1.7 | done |
 | [M2.4](#m2-4) | Field log | B05 | M0.1, M1.8 | todo |
 | [M2.5](#m2-5) | Engineering stack | B06 | M0.3, M1.8 | todo |
 | [M2.6](#m2-6) | How I engineer | B07A | M1.1 | todo |
@@ -551,3 +551,4 @@ projects per capability (M2.8).
 - 2026-12-06: M1.11 done: translucent once scrolled; the section in view (its own eyebrow on the page) next to the wordmark; progress line under the bar; phone: 44 px MENU button (menuLabel in site.json, optional) opening the links plus contact, keyboard and Escape. e2e/navigation.spec.ts.
 - 2026-12-06: M2.1 done: hero is a pinned scrubbed scene (180 svh; pinned-track markup); lines rise in turn on arrival; 20-60 % portrait separates from plates (0.6x / 1.15x, 40 px apart), grid drifts back; 60-100 % stage scales to .92 and darkens as the Products section rises as a rounded sheet (home only, .hero + .projects). Phone: no pin (taller than one screen), deviation from the board's 120 svh. Layout guard ignores a pinned stage's text where a later section covers it. Motion sheet m21 checked.
 - 2026-12-06: M2.2 done: new project_scenes block on home (project_list stays on /projects): pinned 200 svh per project; title slides in from the right, framed cover rises 120 px and settles 1.06 -> 1, copy unmasked by --scene-progress (25-45 %), key number counts up, frame shrinks toward the corner; rail fills; phone: stacked card per project with the film or drawing on top. Checked with the 4-project fixture and the 3-project repository build; one project is the same markup once. Route e2e uses scene titles.
+- 2026-12-06: M2.3 done: experience_timeline view rebuilt as a pinned scene (100 + 60 svh per role): odometer year (rolls by transition, scrub=false), progress list fills per role, role card slides in from the right with stat chips at 1.15x, the next role waits behind; phones and reduced motion: every role as a card with a sticky year. Read full story still opens the overlay (overlays.spec). Odometer gained scrub and a correct default start.

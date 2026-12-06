@@ -3474,3 +3474,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M2.2: Products, one scene per project
 
 - Products on home (B02A): one pinned scene per project. The giant title slides in from the right, the framed cover film rises and settles, then the outcome, stack chips, counting key number and case-study link are unmasked, and the frame shrinks toward the corner as the next project follows. On phones each project is a card with its film on top. A project without media shows its drawing in the frame. The Projects page keeps its row list.
+
+## 2026-12-06 — M2.3: Experience
+
+- Experience (B04): pinned for 60 svh per role. The year rolls like an odometer as the role changes, the role list fills, and the role card slides in from the right with its metrics as stat chips. The next role waits behind it. On phones and under reduced motion every role is a card with its year sticking to the top. "Read full story" opens the same overlay as before.
