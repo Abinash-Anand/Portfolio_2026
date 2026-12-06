@@ -3538,3 +3538,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M4.4: Accessibility pass
 
 - Accessibility: no axe findings on any page; a keyboard pass through every page finds each focused element on screen with a visible focus style. The principles panel now shows its keyboard focus.
+
+## 2026-12-06 — M4.5: Handover
+
+- Handover notes in `docs/makeover/HANDOVER.md`: what changed by section, numbers before and after, three things to know before going live, content to fill in the dashboard, what to try on a real phone.
