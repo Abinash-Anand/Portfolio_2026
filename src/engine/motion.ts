@@ -20,6 +20,8 @@ export type LayerSpec = {
   readonly damping?: string;
   /** Share of the travel kept on phones (0–1), for layers the boards mark for phone depth; others are attenuated. */
   readonly phone?: string;
+  /** Multiplier on this layer's travel (data-strength), e.g. a band at 0.8× or 1.2× depth. */
+  readonly strength?: string;
   readonly phase?: string;
 };
 

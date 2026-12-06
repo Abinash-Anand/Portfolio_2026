@@ -215,8 +215,20 @@
           "bind": {
             "groups": "content.technologies",
             "label": "content.sections.stack.eyebrow",
-            "usedInLabel": "content.labels.usedIn"
-          }
+            "usedInLabel": "content.labels.usedIn",
+            "projects": "content.projects"
+          },
+          "props": {
+            "allLabel": "All"
+          },
+          "actions": [
+            {
+              "trigger": "onProjectOpen",
+              "type": "navigate",
+              "to": "/projects/{$item.metadata.slug}",
+              "overlay": true
+            }
+          ]
         }
       ]
     },

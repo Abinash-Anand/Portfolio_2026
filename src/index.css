@@ -325,6 +325,32 @@ a { text-decoration: none; }
    the hovered/focused tile gets the existing dark-inversion treatment above; the rest of its category stays at
    full presence; every other category mutes. No tile changes size -- opacity/color only, puzzle structure intact. */
 .stack-tile[data-emphasis="muted"] button { opacity:.4; }
+/* B06 (M2.5): filter chips keep one category in front; the rest drop to 30 % and step back. The "used in" card sits
+   beside the wall and names the projects behind the tile in focus. */
+.stack-tile[data-emphasis="filtered"] button { opacity:.3;transform:scale(.96); }
+.stack-tile button { transition:background var(--duration-base) var(--ease-out),color var(--duration-base) var(--ease-out),opacity var(--duration-base) var(--ease-out),transform var(--duration-base) var(--ease-out); }
+.stack-wall:has(.stack-used) { display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--space-32);align-items:start; }
+.stack-filters { grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:var(--space-8);margin-bottom:var(--space-24); }
+.stack-wall:has(.stack-used) .stack-filters { margin-bottom:0; }
+.stack-chip { display:inline-flex;align-items:center;gap:var(--space-4);min-height:var(--space-44);padding:0 var(--space-16);border:var(--space-hairline) solid var(--color-line);background:transparent;color:var(--color-ink);font-size:var(--text-action);letter-spacing:var(--tracking-120);text-transform:uppercase;white-space:nowrap;transition:background var(--duration-quick) var(--ease-out),color var(--duration-quick) var(--ease-out),border-color var(--duration-quick) var(--ease-out); }
+.stack-chip span { color:var(--color-muted); }
+.stack-chip[aria-pressed="true"] { background:var(--color-ink);border-color:var(--color-ink);color:var(--color-paper); }
+.stack-chip[aria-pressed="true"] span { color:var(--color-gray-164); }
+.stack-chip:hover,.stack-chip:focus-visible { border-color:var(--color-ink); }
+.stack-used { position:sticky;top:var(--space-96);display:flex;flex-direction:column;gap:var(--space-12);padding:var(--space-24);background:var(--color-paper);border:var(--space-hairline) solid var(--color-ink);box-shadow:var(--shadow-preview); }
+.stack-used-label { margin:0;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-muted); }
+.stack-used-name { margin:0;font-size:var(--text-subhead);letter-spacing:var(--tracking-neg-20);font-weight:var(--font-weight-medium); }
+.stack-used-list { margin:0;padding:0;list-style:none; }
+.stack-used-list a,.stack-used-plain { display:grid;grid-template-columns:1fr auto;gap:var(--space-4) var(--space-12);align-items:center;min-height:var(--space-48);padding:var(--space-8) 0;border-top:var(--space-hairline) solid var(--color-line); }
+.stack-used-list b { font-size:var(--text-body);font-weight:var(--font-weight-medium);letter-spacing:var(--tracking-none); }
+.stack-used-list span:not(.stack-used-plain) { grid-column:1;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-muted); }
+.stack-used-list i { grid-column:2;grid-row:1 / span 2;font-style:normal; }
+.stack-used-list a:hover b,.stack-used-list a:focus-visible b { text-decoration:underline;text-underline-offset:var(--space-4); }
+@media (max-width: 800px) {
+  .stack-wall:has(.stack-used) { grid-template-columns:minmax(0,1fr); }
+  .stack-filters { flex-wrap:nowrap;overflow-x:auto;margin-right:calc(var(--page-gutter) * -1);padding-right:var(--page-gutter);scrollbar-width:none; }
+  .stack-used { position:static; }
+}
 @media (min-width: 801px) {
   .stack-tile button:hover .stack-tile-category,.stack-tile button:focus-visible .stack-tile-category,.stack-tile[data-emphasis="self"] .stack-tile-category { opacity:0; }
   .stack-tile button:hover .stack-tile-ref,.stack-tile button:focus-visible .stack-tile-ref,.stack-tile[data-emphasis="self"] .stack-tile-ref { opacity:1;transform:none; }
