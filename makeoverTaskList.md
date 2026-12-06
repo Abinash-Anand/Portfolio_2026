@@ -34,7 +34,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M0.5](#m0-5) | Phone glitches from the audit | — | — | done |
 | [M1.1](#m1-1) | Type scale tokens + migration | B00 | — | done |
 | [M1.2](#m1-2) | Spacing scale + section rhythm | B00 | M1.1 | done |
-| [M1.3](#m1-3) | Motion tokens | B00 | — | todo |
+| [M1.3](#m1-3) | Motion tokens | B00 | — | done |
 | [M1.4](#m1-4) | Engine: multi-stop keyframes | B00 | — | todo |
 | [M1.5](#m1-5) | Engine: pinned scrubbed scenes | B00 | M1.4 | todo |
 | [M1.6](#m1-6) | Engine: depth on phones | B00 | M1.4 | todo |
@@ -540,3 +540,4 @@ projects per capability (M2.8).
   renders (M0.2 `videoPause` falls back to browser controls).
 - 2026-12-06: M1.1 done: nine sizes (display, display-phone, title, heading, subhead, lead, body, small, action, label) with one tracking and weight each; type audit 14 combinations, none under 11 px; ux:check clean.
 - 2026-12-06: M1.2 done: section padding 128/72 px and gutters 61/20 px via --section-y/--page-gutter; section-level gaps snapped to the 8 px scale; last project track and the education track shortened (empty bands).
+- 2026-12-06: M1.3 done: durations stagger/micro/quick/base/reveal and eases out/in-out; stagger sequences are multiples of 60 ms; no raw durations or curves outside the token layer.
