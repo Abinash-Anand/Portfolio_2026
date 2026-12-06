@@ -3486,3 +3486,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M2.5: Engineering stack
 
 - Engineering stack (B06): filter chips keep one category in front while the rest drop to 30 % and step back; each category assembles at its own depth; hovering, focusing or tapping a tile fills the "used in" card beside the wall with the projects behind it, each linking to its case study. On phones the chips scroll sideways and the card sits under the wall.\n- The Projects page's row list loads on demand (initial JS 123.8 KB).
+
+## 2026-12-06 — M2.6: How I engineer
+
+- How I engineer (B07A): a list of disciplines and an evidence panel replace the matrix. Each evidence card shows the project's poster, the claim, its evidence level and opens the case study; projects only tagged with a discipline say evidence is to come. Pinned on larger screens, where scrolling also steps through the disciplines; on phones the disciplines are a row of chips.
