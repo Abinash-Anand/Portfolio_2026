@@ -3454,3 +3454,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M1.7: Reveal, count-up and odometer primitives
 
 - Masked reveal: headings, labels and notes rise from a clip at full contrast instead of fading from pale grey. Section-header and contact text no longer fade with scroll; that fade also failed colour contrast off-screen.\n- `CountUp` (headline results on home and case studies) counts once when seen, keeps prefixes and suffixes (230+, €1.2M, 12,000), and is read as the final text. Reduced motion shows the final value at once.\n- `Odometer` digits roll with their scene's progress, ready for the experience and education scenes.
+
+## 2026-12-06 — M1.8: Preview card
+
+- Preview card (B00, B10): 480 px with a 16:9 image or film, one line and a key fact. It follows the pointer with a 120 ms lag, flips left at the screen edge, and sits below or above the row so it never covers it. Keyboard focus shows it under the row; Escape or blur hides it; touch opens the row directly. The event card no longer lists moments, which made it too tall; they stay on the event page.

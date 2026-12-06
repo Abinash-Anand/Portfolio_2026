@@ -39,7 +39,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M1.5](#m1-5) | Engine: pinned scrubbed scenes | B00 | M1.4 | done |
 | [M1.6](#m1-6) | Engine: depth on phones | B00 | M1.4 | done |
 | [M1.7](#m1-7) | Reveal, count-up and odometer primitives | B00 | M1.3 | done |
-| [M1.8](#m1-8) | Preview card | B00, B10 | M1.3 | todo |
+| [M1.8](#m1-8) | Preview card | B00, B10 | M1.3 | done |
 | [M1.9](#m1-9) | Browser/device frame | B00 | M0.2 | todo |
 | [M1.10](#m1-10) | Load scene code on demand (JS budget) | B00 | M1.5 | done |
 | [M1.11](#m1-11) | Navigation | B01 | M1.1, M1.3 | todo |
@@ -546,3 +546,4 @@ projects per capability (M2.8).
 - 2026-12-06: M1.6 done: data-phone on layers keeps that share of travel below 1100 px; opted in: hero grid and portrait, project drawing, contact grid (0.6). e2e/phone-depth.spec.ts.
 - 2026-12-06: M1.10 done: scene engine (src/engine/sceneEngine.ts) and eight below-the-fold block views (src/registry/lazy.tsx) load on demand, schemas stay eager; initial JS 130.0 → 124.5 KB; first visits to /#section re-land after views render (also fixes /#contact, broken before); ux:check scans after views settle. e2e/deep-link.spec.ts.
 - 2026-12-06: M1.7 done: masked reveal (rise by own height under a matching clip, 700 ms, 60 ms stagger, full contrast); section-header and contact text layers lose their opacity fades (axe found them at 30-40 % once the scan waited for settle); CountUp (results, case-study headline numbers; screen readers read the final text) and Odometer (CSS columns on --scene-progress) in src/primitives/CountUp.tsx; parser tests/countable.test.mjs; e2e/count-up.spec.ts.
+- 2026-12-06: M1.8 done: FloatingPreview grown into the shared card: 480 px (token preview-card), 16:9 media, one line + key fact (PreviewBody); right of the pointer, flips at the edge, anchored below/above the row so it never covers it; 120 ms lag; scale-in from .96; Escape and blur hide it; touch opens the row. Event moments moved out of the card (too tall); still on the event page. e2e/preview.spec.ts.
