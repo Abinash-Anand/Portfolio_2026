@@ -3530,3 +3530,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M4.2: Phone pass
 
 - Phone pass: every page at 320 and 390 px without sideways scrolling; no pinned scenes on short screens; everything that reacts to hover also works with a tap or keyboard focus.
+
+## 2026-12-06 — M4.3: Performance pass
+
+- Performance (headless Chromium): largest paint under 0.5 s, layout shift at most 0.035, interaction at most 128 ms, scrolling at 60 fps median, 124 KB of initial script. Sections that load on demand no longer push content down while they load.\n- The mouse wheel over an open case study's top bar no longer scrolls the page behind it.

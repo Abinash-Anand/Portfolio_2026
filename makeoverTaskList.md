@@ -59,7 +59,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M3.5](#m3-5) | Page transitions | B10 | M3.4 | done |
 | [M4.1](#m4-1) | Reduced-motion pass | all | phase 3 | done |
 | [M4.2](#m4-2) | Phone pass | all | phase 3 | done |
-| [M4.3](#m4-3) | Performance pass | all | phase 3 | todo |
+| [M4.3](#m4-3) | Performance pass | all | phase 3 | done |
 | [M4.4](#m4-4) | Accessibility pass | all | phase 3 | todo |
 | [M4.5](#m4-5) | Handover to the owner | all | M4.1–M4.4 | todo |
 
@@ -565,3 +565,4 @@ projects per capability (M2.8).
 - 2026-12-06: M3.5 done: the title carries from list row, field-log card or home scene into the detail header in 450 ms (new duration token morph); none under reduced motion or touch (existing test); e2e: morph from a home scene, Back, Forward and Escape. Phase 3 complete.
 - 2026-12-06: M4.1 done: reduced-motion sheets of every page at 1440 and 390 (UX_SHEETS_REDUCED=1 pnpm ux:sheets reduced, test-results/sheets/reduced): static, complete, no pins, posters. Found and fixed: the hero shade turned black (reduced motion forces scroll layers to opacity 1), now hidden. /events shows Not found in the repository build because it has no visible events (visibleWhen, existing behaviour).
 - 2026-12-06: M4.2 done: 320 and 390 px with touch on every page: no sideways scroll (scrollWidth check per page), screens checked (phone-320/390 sheets in the scratchpad), no sticky pinned stage on a 740x390 screen. Hover equivalents: preview card fine-pointer only (rows open on tap), stack tiles tap to fill the used-in card, capability rows tap to the pop-up, event cards show the first moment, cursor hidden on touch.
+- 2026-12-06: M4.3 done (production build, headless Chromium, no GPU; tab-scrolled with 40 wheel steps, one click): LCP 152-492 ms; CLS 0-0.035 (was 0.17-0.35 on /projects and /about: on-demand views now hold 100svh while loading); INP 0-128 ms; frame time median 16.7 ms on every page, p95 16.7-33.3 ms, home desktop 12 of 256 frames over 33 ms; initial JS 124.3 KB of 130. Also fixed: wheel damping scrolled the page behind an open overlay when the pointer was over the overlay bar.
