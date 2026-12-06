@@ -20,12 +20,22 @@ export default function EngineeringMatrix({ disciplines, projects, labels, capti
     const track = trackRef.current;
     if (!track) return;
     const observer = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => { if (entry.isIntersecting) setSelected(Number((entry.target as HTMLElement).dataset.disciplineStep)); }),
+      // Scroll picks the discipline only while the stage is pinned (not on phones, short screens or reduced motion).
+      (entries) => entries.forEach((entry) => {
+        const stage = track.querySelector(".pinned-stage");
+        if (entry.isIntersecting && stage && getComputedStyle(stage).position === "sticky") setSelected(Number((entry.target as HTMLElement).dataset.disciplineStep));
+      }),
       { rootMargin: "-50% 0px -50%", threshold: 0 },
     );
     track.querySelectorAll("[data-discipline-step]").forEach((step) => observer.observe(step));
     return () => observer.disconnect();
   }, [total]);
+  // Keep the picked chip in view in the phones' sideways row.
+  useEffect(() => {
+    const button = trackRef.current?.querySelectorAll<HTMLElement>(".engineering-discipline")[selected];
+    const row = button?.parentElement;
+    if (button && row && row.scrollWidth > row.clientWidth) row.scrollTo({ left: button.offsetLeft - row.offsetLeft - 8, behavior: "smooth" });
+  }, [selected]);
   const discipline = disciplines[selected];
   if (!discipline) return null;
   const row = matrix[selected] ?? [];
