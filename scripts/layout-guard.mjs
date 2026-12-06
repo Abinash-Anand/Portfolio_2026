@@ -5,7 +5,7 @@
 //   text is cut off) or past their own box (a word or title too wide for its column spills into the gutter). Horizontal scrollers (overflow-x auto/scroll) are allowed to hold wider content.
 // - overlapProbe(): text boxes (line boxes, not element boxes) of different page sections that cover each other at the
 //   current scroll position. Fixed and sticky chrome (navbar, overlay bar, contents index) is left out: it is meant to
-//   sit over content.
+//   sit over content; so is a pinned scene's held stage where a later section covers it.
 //
 // "Section" = a block of a page section (`main > section > *`, so a section header and the principles block of the
 // same section count apart), or the footer, and a direct child part of an open case study or
@@ -137,7 +137,18 @@ export function overlapProbe() {
     if (!section) continue;
     const range = document.createRange();
     range.selectNodeContents(text);
-    const rects = [...range.getClientRects()].filter((rect) => rect.width > 1 && rect.height > 1 && rect.bottom > 0 && rect.top < innerHeight);
+    // A pinned scene's held stage (src/primitives/PinnedScene.tsx) is meant to be covered by the section that rises
+    // over it (the Products sheet over the hero, B01): its text under something from outside the scene is hidden, not
+    // overlapping. Any other overlap still counts.
+    const track = el?.closest(".pinned-track");
+    const stage = track?.querySelector(":scope > .pinned-stage");
+    const pinned = stage && getComputedStyle(stage).position === "sticky" ? track : null;
+    const covered = (rect) => {
+      if (!pinned) return false;
+      const top = document.elementFromPoint((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2);
+      return Boolean(top && !pinned.contains(top) && !top.contains(pinned));
+    };
+    const rects = [...range.getClientRects()].filter((rect) => rect.width > 1 && rect.height > 1 && rect.bottom > 0 && rect.top < innerHeight && !covered(rect));
     if (!rects.length || excluded(el)) continue;
     for (const rect of rects) boxes.push({ section, rect, text: text.textContent.trim().slice(0, 40) });
   }

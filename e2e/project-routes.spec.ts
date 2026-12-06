@@ -4,10 +4,13 @@ import { expect, test, type Page } from "@playwright/test";
 // overlay lifecycle (open, Close, Escape, Back/Forward, body lock, focus return) to the URL in both directions.
 
 const overlay = (page: Page) => page.locator(".overlay.open");
-const row = (page: Page, title: string) => page.locator("a.project-row", { hasText: title }).first();
+// Home shows one pinned scene per project (M2.2); its title is the link.
+const row = (page: Page, title: string) => page.locator(".project-scene-title a", { hasText: title }).first();
 const path = (page: Page) => new URL(page.url()).pathname + new URL(page.url()).hash;
 
 function collectErrors(page: Page) {
+  // The fixture's films live on a test host (as R2 would serve them); project scene cards play them on phones.
+  void page.route("https://media.fixture.test/**", (route) => route.fulfill({ status: 200, contentType: "video/mp4", body: Buffer.alloc(0) }));
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
@@ -18,8 +21,13 @@ function collectErrors(page: Page) {
 async function showRow(page: Page, title: string) {
   await page.evaluate(() => document.querySelector("#work")?.scrollIntoView({ behavior: "instant" }));
   const target = row(page, title);
-  await target.evaluate((element) => element.parentElement?.scrollIntoView({ behavior: "instant", block: "start" }));
-  await expect(target).toBeInViewport();
+  // 30 % into the scene's pin, where the title has slid in.
+  await target.evaluate((element) => {
+    const scene = element.closest(".project-scene") as HTMLElement;
+    const top = scene.getBoundingClientRect().top + scrollY;
+    scrollTo({ top: top + (scene.offsetHeight - innerHeight) * 0.3, behavior: "instant" });
+  });
+  await expect(target).toBeInViewport({ ratio: 0.9 });
   return target;
 }
 
@@ -89,7 +97,7 @@ test("a direct link loads the project, survives refresh, and closing returns to 
   await expect(page).toHaveTitle(/ · /, { timeout: 2_000 });
   expect(await page.title()).not.toMatch(/Northstar/);
   const target = page.locator('a[href="/projects/northstar"]').first();
-  await expect(target).toHaveClass(/project-row/);
+  await expect(target.locator("xpath=ancestor::*[contains(@class,'project-scene-title')]")).toHaveCount(1);
   await expect(target).toBeInViewport();
   await expect(target).toBeFocused();
   expect(errors).toEqual([]);
