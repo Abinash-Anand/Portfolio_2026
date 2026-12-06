@@ -18,6 +18,8 @@ export type LayerSpec = {
   readonly blur?: string;
   readonly pointer?: string;
   readonly damping?: string;
+  /** Share of the travel kept on phones (0–1), for layers the boards mark for phone depth; others are attenuated. */
+  readonly phone?: string;
   readonly phase?: string;
 };
 
@@ -27,7 +29,7 @@ export type MotionTools = {
   /** "reveal" when entrance reveals are on, otherwise "" (for className composition). */
   readonly reveal: string;
   /** Attributes that make an element a scroll scene. */
-  scene(origin?: "visible"): DataAttributes;
+  scene(origin?: "visible" | "pinned"): DataAttributes;
   /** Attributes that make an element a layer of its scene. */
   layer(spec: LayerSpec): DataAttributes;
 };

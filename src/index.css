@@ -883,3 +883,21 @@ html[data-shared-open] .overlay.open { opacity:1; }
 }
 @keyframes preview-in { from { opacity:0;scale:.9; } }
 @keyframes plane-in { from { opacity:0;translate:0 0 260px; } }
+
+/* Pinned, scrubbed scenes (src/primitives/PinnedScene.tsx): a tall track, a sticky stage one screen high. The pin is
+   removed under reduced motion, on screens under 560 px tall, and on phones when the scene opts out. */
+.pinned-track { position:relative;height:var(--pin-length); }
+.pinned-stage { position:sticky;top:0;height:100svh;overflow:clip; }
+@media (max-width: 800px) {
+  .pinned-track { height:var(--pin-length-phone); }
+  .pinned-track[data-pin-phone="off"] { height:auto; }
+  .pinned-track[data-pin-phone="off"] > .pinned-stage { position:relative;height:auto; }
+}
+@media (max-height: 559px) {
+  .pinned-track { height:auto; }
+  .pinned-stage { position:relative;height:auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pinned-track { height:auto; }
+  .pinned-stage { position:relative;height:auto; }
+}

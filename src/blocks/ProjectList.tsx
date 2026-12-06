@@ -33,7 +33,7 @@ function ProjectRow({ project, index, travel, labels, actions }: { project: Proj
       <span className="project-meta scroll-layer" {...m.layer({ y: "10,0,-12", opacity: "1,1,1", damping: "0.17", phase: "-0.03" })}>{project.metadata.category && <span>{project.metadata.category}</span>}{project.metadata.year && <span>{project.metadata.year}</span>}</span>
       <span className="project-visual">
         <span className="project-visual-backdrop scroll-layer" {...m.layer({ y: `${-travel * 0.35},0,${travel * 0.35}`, scale: "1.08,1.04,1.08", damping: "0.14" })} aria-hidden="true" />
-        <span className="project-art-layer scroll-layer" {...m.layer({ y: `${travel},0,${-travel}`, x: "22,0,-18", scale: "1.1,1.04,1.1", rotate: "-1,0,1", damping: "0.16" })}><TechnicalVisual visual={project.visual} /></span>
+        <span className="project-art-layer scroll-layer" {...m.layer({ y: `${travel},0,${-travel}`, x: "22,0,-18", scale: "1.1,1.04,1.1", rotate: "-1,0,1", damping: "0.16", phone: "0.6" })}><TechnicalVisual visual={project.visual} /></span>
         <span className="project-overlay scroll-layer" {...m.layer({ y: `${travel * 1.35},0,${-travel * 1.35}`, x: "-18,0,24", opacity: "0.15,0.55,0.12", damping: "0.14" })} aria-hidden="true"><i /><b>{labels.projectVisualPrefix}{index + 1}</b></span>
       </span>
     </a>

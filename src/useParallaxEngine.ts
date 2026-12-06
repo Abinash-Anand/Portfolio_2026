@@ -9,6 +9,8 @@ type ScrollLayer = {
   frames: Record<keyof LayerState, Frames>;
   phase: number;
   strength: number;
+  /** Strength on phones (data-phone), in place of the viewport attenuation; null keeps the attenuation. */
+  phone: number | null;
   damping: number;
   pointer: number;
   pointerX: number;
@@ -21,6 +23,8 @@ type ScrollScene = {
   start: number;
   end: number;
   range: number;
+  /** Pinned and held: layers follow scroll 1:1 at full strength on every screen size. */
+  scrubbed: boolean;
 };
 
 const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
@@ -134,9 +138,13 @@ export function useScrollSceneEngine() {
         }
         const top = layoutTop(element) - (root ? layoutTop(root) : 0);
         const sectionHeight = element.offsetHeight;
-        const visibleOrigin = element.dataset.sceneOrigin === "visible";
-        const range = visibleOrigin ? Math.max(sectionHeight - height, height * 0.2) * 2 : height + sectionHeight;
-        const start = visibleOrigin ? top - range / 2 : top - height;
+        // A pinned scene (src/primitives/PinnedScene.tsx) runs 0 → 1 while its stage is held; when the stage is not
+        // sticky (reduced motion, short screens, phones without the pin) it plays like a "visible" scene.
+        const stage = element.dataset.sceneOrigin === "pinned" ? element.querySelector<HTMLElement>(":scope > .pinned-stage") : null;
+        const pinned = Boolean(stage && getComputedStyle(stage).position === "sticky" && sectionHeight > height);
+        const visibleOrigin = element.dataset.sceneOrigin === "visible" || (Boolean(stage) && !pinned);
+        const range = pinned ? sectionHeight - height : visibleOrigin ? Math.max(sectionHeight - height, height * 0.2) * 2 : height + sectionHeight;
+        const start = pinned ? top : visibleOrigin ? top - range / 2 : top - height;
         sizeTargets.add(element);
         const layers = [...element.querySelectorAll<HTMLElement>("[data-scroll-layer]")]
           .filter((layer) => layer.closest("[data-scroll-scene]") === element)
@@ -147,13 +155,14 @@ export function useScrollSceneEngine() {
             const state: ScrollLayer = {
               element: layer, current: null, frames: configuration,
               phase: Number(layer.dataset.phase || 0), strength: Number(layer.dataset.strength || 1),
+              phone: layer.dataset.phone && Number.isFinite(Number(layer.dataset.phone)) ? clamp(Number(layer.dataset.phone)) : null,
               damping: clamp(Number(layer.dataset.damping || 0.18), 0.01, 1),
               pointer: Number(layer.dataset.pointer || 0), pointerX: 0, pointerY: 0,
             };
             layerCache.set(layer, state);
             return state;
           });
-        return { element, root, layers, start, end: start + range, range };
+        return { element, root, layers, start, end: start + range, range, scrubbed: pinned };
       });
       observedSizes.forEach((element) => {
         if (!sizeTargets.has(element)) {
@@ -196,7 +205,10 @@ export function useScrollSceneEngine() {
         if (scene.root && !scene.root.closest(".overlay.open")) return;
         const sceneProgress = clamp(((scrollPositions.get(scene.root) ?? 0) - scene.start) / scene.range);
         writes.push(() => writeVariable(scene.element, "--scene-progress", String(sceneProgress)));
+        const sceneStrength = scene.scrubbed ? 1 : strength;
         scene.layers.forEach((layer) => {
+          // Depth on phones (M1.6): a layer that opts in keeps that much of its travel instead of the attenuation.
+          const strength = scene.scrubbed ? 1 : layer.phone === null || viewportWidth >= 1100 ? sceneStrength : Math.max(sceneStrength, layer.phone);
           const layerProgress = clamp(sceneProgress + layer.phase);
           const target = { ...defaults };
           keys.forEach((key) => {
@@ -207,7 +219,7 @@ export function useScrollSceneEngine() {
               : key === "blur" ? Math.max(0, sampled * strength)
               : values.rest + (sampled - values.rest) * strength * layer.strength;
           });
-          const amount = 1 - Math.pow(1 - layer.damping, elapsed / (1000 / 60));
+          const amount = scene.scrubbed ? 1 : 1 - Math.pow(1 - layer.damping, elapsed / (1000 / 60));
           if (!layer.current || reducedMotion.matches) layer.current = { ...target };
           const current = layer.current;
           keys.forEach((key) => {

@@ -1,5 +1,6 @@
 import type { RegistryEntry } from "./types.ts";
 import { section } from "../primitives/Section.tsx";
+import { pinnedScene } from "../primitives/PinnedScene.tsx";
 import { detailOverlay } from "../primitives/DetailOverlay.tsx";
 import { pageHeader } from "../primitives/PageHeader.tsx";
 import { pageLinks } from "../primitives/PageLinks.tsx";
@@ -33,6 +34,7 @@ import { numbersFirst } from "../blocks/NumbersFirst.tsx";
 export const componentRegistry: Readonly<Record<string, RegistryEntry>> = {
   // primitives
   section,
+  pinned_scene: pinnedScene,
   detail_overlay: detailOverlay,
   page_header: pageHeader,
   page_links: pageLinks,

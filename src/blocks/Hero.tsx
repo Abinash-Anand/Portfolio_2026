@@ -35,7 +35,7 @@ function EditorialHero({ anchor, person: profile, scrollCue }: BlockProps<z.infe
   return (
     <section className="hero" id={anchor} {...m.scene("visible")}>
       <div className="hero-sticky">
-        <div className="hero-grid scroll-layer" {...m.layer({ y: "-45,0,85", scale: "1.025,1,0.99", opacity: "0.85,1,0.78", damping: "0.13" })} aria-hidden="true" />
+        <div className="hero-grid scroll-layer" {...m.layer({ y: "-45,0,85", scale: "1.025,1,0.99", opacity: "0.85,1,0.78", damping: "0.13", phone: "0.6" })} aria-hidden="true" />
         <div className="hero-copy">
           <p className="hero-eyebrow scroll-layer" {...m.layer({ y: "0,0,-18", opacity: "1,1,0.4", damping: "0.14", phase: "-0.005" })}>{profile.role}</p>
           <h1 className="hero-title scroll-layer type-parallax" {...m.layer({ y: "0,0,-48", opacity: "1,1,0.3", damping: "0.15", phase: "-0.015" })}>
@@ -47,7 +47,7 @@ function EditorialHero({ anchor, person: profile, scrollCue }: BlockProps<z.infe
           <div className="hero-portrait">
             <span className="hero-portrait-plate hero-portrait-plate-top scroll-layer" {...m.layer({ y: "-16,0,22", opacity: "1,1,0.55", damping: "0.14" })} aria-hidden="true" />
             <span className="hero-portrait-plate hero-portrait-plate-bottom scroll-layer" {...m.layer({ y: "18,0,-14", opacity: "1,1,0.55", damping: "0.145", phase: "0.02" })} aria-hidden="true" />
-            <img className="hero-portrait-image scroll-layer" {...m.layer({ y: "-30,0,38", opacity: "1,1,0.5", pointer: "8", damping: "0.16" })} src={profile.portrait} alt={profile.name} />
+            <img className="hero-portrait-image scroll-layer" {...m.layer({ y: "-30,0,38", opacity: "1,1,0.5", pointer: "8", damping: "0.16", phone: "0.6" })} src={profile.portrait} alt={profile.name} />
           </div>
           <div className="hero-meta scroll-layer" {...m.layer({ y: "0,0,-24", opacity: "1,1,0.4", damping: "0.18", phase: "0.015" })}>
             <span className="hero-meta-location">{profile.location}</span>
