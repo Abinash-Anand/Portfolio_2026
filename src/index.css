@@ -1072,3 +1072,11 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 @media (max-width: 800px) {
   .cs-chapter-tier { position:sticky;top:0;z-index:1;padding:var(--space-8) 0;background:var(--color-dark); }
 }
+
+/* Event page (B05, M3.2): the moments' line draws with the stage's scroll progress; the facts sit in one row. */
+.cs-timeline { position:relative;padding-left:var(--space-24); }
+.cs-timeline::before { content:"";position:absolute;left:0;top:0;bottom:0;width:var(--space-hairline);background:linear-gradient(var(--color-light),var(--color-light)) top / 100% calc(min(1, var(--scene-progress, 1) * 1.4) * 100%) no-repeat,var(--color-gray-63); }
+.cs-timeline .cs-chapter { position:relative; }
+.cs-timeline .cs-chapter::before { content:"";position:absolute;left:calc(var(--space-24) * -1 - var(--space-4));top:var(--space-24);width:var(--space-8);height:var(--space-8);border-radius:var(--radius-round);background:var(--color-light); }
+@media (min-width: 801px) { .cs-event .cs-meta { display:flex;flex-wrap:wrap;gap:var(--space-8) var(--space-32); } .cs-event .cs-meta dt::after { content:" "; } .cs-event .cs-meta dd { margin-right:var(--space-16); } }
+@media (prefers-reduced-motion: reduce) { .cs-timeline::before { background:var(--color-light); } }
