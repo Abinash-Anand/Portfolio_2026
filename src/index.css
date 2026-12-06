@@ -369,7 +369,7 @@ a { text-decoration: none; }
 .principle-content.is-entered .principle-statement { transform:translateY(0);transition-delay:0ms; }
 .principle-content.is-entered .principle-explanation { transform:translateY(0);transition-delay:var(--duration-60); }
 .principle-content.is-entered .principle-evidence { transform:translateY(0);transition-delay:var(--duration-130); }
-.principle-statement { margin:0;max-width:65%;font-size:var(--text-title);line-height:var(--leading-95);letter-spacing:var(--tracking-neg-50);font-weight:var(--font-weight-medium); }
+.principle-statement { margin:0;max-width:12em;font-size:var(--text-title);line-height:var(--leading-95);letter-spacing:var(--tracking-neg-50);font-weight:var(--font-weight-medium); }
 .principle-explanation { margin:var(--space-32) 0 0;max-width:620px;font-size:var(--text-lead);line-height:var(--leading-150);color:var(--color-muted);letter-spacing:var(--tracking-none) }
 .principle-evidence { list-style:none;margin:var(--space-64) 0 0;padding:var(--space-32) 0 0;border-top:1px solid var(--color-line);display:grid;grid-template-columns:repeat(4,1fr);gap:0 var(--space-24); }
 .principle-evidence li { padding-left:var(--space-24);border-left:1px solid var(--color-line); }
