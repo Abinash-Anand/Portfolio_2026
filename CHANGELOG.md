@@ -3442,3 +3442,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M1.5: Engine: pinned scrubbed scenes
 
 - New `pinned_scene` primitive: a tall track with a sticky stage. While it is held, `--scene-progress` runs 0 → 1 and its layers follow scroll 1:1 with no lag. Scrolling stays native. The pin is removed under reduced motion, on screens under 560 px tall, and on phones when `pinOnPhone` is false. e2e: `e2e/pinned-scene.spec.ts`.
+
+## 2026-12-06 — M1.6: Engine: depth on phones
+
+- Layers can keep their depth on phones with `phone` in `m.layer()` (`data-phone`). The hero portrait and grid, project drawings and contact grid keep 60 % of their travel; every other layer keeps today's attenuation.
