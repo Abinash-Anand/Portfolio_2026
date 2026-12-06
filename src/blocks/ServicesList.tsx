@@ -1,25 +1,44 @@
 import { z } from "zod";
 import type { Capability } from "../app/domain/portfolioData.ts";
 import { defineComponent, type BlockProps } from "../registry/types.ts";
-import { entities, text } from "../registry/props.ts";
+import { entities, optionalText, text } from "../registry/props.ts";
 import { cx, useMotion } from "../engine/motion.ts";
 
-// Capability rows; activating one reports `onItemClick` with the service. The selected row stays inverted through
-// `data-selected`, never through its className (see the regression test in stack-bricks.test.mjs).
+// Capability rows (B09, makeoverTaskList.md M2.8); activating one reports `onItemClick` with the service (the pop-up).
+// The title rises from a mask as the row arrives. Hovering a row, or focusing it from the keyboard, opens it beneath:
+// the capability's one line and "Discuss a project" (when the page passes the email and the label), and the arrow turns.
+// The selected row stays inverted through `data-selected`, never through its className (see stack-bricks.test.mjs).
 
 const props = z.object({
   services: entities<Capability>(),
   cursorLabel: text,
   selectedId: z.string().nullish(),
+  /** "Discuss a project" in an opened row, with the address it writes to. Both optional (pages stored before M2.8). */
+  discussLabel: optionalText,
+  email: optionalText,
 });
 
-function ServicesList({ services, cursorLabel, selectedId, actions }: BlockProps<z.infer<typeof props>>) {
+function ServicesList({ services, cursorLabel, selectedId, discussLabel, email, actions }: BlockProps<z.infer<typeof props>>) {
   const m = useMotion();
   return (
-    <div className="service-list">
-      {services.map((service, index) => <button className={cx("service-row", m.reveal)} data-selected={selectedId === service.id ? "" : undefined} {...m.scene()} key={service.id} onClick={() => actions.emit("onItemClick", { item: service, index })} data-cursor={cursorLabel}><span className="scroll-layer" {...m.layer({ x: "-6,0,3", opacity: "0.45,1,0.5" })}>0{index + 1}</span><strong className="scroll-layer" {...m.layer({ y: "10,0,-8", opacity: "0.3,1,0.4", phase: "-0.015" })}>{service.title}</strong><i className="scroll-layer" {...m.layer({ x: "8,0,-6", y: "4,0,-6" })}>↗</i></button>)}
-    </div>
+    <ul className="service-list">
+      {services.map((service, index) => (
+        <li key={service.id} className="service-item">
+          <button className={cx("service-row", m.reveal)} data-selected={selectedId === service.id ? "" : undefined} {...m.scene()} onClick={() => actions.emit("onItemClick", { item: service, index })} data-cursor={cursorLabel} aria-describedby={`service-line-${service.id}`}>
+            <span className="scroll-layer" {...m.layer({ x: "-6,0,3" })}>0{index + 1}</span>
+            <strong className="reveal-heading scroll-layer" {...m.layer({ y: "10,0,-8", phase: "-0.015" })}>{service.title}</strong>
+            <i className="scroll-layer" {...m.layer({ x: "8,0,-6", y: "4,0,-6" })} aria-hidden="true">↗</i>
+          </button>
+          <div className="service-open">
+            <div className="service-open-inner">
+              <p className="service-line" id={`service-line-${service.id}`}>{service.description}</p>
+              {discussLabel && email && <a className="service-discuss" href={`mailto:${email}`} onClick={() => actions.emit("onEmailClick")}>{discussLabel} <span aria-hidden="true">↘</span></a>}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-export const servicesList = defineComponent({ props, component: ServicesList, triggers: ["onItemClick"] });
+export const servicesList = defineComponent({ props, component: ServicesList, triggers: ["onItemClick", "onEmailClick"] });

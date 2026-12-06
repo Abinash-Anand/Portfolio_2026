@@ -213,11 +213,11 @@ a { text-decoration: none; }
    of the element's height). */
 .reveal .reveal-label,.reveal .reveal-heading,.reveal .reveal-meta { --reveal-y: 100%; clip-path: inset(-0.2em -0.6em var(--reveal-y) -0.6em); transition: --reveal-y var(--duration-reveal) var(--ease-out); }
 .principle-layout.reveal { --reveal-opacity: 0; --reveal-y: 26px; transition: --reveal-opacity var(--duration-reveal) var(--ease-out), --reveal-y var(--duration-reveal) var(--ease-out); }
-.project-row.reveal,.service-row.reveal { opacity: 0; transition: opacity var(--duration-reveal) var(--ease-out), padding var(--duration-base) var(--ease-out); }
+.project-row.reveal { opacity: 0; transition: opacity var(--duration-reveal) var(--ease-out), padding var(--duration-base) var(--ease-out); }
 .stack-tile.reveal { opacity: 0; transition: opacity var(--duration-reveal) var(--ease-out) calc(min(var(--tile-col, 0), 5) * var(--duration-stagger)); }
 .reveal .contact-actions { opacity: 0; transition: opacity var(--duration-reveal) var(--ease-out) var(--duration-quick); }
 .reveal.is-visible .reveal-label,.reveal.is-visible.principle-layout { --reveal-opacity: 1; --reveal-y: 0px; }
-.reveal.is-visible.project-row,.reveal.is-visible.service-row,.reveal.is-visible.stack-tile,.reveal.is-visible .contact-actions { opacity:1}
+.reveal.is-visible.project-row,.reveal.is-visible.stack-tile,.reveal.is-visible .contact-actions { opacity:1}
 .reveal.is-visible .reveal-heading { --reveal-opacity:1;--reveal-y:0px;transition-delay:var(--duration-stagger)}.reveal.is-visible .reveal-meta{--reveal-opacity:1;--reveal-y:0px;transition-delay:calc(var(--duration-stagger) * 2)}
 
 .projects { position:relative;z-index:2;background:var(--color-paper); }
@@ -481,7 +481,17 @@ a { text-decoration: none; }
 .education-indicator-track { position:absolute;inset:0;background:var(--color-line); }
 .education-indicator-dot { position:absolute;top:0;left:50%;width:6px;height:6px;margin-left:calc(var(--space-3) * -1);border-radius:var(--radius-round);background:var(--color-ink); }
 
-.service-list { border-top:1px solid var(--color-ink); }
+.service-list { margin:0;padding:0;list-style:none;border-top:1px solid var(--color-ink); }
+/* B09 (M2.8): a row opens beneath on hover or keyboard focus (grid rows 0fr -> 1fr) with its one line and "Discuss a
+   project"; the arrow turns. A click still opens the capability pop-up. */
+.service-open { display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--duration-base) var(--ease-out); }
+.service-open-inner { min-height:0;overflow:hidden;display:grid;grid-template-columns:8% minmax(0,1fr) auto;align-items:baseline;gap:var(--space-24); }
+.service-line { grid-column:2;margin:0;padding:var(--space-24) 0;max-width:46ch;font-size:var(--text-lead);line-height:var(--leading-145);letter-spacing:var(--tracking-none); }
+.service-discuss { grid-column:3;padding:var(--space-24) 0;font-size:var(--text-action);letter-spacing:var(--tracking-120);text-transform:uppercase;border-bottom:var(--space-hairline) solid currentColor;align-self:center; }
+.service-item:hover .service-open,.service-item:has(.service-row:focus-visible) .service-open,.service-item:focus-within:has(.service-discuss:focus) .service-open { grid-template-rows:1fr; }
+.service-item:hover .service-open,.service-item:focus-within .service-open { border-bottom:var(--space-hairline) solid var(--color-line); }
+.service-row i { transition:rotate var(--duration-base) var(--ease-out); }
+.service-item:not(:hover):not(:focus-within) .service-row i { rotate:90deg; }
 .service-row { width:100%;height:118px;border:0;border-bottom:1px solid var(--color-line);background:transparent;display:grid;grid-template-columns:8% 1fr auto;align-items:center;text-align:left;position:relative;isolation:isolate;overflow:hidden;transition:color var(--duration-base),padding var(--duration-base) var(--ease-out); }
 .service-row::before { content:"";position:absolute;z-index:-1;inset:0;background:var(--color-dark);transform:translateX(-101%);transition:transform var(--duration-base) var(--ease-out); }
 .service-row span { font-size:var(--text-label);color:var(--color-muted);letter-spacing:var(--tracking-120);font-weight:var(--font-weight-medium) }.service-row strong{font-size:var(--text-heading);font-weight:var(--font-weight-medium);letter-spacing:var(--tracking-neg-40);text-transform:uppercase}.service-row i{font-style:normal;margin-right:2vw}
@@ -716,7 +726,7 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
   .education-chapter+.education-chapter{margin-top:var(--space-48);padding-top:var(--space-48);border-top:1px solid var(--color-line)}
   .education-year{font-size:var(--text-display-phone);margin-top:var(--space-16);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium)}
   .education-indicator{display:none}
-  .service-row{height:92px;grid-template-columns:12% 1fr auto;column-gap:var(--space-12)}.service-row strong{font-size:var(--text-subhead);letter-spacing:var(--tracking-neg-20);font-weight:var(--font-weight-medium)}
+  .service-open-inner{grid-template-columns:12% minmax(0,1fr)}.service-discuss{grid-column:2;padding-top:0;justify-self:start}.service-row{height:92px;grid-template-columns:12% 1fr auto;column-gap:var(--space-12)}.service-row strong{font-size:var(--text-subhead);letter-spacing:var(--tracking-neg-20);font-weight:var(--font-weight-medium)}
   .contact{height:108svh}.contact-sticky{padding:12vh var(--space-24) 5vh}.contact-meta{left:20px;right:20px}.contact h2{font-size:var(--text-display-phone);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium)}.contact-action{font-size:var(--text-lead);letter-spacing:var(--tracking-none)}.social-links{margin-top:var(--space-32)}
   .page-links--footer{padding:var(--space-24) var(--space-24) 0}
   footer{height:auto;padding:var(--space-32) var(--space-24);display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-16)}footer span:nth-child(2),footer a{align-self:flex-start}
