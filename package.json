@@ -16,7 +16,8 @@
     "preview": "vite preview",
     "format": "oxfmt",
     "ux:check": "node scripts/ux-check.mjs",
-    "ux:sheets": "node scripts/ux-sheets.mjs"
+    "ux:sheets": "node scripts/ux-sheets.mjs",
+    "baseline": "node --experimental-strip-types scripts/baseline.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

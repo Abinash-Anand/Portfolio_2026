@@ -9,6 +9,14 @@ identity, and (c) the quality bars for interaction, motion, performance, respons
 **MUST / MUST NOT** are binding. **SHOULD** is the default unless a documented, justified exception is needed. The
 owner can authorize specific changes; that does not authorize unrelated regressions.
 
+## 0. Locked baseline
+
+Since **2026-12-06** the product at tag `baseline-2026-12-06` is the locked baseline (`BASELINE.md`). Work MUST be
+additive: blocks, routes, page sections, tokens, content fields, API endpoints, dashboard screens, migrations and tests
+that exist in the baseline MUST NOT be removed, renamed or visibly changed without the owner's explicit approval for
+that change. Existing migrations MUST NOT be edited. `tests/baseline-lock.test.mjs` enforces the inventory; the
+browser and UX checks enforce look and behaviour.
+
 ## 1. Architecture guarantees
 
 - **Configuration is the source of truth.** Pages, routes, navbar, footer, labels and all authored copy/lists live in
