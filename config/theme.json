@@ -150,7 +150,13 @@
     "hero-index-result": "150px",
     "hero-portrait": "140px",
     "hero-portrait-mobile": "104px",
-    "preview-width": "360px"
+    "preview-width": "360px",
+    "96": "96px",
+    "128": "128px",
+    "section-wide": "128px",
+    "section-narrow": "72px",
+    "gutter-wide": "61px",
+    "gutter-narrow": "20px"
   },
   "radius": {
     "sm": "6px",
