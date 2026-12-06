@@ -269,7 +269,7 @@ a { text-decoration: none; }
 /* Engineering stack: a brick wall. Tile widths come from the data (see src/stackLayout.ts); each row fills the grid exactly.
    Every tile draws its own right and bottom hairline and the field draws the top and left edge, so neighbouring tiles share
    one thin line and a tile that has not revealed yet takes its borders with it. */
-.stack-field { list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(118px,auto);gap:0;border-top:1px solid var(--color-ink);border-left:1px solid var(--color-line); }
+.stack-field { list-style:none;margin:0;padding:0;overflow:clip;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(118px,auto);gap:0;border-top:1px solid var(--color-ink);border-left:1px solid var(--color-line); }
 .stack-tile { grid-column:span var(--span-lg,3);min-width:0;background:var(--color-paper);border-right:1px solid var(--color-line);border-bottom:1px solid var(--color-line); }
 .stack-tile button { width:100%;height:100%;min-height:118px;border:0;background:transparent;color:var(--color-ink);padding:0;text-align:left;transition:background var(--duration-350) var(--ease-default),color var(--duration-350) var(--ease-default),opacity var(--duration-350) var(--ease-default); }
 /* `.stack-tile-motion` is the scroll-driven assembly layer (a `.scroll-layer` with deterministic per-tile x/y/opacity

@@ -26,7 +26,7 @@ const BASE = `http://localhost:${PORT}`;
 const JS_BUDGET_KB = 130;
 const PAGES = (process.env.UX_CHECK_ROUTES ?? "/,/projects,/about,/experience,/contact,/events").split(",");
 const VIEWPORTS = [["desktop", 1440, 900], ["phone", 390, 844]];
-const LAYOUT_WIDTHS = [320, 360, 390, 1440];
+const LAYOUT_WIDTHS = [320, 360, 390, 768, 1440];
 
 const ROUTES = [...PAGES, ...(process.env.UX_CHECK_ROUTES ? [] : detailRoutes(root))];
 

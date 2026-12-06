@@ -3410,3 +3410,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M0.2: Ambient video
 
 - Case-study and event cover videos (and event moment clips) no longer show browser controls. They play muted and looped while on screen, with one round 44 px pause/play button (`aria-pressed`, label from `config/site.json` `videoPause`). A visitor's pause sticks when scrolling back. Under reduced motion or Save-Data the poster stays and no button shows. `Media` keeps its `controls` option. e2e: `e2e/video.spec.ts` (no controls; mouse and keyboard toggle; reduced motion).
+
+## 2026-12-06 — M0.3: Tablet overflow in the stack wall
+
+- The stack wall clips its tiles while they assemble (`overflow: clip` on `.stack-field`), so the page no longer scrolls 2 px sideways at 768 px. `pnpm ux:check` now also measures 768 px.

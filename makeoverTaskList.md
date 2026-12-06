@@ -29,7 +29,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | --- | --- | --- | --- | --- |
 | [M0.1](#m0-1) | Events open from home | B05 | — | done |
 | [M0.2](#m0-2) | Ambient video (no controls, pause button) | B03, B05 | — | done |
-| [M0.3](#m0-3) | Tablet overflow in the stack wall | B06 | — | todo |
+| [M0.3](#m0-3) | Tablet overflow in the stack wall | B06 | — | done |
 | [M0.4](#m0-4) | Cursor readable on dark surfaces | B09 | — | todo |
 | [M0.5](#m0-5) | Phone glitches from the audit | — | — | todo |
 | [M1.1](#m1-1) | Type scale tokens + migration | B00 | — | todo |
@@ -531,3 +531,4 @@ projects per capability (M2.8).
 - 2026-12-06: owner: run the loop through every task, frontend only (no dashboard, API or content schema). M2.5/M2.8 lose their optional new fields.
 - 2026-12-06: M0.1 home events_list gets onEventOpen; e2e added (event-page 8 pass).
 - 2026-12-06: M0.2 done: covers are ambient loops with one 44 px pause/play button (aria-pressed), sticky pause, none under reduced motion; JS 129.9 KB.
+- 2026-12-06: M0.3 done: .stack-field clips its assembling tiles (overflow: clip); ux:check now also checks 768 px, 0 px sideways at all widths.
