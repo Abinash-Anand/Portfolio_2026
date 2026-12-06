@@ -3422,3 +3422,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M0.5: Phone glitches from the audit
 
 - Phone project rows: the small drawings no longer show their tiny labels, which overlapped and were cut off. The capability arrow has a 12 px gap from its title. Education's progress marker now sits between the two chapters instead of in a stray third column on desktop.
+
+## 2026-12-06 — M1.1: Type scale tokens + migration
+
+- Type scale from B00: `config/theme.json` `text` now holds display, display-phone, title, heading, subhead, lead, body, small (14), action (12) and label (11), and every rule uses them, each with one tracking and weight. The page audit finds 14 size/weight/tracking combinations (was 60) and no text under 11 px (about 300 elements before). New tracking token `none`. A published theme keeps its own values for old token names, which the stylesheet no longer uses.

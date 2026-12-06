@@ -32,7 +32,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M0.3](#m0-3) | Tablet overflow in the stack wall | B06 | — | done |
 | [M0.4](#m0-4) | Cursor readable on dark surfaces | B09 | — | done |
 | [M0.5](#m0-5) | Phone glitches from the audit | — | — | done |
-| [M1.1](#m1-1) | Type scale tokens + migration | B00 | — | todo |
+| [M1.1](#m1-1) | Type scale tokens + migration | B00 | — | done |
 | [M1.2](#m1-2) | Spacing scale + section rhythm | B00 | M1.1 | todo |
 | [M1.3](#m1-3) | Motion tokens | B00 | — | todo |
 | [M1.4](#m1-4) | Engine: multi-stop keyframes | B00 | — | todo |
@@ -538,3 +538,4 @@ projects per capability (M2.8).
   customised (`scripts/build-content.ts` `presentationFor`); theme tokens are merged. New layout from this makeover
   shows live only for pages that are not customised. New block props stay optional so an older published copy still
   renders (M0.2 `videoPause` falls back to browser controls).
+- 2026-12-06: M1.1 done: nine sizes (display, display-phone, title, heading, subhead, lead, body, small, action, label) with one tracking and weight each; type audit 14 combinations, none under 11 px; ux:check clean.
