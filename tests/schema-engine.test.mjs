@@ -318,3 +318,29 @@ test("hidden: a node the page editor hides is kept in the page but not rendered"
   assert.match(html, /id="contact"|class="contact/);
   assert.equal(NodeSchema.safeParse({ id: "n", type: "hero", hidden: "yes" }).success, false);
 });
+
+// B10 (M3.4): one project is a feature card, several are rows; one event is a feature card, several are cards.
+test("subpages: one project or event is a feature, several are a list", () => {
+  const noActions = { emit() {}, href: () => "/x", link: () => () => {} };
+  const portfolio = storeFor(fixture).portfolio;
+  const render = (type, props) => {
+    const entry = componentRegistry[type];
+    const parsed = entry.props.safeParse(props);
+    assert.ok(parsed.success, `${type}: ${parsed.error?.message}`);
+    return renderToStaticMarkup(React.createElement(entry.component, { ...parsed.data, actions: noActions }));
+  };
+  const projects = portfolio.projects.slice(0, 4);
+  assert.equal(projects.length, 4);
+  const one = render("project_list", { projects: projects.slice(0, 1), labels: portfolio.labels, visualTravel: [40] });
+  assert.match(one, /class="project-list project-list--single"><a class="project-feature/);
+  assert.doesNotMatch(one, /class="project-row/);
+  const four = render("project_list", { projects, labels: portfolio.labels, visualTravel: [40] });
+  assert.equal((four.match(/<a class="project-row/g) ?? []).length, 4);
+  assert.doesNotMatch(four, /project-feature/);
+  const events = [...portfolio.events, ...portfolio.events, ...portfolio.events].slice(0, 3).map((event, index) => ({ ...event, slug: `${event.slug}-${index}` }));
+  const oneEvent = render("events_list", { events: events.slice(0, 1), projects: portfolio.projects, labels: portfolio.labels });
+  assert.match(oneEvent, /class="events-list events-list--single"/);
+  const threeEvents = render("events_list", { events, projects: portfolio.projects, labels: portfolio.labels });
+  assert.equal((threeEvents.match(/<li class="event-row/g) ?? []).length, 3);
+  assert.doesNotMatch(threeEvents, /events-list--single/);
+});

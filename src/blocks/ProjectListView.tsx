@@ -6,6 +6,8 @@ import { TechnicalVisual } from "./TechnicalVisual.tsx";
 import { rememberSharedTitle } from "../engine/sharedTitle.ts";
 import { FloatingPreview, PreviewBody, useFloatingPreview } from "./FloatingPreview.tsx";
 import type { ProjectListProps } from "./ProjectList.tsx";
+import { Media } from "./Media.tsx";
+import { CountUp } from "../primitives/CountUp.tsx";
 
 // Project rows. Each row is a real link built from the node's `onItemOpen` navigate action; a plain click opens it in
 // place, modified clicks open a new tab.
@@ -31,10 +33,32 @@ function ProjectRow({ project, index, travel, labels, actions, preview }: { proj
 }
 
 // Hovering or focusing a row shows the preview card (B10, M1.8): the project's cover, its outcome and its key number.
+/** One project on the Projects page (B10, M3.4): a full-width feature card rather than a lonely row. */
+function ProjectFeature({ project, labels, actions }: { project: PortfolioProjectView; labels: Portfolio["labels"]; actions: NodeActions }) {
+  const m = useMotion();
+  const { metadata } = project;
+  const payload = { item: project, index: 0 };
+  return (
+    <a className={cx("project-feature", m.reveal)} href={actions.href("onItemOpen", payload)} onClick={(event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) rememberSharedTitle(event.currentTarget.querySelector(".project-title")); actions.link("onItemOpen", payload)(event); }} data-cursor={labels.projectCursor}>
+      <span className="project-feature-copy">
+        <span className="project-feature-meta">{["01", metadata.category, metadata.year].filter(Boolean).join(" · ")}</span>
+        <span className="project-title">{metadata.title}</span>
+        {(metadata.outcome ?? metadata.description) && <span className="project-feature-outcome">{metadata.outcome ?? metadata.description}</span>}
+        <span className="project-feature-foot">
+          {metadata.result ? <span className="project-feature-result"><b><CountUp value={metadata.result.value} /></b><span>{metadata.result.label}</span></span> : <span />}
+          <span className="project-feature-cta">{labels.projectCta} <span aria-hidden="true">↗</span></span>
+        </span>
+      </span>
+      <span className="project-feature-media" aria-hidden="true">{metadata.media ? <Media media={metadata.media} decorative className="project-feature-film" /> : <TechnicalVisual visual={project.visual} large />}</span>
+    </a>
+  );
+}
+
 export default function ProjectList({ projects, labels, visualTravel, actions }: ProjectListProps) {
   const m = useMotion();
   const { open, handlers } = useFloatingPreview();
   const active = open && projects.find((project) => project.metadata.slug === open.key);
+  if (projects.length === 1) return <div className="project-list project-list--single"><ProjectFeature project={projects[0]!} labels={labels} actions={actions} /></div>;
   return (
     <div className="project-list">
       {projects.map((project, index) => (
