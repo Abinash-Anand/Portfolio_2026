@@ -1,8 +1,7 @@
 import type { Portfolio, PortfolioEvent } from "../app/domain/portfolioData.ts";
 import { cx, useMotion } from "../engine/motion.ts";
-import { FloatingPreview, useFloatingPreview } from "./FloatingPreview.tsx";
+import { FloatingPreview, PreviewBody, useFloatingPreview } from "./FloatingPreview.tsx";
 import { rememberSharedTitle } from "../engine/sharedTitle.ts";
-import { Media } from "./Media.tsx";
 import type { EventsListProps } from "./EventsList.tsx";
 
 // Field log (SCHEMA_DRIVEN_ARCHITECTURE.md §8.2): dated, ruled rows, newest first. Dates are a real sequence, so they
@@ -50,13 +49,7 @@ export default function EventsList({ events, projects, labels, limit, groupByYea
       })}
       {active && (
         <FloatingPreview open={open}>
-          {active.media && <Media media={active.media} eager className="preview-media" />}
-          {active.moments && active.moments.length > 0 && <ol className="preview-tiers">
-            {active.moments?.map((moment) => (
-              <li key={`${moment.when}-${moment.title}`} className="preview-tier"><span className="preview-tier-name">{moment.when}</span><span className="preview-tier-parts">{moment.title}</span></li>
-            ))}
-          </ol>}
-          {active.built && <p className="preview-foot"><span>{active.built}</span></p>}
+          <PreviewBody media={active.media} line={active.built ?? active.role} fact={active.outcome?.text ?? active.moments?.[0]?.title} />
         </FloatingPreview>
       )}
     </ol>

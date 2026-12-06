@@ -156,7 +156,8 @@
     "section-wide": "128px",
     "section-narrow": "72px",
     "gutter-wide": "61px",
-    "gutter-narrow": "20px"
+    "gutter-narrow": "20px",
+    "preview-card": "480px"
   },
   "radius": {
     "sm": "6px",

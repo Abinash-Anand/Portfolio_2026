@@ -263,14 +263,24 @@ export function startScrollSceneEngine(): () => void {
         });
       }
       previousPointerTarget = activeTarget;
-      // Floating preview (redesign SPEC §2.2): eases toward pointer + 24px, clamped 8px inside the viewport.
+      // Preview card (B10, M1.8): right of the pointer, flipped left at the screen edge; vertically just below the row it
+      // previews (above it when there is no room) so it never covers the row text; follows with a 120 ms lag.
       const preview = pointerPresent ? document.querySelector<HTMLElement>(".preview-card[data-anchor=\"pointer\"]") : null;
       if (preview) {
-        const targetX = clamp(pointerX + 24, 8, Math.max(8, viewportWidth - preview.offsetWidth - 8));
-        const targetY = clamp(pointerY + 24, 8, Math.max(8, viewportHeight - preview.offsetHeight - 8));
+        const width = preview.offsetWidth, height = preview.offsetHeight;
+        const right = pointerX + 24;
+        const targetX = clamp(right + width > viewportWidth - 8 ? pointerX - 24 - width : right, 8, Math.max(8, viewportWidth - width - 8));
+        const row = document.querySelector<HTMLElement>("[data-preview-source]")?.getBoundingClientRect();
+        const below = row ? row.bottom + 12 : pointerY + 24;
+        const above = row ? row.top - 12 - height : pointerY - 24 - height;
+        const fitsBelow = below + height <= viewportHeight - 8;
+        const targetY = !row ? clamp(fitsBelow ? below : above, 8, Math.max(8, viewportHeight - height - 8))
+          : fitsBelow ? below : above >= 8 ? above
+          // Neither side has room: take the roomier one and let the card run past the screen edge rather than cover the row.
+          : viewportHeight - row.bottom >= row.top ? below : above;
         if (!previewPlaced || reducedMotion.matches) { previewX = targetX; previewY = targetY; previewPlaced = true; }
         else {
-          const amount = 1 - Math.pow(1 - 0.16, elapsed / (1000 / 60));
+          const amount = 1 - Math.exp(-elapsed / 120);
           previewX = Math.abs(targetX - previewX) < 0.5 ? targetX : lerp(previewX, targetX, amount);
           previewY = Math.abs(targetY - previewY) < 0.5 ? targetY : lerp(previewY, targetY, amount);
           if (previewX !== targetX || previewY !== targetY) unsettled = true;

@@ -674,15 +674,12 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
 
 
 /* Kept from the redesign: case-study and event pages, hover preview, title transition (fixTaskList X.3). */
-.preview-card { position:fixed;left:0;top:0;z-index:var(--z-nav);width:var(--space-preview-width);max-width:calc(100vw - var(--space-16));translate:var(--preview-x,-9999px) var(--preview-y,-9999px);pointer-events:none;background:var(--color-paper);border:var(--space-hairline) solid var(--color-ink);box-shadow:var(--shadow-preview);padding:var(--space-16) var(--space-24);transform-origin:0 0;animation:preview-in var(--duration-base) var(--ease-out); }
+.preview-card { position:fixed;left:0;top:0;z-index:var(--z-nav);width:var(--space-preview-card);max-width:calc(100vw - var(--space-16));translate:var(--preview-x,-9999px) var(--preview-y,-9999px);pointer-events:none;background:var(--color-paper);border:var(--space-hairline) solid var(--color-ink);box-shadow:var(--shadow-preview);transform-origin:0 0;animation:preview-in var(--duration-base) var(--ease-out); }
+.preview-card .preview-media { display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;margin:0;border:0;border-bottom:var(--space-hairline) solid var(--color-ink); }
+.preview-text { display:flex;flex-direction:column;gap:var(--space-8);padding:var(--space-16) var(--space-24) var(--space-24); }
+.preview-line { margin:0;font-size:var(--text-body);letter-spacing:var(--tracking-none);line-height:var(--leading-145);color:var(--color-ink); }
+.preview-fact { margin:0;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-muted); }
 .preview-card[data-anchor="focus"] { position:absolute; }
-.preview-tiers { margin:0;padding:0;list-style:none; }
-.preview-tier { display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:var(--space-12);padding:var(--space-8) 0;border-top:var(--space-hairline) solid var(--color-line);font-size:var(--text-small);letter-spacing:var(--tracking-none) }
-.preview-tier:first-child { border-top:var(--space-hairline) solid var(--color-ink); }
-.preview-tier-infra { border-top-style:dashed; }
-.preview-tier-name { font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;color:var(--color-muted);font-weight:var(--font-weight-medium) }
-.preview-tier-parts { color:var(--color-ink); }
-.preview-foot { display:flex;justify-content:space-between;gap:var(--space-12);margin:var(--space-12) 0 0;font-size:var(--text-small);color:var(--color-muted);letter-spacing:var(--tracking-none) }
 @media (hover:none), (pointer:coarse) {
   .preview-card { display:none; }
 }
@@ -885,7 +882,7 @@ html[data-shared-open] .overlay.open { opacity:1; }
   .architecture-step,.cs-diagram-flow>span { flex-direction:column; }
   .architecture-step>span,.cs-diagram-flow>span { display:block;transform:rotate(90deg);width:10px;margin:var(--space-6) auto; }
 }
-@keyframes preview-in { from { opacity:0;scale:.9; } }
+@keyframes preview-in { from { opacity:0;scale:.96; } }
 @keyframes plane-in { from { opacity:0;translate:0 0 260px; } }
 
 /* Pinned, scrubbed scenes (src/primitives/PinnedScene.tsx): a tall track, a sticky stage one screen high. The pin is
