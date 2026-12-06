@@ -3426,3 +3426,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M1.1: Type scale tokens + migration
 
 - Type scale from B00: `config/theme.json` `text` now holds display, display-phone, title, heading, subhead, lead, body, small (14), action (12) and label (11), and every rule uses them, each with one tracking and weight. The page audit finds 14 size/weight/tracking combinations (was 60) and no text under 11 px (about 300 elements before). New tracking token `none`. A published theme keeps its own values for old token names, which the stylesheet no longer uses.
+
+## 2026-12-06 — M1.2: Spacing scale + section rhythm
+
+- Spacing from B00: sections use 128 px padding on desktop and 72 px on phones, gutters 61 / 20 px (new tokens `section-wide`, `section-narrow`, `gutter-wide`, `gutter-narrow`, `96`, `128`). Margins, paddings and gaps snap to the 8 px scale (4 px steps below 12). The empty band under the last project and around Education is gone.
