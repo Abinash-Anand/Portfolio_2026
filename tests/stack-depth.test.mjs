@@ -111,10 +111,12 @@ function scrollLayers(exempt) {
 const computedOrOverlay = ["CaseStudyView", "ArchitectureDiagram", "StackWall", "Education"];
 
 test("content layers may carry a subtle scroll-mapped opacity that settles at full visibility and never drops below a readable floor", () => {
-  const decorative = /\b(hero-grid|hero-art|scroll-cue|project-overlay|contact-grid)\b/;
+  const decorative = /\b(hero-grid|hero-art|hero-shade|scroll-cue|project-overlay|contact-grid)\b/;
   const floor = 0.2;
+  // Since the makeover (B00) text no longer fades with scroll at all (masked reveal instead); layers that still carry a
+  // scroll opacity must keep to the floor and rest at full visibility.
   const structural = scrollLayers(computedOrOverlay).filter((layer) => "opacity" in layer.values && !decorative.test(layer.className));
-  assert.ok(structural.length > 10, "expected structural content layers configured with scroll-opacity to be found");
+  assert.ok(structural.length > 0, "expected the remaining scroll-opacity layers to be found");
   for (const { name, values } of structural) {
     const raw = values.opacity;
     assert.notEqual(raw, null, `${name}: opacity must be a static literal so it can be checked`);
@@ -127,11 +129,16 @@ test("content layers may carry a subtle scroll-mapped opacity that settles at fu
 });
 
 test("structural parallax travel is small, and no content layer scales or rotates with scroll", () => {
-  const decorative = /\b(hero-grid|hero-art|scroll-cue|project-visual-backdrop|project-art-layer|project-overlay|contact-grid|detail-art-layer)\b/;
+  // hero-stage and hero-shade: the pinned hero's stage settling to 0.92 under the rising sheet (B01, M2.1).
+  // project-scene-title/-cover: the scrubbed project scenes' title slide and frame settle (B02A, M2.2).
+  // contact-title: the finale headline settling from 0.96 (B09, M2.9). cs-next-title: the case study's next title (B03).
+  const decorative = /\b(hero-grid|hero-art|hero-stage|hero-shade|project-scene-title|project-scene-cover|contact-title|cs-next-title|scroll-cue|project-visual-backdrop|project-art-layer|project-overlay|contact-grid|detail-art-layer)\b/;
   const travel = [];
+  // Keyframes are "a,b,c" or "progress:value" stops (src/engine/keyframes.ts); travel is the largest value either way.
+  const amounts = (raw) => raw.split(",").map((part) => Math.abs(Number(part.includes(":") ? part.split(":")[1] : part)));
   for (const { name, className, values } of scrollLayers(computedOrOverlay)) {
     if (decorative.test(className)) continue;
-    for (const axis of ["x", "y"]) if (values[axis]) travel.push([name, axis, Math.max(...values[axis].split(",").map(value => Math.abs(Number(value))))]);
+    for (const axis of ["x", "y"]) if (values[axis]) travel.push([name, axis, Math.max(...amounts(values[axis]))]);
     assert.ok(!values.scale && !values.rotate, `${name}: a structural layer scales or rotates with scroll`);
   }
   assert.ok(travel.length > 15, "expected the structural layers to be found");
@@ -247,9 +254,10 @@ test("project routes round-trip slugs under any base and reject everything else"
   assert.equal(projectPath("/", "a b"), "/projects/a%20b");
 });
 
-test("project rows are real links to their case-study route", () => {
+test("project scenes on home are real links to their case-study route", () => {
   const html = render(fixture);
-  const rows = [...html.matchAll(/<a class="project-row reveal" href="([^"]+)"/g)].map(([, href]) => href);
+  // Home renders one scene per project (M2.2); its title is the link (the Projects page keeps the row list).
+  const rows = [...html.matchAll(/<h3 class="project-scene-title[^"]*"[^>]*><a href="([^"]+)"/g)].map(([, href]) => href);
   const slugs = storeFor(fixture).portfolio.projects.map((project) => project.metadata.slug);
   assert.deepEqual(rows, slugs.map((slug) => projectRoute.projectPath("/", slug)));
   assert.doesNotMatch(html, /<button class="project-row/);
@@ -272,7 +280,7 @@ test("project detail renders the standard parts in order, each listed in the con
   assert.deepEqual(index, parts, "every part and layer chapter has exactly one index entry, in reading order");
   assert.equal(parts[0], "brief");
   assert.ok(parts.indexOf("architecture") < parts.indexOf("frontend") && parts.indexOf("frontend") < parts.indexOf("backend"), "layer chapters follow Architecture in tier order");
-  assert.match(html, /<h2 class="detail-title" style="--title-chars:8">Code Sentinel<\/h2>/);
+  assert.match(html, /<h2 class="detail-title" style="--title-chars:8"><span class="cs-title-rise">Code Sentinel<\/span><\/h2>/);
   assert.match(html, /class="cs-planes/);
   assert.equal((html.match(/class="cs-plane[ "]/g) ?? []).length, 3, "one plane per tier, top first");
   for (const absent of ["principles"]) assert.ok(!parts.includes(absent), `${absent} has no content in the fixture, so it is left out`);
@@ -302,4 +310,12 @@ test("the portfolio contract requires four chapter steps and questions", () => {
   const five = structuredClone(fixture);
   five.projectDetail.storySteps = [...five.projectDetail.storySteps, "Result"];
   assert.throws(() => storeFor(five), /storySteps/);
+});
+
+// B03 (M3.1): a technical decision shows its title and decision; why and the alternatives open from a button.
+test("case-study decisions open their reasoning from a toggle button", () => {
+  const html = renderDetail(realDocument, "synthgraph");
+  const toggles = [...html.matchAll(/<button type="button" class="cs-decision-toggle" aria-expanded="false" aria-controls="(cs-decision-more-[^"]+)">/g)];
+  assert.ok(toggles.length > 0, "the real SynthGraph case study has decisions");
+  for (const [, id] of toggles) assert.match(html, new RegExp(`<div class="cs-decision-more" id="${id}">`));
 });

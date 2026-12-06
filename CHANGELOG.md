@@ -3402,3 +3402,143 @@ risk and test plan were stated to the user before any edit.
 - The Render deploy after the dashboard-workflow merge failed: `apps/api/Dockerfile` did not copy `admin/forms/`,
   which the agent guide (`apps/api/src/agent/guide.ts`) imports, so `tsc` stopped with "Cannot find module". The
   image now copies it. Checked by building from only the files the Dockerfile copies.
+
+## 2026-12-06 — M0.1: Events open from home
+
+- The home field log's event titles now open the event page (the action existed only on /events).
+
+## 2026-12-06 — M0.2: Ambient video
+
+- Case-study and event cover videos (and event moment clips) no longer show browser controls. They play muted and looped while on screen, with one round 44 px pause/play button (`aria-pressed`, label from `config/site.json` `videoPause`). A visitor's pause sticks when scrolling back. Under reduced motion or Save-Data the poster stays and no button shows. `Media` keeps its `controls` option. e2e: `e2e/video.spec.ts` (no controls; mouse and keyboard toggle; reduced motion).
+
+## 2026-12-06 — M0.3: Tablet overflow in the stack wall
+
+- The stack wall clips its tiles while they assemble (`overflow: clip` on `.stack-field`), so the page no longer scrolls 2 px sideways at 768 px. `pnpm ux:check` now also measures 768 px.
+
+## 2026-12-06 — M0.4: Cursor readable on dark surfaces
+
+- The cursor dot uses the light colour with `mix-blend-mode: difference`, so it shows dark on paper and light on dark surfaces (capability pop-up, contact). Checked with screenshots at 1440 px in headless Chromium.
+
+## 2026-12-06 — M0.5: Phone glitches from the audit
+
+- Phone project rows: the small drawings no longer show their tiny labels, which overlapped and were cut off. The capability arrow has a 12 px gap from its title. Education's progress marker now sits between the two chapters instead of in a stray third column on desktop.
+
+## 2026-12-06 — M1.1: Type scale tokens + migration
+
+- Type scale from B00: `config/theme.json` `text` now holds display, display-phone, title, heading, subhead, lead, body, small (14), action (12) and label (11), and every rule uses them, each with one tracking and weight. The page audit finds 14 size/weight/tracking combinations (was 60) and no text under 11 px (about 300 elements before). New tracking token `none`. A published theme keeps its own values for old token names, which the stylesheet no longer uses.
+
+## 2026-12-06 — M1.2: Spacing scale + section rhythm
+
+- Spacing from B00: sections use 128 px padding on desktop and 72 px on phones, gutters 61 / 20 px (new tokens `section-wide`, `section-narrow`, `gutter-wide`, `gutter-narrow`, `96`, `128`). Margins, paddings and gaps snap to the 8 px scale (4 px steps below 12). The empty band under the last project and around Education is gone.
+
+## 2026-12-06 — M1.3: Motion tokens
+
+- Motion tokens from B00: durations `stagger` 60 ms, `micro` 120, `quick` 220, `base` 360, `reveal` 700 and eases `out` / `in-out` replace the 23 old duration tokens. Staggered reveals are multiples of the stagger step. No raw durations or cubic-beziers remain outside `config/theme.json`; reduced motion still zeroes them.
+
+## 2026-12-06 — M1.4: Engine: multi-stop keyframes
+
+- Scroll layers accept any number of keyframe stops (`"0:40, .2:0, .6:0, 1:-60"`) next to the three-value form, which samples exactly as before (`src/engine/keyframes.ts`, `tests/keyframes.test.mjs`). `m.layer()` also takes `blur`.
+
+## 2026-12-06 — M1.5: Engine: pinned scrubbed scenes
+
+- New `pinned_scene` primitive: a tall track with a sticky stage. While it is held, `--scene-progress` runs 0 → 1 and its layers follow scroll 1:1 with no lag. Scrolling stays native. The pin is removed under reduced motion, on screens under 560 px tall, and on phones when `pinOnPhone` is false. e2e: `e2e/pinned-scene.spec.ts`.
+
+## 2026-12-06 — M1.6: Engine: depth on phones
+
+- Layers can keep their depth on phones with `phone` in `m.layer()` (`data-phone`). The hero portrait and grid, project drawings and contact grid keep 60 % of their travel; every other layer keeps today's attenuation.
+
+## 2026-12-06 — M1.10: Load scene code on demand
+
+- Initial JS 130.0 → 124.5 KB gzip: the scroll-scene engine and the views of eight home sections (events, engineering, experience, principles, education, contact, results, stack) load on demand. Their props schemas stay in the main bundle, so pages are still validated before they render. A first visit to a section link (`/#experience`) lands on it once the views have rendered; `/#contact` did not scroll at all before. `pnpm ux:check` now runs axe once on-demand views have settled.
+
+## 2026-12-06 — M1.7: Reveal, count-up and odometer primitives
+
+- Masked reveal: headings, labels and notes rise from a clip at full contrast instead of fading from pale grey. Section-header and contact text no longer fade with scroll; that fade also failed colour contrast off-screen.\n- `CountUp` (headline results on home and case studies) counts once when seen, keeps prefixes and suffixes (230+, €1.2M, 12,000), and is read as the final text. Reduced motion shows the final value at once.\n- `Odometer` digits roll with their scene's progress, ready for the experience and education scenes.
+
+## 2026-12-06 — M1.8: Preview card
+
+- Preview card (B00, B10): 480 px with a 16:9 image or film, one line and a key fact. It follows the pointer with a 120 ms lag, flips left at the screen edge, and sits below or above the row so it never covers it. Keyboard focus shows it under the row; Escape or blur hides it; touch opens the row directly. The event card no longer lists moments, which made it too tall; they stay on the event page.
+
+## 2026-12-06 — M1.9: Browser/device frame
+
+- `Frame` primitive: a browser frame (bar with three dots, 14 px corners, card shadow) around images and films. With `depth`, the frame itself carries the parallax (1.15× travel, scale 1.06 → 1).
+
+## 2026-12-06 — M1.11: Navigation
+
+- Navigation (B01): once scrolled, the section in view is named next to the wordmark and the 2 px progress line sits under the bar. On phones a 44 px MENU button opens the links (contact included); it works by keyboard and Escape closes it. The label is `menuLabel` in `config/site.json`; without it phones keep today's bar.
+
+## 2026-12-06 — M2.1: Hero
+
+- Home hero (B01): pinned for 180 svh. The statement's lines rise one by one; then the portrait separates from its plates while the grid drifts back; then the hero settles to 0.92 and darkens slightly as Products rises over it as a sheet with rounded top corners. Phones keep the stacked hero without the pin (it is taller than one screen there). Under reduced motion there is no pin and no overlap.
+
+## 2026-12-06 — M2.2: Products, one scene per project
+
+- Products on home (B02A): one pinned scene per project. The giant title slides in from the right, the framed cover film rises and settles, then the outcome, stack chips, counting key number and case-study link are unmasked, and the frame shrinks toward the corner as the next project follows. On phones each project is a card with its film on top. A project without media shows its drawing in the frame. The Projects page keeps its row list.
+
+## 2026-12-06 — M2.3: Experience
+
+- Experience (B04): pinned for 60 svh per role. The year rolls like an odometer as the role changes, the role list fills, and the role card slides in from the right with its metrics as stat chips. The next role waits behind it. On phones and under reduced motion every role is a card with its year sticking to the top. "Read full story" opens the same overlay as before.
+
+## 2026-12-06 — M2.4: Field log
+
+- Field log (B05): every event is a card that opens its event page; the project and outside links inside it keep their own targets. Hovering or focusing a card eases its photo in and slides the moments up over it. An event without a photo or moments is a text card. On phones the first moment sits under the photo.\n- The preview card now appears on the Projects page rows (cover, outcome, key number), as on B10.
+
+## 2026-12-06 — M2.5: Engineering stack
+
+- Engineering stack (B06): filter chips keep one category in front while the rest drop to 30 % and step back; each category assembles at its own depth; hovering, focusing or tapping a tile fills the "used in" card beside the wall with the projects behind it, each linking to its case study. On phones the chips scroll sideways and the card sits under the wall.\n- The Projects page's row list loads on demand (initial JS 123.8 KB).
+
+## 2026-12-06 — M2.6: How I engineer
+
+- How I engineer (B07A): a list of disciplines and an evidence panel replace the matrix. Each evidence card shows the project's poster, the claim, its evidence level and opens the case study; projects only tagged with a discipline say evidence is to come. Pinned on larger screens, where scrolling also steps through the disciplines; on phones the disciplines are a row of chips.
+
+## 2026-12-06 — M2.7: Principles + education
+
+- Principles (B08): pinned on larger screens, where scrolling steps through the four lenses (clicks and arrow keys work as before); the statement rises from a mask and the facets slide in as small cards. On phones the lenses are a row of chips.\n- Education (B08): pinned briefly; the second chapter's start year rolls up from the first's as you scroll, and the two chapters cross at different depths.
+
+## 2026-12-06 — M2.8: Capabilities
+
+- Capabilities (B09): each row's title rises from a mask. Hovering a row, or reaching it with Tab, opens it beneath with its one line and "Discuss a project"; the arrow turns. A click or Enter still opens the capability pop-up.
+
+## 2026-12-06 — M2.9: Contact finale
+
+- Contact finale (B09): the background darkens as the section arrives; the headline rises word by word and settles into place; the grid drifts slower behind it; the email and booking buttons lean toward a mouse pointer by at most 8 px (never on touch).
+
+## 2026-12-06 — M3.1: Case study
+
+- Case study (B03): the cover film sits in a browser frame with depth and the title rises in. Each technical decision shows its title and decision, with the reasoning and alternatives behind a toggle. The next project's title grows in at the end. On phones each layer's name sticks above its chapters.
+
+## 2026-12-06 — M3.2: Event page
+
+- Event page (B05): the cover film sits in a browser frame with depth and the title rises in; role and organiser sit in one row; the moments timeline draws its line as you scroll; a numeric outcome counts up; the next event's title grows in. A sparse event still reads as a complete page.
+
+## 2026-12-06 — M3.3: Pop-ups
+
+- Pop-ups (experience story, capability): the title rises from a mask and the parts follow; highlights with a figure are stat chips and technologies are chips. Titles fit on narrow phones.
+
+## 2026-12-06 — M3.4: Projects and Events pages, other subpages
+
+- Projects page (B10): a single project shows as a dark full-width feature card with its film, its counting result and a case-study button; several projects keep the rows with the preview card. The Events page does the same with its cards.
+
+## 2026-12-06 — M3.5: Page transitions
+
+- Page transitions (B10): the title travels from the list into the page header in 450 ms; under reduced motion and on touch the page simply opens.
+
+## 2026-12-06 — M4.1: Reduced-motion pass
+
+- Reduced motion: every page checked static and complete. Fixed the hero turning black under reduced motion.
+
+## 2026-12-06 — M4.2: Phone pass
+
+- Phone pass: every page at 320 and 390 px without sideways scrolling; no pinned scenes on short screens; everything that reacts to hover also works with a tap or keyboard focus.
+
+## 2026-12-06 — M4.3: Performance pass
+
+- Performance (headless Chromium): largest paint under 0.5 s, layout shift at most 0.035, interaction at most 128 ms, scrolling at 60 fps median, 124 KB of initial script. Sections that load on demand no longer push content down while they load.\n- The mouse wheel over an open case study's top bar no longer scrolls the page behind it.
+
+## 2026-12-06 — M4.4: Accessibility pass
+
+- Accessibility: no axe findings on any page; a keyboard pass through every page finds each focused element on screen with a visible focus style. The principles panel now shows its keyboard focus.
+
+## 2026-12-06 — M4.5: Handover
+
+- Handover notes in `docs/makeover/HANDOVER.md`: what changed by section, numbers before and after, three things to know before going live, content to fill in the dashboard, what to try on a real phone.

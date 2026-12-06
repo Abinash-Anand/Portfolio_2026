@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { AnalyticsPort } from "../app/application/AnalyticsPort.ts";
 import type { RegistryEntry } from "../registry/types.ts";
 import type { SiteBundle } from "../schema/site.ts";
-import { useScrollSceneEngine } from "../useParallaxEngine.ts";
+import { useScrollSceneEngine } from "./sceneEngine.ts";
+import { viewsLoaded } from "../registry/lazy.tsx";
 import { fillTemplate, type Scope } from "./bindings.ts";
 import { EngineContext, ScopeContext, type Engine, type Modals } from "./context.ts";
 import { Router, type State } from "./router.ts";
@@ -47,6 +48,34 @@ function useScrollMemory() {
 }
 
 /**
+ * A first visit to a link with a hash (/#experience): the browser jumps before on-demand block views have rendered, so
+ * once they have, the target is brought back into view, unless the visitor has scrolled in the meantime.
+ */
+function useInitialHash() {
+  useEffect(() => {
+    if (!location.hash) return;
+    let cancelled = false;
+    // Any input from the visitor means they have moved on; leave their position alone.
+    const inputs = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+    const stop = () => { cancelled = true; inputs.forEach((name) => removeEventListener(name, stop, true)); };
+    inputs.forEach((name) => addEventListener(name, stop, { capture: true, passive: true }));
+    // React reveals resolved views in batches (about 300 ms apart), so wait until the target exists and the page height
+    // has held for 20 frames (at most 3 s).
+    const settle = (height: number, still: number, started: number) => requestAnimationFrame((now) => {
+      if (cancelled) return;
+      const current = document.documentElement.scrollHeight;
+      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const held = target && current === height ? still + 1 : 0;
+      if (held < 20 && now - started < 3000) return settle(current, held, started);
+      target?.scrollIntoView({ behavior: "instant" });
+      stop();
+    });
+    void viewsLoaded().then(() => settle(-1, 0, performance.now()));
+    return stop;
+  }, []);
+}
+
+/**
  * On a page change (not an overlay opening or closing over the same page): Back/Forward restore the saved position;
  * other navigations go to the top (or the hash target). Focus moves to the page heading and the title is announced.
  */
@@ -67,6 +96,7 @@ function useRouteChange(state: State, pagePath: string, title: string, announce:
 
 export function SiteRenderer({ bundle, content, analytics, registry }: { bundle: SiteBundle; content: unknown; analytics: AnalyticsPort; registry: Readonly<Record<string, RegistryEntry>> }) {
   useScrollSceneEngine();
+  useInitialHash();
   const router = useMemo(() => new Router(bundle.site.routes, import.meta.env.BASE_URL, () => ({ content, site: bundle.site }), bundle.site.notFound), [bundle, content]);
   const state = useSyncExternalStore((listener) => router.subscribe(listener), () => router.current(), () => router.current());
   const { match } = state;

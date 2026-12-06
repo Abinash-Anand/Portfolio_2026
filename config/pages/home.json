@@ -31,15 +31,10 @@
           }
         },
         {
-          "id": "project-list",
-          "type": "project_list",
+          "id": "project-scenes",
+          "type": "project_scenes",
           "props": {
-            "visualTravel": [
-              44,
-              52,
-              48,
-              58
-            ]
+            "length": 200
           },
           "bind": {
             "projects": "content.projects",
@@ -157,6 +152,12 @@
           },
           "actions": [
             {
+              "trigger": "onEventOpen",
+              "type": "navigate",
+              "to": "/events/{$item.slug}",
+              "overlay": true
+            },
+            {
               "trigger": "onProjectOpen",
               "type": "navigate",
               "to": "/projects/{$item.metadata.slug}",
@@ -214,8 +215,20 @@
           "bind": {
             "groups": "content.technologies",
             "label": "content.sections.stack.eyebrow",
-            "usedInLabel": "content.labels.usedIn"
-          }
+            "usedInLabel": "content.labels.usedIn",
+            "projects": "content.projects"
+          },
+          "props": {
+            "allLabel": "All"
+          },
+          "actions": [
+            {
+              "trigger": "onProjectOpen",
+              "type": "navigate",
+              "to": "/projects/{$item.metadata.slug}",
+              "overlay": true
+            }
+          ]
         }
       ]
     },
@@ -325,7 +338,9 @@
           "bind": {
             "services": "content.services",
             "cursorLabel": "content.labels.serviceCursor",
-            "selectedId": "$modal.service-detail.id"
+            "selectedId": "$modal.service-detail.id",
+            "discussLabel": "content.labels.discussProject",
+            "email": "content.contact.email"
           },
           "actions": [
             {
@@ -333,6 +348,14 @@
               "type": "openModal",
               "modal": "service-detail",
               "item": "$item"
+            },
+            {
+              "trigger": "onEmailClick",
+              "type": "track",
+              "event": {
+                "name": "contact_click",
+                "kind": "email"
+              }
             }
           ]
         },

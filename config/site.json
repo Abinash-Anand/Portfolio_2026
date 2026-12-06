@@ -92,7 +92,8 @@
             "experience": "/experience",
             "about": "/about",
             "contact": "/contact"
-          }
+          },
+          "menuLabel": "Menu"
         },
         "bind": {
           "name": "content.person.name",
@@ -151,7 +152,10 @@
                 "to": "/projects/{$item.metadata.slug}",
                 "overlay": true
               }
-            ]
+            ],
+            "props": {
+              "videoPause": "Pause video"
+            }
           }
         ]
       },
@@ -194,7 +198,10 @@
                 "to": "/events/{$item.slug}",
                 "overlay": true
               }
-            ]
+            ],
+            "props": {
+              "videoPause": "Pause video"
+            }
           }
         ]
       },

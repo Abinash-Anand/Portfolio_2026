@@ -26,7 +26,7 @@ const BASE = `http://localhost:${PORT}`;
 const JS_BUDGET_KB = 130;
 const PAGES = (process.env.UX_CHECK_ROUTES ?? "/,/projects,/about,/experience,/contact,/events").split(",");
 const VIEWPORTS = [["desktop", 1440, 900], ["phone", 390, 844]];
-const LAYOUT_WIDTHS = [320, 360, 390, 1440];
+const LAYOUT_WIDTHS = [320, 360, 390, 768, 1440];
 
 const ROUTES = [...PAGES, ...(process.env.UX_CHECK_ROUTES ? [] : detailRoutes(root))];
 
@@ -91,7 +91,10 @@ async function measure(browser, route, [name, width, height]) {
       .observe({ type: "longtask", buffered: true });
   });
   await page.goto(BASE + route, { waitUntil: "load" });
-  await page.waitForTimeout(500);
+  // Block views load on demand (src/registry/lazy.tsx); check the page once they have rendered and their colour
+  // transitions have finished, not mid-fade.
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(900);
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const screens = await page.evaluate(() => +((document.querySelector(".overlay.open .overlay-scroll") ?? document.documentElement).scrollHeight / innerHeight).toFixed(1));
   await page.evaluate(() => { window.__longTasks.length = 0; });

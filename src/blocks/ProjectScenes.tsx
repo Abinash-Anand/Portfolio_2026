@@ -1,0 +1,19 @@
+import { z } from "zod";
+import type { Portfolio } from "../app/domain/portfolioData.ts";
+import type { PortfolioProjectView } from "../app/application/portfolioProjects.ts";
+import { defineComponent, type BlockProps } from "../registry/types.ts";
+import { entities, entity } from "../registry/props.ts";
+import { lazyView } from "../registry/lazy.tsx";
+
+// Products on home (B02A, makeoverTaskList.md M2.2): one pinned scene per project. The Projects page keeps the row
+// list (project_list). Props and registration here; the view (ProjectScenesView.tsx) loads on demand.
+const props = z.object({
+  projects: entities<PortfolioProjectView>(),
+  labels: entity<Portfolio["labels"]>(),
+  /** Pin length of each scene in screen heights (svh). */
+  length: z.number().int().min(100).max(400).default(200),
+});
+
+export type ProjectScenesProps = BlockProps<z.infer<typeof props>>;
+
+export const projectScenes = defineComponent({ props, component: lazyView<ProjectScenesProps>(() => import("./ProjectScenesView.tsx")), triggers: ["onItemOpen"] });

@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 for (const [name, opener] of [["Services", ".service-row"], ["Experience", ".experience-panel-expand"]] as const) {
   test(`${name} detail opens and closes without changing the URL`, async ({ page }) => {
     await page.goto("/");
-    const trigger = page.locator(opener).first();
+    const trigger = page.locator(`${opener}:visible`).first();
     await trigger.evaluate((element) => element.scrollIntoView({ behavior: "instant", block: "center" }));
     await trigger.click();
     await expect(page.locator(".overlay.open")).toBeVisible();
@@ -21,7 +21,7 @@ for (const [name, opener] of [["Services", ".service-row"], ["Experience", ".exp
 
 test("an open detail keeps keyboard focus inside the dialog, and its text can be scrolled by keyboard", async ({ page }) => {
   await page.goto("/");
-  const trigger = page.locator(".experience-panel-expand").first();
+  const trigger = page.locator(".experience-panel-expand:visible").first();
   await trigger.evaluate((element) => element.scrollIntoView({ behavior: "instant", block: "center" }));
   await trigger.click();
   await expect(page.locator(".overlay.open button.close")).toBeFocused();

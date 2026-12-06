@@ -1,6 +1,7 @@
 import { useEffect } from "react";
+import { parseKeyframes, sampleKeyframes, type Keyframes } from "./engine/keyframes.ts";
 
-type Frames = [number, number, number];
+type Frames = Keyframes;
 type LayerState = { x: number; y: number; scale: number; opacity: number; rotate: number; blur: number };
 type ScrollLayer = {
   element: HTMLElement;
@@ -8,6 +9,8 @@ type ScrollLayer = {
   frames: Record<keyof LayerState, Frames>;
   phase: number;
   strength: number;
+  /** Strength on phones (data-phone), in place of the viewport attenuation; null keeps the attenuation. */
+  phone: number | null;
   damping: number;
   pointer: number;
   pointerX: number;
@@ -20,27 +23,16 @@ type ScrollScene = {
   start: number;
   end: number;
   range: number;
+  /** Pinned and held: layers follow scroll 1:1 at full strength on every screen size. */
+  scrubbed: boolean;
 };
 
 const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 const lerp = (from: number, to: number, amount: number) => from + (to - from) * amount;
-const smoothstep = (value: number) => value * value * (3 - 2 * value);
 const keys: (keyof LayerState)[] = ["x", "y", "scale", "opacity", "rotate", "blur"];
 const defaults: LayerState = { x: 0, y: 0, scale: 1, opacity: 1, rotate: 0, blur: 0 };
 
-function frames(value: string | undefined, fallback: number): Frames {
-  const values = value?.split(",").map(Number).filter(Number.isFinite) ?? [];
-  if (values.length === 1) return [-values[0], 0, values[0]];
-  if (values.length === 2) return [values[0], values[1], values[1]];
-  if (values.length >= 3) return [values[0], values[1], values[2]];
-  return [fallback, fallback, fallback];
-}
-
-function sample(values: Frames, progress: number) {
-  return progress <= 0.5
-    ? lerp(values[0], values[1], smoothstep(progress * 2))
-    : lerp(values[1], values[2], smoothstep((progress - 0.5) * 2));
-}
+const frames = parseKeyframes;
 
 // Extreme wheel/trackpad input dampening: a single native wheel event can report a deltaY of 1000px+ during an
 // aggressive flick, letting the browser jump several sections almost instantly. Below this threshold every wheel
@@ -72,8 +64,9 @@ function layoutTop(element: HTMLElement) {
   return top;
 }
 
-export function useScrollSceneEngine() {
-  useEffect(() => {
+/** Starts the shared scene engine on the current document; returns the function that stops it. */
+export function startScrollSceneEngine(): () => void {
+  {
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const finePointer = matchMedia("(pointer: fine)");
     const layerCache = new WeakMap<HTMLElement, ScrollLayer>();
@@ -146,9 +139,13 @@ export function useScrollSceneEngine() {
         }
         const top = layoutTop(element) - (root ? layoutTop(root) : 0);
         const sectionHeight = element.offsetHeight;
-        const visibleOrigin = element.dataset.sceneOrigin === "visible";
-        const range = visibleOrigin ? Math.max(sectionHeight - height, height * 0.2) * 2 : height + sectionHeight;
-        const start = visibleOrigin ? top - range / 2 : top - height;
+        // A pinned scene (src/primitives/PinnedScene.tsx) runs 0 → 1 while its stage is held; when the stage is not
+        // sticky (reduced motion, short screens, phones without the pin) it plays like a "visible" scene.
+        const stage = element.dataset.sceneOrigin === "pinned" ? element.querySelector<HTMLElement>(":scope > .pinned-stage") : null;
+        const pinned = Boolean(stage && getComputedStyle(stage).position === "sticky" && sectionHeight > height);
+        const visibleOrigin = element.dataset.sceneOrigin === "visible" || (Boolean(stage) && !pinned);
+        const range = pinned ? sectionHeight - height : visibleOrigin ? Math.max(sectionHeight - height, height * 0.2) * 2 : height + sectionHeight;
+        const start = pinned ? top : visibleOrigin ? top - range / 2 : top - height;
         sizeTargets.add(element);
         const layers = [...element.querySelectorAll<HTMLElement>("[data-scroll-layer]")]
           .filter((layer) => layer.closest("[data-scroll-scene]") === element)
@@ -159,13 +156,14 @@ export function useScrollSceneEngine() {
             const state: ScrollLayer = {
               element: layer, current: null, frames: configuration,
               phase: Number(layer.dataset.phase || 0), strength: Number(layer.dataset.strength || 1),
+              phone: layer.dataset.phone && Number.isFinite(Number(layer.dataset.phone)) ? clamp(Number(layer.dataset.phone)) : null,
               damping: clamp(Number(layer.dataset.damping || 0.18), 0.01, 1),
               pointer: Number(layer.dataset.pointer || 0), pointerX: 0, pointerY: 0,
             };
             layerCache.set(layer, state);
             return state;
           });
-        return { element, root, layers, start, end: start + range, range };
+        return { element, root, layers, start, end: start + range, range, scrubbed: pinned };
       });
       observedSizes.forEach((element) => {
         if (!sizeTargets.has(element)) {
@@ -208,18 +206,21 @@ export function useScrollSceneEngine() {
         if (scene.root && !scene.root.closest(".overlay.open")) return;
         const sceneProgress = clamp(((scrollPositions.get(scene.root) ?? 0) - scene.start) / scene.range);
         writes.push(() => writeVariable(scene.element, "--scene-progress", String(sceneProgress)));
+        const sceneStrength = scene.scrubbed ? 1 : strength;
         scene.layers.forEach((layer) => {
+          // Depth on phones (M1.6): a layer that opts in keeps that much of its travel instead of the attenuation.
+          const strength = scene.scrubbed ? 1 : layer.phone === null || viewportWidth >= 1100 ? sceneStrength : Math.max(sceneStrength, layer.phone);
           const layerProgress = clamp(sceneProgress + layer.phase);
           const target = { ...defaults };
           keys.forEach((key) => {
             const values = layer.frames[key];
-            const sampled = sample(values, layerProgress);
+            const sampled = sampleKeyframes(values, layerProgress);
             target[key] = reducedMotion.matches ? defaults[key] : key === "opacity"
               ? clamp(1 + (sampled - 1) * strength)
               : key === "blur" ? Math.max(0, sampled * strength)
-              : values[1] + (sampled - values[1]) * strength * layer.strength;
+              : values.rest + (sampled - values.rest) * strength * layer.strength;
           });
-          const amount = 1 - Math.pow(1 - layer.damping, elapsed / (1000 / 60));
+          const amount = scene.scrubbed ? 1 : 1 - Math.pow(1 - layer.damping, elapsed / (1000 / 60));
           if (!layer.current || reducedMotion.matches) layer.current = { ...target };
           const current = layer.current;
           keys.forEach((key) => {
@@ -257,19 +258,30 @@ export function useScrollSceneEngine() {
         const offsetX = pointerEnabled ? pointerX - pointerRect.left - pointerRect.width / 2 : 0;
         const offsetY = pointerEnabled ? pointerY - pointerRect.top - pointerRect.height / 2 : 0;
         writes.push(() => {
-          writeVariable(activeTarget, project ? "--project-x" : "--mag-x", `${project ? offsetX / Math.max(1, pointerRect.width) * 10 : offsetX * 0.12}px`);
-          writeVariable(activeTarget, project ? "--project-y" : "--mag-y", `${project ? offsetY / Math.max(1, pointerRect.height) * 8 : offsetY * 0.12}px`);
+          // Magnetic buttons lean toward the pointer by at most 8 px (B09).
+          writeVariable(activeTarget, project ? "--project-x" : "--mag-x", `${project ? offsetX / Math.max(1, pointerRect.width) * 10 : clamp(offsetX * 0.12, -8, 8)}px`);
+          writeVariable(activeTarget, project ? "--project-y" : "--mag-y", `${project ? offsetY / Math.max(1, pointerRect.height) * 8 : clamp(offsetY * 0.12, -8, 8)}px`);
         });
       }
       previousPointerTarget = activeTarget;
-      // Floating preview (redesign SPEC §2.2): eases toward pointer + 24px, clamped 8px inside the viewport.
+      // Preview card (B10, M1.8): right of the pointer, flipped left at the screen edge; vertically just below the row it
+      // previews (above it when there is no room) so it never covers the row text; follows with a 120 ms lag.
       const preview = pointerPresent ? document.querySelector<HTMLElement>(".preview-card[data-anchor=\"pointer\"]") : null;
       if (preview) {
-        const targetX = clamp(pointerX + 24, 8, Math.max(8, viewportWidth - preview.offsetWidth - 8));
-        const targetY = clamp(pointerY + 24, 8, Math.max(8, viewportHeight - preview.offsetHeight - 8));
+        const width = preview.offsetWidth, height = preview.offsetHeight;
+        const right = pointerX + 24;
+        const targetX = clamp(right + width > viewportWidth - 8 ? pointerX - 24 - width : right, 8, Math.max(8, viewportWidth - width - 8));
+        const row = document.querySelector<HTMLElement>("[data-preview-source]")?.getBoundingClientRect();
+        const below = row ? row.bottom + 12 : pointerY + 24;
+        const above = row ? row.top - 12 - height : pointerY - 24 - height;
+        const fitsBelow = below + height <= viewportHeight - 8;
+        const targetY = !row ? clamp(fitsBelow ? below : above, 8, Math.max(8, viewportHeight - height - 8))
+          : fitsBelow ? below : above >= 8 ? above
+          // Neither side has room: take the roomier one and let the card run past the screen edge rather than cover the row.
+          : viewportHeight - row.bottom >= row.top ? below : above;
         if (!previewPlaced || reducedMotion.matches) { previewX = targetX; previewY = targetY; previewPlaced = true; }
         else {
-          const amount = 1 - Math.pow(1 - 0.16, elapsed / (1000 / 60));
+          const amount = 1 - Math.exp(-elapsed / 120);
           previewX = Math.abs(targetX - previewX) < 0.5 ? targetX : lerp(previewX, targetX, amount);
           previewY = Math.abs(targetY - previewY) < 0.5 ? targetY : lerp(previewY, targetY, amount);
           if (previewX !== targetX || previewY !== targetY) unsettled = true;
@@ -295,7 +307,7 @@ export function useScrollSceneEngine() {
       pointerX = event.clientX;
       pointerY = event.clientY;
       pointerPresent = true;
-      pointerTarget = (event.target as Element).closest<HTMLElement>(".project-row, .magnetic-anchor .magnetic");
+      pointerTarget = (event.target as Element).closest<HTMLElement>(".project-row, .magnetic-anchor .magnetic, .contact-action.magnetic");
       cursorDirty = true;
       requestRender();
     };
@@ -307,6 +319,7 @@ export function useScrollSceneEngine() {
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey) return; // pinch-zoom gesture, never intercept
       if ((event.target as Element | null)?.closest?.(".overlay-scroll")) return; // the overlay's own nested scroll container handles itself
+      if (document.body.classList.contains("overlay-open")) return; // an open overlay: never scroll the page behind it
       const raw = normalizedWheelDelta(event);
       if (Math.abs(raw) <= wheelPassThrough) return; // slow/normal/fast scrolling: untouched, native handles it
       event.preventDefault();
@@ -352,7 +365,12 @@ export function useScrollSceneEngine() {
       document.fonts.removeEventListener("loadingdone", invalidateGeometry);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, []);
+  }
+}
+
+/** The engine as a hook, for code that bundles it eagerly. The site loads it on demand (src/engine/sceneEngine.ts). */
+export function useScrollSceneEngine() {
+  useEffect(() => startScrollSceneEngine(), []);
 }
 
 export const useParallaxEngine = useScrollSceneEngine;

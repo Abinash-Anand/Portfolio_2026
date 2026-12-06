@@ -7,6 +7,8 @@ import { ExplodedStack } from "./ExplodedStack.tsx";
 import { Media } from "./Media.tsx";
 import { ContentsIndex, PartSection, scrollToPart, useActivePart, useSharedTitle } from "./CaseStudyView.tsx";
 import { titleFit } from "./titleFit.ts";
+import { Frame } from "../primitives/Frame.tsx";
+import { CountUp } from "../primitives/CountUp.tsx";
 
 // An event's page (redesign SPEC §2.1 events, §2.5): cover, the challenge, the moments as an exploded stack beside
 // their chapters, the outcome and the related project, each listed in the contents index. Empty parts are left out.
@@ -17,6 +19,7 @@ export type EventDetailViewProps = {
   readonly events?: readonly PortfolioEvent[];
   readonly projects?: readonly PortfolioProjectView[];
   readonly labels: Portfolio["labels"];
+  readonly videoPause?: string;
   readonly actions: NodeActions;
 };
 
@@ -28,7 +31,9 @@ function eventDate(event: PortfolioEvent, months: readonly string[]) {
   return endYear === year ? `${months[Number(month) - 1]}–${months[Number(endMonth) - 1]} ${year}` : `${start}–${months[Number(endMonth) - 1]} ${endYear}`;
 }
 
-export default function EventDetailView({ event, events = [], projects = [], labels, actions }: EventDetailViewProps) {
+// Event page (B05, makeoverTaskList.md M3.2): cover film in a framed depth layer, a rising title and a facts row; the
+// moments timeline draws its line as you scroll; a numeric outcome counts up; the next event's title grows in.
+export default function EventDetailView({ event, events = [], projects = [], labels, videoPause, actions }: EventDetailViewProps) {
   const article = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const m = useMotion();
@@ -51,10 +56,10 @@ export default function EventDetailView({ event, events = [], projects = [], lab
   const label = [labels.eventKinds[event.kind], eventDate(event, labels.months), event.location].filter(Boolean).join(" · ");
   return (
     <article className="project-detail cs cs-event" ref={article}>
-      <header className={cx("cs-cover", event.media && "cs-cover-media")}>
+      <header className={cx("cs-cover", event.media && "cs-cover-media")} {...m.scene()}>
         <div>
         <p className="cs-label">{label}</p>
-        <h2 className="detail-title cs-event-title" style={titleFit(event.title)}>{event.title}</h2>
+        <h2 className="detail-title cs-event-title" style={titleFit(event.title)}><span className="cs-title-rise">{event.title}</span></h2>
         {event.built && <p className="cs-outcome">{event.built}</p>}
         <dl className="cs-meta">
           {event.role && <><dt>{l.role}</dt><dd>{event.role}</dd></>}
@@ -62,7 +67,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
         </dl>
         {event.links.length > 0 && <ul className="cs-cover-links">{event.links.map((link) => <li key={link.href}><a href={link.href} target="_blank" rel="noopener noreferrer">{`${link.label} ↗`}</a></li>)}</ul>}
         </div>
-        {event.media && <Media media={event.media} eager controls className="cs-cover-image" />}
+        {event.media && <Frame depth travel={32} className="cs-cover-frame"><Media media={event.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" /></Frame>}
       </header>
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>
         {parts.length > 0 && <ContentsIndex parts={parts} active={active ?? ids[0]!} label={labels.caseStudy.contents} />}
@@ -85,13 +90,13 @@ export default function EventDetailView({ event, events = [], projects = [], lab
                     }))}
                   />
                 </div>
-                <div className="cs-chapters">
+                <div className="cs-chapters cs-timeline">
                   {moments.map((moment, index) => (
                     <div className="cs-chapter" key={`${index}-${moment.when}`} data-part={`moment-${index}`} data-tier={index} tabIndex={-1}>
                       <p className="cs-chapter-tier">{moment.when}</p>
                       <h4 className="cs-layer-title">{moment.title}</h4>
                       <div className="cs-prose"><p>{moment.text}</p></div>
-                      {moment.media && <Media media={moment.media} controls className="cs-chapter-image" />}
+                      {moment.media && <Media media={moment.media} controls={!videoPause} pausable={videoPause} className="cs-chapter-image" />}
                     </div>
                   ))}
                 </div>
@@ -100,7 +105,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
           )}
           {event.outcome && (
             <PartSection id="outcome" title={l.outcome}>
-              <p className="cs-event-outcome">{event.outcome.text}</p>
+              <p className="cs-event-outcome"><CountUp value={event.outcome.text} /></p>
               <p className="cs-kicker">{labels.evidence[event.outcome.evidence]}</p>
             </PartSection>
           )}
@@ -115,7 +120,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
         </div>
       </div>
       {next && nextPayload && (
-        <p className="cs-next"><span>{l.next}</span><a href={actions.href("onNextOpen", nextPayload)} onClick={actions.link("onNextOpen", nextPayload)}>{`${next.title} →`}</a></p>
+        <p className="cs-next" {...m.scene()}><span>{l.next}</span><a className="cs-next-title scroll-layer" {...m.layer({ y: "48,0,0", scale: "0.7,1,1", damping: "0.16" })} href={actions.href("onNextOpen", nextPayload)} onClick={actions.link("onNextOpen", nextPayload)}>{`${next.title} →`}</a></p>
       )}
     </article>
   );

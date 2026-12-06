@@ -43,7 +43,9 @@
           "bind": {
             "services": "content.services",
             "cursorLabel": "content.labels.serviceCursor",
-            "selectedId": "$modal.service-detail.id"
+            "selectedId": "$modal.service-detail.id",
+            "discussLabel": "content.labels.discussProject",
+            "email": "content.contact.email"
           },
           "actions": [
             {
@@ -51,6 +53,14 @@
               "type": "openModal",
               "modal": "service-detail",
               "item": "$item"
+            },
+            {
+              "trigger": "onEmailClick",
+              "type": "track",
+              "event": {
+                "name": "contact_click",
+                "kind": "email"
+              }
             }
           ]
         },

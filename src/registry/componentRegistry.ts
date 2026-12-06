@@ -1,5 +1,6 @@
 import type { RegistryEntry } from "./types.ts";
 import { section } from "../primitives/Section.tsx";
+import { pinnedScene } from "../primitives/PinnedScene.tsx";
 import { detailOverlay } from "../primitives/DetailOverlay.tsx";
 import { pageHeader } from "../primitives/PageHeader.tsx";
 import { pageLinks } from "../primitives/PageLinks.tsx";
@@ -12,6 +13,7 @@ import { footer } from "../chrome/Footer.tsx";
 import { hero } from "../blocks/Hero.tsx";
 import { sectionHeader } from "../blocks/SectionHeader.tsx";
 import { projectList } from "../blocks/ProjectList.tsx";
+import { projectScenes } from "../blocks/ProjectScenes.tsx";
 import { caseStudy } from "../blocks/CaseStudy.tsx";
 import { eventDetail } from "../blocks/EventDetail.tsx";
 import { experienceTimeline } from "../blocks/ExperienceTimeline.tsx";
@@ -33,6 +35,7 @@ import { numbersFirst } from "../blocks/NumbersFirst.tsx";
 export const componentRegistry: Readonly<Record<string, RegistryEntry>> = {
   // primitives
   section,
+  pinned_scene: pinnedScene,
   detail_overlay: detailOverlay,
   page_header: pageHeader,
   page_links: pageLinks,
@@ -47,6 +50,7 @@ export const componentRegistry: Readonly<Record<string, RegistryEntry>> = {
   hero,
   section_header: sectionHeader,
   project_list: projectList,
+  project_scenes: projectScenes,
   case_study: caseStudy,
   event_detail: eventDetail,
   experience_timeline: experienceTimeline,

@@ -288,8 +288,8 @@ test("reveals are enter-triggered once; reduced motion and the capability hold s
   assert.ok(css.includes(".experience-panel.is-entered"), "experience panel uses its own enter transition, not .reveal");
   assert.match(css, /\.service-row\[data-selected\]::before/);
   // The restrained expo-out curve is a motion token (config/theme.json) that the stylesheet references.
-  assert.match(css, /var\(--ease-default\)/);
-  assert.equal(JSON.parse(readFileSync(resolve(root, "config/theme.json"), "utf8")).motion.ease.default, "cubic-bezier(0.16, 1, 0.3, 1)");
+  assert.match(css, /var\(--ease-out\)/);
+  assert.equal(JSON.parse(readFileSync(resolve(root, "config/theme.json"), "utf8")).motion.ease.out, "cubic-bezier(0.16, 1, 0.3, 1)");
   const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /\.reveal \*,\.reveal\{opacity:1!important/);
   assert.match(reduced, /\.stack-tile-name,\.stack-tile-ref\{transform:none!important\}/);
@@ -298,7 +298,8 @@ test("reveals are enter-triggered once; reduced motion and the capability hold s
   const hide = ".stack-tile-foot .stack-tile-ref{display:none}";
   assert.equal(css.split(hide).length - 1, 2, "the reference is hidden at <=800px and in reduced motion with enough specificity");
   assert.ok(!css.replaceAll(hide, "").includes(".stack-tile-ref{display:none}"), "no hiding rule may use the bare, outranked selector");
-  for (const forbidden of [/bounce|elastic|overshoot/i, /box-shadow/i, /border-radius:\s*(?!50%)\d/, /linear-gradient\([^)]*#[0-9a-f]{3,6}[^)]*(red|blue)/i]) assert.ok(!forbidden.test(css.slice(css.indexOf(".stack-field"), css.indexOf(".about {"))), `stack styles contain ${forbidden}`);
+  // The "used in" card (B06, M2.5) carries the card shadow token; no other shadow belongs to the stack.
+  for (const forbidden of [/bounce|elastic|overshoot/i, /box-shadow:(?!var\(--shadow-preview\))/i, /border-radius:\s*(?!50%)\d/, /linear-gradient\([^)]*#[0-9a-f]{3,6}[^)]*(red|blue)/i]) assert.ok(!forbidden.test(css.slice(css.indexOf(".stack-field"), css.indexOf(".about {"))), `stack styles contain ${forbidden}`);
   // `wheel` itself is deliberately no longer in this prohibition: the engine now carries one narrow, pass-through-
   // by-default wheel listener for extreme-input dampening (see "extreme wheel input is dampened, not hijacked"
   // below for the invariants that replace this blanket ban). No scroll-jacking library or CSS scroll-snap exists.

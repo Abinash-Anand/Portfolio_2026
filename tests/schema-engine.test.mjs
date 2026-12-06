@@ -70,8 +70,9 @@ test("numbers first renders repository results with case-study and role links", 
   const store = storeFor(realDocument);
   const html = renderToStaticMarkup(React.createElement(App, { store, bundle: parseSiteBundle(redesignConfig(), registeredTypes) }));
   assert.match(html, /class="results page-section" id="results"/);
-  assert.match(html, /href="\/projects\/parkrabbit"[^>]*><b>500\+<\/b>/);
-  assert.match(html, /href="\/experience#letstream"[^>]*><b>40%<\/b>/);
+  // Values count up (src/primitives/CountUp.tsx); screen readers get the final text, which the markup carries as written.
+  assert.match(html, /href="\/projects\/parkrabbit"[^>]*><b><span><span aria-hidden="true" class="count-up-digits">500\+<\/span><span class="visually-hidden">500\+<\/span>/);
+  assert.match(html, /href="\/experience#letstream"[^>]*><b><span><span aria-hidden="true" class="count-up-digits">40%<\/span><span class="visually-hidden">40%<\/span>/);
   assert.match(html, /Letstream · Software Development Engineer I/);
   // That layout sets no limit: the first six results in content order.
   assert.equal((html.match(/class="result-item/g) ?? []).length, 6);
@@ -197,10 +198,10 @@ test("a node that cannot render degrades to nothing in production while the rest
   console.error = (message) => errors.push(String(message));
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(bundle) }));
   console.error = error;
-  assert.match(html, /class="hero"/);
+  assert.match(html, /class="hero pinned-track"/);
   assert.match(html, /id="work"/);
   assert.match(html, /<footer>/);
-  assert.equal((html.match(/class="hero"/g) ?? []).length, 1, "the hero with an unsupported trigger is skipped");
+  assert.equal((html.match(/class="hero pinned-track"/g) ?? []).length, 1, "the hero with an unsupported trigger is skipped");
   assert.doesNotMatch(html, /schema-diagnostic/, "no diagnostics in production");
   assert.ok(errors.some((message) => /mystery.*unregistered/.test(message)));
   assert.ok(errors.some((message) => /broken-header.*(index|eyebrow|title)/.test(message)));
@@ -279,8 +280,10 @@ test("engineering matrix: filled marks need discipline-tagged evidence, outlined
   }));
   assert.ok(matrix.flat().some((mark) => mark?.level === "evidence"), "the fixture exercises filled marks");
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture) }));
-  assert.match(html, /<table class="engineering-table"><caption class="visually-hidden">/);
-  assert.match(html, /<th scope="row">/);
+  // B07A (M2.6): disciplines as toggle buttons and the first one's evidence panel.
+  assert.match(html, /<div class="engineering-disciplines" role="group" aria-label="[^"]+">/);
+  assert.equal((html.match(/class="engineering-discipline" aria-pressed="true"/g) ?? []).length, 1);
+  assert.equal((html.match(/class="engineering-discipline"/g) ?? []).length, portfolio.disciplines.length);
 });
 
 test("visibleWhen: empty events hide the Field log section and the /events route; events show both", () => {
@@ -314,4 +317,30 @@ test("hidden: a node the page editor hides is kept in the page but not rendered"
   assert.doesNotMatch(html, /id="services"/);
   assert.match(html, /id="contact"|class="contact/);
   assert.equal(NodeSchema.safeParse({ id: "n", type: "hero", hidden: "yes" }).success, false);
+});
+
+// B10 (M3.4): one project is a feature card, several are rows; one event is a feature card, several are cards.
+test("subpages: one project or event is a feature, several are a list", () => {
+  const noActions = { emit() {}, href: () => "/x", link: () => () => {} };
+  const portfolio = storeFor(fixture).portfolio;
+  const render = (type, props) => {
+    const entry = componentRegistry[type];
+    const parsed = entry.props.safeParse(props);
+    assert.ok(parsed.success, `${type}: ${parsed.error?.message}`);
+    return renderToStaticMarkup(React.createElement(entry.component, { ...parsed.data, actions: noActions }));
+  };
+  const projects = portfolio.projects.slice(0, 4);
+  assert.equal(projects.length, 4);
+  const one = render("project_list", { projects: projects.slice(0, 1), labels: portfolio.labels, visualTravel: [40] });
+  assert.match(one, /class="project-list project-list--single"><a class="project-feature/);
+  assert.doesNotMatch(one, /class="project-row/);
+  const four = render("project_list", { projects, labels: portfolio.labels, visualTravel: [40] });
+  assert.equal((four.match(/<a class="project-row/g) ?? []).length, 4);
+  assert.doesNotMatch(four, /project-feature/);
+  const events = [...portfolio.events, ...portfolio.events, ...portfolio.events].slice(0, 3).map((event, index) => ({ ...event, slug: `${event.slug}-${index}` }));
+  const oneEvent = render("events_list", { events: events.slice(0, 1), projects: portfolio.projects, labels: portfolio.labels });
+  assert.match(oneEvent, /class="events-list events-list--single"/);
+  const threeEvents = render("events_list", { events, projects: portfolio.projects, labels: portfolio.labels });
+  assert.equal((threeEvents.match(/<li class="event-row/g) ?? []).length, 3);
+  assert.doesNotMatch(threeEvents, /events-list--single/);
 });

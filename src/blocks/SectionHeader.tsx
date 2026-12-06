@@ -9,9 +9,9 @@ function SectionHeader({ index, eyebrow, title, note }: BlockProps<z.infer<typeo
   const m = useMotion();
   return (
     <header className={cx("section-header", m.reveal)} {...m.scene()}>
-      <div className="section-kicker reveal-label scroll-layer" {...m.layer({ y: "10,0,-8", opacity: "0.4,1,0.45", damping: "0.14", phase: "-0.005" })}>{index && <span>{index}</span>}<span>{eyebrow}</span></div>
-      <h2 className="reveal-heading scroll-layer type-parallax" {...m.layer({ y: "18,0,-14", opacity: "0.3,1,0.4", damping: "0.16", phase: "-0.015" })}>{title}</h2>
-      {note && <p className="section-note reveal-meta scroll-layer" {...m.layer({ y: "12,0,-16", opacity: "0.35,1,0.4", damping: "0.2", phase: "-0.025" })}>{note}</p>}
+      <div className="section-kicker reveal-label scroll-layer" {...m.layer({ y: "10,0,-8", damping: "0.14", phase: "-0.005" })}>{index && <span>{index}</span>}<span>{eyebrow}</span></div>
+      <h2 className="reveal-heading scroll-layer type-parallax" {...m.layer({ y: "18,0,-14", damping: "0.16", phase: "-0.015" })}>{title}</h2>
+      {note && <p className="section-note reveal-meta scroll-layer" {...m.layer({ y: "12,0,-16", damping: "0.2", phase: "-0.025" })}>{note}</p>}
     </header>
   );
 }

@@ -14,6 +14,8 @@ const props = z.object({
   labels: entity<Portfolio["labels"]>(),
   projects: entities<PortfolioProjectView>().optional(),
   results: entities<PortfolioResult>().optional(),
+  /** Accessible name of the pause button on an ambient cover video; without it the video shows browser controls (an older published site.json). */
+  videoPause: z.string().min(1).optional(),
 });
 
 const load = () => import("./CaseStudyView.tsx");

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { z } from "zod";
 import type { Portfolio } from "../app/domain/portfolioData.ts";
 import { defineComponent, type BlockProps } from "../registry/types.ts";
@@ -30,34 +31,43 @@ const heroProps = z.union([indexProps, editorialProps]);
 
 export { featuredHeroProjects } from "./featuredProjects.ts";
 
+// The editorial hero (B01, makeoverTaskList.md M2.1): a pinned, scrubbed scene 180 svh long (src/primitives/PinnedScene.tsx
+// markup: the engine reads it the same way). The statement's lines rise in turn on arrival; 20–60 % of the pin the
+// portrait separates from its plates (plates 0.6×, portrait 1.15×, 40 px apart) while the grid drifts back; 60–100 %
+// the stage settles to 0.92 and darkens a little as the Products sheet rises over it. Phones keep the stacked layout
+// without the pin (it is taller than one screen there); the same layers still move.
 function EditorialHero({ anchor, person: profile, scrollCue }: BlockProps<z.infer<typeof editorialProps>>) {
   const m = useMotion();
+  const style = { "--pin-length": "180svh", "--pin-length-phone": "120svh" } as CSSProperties;
   return (
-    <section className="hero" id={anchor} {...m.scene("visible")}>
-      <div className="hero-sticky">
-        <div className="hero-grid scroll-layer" {...m.layer({ y: "-45,0,85", scale: "1.025,1,0.99", opacity: "0.85,1,0.78", damping: "0.13" })} aria-hidden="true" />
-        <div className="hero-copy">
-          <p className="hero-eyebrow scroll-layer" {...m.layer({ y: "0,0,-18", opacity: "1,1,0.4", damping: "0.14", phase: "-0.005" })}>{profile.role}</p>
-          <h1 className="hero-title scroll-layer type-parallax" {...m.layer({ y: "0,0,-48", opacity: "1,1,0.3", damping: "0.15", phase: "-0.015" })}>
-            {profile.statement.split("\n").map((line) => <span key={line}>{line}</span>)}
-          </h1>
-          <p className="hero-summary scroll-layer" {...m.layer({ y: "0,0,-60", opacity: "1,1,0.25", damping: "0.2", phase: "-0.03" })}>{profile.summary}</p>
-        </div>
-        <div className="hero-portrait-zone">
-          <div className="hero-portrait">
-            <span className="hero-portrait-plate hero-portrait-plate-top scroll-layer" {...m.layer({ y: "-16,0,22", opacity: "1,1,0.55", damping: "0.14" })} aria-hidden="true" />
-            <span className="hero-portrait-plate hero-portrait-plate-bottom scroll-layer" {...m.layer({ y: "18,0,-14", opacity: "1,1,0.55", damping: "0.145", phase: "0.02" })} aria-hidden="true" />
-            <img className="hero-portrait-image scroll-layer" {...m.layer({ y: "-30,0,38", opacity: "1,1,0.5", pointer: "8", damping: "0.16" })} src={profile.portrait} alt={profile.name} />
+    <section className="hero pinned-track" id={anchor} data-pin-phone="off" style={style} {...m.scene("pinned")}>
+      <div className="hero-sticky pinned-stage">
+        <div className="hero-stage scroll-layer" {...m.layer({ scale: "0:1, .6:1, 1:.92", damping: "1" })}>
+          <div className="hero-grid scroll-layer" {...m.layer({ y: "0:0, .2:0, .6:-30, 1:-40", scale: "0:1, .2:1, .6:.96, 1:.94", damping: "0.13", phone: "0.6" })} aria-hidden="true" />
+          <div className="hero-copy">
+            <p className="hero-eyebrow">{profile.role}</p>
+            <h1 className="hero-title type-parallax">
+              {profile.statement.split("\n").map((line, index) => <span key={line} className="hero-line" style={{ "--i": index } as CSSProperties}><span>{line}</span></span>)}
+            </h1>
+            <p className="hero-summary">{profile.summary}</p>
           </div>
-          <div className="hero-meta scroll-layer" {...m.layer({ y: "0,0,-24", opacity: "1,1,0.4", damping: "0.18", phase: "0.015" })}>
-            <span className="hero-meta-location">{profile.location}</span>
-            <span className="hero-meta-connector" aria-hidden="true" />
-            <span className="hero-meta-name">{profile.name}</span>
-            <span className="hero-meta-rule" aria-hidden="true" />
-            <span className="hero-meta-role">{profile.role}</span>
+          <div className="hero-portrait-zone">
+            <div className="hero-portrait">
+              <span className="hero-portrait-plate hero-portrait-plate-top scroll-layer" {...m.layer({ x: "0:0, .2:0, .6:-20, 1:-20", y: "0:0, .2:0, .6:-24, 1:-24", damping: "0.14" })} aria-hidden="true" />
+              <span className="hero-portrait-plate hero-portrait-plate-bottom scroll-layer" {...m.layer({ x: "0:0, .2:0, .6:-20, 1:-20", y: "0:0, .2:0, .6:-24, 1:-24", damping: "0.145" })} aria-hidden="true" />
+              <img className="hero-portrait-image scroll-layer" {...m.layer({ x: "0:0, .2:0, .6:20, 1:20", y: "0:0, .2:0, .6:-46, 1:-46", pointer: "8", damping: "0.16", phone: "0.6" })} src={profile.portrait} alt={profile.name} />
+            </div>
+            <div className="hero-meta">
+              <span className="hero-meta-location">{profile.location}</span>
+              <span className="hero-meta-connector" aria-hidden="true" />
+              <span className="hero-meta-name">{profile.name}</span>
+              <span className="hero-meta-rule" aria-hidden="true" />
+              <span className="hero-meta-role">{profile.role}</span>
+            </div>
           </div>
+          <a className="scroll-cue scroll-layer" {...m.layer({ opacity: "0:1, .15:1, .3:0, 1:0" })} href={`#${scrollCue.section}`}><span>{scrollCue.label}</span><span>↓</span></a>
+          <span className="hero-shade scroll-layer" {...m.layer({ opacity: "0:0, .6:0, 1:1" })} aria-hidden="true" />
         </div>
-        <a className="scroll-cue scroll-layer" {...m.layer({ y: "-10,0,-110", opacity: "1,1,0", damping: "0.14", phase: "0.03" })} href={`#${scrollCue.section}`}><span>{scrollCue.label}</span><span>↓</span></a>
       </div>
     </section>
   );
