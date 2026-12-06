@@ -47,7 +47,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M2.2](#m2-2) | Products, one scene per project | B02A | M1.5, M1.7, M1.9 | done |
 | [M2.3](#m2-3) | Experience | B04 | M1.5, M1.7 | done |
 | [M2.4](#m2-4) | Field log | B05 | M0.1, M1.8 | done |
-| [M2.5](#m2-5) | Engineering stack | B06 | M0.3, M1.8 | todo |
+| [M2.5](#m2-5) | Engineering stack | B06 | M0.3, M1.8 | done |
 | [M2.6](#m2-6) | How I engineer | B07A | M1.1 | todo |
 | [M2.7](#m2-7) | Principles + education | B08 | M1.5, M1.7 | todo |
 | [M2.8](#m2-8) | Capabilities | B09 | M1.7 | todo |
@@ -553,3 +553,4 @@ projects per capability (M2.8).
 - 2026-12-06: M2.2 done: new project_scenes block on home (project_list stays on /projects): pinned 200 svh per project; title slides in from the right, framed cover rises 120 px and settles 1.06 -> 1, copy unmasked by --scene-progress (25-45 %), key number counts up, frame shrinks toward the corner; rail fills; phone: stacked card per project with the film or drawing on top. Checked with the 4-project fixture and the 3-project repository build; one project is the same markup once. Route e2e uses scene titles.
 - 2026-12-06: M2.3 done: experience_timeline view rebuilt as a pinned scene (100 + 60 svh per role): odometer year (rolls by transition, scrub=false), progress list fills per role, role card slides in from the right with stat chips at 1.15x, the next role waits behind; phones and reduced motion: every role as a card with a sticky year. Read full story still opens the overlay (overlays.spec). Odometer gained scrub and a correct default start.
 - 2026-12-06: M2.4 done: events as cards (whole card opens the event via a stretched title link; inner links above it); photo left, moments slide up over it on hover/focus; cards enter one after another; single event = full feature; sparse event = text card; phone: full width, first moment under the photo. Floating preview moved to the Projects page rows (B10), tests retargeted. JS 126.8 KB.
+- 2026-12-06: M2.5 done: filter chips (allLabel, optional) with 30 % + step-back for other categories; category bands at 0.8/1/1.2 depth via data-strength; used-in card beside the wall (hover, focus, tap) naming projects with title + category and linking them (onProjectOpen, optional projects prop); phone: chips scroll sideways, card under the wall. ProjectList view now loads on demand (JS 123.8 KB). e2e/stack.spec.ts.

@@ -3482,3 +3482,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M2.4: Field log
 
 - Field log (B05): every event is a card that opens its event page; the project and outside links inside it keep their own targets. Hovering or focusing a card eases its photo in and slides the moments up over it. An event without a photo or moments is a text card. On phones the first moment sits under the photo.\n- The preview card now appears on the Projects page rows (cover, outcome, key number), as on B10.
+
+## 2026-12-06 — M2.5: Engineering stack
+
+- Engineering stack (B06): filter chips keep one category in front while the rest drop to 30 % and step back; each category assembles at its own depth; hovering, focusing or tapping a tile fills the "used in" card beside the wall with the projects behind it, each linking to its case study. On phones the chips scroll sideways and the card sits under the wall.\n- The Projects page's row list loads on demand (initial JS 123.8 KB).
