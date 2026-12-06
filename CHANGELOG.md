@@ -3526,3 +3526,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M4.1: Reduced-motion pass
 
 - Reduced motion: every page checked static and complete. Fixed the hero turning black under reduced motion.
+
+## 2026-12-06 — M4.2: Phone pass
+
+- Phone pass: every page at 320 and 390 px without sideways scrolling; no pinned scenes on short screens; everything that reacts to hover also works with a tap or keyboard focus.

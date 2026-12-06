@@ -58,7 +58,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M3.4](#m3-4) | Projects and Events pages, other subpages | B10 | M2.2, M2.4 | done |
 | [M3.5](#m3-5) | Page transitions | B10 | M3.4 | done |
 | [M4.1](#m4-1) | Reduced-motion pass | all | phase 3 | done |
-| [M4.2](#m4-2) | Phone pass | all | phase 3 | todo |
+| [M4.2](#m4-2) | Phone pass | all | phase 3 | done |
 | [M4.3](#m4-3) | Performance pass | all | phase 3 | todo |
 | [M4.4](#m4-4) | Accessibility pass | all | phase 3 | todo |
 | [M4.5](#m4-5) | Handover to the owner | all | M4.1–M4.4 | todo |
@@ -564,3 +564,4 @@ projects per capability (M2.8).
 - 2026-12-06: M3.4 done: Projects page shows a dark full-width feature card for one project (film right, count-up result, case-study button), rows with the preview card for several; Events page one = feature card, several = field-log cards (M2.4); About/Experience/Contact reuse the home scenes. Unit test for 1/4 projects and 1/3 events; single-project screenshot checked by temporarily hiding fixture projects. deep-link e2e now polls the settled position (one load-related failure in a full run).
 - 2026-12-06: M3.5 done: the title carries from list row, field-log card or home scene into the detail header in 450 ms (new duration token morph); none under reduced motion or touch (existing test); e2e: morph from a home scene, Back, Forward and Escape. Phase 3 complete.
 - 2026-12-06: M4.1 done: reduced-motion sheets of every page at 1440 and 390 (UX_SHEETS_REDUCED=1 pnpm ux:sheets reduced, test-results/sheets/reduced): static, complete, no pins, posters. Found and fixed: the hero shade turned black (reduced motion forces scroll layers to opacity 1), now hidden. /events shows Not found in the repository build because it has no visible events (visibleWhen, existing behaviour).
+- 2026-12-06: M4.2 done: 320 and 390 px with touch on every page: no sideways scroll (scrollWidth check per page), screens checked (phone-320/390 sheets in the scratchpad), no sticky pinned stage on a 740x390 screen. Hover equivalents: preview card fine-pointer only (rows open on tap), stack tiles tap to fill the used-in card, capability rows tap to the pop-up, event cards show the first moment, cursor hidden on touch.
