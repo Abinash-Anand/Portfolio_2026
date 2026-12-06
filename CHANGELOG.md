@@ -3510,3 +3510,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M3.2: Event page
 
 - Event page (B05): the cover film sits in a browser frame with depth and the title rises in; role and organiser sit in one row; the moments timeline draws its line as you scroll; a numeric outcome counts up; the next event's title grows in. A sparse event still reads as a complete page.
+
+## 2026-12-06 — M3.3: Pop-ups
+
+- Pop-ups (experience story, capability): the title rises from a mask and the parts follow; highlights with a figure are stat chips and technologies are chips. Titles fit on narrow phones.

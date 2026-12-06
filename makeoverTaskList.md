@@ -54,7 +54,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M2.9](#m2-9) | Contact finale | B09 | M1.5, M1.7 | done |
 | [M3.1](#m3-1) | Case study | B03 | M1.5, M1.7, M1.9 | done |
 | [M3.2](#m3-2) | Event page | B05 | M0.2, M1.9 | done |
-| [M3.3](#m3-3) | Pop-ups (experience story, capability) | B00 | M1.1, M1.7 | todo |
+| [M3.3](#m3-3) | Pop-ups (experience story, capability) | B00 | M1.1, M1.7 | done |
 | [M3.4](#m3-4) | Projects and Events pages, other subpages | B10 | M2.2, M2.4 | todo |
 | [M3.5](#m3-5) | Page transitions | B10 | M3.4 | todo |
 | [M4.1](#m4-1) | Reduced-motion pass | all | phase 3 | todo |
@@ -560,3 +560,4 @@ projects per capability (M2.8).
 - 2026-12-06: M2.9 done: the finale's background mixes from gray to dark with the scene's progress (never light, so text keeps contrast); the headline rises word by word (60 ms) and settles from 0.96; grid at 0.6x (data-strength); email and booking are magnetic, capped at 8 px, fine pointer only (engine targets .contact-action.magnetic). Phase 2 complete.
 - 2026-12-06: M3.1 done: cover film in a dark Frame with depth; title rises on arrival (not during the shared-title flight); count-up stats, sticky contents rail and separating planes kept; decisions open why/alternatives from a toggle (360 ms); next project's title grows in; phone: sticky tier names. Note: one 68 ms long task on home desktop in one ux:check run, not reproduced in two reruns; watch in M4.3.
 - 2026-12-06: M3.2 done: cover film in a Frame with depth, rising title, facts row (role, organiser), moments timeline whose line draws with the stage's progress, outcome through CountUp (counts when numeric), growing next title; sparse event (no media, moments, outcome) checked complete.
+- 2026-12-06: M3.3 done: experience story and capability pop-ups: title rises from a mask, parts follow at full contrast, stat chips (shared statOf in src/blocks/statChips.ts), technology chips; phone titles fit (min(display-phone, 11.5vw)). Screenshot sheet sent to the owner for review (popups-M3.3.png); changes they ask for go in M4.
