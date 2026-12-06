@@ -429,7 +429,14 @@ a { text-decoration: none; }
 .evidence-label { display:inline-block;padding:var(--space-2) var(--space-6);border:1px solid currentColor;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;color:var(--color-ink);font-weight:var(--font-weight-medium) }
 
 .about .section-header h2 { font-size:var(--text-subhead);line-height:var(--leading-130);font-weight:var(--font-weight-medium);max-width:620px;letter-spacing:var(--tracking-neg-20); }
-.principle-layout { display:grid;grid-template-columns:minmax(200px,30%) 1fr;gap:var(--space-64);margin-top:var(--space-4); }
+.principle-layout { position:relative;margin-top:var(--space-4); }
+.principle-steps { position:absolute;inset:0;pointer-events:none; }
+.principle-stage { display:grid;grid-template-columns:minmax(200px,30%) 1fr;gap:var(--space-64);align-content:center;padding:var(--space-96) 0 var(--space-48); }
+/* B08 (M2.7): the statement rises from a mask when the principle changes; the facets slide in as small cards. */
+.principle-statement { overflow:clip;padding-bottom:.06em; }
+.principle-statement-line { display:block;animation:line-rise var(--duration-reveal) var(--ease-out) backwards; }
+.principle-evidence li { animation:facet-in var(--duration-reveal) var(--ease-out) backwards;animation-delay:calc((var(--i, 0) + 2) * var(--duration-stagger)); }
+@keyframes facet-in { from { opacity:0;transform:translateX(var(--space-24)); } }
 .about .principle-layout + .section-header { margin-top:var(--space-64); }
 .principle-selector { display:flex;flex-direction:column; }
 .principle-tab { all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:baseline;gap:var(--space-12);padding:var(--space-24) 0;border-top:1px solid var(--color-line);transition:padding var(--duration-base) var(--ease-out); }
@@ -456,8 +463,9 @@ a { text-decoration: none; }
 .principle-evidence-descriptor { display:block;margin-top:var(--space-8);font-size:var(--text-label);text-transform:uppercase;letter-spacing:var(--tracking-120);color:var(--color-muted);font-weight:var(--font-weight-medium) }
 .about-education { margin-top:var(--space-96);padding-top:var(--space-32);border-top:1px solid var(--color-ink); }
 .about-education-label { margin:0 0 var(--space-16);font-size:var(--text-label);text-transform:uppercase;letter-spacing:var(--tracking-120);color:var(--color-muted);font-weight:var(--font-weight-medium) }
-.education-track { position:relative;height:140svh; }
-.education-sticky { position:sticky;top:0;min-height:80svh;display:flex;align-items:center; }
+.education-track { position:relative; }
+.education-sticky { top:0;display:flex;align-items:center; }
+.education-roll { position:absolute;bottom:calc(100% + var(--space-16));left:50%;transform:translateX(-50%);font-size:var(--text-heading);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium);line-height:var(--leading-100); }
 .education-grid { display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0 var(--space-64);width:100%; }
 .education-chapter-index { margin:0;font-size:var(--text-label);text-transform:uppercase;letter-spacing:var(--tracking-120);color:var(--color-muted);font-weight:var(--font-weight-medium) }
 .education-year { display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-8);margin-top:var(--space-24);font-size:var(--text-display);line-height:var(--leading-92);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium); }
@@ -692,11 +700,11 @@ footer span:nth-child(2){justify-self:center}footer a{justify-self:end;color:var
   .page-section{padding:var(--section-y) var(--page-gutter)}.section-header{display:block;margin-bottom:var(--space-48)}.section-kicker{margin-bottom:var(--space-48)}.section-header h2{font-size:var(--text-title);letter-spacing:var(--tracking-neg-50);font-weight:var(--font-weight-medium)}.section-note{margin-top:var(--space-24)}
   .hero + .projects{margin-top:-7svh}.project-track{min-height:auto}.project-row{position:relative;top:auto;min-height:310px;grid-template-columns:12% 1fr;padding:var(--space-24) 0}.project-copy{grid-column:2}.project-title{font-size:var(--text-heading);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium)}.project-description{opacity:1;transform:none;font-size:var(--text-small);letter-spacing:var(--tracking-none)}.project-cta{opacity:1}.project-meta{grid-column:2;margin-top:var(--space-16)}.project-visual{position:absolute;right:0;bottom:24px;width:36%;height:96px;opacity:.65}.project-visual .nodes span,.project-visual .pipeline span,.project-visual .radar b,.project-overlay b{display:none}.project-visual .retrieval span{font-size:0;padding:var(--space-5)}
   .stack-field{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(96px,auto)}.stack-tile{grid-column:span var(--span-sm,1)}.stack-tile button{min-height:96px}.stack-tile-motion{padding:var(--space-12) var(--space-16)}.stack-tile-name{font-size:var(--text-body);letter-spacing:var(--tracking-none)}.stack-tile-foot .stack-tile-ref{display:none}
-  .principle-layout{display:block}
+  .principle-stage{display:block;padding:0}
   .principle-selector{flex-direction:row;flex-wrap:wrap;gap:var(--space-24) var(--space-32)}
-  .principle-tab{border-top:0;padding:0 0 var(--space-10);flex:none}
+  .principle-selector{flex-wrap:nowrap;overflow-x:auto;gap:var(--space-8);margin-right:calc(var(--page-gutter) * -1);padding-right:var(--page-gutter);scrollbar-width:none}.principle-tab{border:var(--space-hairline) solid var(--color-line);padding:0 var(--space-16);min-height:var(--space-44);align-items:center;flex:none}.principle-tab-index{display:none}
   .principle-selector .principle-tab:last-child{border-bottom:0}
-  .principle-tab[aria-selected="true"]{padding-left:0;border-bottom:2px solid var(--color-ink)}
+  .principle-tab[aria-selected="true"]{padding-left:var(--space-16);background:var(--color-ink);border-color:var(--color-ink)}.principle-tab[aria-selected="true"] .principle-tab-label{color:var(--color-paper)}
   .principle-content{max-width:none;margin-top:var(--space-48)}
   .principle-statement{max-width:none}
   .principle-evidence{grid-template-columns:1fr;gap:var(--space-24) 0}
