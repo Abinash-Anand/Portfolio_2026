@@ -43,7 +43,7 @@ Status: `todo` · `doing` · `done` · `blocked` (reason in the log) · `owner` 
 | [M1.9](#m1-9) | Browser/device frame | B00 | M0.2 | done |
 | [M1.10](#m1-10) | Load scene code on demand (JS budget) | B00 | M1.5 | done |
 | [M1.11](#m1-11) | Navigation | B01 | M1.1, M1.3 | done |
-| [M2.1](#m2-1) | Hero | B01 | M1.5, M1.7 | todo |
+| [M2.1](#m2-1) | Hero | B01 | M1.5, M1.7 | done |
 | [M2.2](#m2-2) | Products, one scene per project | B02A | M1.5, M1.7, M1.9 | todo |
 | [M2.3](#m2-3) | Experience | B04 | M1.5, M1.7 | todo |
 | [M2.4](#m2-4) | Field log | B05 | M0.1, M1.8 | todo |
@@ -549,3 +549,4 @@ projects per capability (M2.8).
 - 2026-12-06: M1.8 done: FloatingPreview grown into the shared card: 480 px (token preview-card), 16:9 media, one line + key fact (PreviewBody); right of the pointer, flips at the edge, anchored below/above the row so it never covers it; 120 ms lag; scale-in from .96; Escape and blur hide it; touch opens the row. Event moments moved out of the card (too tall); still on the event page. e2e/preview.spec.ts.
 - 2026-12-06: M1.9 done: src/primitives/Frame.tsx (bar with three dots, 14 px radius token frame, 26 px bar token frame-bar, approved preview shadow since the theme schema allows only that shadow); depth on the frame (1.15x travel, scale 1.06 -> 1, phone 0.6). tests/frame.test.mjs. Used from M2.2, M3.1, M3.2.
 - 2026-12-06: M1.11 done: translucent once scrolled; the section in view (its own eyebrow on the page) next to the wordmark; progress line under the bar; phone: 44 px MENU button (menuLabel in site.json, optional) opening the links plus contact, keyboard and Escape. e2e/navigation.spec.ts.
+- 2026-12-06: M2.1 done: hero is a pinned scrubbed scene (180 svh; pinned-track markup); lines rise in turn on arrival; 20-60 % portrait separates from plates (0.6x / 1.15x, 40 px apart), grid drifts back; 60-100 % stage scales to .92 and darkens as the Products section rises as a rounded sheet (home only, .hero + .projects). Phone: no pin (taller than one screen), deviation from the board's 120 svh. Layout guard ignores a pinned stage's text where a later section covers it. Motion sheet m21 checked.

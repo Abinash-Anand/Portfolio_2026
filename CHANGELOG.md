@@ -3466,3 +3466,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M1.11: Navigation
 
 - Navigation (B01): once scrolled, the section in view is named next to the wordmark and the 2 px progress line sits under the bar. On phones a 44 px MENU button opens the links (contact included); it works by keyboard and Escape closes it. The label is `menuLabel` in `config/site.json`; without it phones keep today's bar.
+
+## 2026-12-06 — M2.1: Hero
+
+- Home hero (B01): pinned for 180 svh. The statement's lines rise one by one; then the portrait separates from its plates while the grid drifts back; then the hero settles to 0.92 and darkens slightly as Products rises over it as a sheet with rounded top corners. Phones keep the stacked hero without the pin (it is taller than one screen there). Under reduced motion there is no pin and no overlap.
