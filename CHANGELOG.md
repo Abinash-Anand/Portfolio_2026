@@ -3518,3 +3518,7 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M3.4: Projects and Events pages, other subpages
 
 - Projects page (B10): a single project shows as a dark full-width feature card with its film, its counting result and a case-study button; several projects keep the rows with the preview card. The Events page does the same with its cards.
+
+## 2026-12-06 — M3.5: Page transitions
+
+- Page transitions (B10): the title travels from the list into the page header in 450 ms; under reduced motion and on touch the page simply opens.
