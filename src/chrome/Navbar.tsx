@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { text } from "../registry/props.ts";
@@ -17,9 +17,14 @@ const props = z.object({
   pages: z.record(z.string(), z.string().regex(/^\/(?!\/)[^\s\\]*$/, "must be a site path such as /projects")).default({}),
   /** The rendered page's path (`$route.path`). */
   current: z.string().default("/"),
+  /** Phones: the label of the button that opens the links. Without it phones show the wordmark and contact only. */
+  menuLabel: text.optional(),
 });
 
-function Navbar({ name, top, navigation, pages, current, actions }: BlockProps<z.infer<typeof props>>) {
+// The name of the section in view, next to the wordmark (B01): taken from the section's own eyebrow on the page.
+const sectionName = (section: Element) => section.querySelector(".section-kicker > span:last-child, .section-eyebrow, .about-education-label")?.textContent?.trim() ?? "";
+
+function Navbar({ name, top, navigation, pages, current, menuLabel, actions }: BlockProps<z.infer<typeof props>>) {
   const home = current === "/";
   // On the home page an item scrolls to its section; elsewhere it opens the section's page (or home at that section).
   const target = (section: string) => {
@@ -32,32 +37,61 @@ function Navbar({ name, top, navigation, pages, current, actions }: BlockProps<z
   const wordmark = home ? { href: `#${top}`, onClick: undefined } : { href: actions.href("onNavigate", { item: homeItem }) ?? "/", onClick: actions.link("onNavigate", { item: homeItem }) };
   const contact = target(navigation.contact.section);
   const [active, setActive] = useState<string>(navigation.initialSection);
+  const [inView, setInView] = useState("");
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLElement>(null);
   useEffect(() => {
-    const sections = [...document.querySelectorAll<HTMLElement>("main section[id]")];
     const observer = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => entry.isIntersecting && setActive(entry.target.id)),
+      (entries) => entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        setActive(entry.target.id);
+        setInView(sectionName(entry.target));
+      }),
       { rootMargin: "-35% 0px -55%" },
     );
-    sections.forEach((section) => observer.observe(section));
+    // Sections render as their views load (src/registry/lazy.tsx), so watch for new ones.
+    const watched = new Set<Element>();
+    const watch = () => document.querySelectorAll("main section[id]").forEach((section) => { if (!watched.has(section)) { watched.add(section); observer.observe(section); } });
+    watch();
+    const main = document.querySelector("main");
+    const added = new MutationObserver(watch);
+    if (main) added.observe(main, { childList: true, subtree: true });
     const onScroll = () => setScrolled(scrollY > 24);
     addEventListener("scroll", onScroll, { passive: true });
     return () => {
       observer.disconnect();
+      added.disconnect();
       removeEventListener("scroll", onScroll);
     };
   }, [current]);
+  useEffect(() => setMenuOpen(false), [current]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    menu.current?.querySelector<HTMLElement>("a")?.focus();
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") { setMenuOpen(false); menuButton.current?.focus(); } };
+    addEventListener("keydown", close);
+    return () => removeEventListener("keydown", close);
+  }, [menuOpen]);
   return (
-    <header className={`nav ${scrolled ? "nav--scrolled" : ""}`}>
-      <a className="wordmark" href={wordmark.href} onClick={wordmark.onClick}>{name}</a>
-      <nav aria-label={navigation.label}>
+    <header className={`nav ${scrolled ? "nav--scrolled" : ""}`} data-menu={menuOpen ? "open" : undefined}>
+      <span className="nav-brand">
+        <a className="wordmark" href={wordmark.href} onClick={wordmark.onClick}>{name}</a>
+        {scrolled && inView && <span className="nav-section" aria-hidden="true">{inView}</span>}
+      </span>
+      <nav aria-label={navigation.label} id="site-menu" ref={menu}>
         {navigation.links.map(({ section, label }) => {
           const link = target(section);
           const on = home ? active === section : link.currentPage;
-          return <a key={section} className={on ? "active" : ""} href={link.href} onClick={link.onClick} aria-current={!home && on ? "page" : undefined}>{label}</a>;
+          return <a key={section} className={on ? "active" : ""} href={link.href} onClick={(event) => { setMenuOpen(false); link.onClick?.(event); }} aria-current={!home && on ? "page" : undefined}>{label}</a>;
         })}
+        {menuLabel && <a className="nav-menu-contact" href={contact.href} onClick={(event) => { setMenuOpen(false); contact.onClick?.(event); actions.emit("onContactClick"); }}>{navigation.contact.label}</a>}
       </nav>
-      <a className="nav-contact" href={contact.href} onClick={(event) => { contact.onClick?.(event); actions.emit("onContactClick"); }} aria-current={contact.currentPage ? "page" : undefined} data-cursor={navigation.contact.cursor}>{`${navigation.contact.label} `}<span>↘</span></a>
+      <span className="nav-end">
+        <a className="nav-contact" href={contact.href} onClick={(event) => { contact.onClick?.(event); actions.emit("onContactClick"); }} aria-current={contact.currentPage ? "page" : undefined} data-cursor={navigation.contact.cursor}>{`${navigation.contact.label} `}<span>↘</span></a>
+        {menuLabel && <button type="button" ref={menuButton} className="nav-menu" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen((open) => !open)}>{menuLabel}</button>}
+      </span>
     </header>
   );
 }

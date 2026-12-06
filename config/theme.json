@@ -157,11 +157,13 @@
     "section-narrow": "72px",
     "gutter-wide": "61px",
     "gutter-narrow": "20px",
-    "preview-card": "480px"
+    "preview-card": "480px",
+    "frame-bar": "26px"
   },
   "radius": {
     "sm": "6px",
-    "round": "50%"
+    "round": "50%",
+    "frame": "14px"
   },
   "z": {
     "nav": 50,

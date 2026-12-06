@@ -92,7 +92,8 @@
             "experience": "/experience",
             "about": "/about",
             "contact": "/contact"
-          }
+          },
+          "menuLabel": "Menu"
         },
         "bind": {
           "name": "content.person.name",
