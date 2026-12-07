@@ -85,3 +85,4 @@ Pass 2 (best-first, lowest scores first):
 | Capabilities | 20 | 23 | Desktop rows carry their one line (no hover needed to learn what a capability means); hover adds "Discuss a project" |
 | Navbar | 24 | 26 | Takes the tone of the section under it: dark over the contact section (was a pale band); open menu stays light |
 | /projects | 25 | 26 | Shorter tracks between stacking rows on desktop (68 → 44 svh): less blank screen |
+| Case study | 27 | 28 | Bug: the headline result showed at 14 px grey (label rule caught the count-up); now the heading size |
