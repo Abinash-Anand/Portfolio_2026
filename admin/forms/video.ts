@@ -1,5 +1,6 @@
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import { api } from "../api";
+import { checkRecordedLength } from "./videoLength.ts";
 
 // Video compression in the owner's browser (docs/redesign/MEDIA.md §3): a phone clip is played in a hidden <video>,
 // each frame is scaled on a canvas and re-encoded with WebCodecs (H.264, or VP9 where H.264 encoding is missing), and
@@ -21,8 +22,6 @@ const CODECS = [
 const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
 /** One frame at 30 fps, in microseconds: the duration of a chunk whose encoder did not report one. */
 const FRAME = Math.round(1_000_000 / 30);
-/** How much shorter than planned a recording may come out (end-of-file rounding) before it is refused. */
-const SHORT_TOLERANCE_SECONDS = 1;
 
 export type Compressed = { video: Blob; poster: Blob; width: number; height: number; seconds: number; codec: string };
 
@@ -103,10 +102,7 @@ export async function compressVideo(file: Blob, preset: VideoPreset, startSecond
     if (failure) throw failure;
     if (frames === 0) throw new Error("No frames could be read from that video.");
     // The real length is what was recorded, not what was planned; a recording that came out short is refused.
-    const recorded = (lastTimestamp + FRAME) / 1_000_000;
-    if (recorded < seconds - SHORT_TOLERANCE_SECONDS) {
-      throw new Error(`Only ${recorded.toFixed(1)} s of ${seconds.toFixed(1)} s were recorded. Keep this tab in front while the video compresses, then upload it again.`);
-    }
+    const recorded = checkRecordedLength((lastTimestamp + FRAME) / 1_000_000, seconds);
     muxer.finalize();
     for (let tries = 0; !poster && tries < 20; tries += 1) await new Promise((resolve) => setTimeout(resolve, 25));
     if (!poster) throw new Error("This browser cannot save WebP images. Use Chrome, Edge or Firefox.");
