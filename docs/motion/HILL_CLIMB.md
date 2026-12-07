@@ -75,3 +75,4 @@ for dots).
 | 7 | About (principles, education) | 20 | 22 | Pinned principles stage starts under the navbar like "How I engineer" (no empty band) |
 | 8 | Capabilities | 18 | 20 | Sideways drift ±40 → ±12 px: titles keep one left edge while read (spec: subtle depth only) |
 | 9 | Contact + footer | 25 | 26 | LinkedIn and GitHub are 44 px hairline buttons (were 21 px text links) |
+| 10 | /projects | 22 | 25 | Summary and "View case study" always visible on desktop rows (were opacity 0 until hover, never on keyboard focus) |

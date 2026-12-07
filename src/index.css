@@ -1181,3 +1181,9 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .social-links a { display:inline-flex; align-items:center; min-height:44px; padding:0 var(--space-16); border:var(--space-hairline) solid currentColor; transition:transform var(--duration-quick) var(--ease-out); }
 .social-links a:hover { transform:translateY(-2px); }
 .social-links a:focus-visible { outline:var(--space-2) solid currentColor; outline-offset:var(--space-4); }
+
+/* Pass 1 · projects page: the summary and "View case study" are always shown (they were invisible until hover, so
+   keyboard and a quick skim never saw what a project is); the action darkens on hover or focus. */
+.project-description { opacity:1; transform:none; }
+.project-cta { opacity:1; color:var(--color-muted); transition:color var(--duration-quick) var(--ease-out); }
+.project-row:hover .project-cta,.project-row:focus-visible .project-cta,.project-row:focus-within .project-cta { color:var(--color-ink); }
