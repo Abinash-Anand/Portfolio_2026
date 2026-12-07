@@ -1194,3 +1194,12 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .cs-cover-links a { display:inline-flex; align-items:center; min-height:44px; padding:0 var(--space-16); border:var(--space-hairline) solid currentColor; transition:transform var(--duration-quick) var(--ease-out); }
 .cs-cover-links a:hover { transform:translateY(-2px); }
 .cs-cover-links a:focus-visible { outline:var(--space-2) solid currentColor; outline-offset:var(--space-4); }
+
+/* Pass 2 · capabilities: each row carries its one line on desktop; the hover panel then only adds "Discuss a project". */
+.service-row-line { display:none; }
+@media (min-width: 1101px) {
+  .service-row { grid-template-columns:8% minmax(0,1fr) minmax(0,34ch) auto; column-gap:var(--space-32); }
+  .service-row-line { display:block; font-style:normal; font-size:var(--text-small); line-height:var(--leading-145); color:var(--color-muted); transition:color var(--duration-quick) var(--ease-out); }
+  .service-row:hover .service-row-line,.service-row:focus-visible .service-row-line,.service-row[data-selected] .service-row-line { color:var(--color-gray-183); }
+  .service-open .service-line { display:none; }
+}

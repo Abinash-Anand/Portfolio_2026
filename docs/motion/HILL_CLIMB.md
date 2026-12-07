@@ -77,3 +77,9 @@ for dots).
 | 9 | Contact + footer | 25 | 26 | LinkedIn and GitHub are 44 px hairline buttons (were 21 px text links) |
 | 10 | /projects | 22 | 25 | Summary and "View case study" always visible on desktop rows (were opacity 0 until hover, never on keyboard focus) |
 | 11 | Case study / event page | 25 | 27 | Cover proof links (code, live, notes) as 44 px hairline buttons |
+
+Pass 2 (best-first, lowest scores first):
+
+| Section | Pass 1 | Pass 2 | Change |
+| --- | --- | --- | --- |
+| Capabilities | 20 | 23 | Desktop rows carry their one line (no hover needed to learn what a capability means); hover adds "Discuss a project" |
