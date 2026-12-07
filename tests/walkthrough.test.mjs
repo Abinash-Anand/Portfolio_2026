@@ -43,3 +43,14 @@ test("a compression that came out short (a background tab) is refused; rounding 
 test("walkthrough labels have defaults for content published before they existed", () => {
   assert.deepEqual(WALKTHROUGH_LABELS, { walkthrough: "Watch the walkthrough", captions: "Captions" });
 });
+
+test("the project editor keeps a walkthrough through load and save (it was dropped on save, 2026-12-07)", async () => {
+  const { createLoader } = await import("./helpers/app.mjs");
+  const { toForm, toMetadata } = createLoader()("admin/ProjectEditor.tsx");
+  const saved = { schemaVersion: 1, title: "Blueprint", media: { ...demo, alt: "Preview" }, demo };
+  const form = toForm(saved);
+  assert.deepEqual(form.demo, demo);
+  assert.deepEqual(toMetadata(form).metadata?.demo, demo);
+  assert.deepEqual(toMetadata(form).metadata?.media, { ...demo, alt: "Preview" }, "the preview stays separate");
+  assert.equal(toMetadata({ ...form, demo: undefined }).metadata?.demo, undefined, "removing it removes it");
+});
