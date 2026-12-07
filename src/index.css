@@ -1169,7 +1169,7 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 
 /* Pass 1 · engineering: the stage starts under the navbar instead of floating in the middle of the screen (the empty
    band under the heading); a discipline without written evidence links the projects it was practised in, no placeholder. */
-@media (min-width: 801px) { .engineering-stage { align-content:start; padding-top:var(--space-128); } }
+@media (min-width: 801px) { .engineering-stage,.principle-stage { align-content:start; padding-top:var(--space-128); } }
 .engineering-tagged { margin:0; display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); }
 .engineering-tagged-label { margin-right:var(--space-8); font-size:var(--text-label); letter-spacing:var(--tracking-120); text-transform:uppercase; font-weight:var(--font-weight-medium); color:var(--color-muted); }
 .engineering-tagged a { display:inline-flex; align-items:center; gap:var(--space-8); min-height:44px; padding:0 var(--space-16); border:var(--space-hairline) solid var(--color-line); font-size:var(--text-small); transition:transform var(--duration-quick) var(--ease-out), border-color var(--duration-quick) var(--ease-out); }
