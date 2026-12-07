@@ -19,6 +19,9 @@ export function engineeringMatrix(disciplines: readonly Discipline[], projects: 
 
 // Props and registration; the view (EngineeringMatrixView.tsx) loads on demand (src/registry/lazy.tsx).
 const props = z.object({
+  /** Heads the linked projects a discipline is tagged on when it has no written evidence yet (UI/UX pass). Optional
+   *  for stored pages, which keep the legend line. */
+  taggedLabel: z.string().min(1).optional(),
   disciplines: entities<Discipline>(),
   projects: entities<Project>(),
   labels: entity<Labels>(),

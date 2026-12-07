@@ -288,7 +288,10 @@
                 "projectIndex": "$index"
               }
             }
-          ]
+          ],
+          "props": {
+            "taggedLabel": "Practised in"
+          }
         }
       ]
     },

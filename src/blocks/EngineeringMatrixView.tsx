@@ -10,7 +10,7 @@ import { engineeringMatrix, type EngineeringMatrixProps } from "./EngineeringMat
 // step markers watched by an IntersectionObserver); a click or key press picks one directly. Phones: no pin, the
 // disciplines as a row of chips. Evidence comes from the project data as before (engineeringMatrix).
 
-export default function EngineeringMatrix({ disciplines, projects, labels, caption, actions }: EngineeringMatrixProps) {
+export default function EngineeringMatrix({ disciplines, projects, labels, caption, taggedLabel, actions }: EngineeringMatrixProps) {
   const m = useMotion();
   const matrix = engineeringMatrix(disciplines, projects);
   const [selected, setSelected] = useState(0);
@@ -75,7 +75,15 @@ export default function EngineeringMatrix({ disciplines, projects, labels, capti
               </a>
             );
           })}
-          {(tagged.length > 0 || evidence.length === 0) && (
+          {taggedLabel && tagged.length > 0 ? (
+            <p className="engineering-tagged">
+              <span className="engineering-tagged-label">{taggedLabel}</span>
+              {tagged.map((project) => {
+                const payload = { item: project, index: projects.indexOf(project) };
+                return <a key={project.metadata.slug} href={actions.href("onItemOpen", payload)} onClick={actions.link("onItemOpen", payload)}>{project.metadata.title} <span aria-hidden="true">↗</span></a>;
+              })}
+            </p>
+          ) : (tagged.length > 0 || evidence.length === 0) && (
             <p className="engineering-to-come">{tagged.length > 0 ? `${tagged.map((project) => project.metadata.title).join(", ")} · ${labels.legendTagged}` : labels.legendTagged}</p>
           )}
         </div>

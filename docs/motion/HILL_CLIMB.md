@@ -71,3 +71,4 @@ for dots).
 | 3 | Products | 23 | 25 | One proof link per project (code first) beside "View case study"; frames now sharp |
 | 4 | Experience | 21 | 23 | The waiting card reads "period · company" in full (was half covered); phone cards show the period once |
 | 5 | Stack | 19 | 23 | Tiles settle while entering and then hold (before, they drifted and faded again above the middle of the screen); bounds test keeps ≤60 px, ≥0.2 opacity |
+| 6 | How I engineer | 15 | 23 | No "evidence to come" box: a discipline without written evidence links the projects it was practised in (`taggedLabel`, JSON); desktop stage starts under the navbar (removes the empty band) |

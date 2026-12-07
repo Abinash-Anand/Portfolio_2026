@@ -1166,3 +1166,12 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .experience-next { flex-direction:row; align-items:flex-end; justify-content:flex-start; gap:var(--space-16); padding:var(--space-16) var(--space-24); }
 .experience-next b { font-size:var(--text-small); line-height:var(--leading-130); }
 .experience-card .experience-panel-period { display:none; }
+
+/* Pass 1 · engineering: the stage starts under the navbar instead of floating in the middle of the screen (the empty
+   band under the heading); a discipline without written evidence links the projects it was practised in, no placeholder. */
+@media (min-width: 801px) { .engineering-stage { align-content:start; padding-top:var(--space-128); } }
+.engineering-tagged { margin:0; display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); }
+.engineering-tagged-label { margin-right:var(--space-8); font-size:var(--text-label); letter-spacing:var(--tracking-120); text-transform:uppercase; font-weight:var(--font-weight-medium); color:var(--color-muted); }
+.engineering-tagged a { display:inline-flex; align-items:center; gap:var(--space-8); min-height:44px; padding:0 var(--space-16); border:var(--space-hairline) solid var(--color-line); font-size:var(--text-small); transition:transform var(--duration-quick) var(--ease-out), border-color var(--duration-quick) var(--ease-out); }
+.engineering-tagged a:hover { transform:translateY(-2px); border-color:var(--color-ink); }
+.engineering-tagged a:focus-visible { outline:var(--space-2) solid var(--color-ink); outline-offset:var(--space-4); }
