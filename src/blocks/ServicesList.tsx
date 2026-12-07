@@ -26,7 +26,7 @@ function ServicesList({ services, cursorLabel, selectedId, discussLabel, email, 
         <li key={service.id} className="service-item">
           <button className={cx("service-row", m.reveal)} data-selected={selectedId === service.id ? "" : undefined} {...m.scene()} onClick={() => actions.emit("onItemClick", { item: service, index })} data-cursor={cursorLabel} aria-describedby={`service-line-${service.id}`}>
             <span className="scroll-layer" {...m.layer({ x: "-6,0,3" })}>0{index + 1}</span>
-            <strong className="reveal-heading scroll-layer" {...m.layer({ x: index % 2 ? "40,0,-20" : "-40,0,20", y: "10,0,-8", phase: "-0.015", phone: "0.5" })}>{service.title}</strong>
+            <strong className="reveal-heading scroll-layer" {...m.layer({ x: index % 2 ? "12,0,-6" : "-12,0,6", y: "10,0,-8", phase: "-0.015", phone: "0.5" })}>{service.title}</strong>
             <i className="scroll-layer" {...m.layer({ x: "8,0,-6", y: "4,0,-6" })} aria-hidden="true">↗</i>
           </button>
           <div className="service-open">
