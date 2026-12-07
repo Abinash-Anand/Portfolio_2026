@@ -3602,3 +3602,9 @@ Scores and changes per section in `docs/motion/HILL_CLIMB.md`. Nothing removed; 
   3-second upload).
 - AI draft guide names the field. Docs: `docs/redesign/MEDIA.md` §7. Tests: `tests/walkthrough.test.mjs`,
   `e2e/walkthrough.spec.ts`.
+
+## 2026-12-07 — Fix: project walkthrough video was not saved
+
+- The project editor maps metadata to a form and back field by field; `demo` was missing from that mapping, so an
+  uploaded walkthrough was dropped on save (the video reached storage, the draft never named it). `admin/ProjectEditor.tsx`
+  now keeps it; regression test in `tests/walkthrough.test.mjs`. Events were not affected.
