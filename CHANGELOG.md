@@ -3572,3 +3572,10 @@ risk and test plan were stated to the user before any edit.
 - `UX_CHECK_VARIANT=<id> pnpm ux:check` runs every check with a candidate; `scripts/motion-clips.mjs` renders the
   side-by-side films.
 - Round 1 candidates B to E all passed; no theme value changed yet, waiting for the owner's picks.
+
+## 2026-12-07 — UI/UX pass: unified tokens, Pass 1 · navbar
+
+- Tokens (owner spec): one ease-out `cubic-bezier(0.22, 1, 0.36, 1)`; micro 150, quick 180, reveal 500 ms; sharp
+  corners on frames, the hero sheet and the portrait (radius 0). Pinned value updated in `tests/stack-bricks.test.mjs`.
+- Navbar: CONTACT is a hairline-boxed button on desktop.
+- Checks: tsc, 132 unit, 127 e2e.

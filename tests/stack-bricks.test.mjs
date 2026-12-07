@@ -289,7 +289,7 @@ test("reveals are enter-triggered once; reduced motion and the capability hold s
   assert.match(css, /\.service-row\[data-selected\]::before/);
   // The restrained expo-out curve is a motion token (config/theme.json) that the stylesheet references.
   assert.match(css, /var\(--ease-out\)/);
-  assert.equal(JSON.parse(readFileSync(resolve(root, "config/theme.json"), "utf8")).motion.ease.out, "cubic-bezier(0.16, 1, 0.3, 1)");
+  assert.equal(JSON.parse(readFileSync(resolve(root, "config/theme.json"), "utf8")).motion.ease.out, "cubic-bezier(0.22, 1, 0.36, 1)");
   const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced, /\.reveal \*,\.reveal\{opacity:1!important/);
   assert.match(reduced, /\.stack-tile-name,\.stack-tile-ref\{transform:none!important\}/);

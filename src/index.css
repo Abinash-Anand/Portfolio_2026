@@ -1138,3 +1138,6 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 
 /* Motion review badge (src/app/application/motionVariant.ts): shown only while a `?variant=` is active. */
 .motion-variant-badge { position:fixed;left:var(--space-16);bottom:var(--space-16);z-index:var(--z-cursor);padding:var(--space-8) var(--space-16);background:var(--color-ink);color:var(--color-paper);font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium); }
+
+/* Pass 1 · navbar (2026-12-07): the one action in the bar reads as a button: a hairline box, sharp like every surface. */
+.nav-contact { padding:var(--space-10) var(--space-16); border:var(--space-hairline) solid var(--color-ink); }

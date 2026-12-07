@@ -161,10 +161,10 @@
     "frame-bar": "26px"
   },
   "radius": {
-    "sm": "6px",
+    "sm": "0",
     "round": "50%",
-    "frame": "14px",
-    "sheet": "28px"
+    "frame": "0",
+    "sheet": "0"
   },
   "z": {
     "nav": 50,
@@ -174,15 +174,15 @@
   },
   "motion": {
     "ease": {
-      "out": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "out": "cubic-bezier(0.22, 1, 0.36, 1)",
       "in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
     },
     "duration": {
       "stagger": "60ms",
-      "micro": "120ms",
-      "quick": "220ms",
+      "micro": "150ms",
+      "quick": "180ms",
       "base": "360ms",
-      "reveal": "700ms",
+      "reveal": "500ms",
       "morph": "450ms"
     }
   },

@@ -57,3 +57,13 @@ Current: `quick` 220 ms, `base` 360 ms, `reveal` 700 ms, `stagger` 60 ms, ease-o
 Hard rules: A and every variant passed `ux:check` with no findings (45 layouts, 18 route and viewport runs; JS
 124.9 KB). Films: `scripts/motion-clips.mjs` (each page segment synced on both sides). Review page sent to the owner
 2026-12-07; the branch preview takes `?variant=`.
+
+## UI/UX pass (owner spec, 2026-12-07)
+
+The owner's spec replaces round 1's candidates. Tokens: one ease-out `cubic-bezier(0.22, 1, 0.36, 1)`; micro
+150 ms, quick 180 ms, base 360 ms, reveal 500 ms; sharp corners everywhere (`radius` sm, frame and sheet 0; `round` stays
+for dots).
+
+| # | Section | Baseline | Pass 1 | Change |
+| --- | --- | --- | --- | --- |
+| 1 | Navbar | 22 | 24 | CONTACT is a hairline-boxed button |
