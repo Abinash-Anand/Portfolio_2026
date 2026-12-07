@@ -1187,3 +1187,10 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .project-description { opacity:1; transform:none; }
 .project-cta { opacity:1; color:var(--color-muted); transition:color var(--duration-quick) var(--ease-out); }
 .project-row:hover .project-cta,.project-row:focus-visible .project-cta,.project-row:focus-within .project-cta { color:var(--color-ink); }
+
+/* Pass 1 · case study and event page: the cover's proof links (code, live, notes) as 44 px hairline buttons, the same
+   action style as the rest of the site (they were small underlined text). */
+.cs-cover-links { gap:var(--space-8); }
+.cs-cover-links a { display:inline-flex; align-items:center; min-height:44px; padding:0 var(--space-16); border:var(--space-hairline) solid currentColor; transition:transform var(--duration-quick) var(--ease-out); }
+.cs-cover-links a:hover { transform:translateY(-2px); }
+.cs-cover-links a:focus-visible { outline:var(--space-2) solid currentColor; outline-offset:var(--space-4); }
