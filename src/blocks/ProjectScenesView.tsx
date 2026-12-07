@@ -49,7 +49,13 @@ export default function ProjectScenes({ projects, labels, length, actions }: Pro
                 {metadata.outcome && <p className="project-scene-outcome">{metadata.outcome}</p>}
                 {metadata.stack && metadata.stack.length > 0 && <ul className="project-scene-stack">{metadata.stack.slice(0, 6).map((item) => <li key={item}>{item}</li>)}</ul>}
                 {metadata.result && <p className="project-scene-result"><b><CountUp value={metadata.result.value} /></b><span>{metadata.result.label}</span></p>}
-                <a className="project-scene-cta" href={href} onClick={open}>{labels.projectCta} <span aria-hidden="true">↗</span></a>
+                <div className="project-scene-actions">
+                  <a className="project-scene-cta" href={href} onClick={open}>{labels.projectCta} <span aria-hidden="true">↗</span></a>
+                  {/* Proof one click away for engineers: the project's code link, else its first external link (UI/UX pass). */}
+                  {[...(metadata.links ?? []).filter((link) => /^https:/.test(link.href))].sort((a, b) => Number(/github\.com/.test(b.href)) - Number(/github\.com/.test(a.href))).slice(0, 1).map((link) => (
+                    <a key={link.href} className="project-scene-link" href={link.href} target="_blank" rel="noreferrer">{link.label} <span aria-hidden="true">↗</span></a>
+                  ))}
+                </div>
               </div>
             </div>
           </article>

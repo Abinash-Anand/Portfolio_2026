@@ -1154,3 +1154,9 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 /* Laptops 860 px tall and less: the title and portrait scale with the screen height, so the actions stay on the first
    screen and the portrait's location label clears the navbar (it ran under the bar at 768 px and less before). */
 @media (min-width: 801px) and (max-height: 860px) { .hero-title { font-size:var(--text-title-short); } .hero-portrait-zone { width:min(27vw,420px,36vh); } .hero-summary { margin-top:var(--space-16); } .hero-actions { margin-top:var(--space-16); gap:var(--space-8); } }
+
+/* Pass 1 · products: code and live links beside the case study, hairline like the hero's secondary action. */
+.project-scene-actions { display:flex; flex-wrap:wrap; gap:var(--space-8); }
+.project-scene-link { display:inline-flex; align-items:center; gap:var(--space-8); min-height:var(--space-48); padding:0 var(--space-24); border:var(--space-hairline) solid var(--color-ink); font-size:var(--text-action); letter-spacing:var(--tracking-120); text-transform:uppercase; font-weight:var(--font-weight-medium); transition:transform var(--duration-quick) var(--ease-out); }
+.project-scene-link:hover { transform:translateY(-2px); }
+.project-scene-link:focus-visible { outline:var(--space-2) solid var(--color-ink); outline-offset:var(--space-4); }
