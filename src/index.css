@@ -1135,3 +1135,6 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .service-row { overflow-x:clip; }
 .event-photo-zoom { position:absolute;inset:0;display:block; }
 .cs-visual-zoom { display:block;overflow:clip; }
+
+/* Motion review badge (src/app/application/motionVariant.ts): shown only while a `?variant=` is active. */
+.motion-variant-badge { position:fixed;left:var(--space-16);bottom:var(--space-16);z-index:var(--z-cursor);padding:var(--space-8) var(--space-16);background:var(--color-ink);color:var(--color-paper);font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium); }

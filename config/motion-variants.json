@@ -1,0 +1,25 @@
+{
+  "round": 1,
+  "variants": {
+    "b": {
+      "label": "Snappier hovers",
+      "change": "Hover and state changes faster: quick 220 → 150 ms, base 360 → 260 ms.",
+      "motion": { "duration": { "quick": "150ms", "base": "260ms" } }
+    },
+    "c": {
+      "label": "Calmer entrances",
+      "change": "Text and blocks arrive more slowly and further apart: reveal 700 → 950 ms, stagger 60 → 90 ms.",
+      "motion": { "duration": { "reveal": "950ms", "stagger": "90ms" } }
+    },
+    "d": {
+      "label": "Brisker entrances",
+      "change": "Text and blocks arrive faster and closer together: reveal 700 → 520 ms, stagger 60 → 40 ms.",
+      "motion": { "duration": { "reveal": "520ms", "stagger": "40ms" } }
+    },
+    "e": {
+      "label": "Gentler curve",
+      "change": "Every ease-out starts less abruptly and glides longer: cubic-bezier(0.16, 1, 0.3, 1) → cubic-bezier(0.28, 0.11, 0.32, 1).",
+      "motion": { "ease": { "out": "cubic-bezier(0.28, 0.11, 0.32, 1)" } }
+    }
+  }
+}
