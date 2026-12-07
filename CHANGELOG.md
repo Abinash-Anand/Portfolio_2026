@@ -3542,3 +3542,13 @@ risk and test plan were stated to the user before any edit.
 ## 2026-12-06 — M4.5: Handover
 
 - Handover notes in `docs/makeover/HANDOVER.md`: what changed by section, numbers before and after, three things to know before going live, content to fill in the dashboard, what to try on a real phone.
+
+## 2026-12-06 — Locked baseline
+
+- The owner accepted the site and locked it as the baseline: tag `baseline-2026-12-06` on `edbfdf1` (PR #25).
+- `BASELINE.md`: the additive-only rule, what is covered, how to restore and how to move the baseline.
+- `scripts/baseline.mjs` and `baseline/2026-12-06.json`: an inventory of block types, routes, pages, tokens, content
+  fields, API endpoints, migrations (hashed), dashboard screens and tests.
+- `tests/baseline-lock.test.mjs` (in `pnpm test` and CI): fails when anything in the inventory is removed or an
+  existing migration is edited. Checked by removing a block type, which made it fail.
+- `AGENTS.md` and `STABILITY_CONTRACT.md` point to the lock.

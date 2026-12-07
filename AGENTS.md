@@ -6,6 +6,14 @@ Primary instruction file for AI coding agents in this repository.
 previous "protected stable baseline" contracts (frozen section components, fixed section order, hardcoded
 composition) are **retired**. What is protected now is the schema-driven architecture itself and the visual identity.
 
+## Locked baseline (2026-12-06)
+
+The owner accepted the site as it is at tag **`baseline-2026-12-06`** and locked it: website, dashboard, API and
+database schema. **Add on top; never remove or replace** what the baseline has without the owner's explicit approval
+for that change. Read **`BASELINE.md`**. `tests/baseline-lock.test.mjs` (in `pnpm test`) fails if a block type, route,
+page block, token, content field, API endpoint, dashboard screen or test is removed, or if an existing migration is
+edited. Never rewrite `baseline/*.json` to make it pass.
+
 ## Active work
 
 **2026-12-05: the owner asked for the original look back.** The public site's layout and styling are the pre-redesign
@@ -18,6 +26,7 @@ grouped like the website, AI drafts over MCP with owner review. Agents only ever
 
 ## Required reading before any code change
 
+- `BASELINE.md` — the locked baseline and the additive-only rule.
 - `SCHEMA_DRIVEN_ARCHITECTURE.md` — the architecture (layers, node contract, registry, actions, tokens, validation).
 - `STABILITY_CONTRACT.md` — what must keep working and what every change must preserve.
 - `CHANGE_PROTOCOL.md` — the workflow.
