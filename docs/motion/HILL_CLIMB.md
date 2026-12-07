@@ -74,3 +74,4 @@ for dots).
 | 6 | How I engineer | 15 | 23 | No "evidence to come" box: a discipline without written evidence links the projects it was practised in (`taggedLabel`, JSON); desktop stage starts under the navbar (removes the empty band) |
 | 7 | About (principles, education) | 20 | 22 | Pinned principles stage starts under the navbar like "How I engineer" (no empty band) |
 | 8 | Capabilities | 18 | 20 | Sideways drift ±40 → ±12 px: titles keep one left edge while read (spec: subtle depth only) |
+| 9 | Contact + footer | 25 | 26 | LinkedIn and GitHub are 44 px hairline buttons (were 21 px text links) |

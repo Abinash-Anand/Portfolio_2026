@@ -1175,3 +1175,9 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .engineering-tagged a { display:inline-flex; align-items:center; gap:var(--space-8); min-height:44px; padding:0 var(--space-16); border:var(--space-hairline) solid var(--color-line); font-size:var(--text-small); transition:transform var(--duration-quick) var(--ease-out), border-color var(--duration-quick) var(--ease-out); }
 .engineering-tagged a:hover { transform:translateY(-2px); border-color:var(--color-ink); }
 .engineering-tagged a:focus-visible { outline:var(--space-2) solid var(--color-ink); outline-offset:var(--space-4); }
+
+/* Pass 1 · contact: LinkedIn and GitHub as hairline buttons like every other action (they were 21 px tall). */
+.social-links { gap:var(--space-8); flex-wrap:wrap; font-size:var(--text-action); }
+.social-links a { display:inline-flex; align-items:center; min-height:44px; padding:0 var(--space-16); border:var(--space-hairline) solid currentColor; transition:transform var(--duration-quick) var(--ease-out); }
+.social-links a:hover { transform:translateY(-2px); }
+.social-links a:focus-visible { outline:var(--space-2) solid currentColor; outline-offset:var(--space-4); }
