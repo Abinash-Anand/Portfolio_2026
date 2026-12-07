@@ -10,6 +10,20 @@ import { theme } from './app/application/siteBundle'
 // runtime authoritative for bundles whose theme differs from the one built into index.html.
 applyTheme(theme)
 
+// Motion review rounds (docs/motion/HILL_CLIMB.md): `?variant=<id>` swaps in alternative motion tokens for this tab,
+// `?variant=off` clears it. The variant code is only downloaded when one is asked for.
+const variant = (() => {
+  try {
+    const asked = new URLSearchParams(location.search).get('variant')
+    if (asked === 'off' || asked === 'a') sessionStorage.removeItem('motion-variant')
+    else if (asked) sessionStorage.setItem('motion-variant', asked)
+    return sessionStorage.getItem('motion-variant')
+  } catch {
+    return new URLSearchParams(location.search).get('variant')
+  }
+})()
+if (variant && variant !== 'off' && variant !== 'a') void import('./app/application/motionVariant.ts').then((module) => module.applyMotionVariant(theme, variant))
+
 const analytics = createVercelAnalytics(import.meta.env.PROD && import.meta.env.VITE_PORTFOLIO_ANALYTICS === 'vercel')
 if (import.meta.hot) import.meta.hot.dispose(() => analytics.dispose())
 

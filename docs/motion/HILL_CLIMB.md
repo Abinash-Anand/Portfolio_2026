@@ -1,0 +1,55 @@
+# Motion hill climb
+
+How the site's motion is tuned (owner request, 2026-12-07): small changes, each one compared against the current
+site, the better one kept. Additive on the locked baseline (`BASELINE.md`): a round changes token values, never removes
+anything.
+
+## One round
+
+1. **Candidates.** `config/motion-variants.json` lists 3 to 5 variants. Each one changes **one thing**: a few motion
+   tokens (`motion.duration.*`, `motion.ease.*` in `config/theme.json`). The schema (`src/schema/motionVariants.ts`)
+   only accepts tokens the theme already has, with values in the theme's own grammar.
+2. **Hard rules.** Every variant must pass what the current site passes:
+   - `UX_CHECK_VARIANT=<id> pnpm ux:check` (after `pnpm build`):
+     - Layout at 320 to 1440 px with no overflow or overlap.
+     - Axe at 1440 and 390 px.
+     - Reduced motion, with no endless animation.
+     - No long tasks.
+     - JS budget.
+   - A variant that fails is dropped before the owner sees it.
+3. **Clips.** `node scripts/motion-clips.mjs` records the same journeys with the current site (A) and each variant,
+   then renders side-by-side films (`test-results/motion-clips/*-a-vs-<id>.mp4`):
+   - *interactions*: capability rows, navigation, stack tiles and filter chips.
+   - *entrances*: a fresh page and a steady scroll.
+4. **Live.** Any build of the site takes `?variant=<id>` (kept for the tab; `?variant=off` resets). A badge in the
+   corner names the active variant. The variant code is only downloaded when a variant is asked for. This lets the
+   owner try a variant on a real phone through the branch's preview deployment.
+5. **Owner picks.** For each comparison: A, the variant, or "no difference". Only the owner decides: feel can't be
+   measured, only compared.
+6. **Keep the winners.** Copy the winning values into `config/theme.json`, note them in `CHANGELOG.md` and in the
+   round log below, then write the next round's candidates. A dimension whose variant lost in both directions is done.
+7. **Stop** when a round produces no winner.
+
+## Order of dimensions
+
+These go from what affects everything to the details:
+
+1. Timing and easing.
+2. Parallax depth and smoothing.
+3. Scroll pacing (pin lengths).
+4. Micro-interactions.
+5. Choreography (order and stagger).
+6. Phone feel.
+
+## Rounds
+
+### Round 1: timing and easing (2026-12-07)
+
+Current: `quick` 220 ms, `base` 360 ms, `reveal` 700 ms, `stagger` 60 ms, ease-out `cubic-bezier(0.16, 1, 0.3, 1)`.
+
+| Variant | Change | Hard rules | Owner |
+| --- | --- | --- | --- |
+| B Snappier hovers | quick 150, base 260 | | |
+| C Calmer entrances | reveal 950, stagger 90 | | |
+| D Brisker entrances | reveal 520, stagger 40 | | |
+| E Gentler curve | ease-out `cubic-bezier(0.28, 0.11, 0.32, 1)` | | |

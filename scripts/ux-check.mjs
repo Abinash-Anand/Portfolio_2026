@@ -23,6 +23,8 @@ import { detailRoutes, overflowProbe, overlapProbe } from "./layout-guard.mjs";
 const root = resolve(import.meta.dirname, "..");
 const PORT = Number(process.env.UX_CHECK_PORT ?? 8450);
 const BASE = `http://localhost:${PORT}`;
+// UX_CHECK_VARIANT=<id> runs every check with a motion variant applied (docs/motion/HILL_CLIMB.md).
+const QUERY = process.env.UX_CHECK_VARIANT ? `?variant=${encodeURIComponent(process.env.UX_CHECK_VARIANT)}` : "";
 const JS_BUDGET_KB = 130;
 const PAGES = (process.env.UX_CHECK_ROUTES ?? "/,/projects,/about,/experience,/contact,/events").split(",");
 const VIEWPORTS = [["desktop", 1440, 900], ["phone", 390, 844]];
@@ -62,7 +64,7 @@ async function layout(browser, route, width) {
   for (const reducedMotion of ["reduce", "no-preference"]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion });
     const page = await context.newPage();
-    await page.goto(BASE + route, { waitUntil: "load" });
+    await page.goto(BASE + route + QUERY, { waitUntil: "load" });
     await page.waitForTimeout(reducedMotion === "reduce" ? 400 : 900);
     const seen = new Set();
     await scrollSteps(page, async (screen) => {
@@ -90,7 +92,7 @@ async function measure(browser, route, [name, width, height]) {
     new PerformanceObserver((list) => { for (const entry of list.getEntries()) window.__longTasks.push(Math.round(entry.duration)); })
       .observe({ type: "longtask", buffered: true });
   });
-  await page.goto(BASE + route, { waitUntil: "load" });
+  await page.goto(BASE + route + QUERY, { waitUntil: "load" });
   // Block views load on demand (src/registry/lazy.tsx); check the page once they have rendered and their colour
   // transitions have finished, not mid-fade.
   await page.waitForLoadState("networkidle");
@@ -112,7 +114,7 @@ async function measure(browser, route, [name, width, height]) {
 
   const reducedContext = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" });
   const reduced = await reducedContext.newPage();
-  await reduced.goto(BASE + route, { waitUntil: "load" });
+  await reduced.goto(BASE + route + QUERY, { waitUntil: "load" });
   await reduced.waitForTimeout(500);
   const reducedInfo = await reduced.evaluate(() => ({
     screens: +((document.querySelector(".overlay.open .overlay-scroll") ?? document.documentElement).scrollHeight / innerHeight).toFixed(1),
