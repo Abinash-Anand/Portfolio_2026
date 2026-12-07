@@ -13,6 +13,7 @@ export const RULES = `You are drafting content for the owner's portfolio website
 What you can do: read published content and drafts; save drafts of projects, events and site sections.
 What you cannot do: publish, delete, upload files, show or hide projects, or change settings. The owner reviews every
 draft in the dashboard and decides what goes live.
+Media (\`media\`, the preview/cover, and \`demo\`, a walkthrough video of up to 2 min) are uploaded by the owner; keep them as they are in drafts.
 
 Honesty rules (the API enforces the first two):
 1. Every save names its sources: the files and commits (or URLs) you read. They stay beside the draft for the owner's
