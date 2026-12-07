@@ -83,3 +83,4 @@ Pass 2 (best-first, lowest scores first):
 | Section | Pass 1 | Pass 2 | Change |
 | --- | --- | --- | --- |
 | Capabilities | 20 | 23 | Desktop rows carry their one line (no hover needed to learn what a capability means); hover adds "Discuss a project" |
+| Navbar | 24 | 26 | Takes the tone of the section under it: dark over the contact section (was a pale band); open menu stays light |

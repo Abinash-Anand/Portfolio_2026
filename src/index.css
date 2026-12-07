@@ -1203,3 +1203,11 @@ html[data-shared-open] .cs-title-rise { animation:none; }
   .service-row:hover .service-row-line,.service-row:focus-visible .service-row-line,.service-row[data-selected] .service-row-line { color:var(--color-gray-183); }
   .service-open .service-line { display:none; }
 }
+
+/* Pass 2 · navbar over dark sections: the bar, its text and its boxed actions turn light-on-dark (was a pale band). */
+.nav[data-tone="dark"] { color:var(--color-light); }
+.nav--scrolled[data-tone="dark"] { background:var(--color-dark-veil); border-bottom-color:var(--color-line-tint); }
+.nav[data-tone="dark"] .nav-contact,.nav[data-tone="dark"]:not([data-menu="open"]) .nav-menu { border-color:currentColor; color:inherit; }
+.nav { transition:background var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out); }
+/* An open menu is a paper sheet: the bar keeps its light tone while it is open. */
+.nav[data-menu="open"][data-tone="dark"] { color:var(--color-ink); background:var(--color-paper-veil); border-bottom-color:var(--color-line-veil); }

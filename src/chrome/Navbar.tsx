@@ -39,6 +39,7 @@ function Navbar({ name, top, navigation, pages, current, menuLabel, actions }: B
   const [active, setActive] = useState<string>(navigation.initialSection);
   const [inView, setInView] = useState("");
   const [scrolled, setScrolled] = useState(false);
+  const [dark, setDark] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLElement>(null);
@@ -58,12 +59,33 @@ function Navbar({ name, top, navigation, pages, current, menuLabel, actions }: B
     const main = document.querySelector("main");
     const added = new MutationObserver(watch);
     if (main) added.observe(main, { childList: true, subtree: true });
-    const onScroll = () => setScrolled(scrollY > 24);
+    // The bar takes the tone of the section under it (Pass 2, 2026-12-07): over a dark section it turns dark instead of
+    // showing a pale band. Sampled once per frame while scrolling.
+    let frame = 0;
+    const sample = () => {
+      frame = 0;
+      const bar = document.querySelector<HTMLElement>(".nav");
+      let element = document.elementFromPoint(innerWidth / 2, (bar?.offsetHeight ?? 0) + 2);
+      while (element && element !== document.body) {
+        const match = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(getComputedStyle(element).backgroundColor);
+        if (match && (match[4] === undefined || Number(match[4]) > 0.5)) {
+          setDark((0.2126 * Number(match[1]) + 0.7152 * Number(match[2]) + 0.0722 * Number(match[3])) / 255 < 0.35);
+          return;
+        }
+        element = element.parentElement;
+      }
+      setDark(false);
+    };
+    const onScroll = () => {
+      setScrolled(scrollY > 24);
+      if (!frame) frame = requestAnimationFrame(sample);
+    };
     addEventListener("scroll", onScroll, { passive: true });
     return () => {
       observer.disconnect();
       added.disconnect();
       removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
     };
   }, [current]);
   useEffect(() => setMenuOpen(false), [current]);
@@ -75,7 +97,7 @@ function Navbar({ name, top, navigation, pages, current, menuLabel, actions }: B
     return () => removeEventListener("keydown", close);
   }, [menuOpen]);
   return (
-    <header className={`nav ${scrolled ? "nav--scrolled" : ""}`} data-menu={menuOpen ? "open" : undefined}>
+    <header className={`nav ${scrolled ? "nav--scrolled" : ""}`} data-tone={dark ? "dark" : undefined} data-menu={menuOpen ? "open" : undefined}>
       <span className="nav-brand">
         <a className="wordmark" href={wordmark.href} onClick={wordmark.onClick}>{name}</a>
         {scrolled && inView && <span className="nav-section" aria-hidden="true">{inView}</span>}
