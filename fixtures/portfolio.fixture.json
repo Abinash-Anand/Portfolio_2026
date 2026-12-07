@@ -500,6 +500,7 @@
       "slug": "vc-brain",
       "metadata": {
         "media": {"kind": "video", "src": "https://media.fixture.test/vc-brain.mp4", "poster": "/images/portrait.jpg", "alt": "Fixture clip of the VC Brain demo", "width": 320, "height": 180},
+        "demo": {"kind": "video", "src": "https://media.fixture.test/walkthrough.mp4", "poster": "/images/portrait.jpg", "alt": "Fixture walkthrough of the app", "width": 320, "height": 180, "captions": "https://media.fixture.test/walkthrough.vtt"},
         "schemaVersion": 1,
         "title": "VC Brain",
         "summary": "A research workspace that connects company knowledge, market context, and sourced analysis.",
@@ -1162,6 +1163,7 @@
       "role": "Backend and event pipeline",
       "built": "A live incident map fed by service events.",
       "media": {"kind": "video", "src": "https://media.fixture.test/clip.mp4", "poster": "/images/portrait.jpg", "alt": "Fixture clip of the venue", "width": 320, "height": 180},
+      "demo": {"kind": "video", "src": "https://media.fixture.test/walkthrough.mp4", "poster": "/images/portrait.jpg", "alt": "Fixture walkthrough of the venue", "width": 320, "height": 180},
       "outcome": {
         "text": "1st place",
         "evidence": "verified"

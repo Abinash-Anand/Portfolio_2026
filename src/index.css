@@ -1218,3 +1218,15 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 
 /* Pass 2 · case study: the label rule is `.cs-results li > span` (was `.cs-results span`, which also caught the count-up
    inside the number and showed the headline result at 14 px in grey). */
+
+/* Walkthrough video (case study, event page): a framed poster with one play button; the native player after a press. */
+.walkthrough { margin:var(--space-48) 0 0; padding:0 0 var(--space-48); border-bottom:var(--space-hairline) solid var(--color-gray-58); }
+.walkthrough-title { margin:0 0 var(--space-16); font-size:var(--text-label); letter-spacing:var(--tracking-120); text-transform:uppercase; font-weight:var(--font-weight-medium); color:var(--color-gray-183); }
+.walkthrough-frame { position:relative; aspect-ratio:var(--walkthrough-ratio); max-height:80svh; background:var(--color-surface-deep); border:var(--space-hairline) solid var(--color-gray-58); overflow:clip; }
+.walkthrough-video,.walkthrough-poster { display:block; width:100%; height:100%; object-fit:contain; }
+.walkthrough-start { position:absolute; inset:0; padding:0; border:0; background:transparent; cursor:pointer; }
+.walkthrough-play { position:absolute; left:50%; top:50%; width:72px; height:72px; translate:-50% -50%; border:var(--space-hairline) solid var(--color-light); background:var(--color-dark-veil); transition:transform var(--duration-quick) var(--ease-out); }
+.walkthrough-play::after { content:""; position:absolute; left:52%; top:50%; translate:-50% -50%; border-style:solid; border-width:12px 0 12px 20px; border-color:transparent transparent transparent var(--color-light); }
+.walkthrough-start:hover .walkthrough-play { transform:scale(1.06); }
+.walkthrough-start:focus-visible { outline:var(--space-2) solid var(--color-light); outline-offset:var(--space-4); }
+.walkthrough-video:focus-visible { outline:var(--space-2) solid var(--color-light); outline-offset:var(--space-4); }

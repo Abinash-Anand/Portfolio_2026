@@ -392,7 +392,7 @@ function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, 
   const [status, setStatus] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [video, setVideo] = useState<boolean | null>(null);
-  const [preset, setPreset] = useState<"preview" | "demo">("preview");
+  const [preset, setPreset] = useState<"preview" | "demo">(spec.walkthrough ? "demo" : "preview");
   const [start, setStart] = useState("0");
   const id = `media-${path.join("-")}`;
   useEffect(() => {
@@ -414,8 +414,8 @@ function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, 
     if (!file) return;
     try {
       const { compressVideo, uploadToStorage } = await loadModule(() => import("./video"));
-      setStatus("Compressing… 0%");
-      const result = await compressVideo(file, preset, Number(start) || 0, (share) => setStatus(`Compressing… ${Math.round(share * 100)}%`));
+      setStatus("Compressing… 0% (keep this tab in front)");
+      const result = await compressVideo(file, spec.walkthrough ? "demo" : preset, Number(start) || 0, (share) => setStatus(`Compressing… ${Math.round(share * 100)}% (keep this tab in front)`));
       setStatus(`Compressed ${Math.round(file.size / 1024 / 1024)} MB to ${(result.video.size / 1024 / 1024).toFixed(1)} MB (${result.width} × ${result.height}, ${result.seconds} s). Uploading…`);
       const [src, poster] = await Promise.all([uploadToStorage("video", result.video), uploadToStorage("poster", result.poster)]);
       onChange({ kind: "video", src, poster, alt: value?.alt ?? "", width: result.width, height: result.height });
@@ -432,19 +432,24 @@ function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, 
           {preview && <img className="media-thumb" src={preview} alt="" width={value.width} height={value.height} />}
           {value.kind === "video" && <p className="field-hint">{`Video, ${value.width} × ${value.height}; the poster is shown above.`}</p>}
           <FormField spec={{ kind: "text", key: "alt", label: "Alt text", hint: "What it shows, for people who cannot see it." }} value={value.alt} path={[...path, "alt"]} ctx={ctx} onChange={(next) => onChange({ ...value, alt: next ?? "" })} />
+          {spec.walkthrough && value.kind === "video" && (
+            <FormField spec={{ kind: "text", key: "captions", label: "Captions (optional)", hint: "An HTTPS link to a WebVTT (.vtt) file. Shown as subtitles the viewer can turn on.", optional: true }} value={value.captions} path={[...path, "captions"]} ctx={ctx}
+              onChange={(next) => { const { captions: _drop, ...rest } = value; onChange(typeof next === "string" && next.trim() ? { ...rest, captions: next.trim() } : rest); }} />
+          )}
           <button type="button" className="button button--small" onClick={() => { onChange(undefined); setStatus(null); }}>{value.kind === "video" ? "Remove video" : "Remove image"}</button>
         </>
       ) : (
         <>
-          <label className="button file-button" htmlFor={id}>Upload image<input id={id} type="file" accept="image/*" onChange={(event) => void upload(event.target.files?.[0])} /></label>
-          <p className="field-hint">Resized to WebP (at most 1600 px wide) in this browser before upload; the original never leaves your computer.</p>
+          {!spec.walkthrough && <label className="button file-button" htmlFor={id}>Upload image<input id={id} type="file" accept="image/*" onChange={(event) => void upload(event.target.files?.[0])} /></label>}
+          {!spec.walkthrough && <p className="field-hint">Resized to WebP (at most 1600 px wide) in this browser before upload; the original never leaves your computer.</p>}
+          {video === true && spec.walkthrough && <p className="field-hint">Demo video: up to 2 min, 1080p, silent. Compression takes about as long as the video; keep this tab in front.</p>}
           {video === true && (
             <div className="field">
-              <label className="field-label" htmlFor={`${id}-preset`}>Or a video</label>
-              <select id={`${id}-preset`} className="input" value={preset} onChange={(event) => setPreset(event.target.value as "preview" | "demo")}>
+              {!spec.walkthrough && <label className="field-label" htmlFor={`${id}-preset`}>Or a video</label>}
+              {!spec.walkthrough && <select id={`${id}-preset`} className="input" value={preset} onChange={(event) => setPreset(event.target.value as "preview" | "demo")}>
                 <option value="preview">Preview clip (up to 6 s, 720p, silent)</option>
                 <option value="demo">Demo video (up to 2 min, 1080p, silent)</option>
-              </select>
+              </select>}
               <label className="field-label" htmlFor={`${id}-start`}>Start at (seconds)</label>
               <input id={`${id}-start`} className="input" type="number" min="0" step="0.5" value={start} onChange={(event) => setStart(event.target.value)} />
               <label className="button file-button" htmlFor={`${id}-video`}>Upload video<input id={`${id}-video`} type="file" accept="video/*" onChange={(event) => void uploadVideo(event.target.files?.[0])} /></label>

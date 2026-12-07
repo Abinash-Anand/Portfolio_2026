@@ -1,5 +1,5 @@
 import type { CaseStudy } from "./caseStudy.ts";
-import type { MediaView, TechnicalVisualData, ProjectImplementation } from "./portfolioData.ts";
+import type { DemoVideo, MediaView, TechnicalVisualData, ProjectImplementation } from "./portfolioData.ts";
 import type { EvidenceLevel, ProjectLayer, ProjectPrinciple, ProjectTier, RepositoryPortfolioMetadata } from "./repositoryProject.ts";
 
 export type PortfolioProjectMetadata = {
@@ -17,6 +17,7 @@ export type PortfolioProjectMetadata = {
   readonly layers?: readonly ProjectLayer[];
   readonly principles?: readonly ProjectPrinciple[];
   readonly media?: MediaView;
+  readonly demo?: DemoVideo;
   readonly highlights?: readonly string[];
   /** The highlights with their evidence level and discipline (plain-text highlights have neither). */
   readonly evidence: readonly { readonly text: string; readonly evidence?: EvidenceLevel; readonly discipline?: string }[];

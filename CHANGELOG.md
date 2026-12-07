@@ -3592,3 +3592,13 @@ Scores and changes per section in `docs/motion/HILL_CLIMB.md`. Nothing removed; 
 - /projects: summary and case-study action always visible; shorter gaps. Case study: proof links as buttons; the
   headline result showed at 14 px (selector bug), now heading size. Navbar: boxed CONTACT; dark over dark sections.
 - Checks: tsc, 132 unit, 127 e2e, `pnpm ux:check` clean (45 layouts, axe, reduced motion, no long tasks; JS 125.4 KB).
+
+## 2026-12-07 — Walkthrough video (projects and events)
+
+- Optional `demo` video beside `media` (`DemoVideoSchema`); dashboard **Walkthrough video** field (2-min preset, optional
+  captions); "Watch the walkthrough" player on the case study and event page (poster first, loads on press, native
+  controls, focus, no autoplay or loop, optional captions). Previews, covers, lists and home scenes unchanged.
+- Compression fix: pauses in a background tab, reports the recorded length, refuses short recordings (the
+  3-second upload).
+- AI draft guide names the field. Docs: `docs/redesign/MEDIA.md` §7. Tests: `tests/walkthrough.test.mjs`,
+  `e2e/walkthrough.spec.ts`.

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WALKTHROUGH_LABELS } from "./labelDefaults.ts";
 import { dateKey, monthOrYearPattern } from "../app/application/periods.ts";
 
 // The content contract (portfolio.json, the generated snapshot, project metadata and case studies) as Zod schemas,
@@ -124,6 +125,10 @@ export const AssetRefSchema = z.strictObject({
 const pixels = z.number().int().min(1).max(10_000);
 const videoUrl = text.refine((href) => localPath(/\.(mp4|webm)$/i)(href) || isHttps(href), "must be a local video path or an HTTPS URL");
 const captionsUrl = text.refine((href) => localPath(/\.vtt$/i)(href) || isHttps(href), "must be a local WebVTT path or an HTTPS URL");
+/** A walkthrough or demo video (up to 2 min, silent, optional WebVTT captions), played on request on the case study or
+ *  event page (docs/redesign/MEDIA.md). Separate from `media`, which stays the preview loop and cover. */
+export const DemoVideoSchema = z.strictObject({ kind: z.literal("video"), src: videoUrl, poster: imageUrl, alt: text, width: pixels, height: pixels, captions: captionsUrl.optional() });
+
 /** An image or a video shown with a project, an event or a moment (docs/redesign/MEDIA.md §1). Alt text is required. */
 export const MediaRefSchema = z.union([
   z.strictObject({ kind: z.literal("image"), src: imageUrl.optional(), asset: AssetRefSchema.optional(), alt: text, width: pixels, height: pixels }),
@@ -162,6 +167,8 @@ export const ProjectMetadataSchema = z.strictObject({
   caseStudyContent: CaseStudySchema.optional(),
   tiers: z.array(TierSchema).optional(), layers: z.array(LayerSchema).optional(), principles: z.array(ProjectPrincipleSchema).optional(),
   media: MediaRefSchema.optional(),
+  /** Walkthrough video (optional, additive): shown as "Watch the walkthrough" on the detail page. */
+  demo: DemoVideoSchema.optional(),
 }).superRefine((metadata, context) => {
   uniqueBy(metadata.layers ?? [], (layer) => layer.id, context, ["layers"], "must have unique identifiers");
   const layerIds = new Set((metadata.layers ?? []).map((layer) => layer.id));
@@ -201,6 +208,8 @@ export const EventSchema = z.strictObject({
   /** Moments in order (kickoff, first demo, pitch …); media is added in Phase D. */
   moments: z.array(z.strictObject({ when: text, title: text, text, media: MediaRefSchema.optional() })).optional(),
   media: MediaRefSchema.optional(),
+  /** Walkthrough video (optional, additive): shown as "Watch the walkthrough" on the detail page. */
+  demo: DemoVideoSchema.optional(),
 }).refine((event) => !event.end || event.end >= event.start, { message: "must not end before it starts", path: ["end"] });
 
 // --- Site document ------------------------------------------------------------------------------------------------
@@ -273,8 +282,8 @@ export const PortfolioDocumentSchema = z.strictObject({
     present: text, months: z.array(text).length(12, "must contain 12 month names"),
     evidence: z.strictObject({ verified: text, author_reported: text, prototype: text }),
     legendEvidence: text, legendTagged: text, allEvents: text,
-    event: z.strictObject({ overlay: text, challenge: text, moments: text, momentsHint: text, outcome: text, related: text, openProject: text, next: text, role: text, organizer: text }),
-    caseStudy: z.strictObject({ contents: text, problem: text, context: text, myRole: text, constraints: text, architecture: text, layerSuffix: text, stackHint: text, decisions: text, why: text, considered: text, principles: text, learnings: text, next: text, role: text, stack: text }),
+    event: z.strictObject({ overlay: text, challenge: text, moments: text, momentsHint: text, outcome: text, related: text, openProject: text, next: text, role: text, organizer: text, walkthrough: text.default(WALKTHROUGH_LABELS.walkthrough), captions: text.default(WALKTHROUGH_LABELS.captions) }),
+    caseStudy: z.strictObject({ contents: text, problem: text, context: text, myRole: text, constraints: text, architecture: text, layerSuffix: text, stackHint: text, decisions: text, why: text, considered: text, principles: text, learnings: text, next: text, role: text, stack: text, walkthrough: text.default(WALKTHROUGH_LABELS.walkthrough), captions: text.default(WALKTHROUGH_LABELS.captions) }),
     eventKinds: z.strictObject({ hackathon: text, talk: text, competition: text, workshop: text, other: text }),
   }),
 }).superRefine((document, context) => {

@@ -1,5 +1,6 @@
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import { api } from "../api";
+import { checkRecordedLength } from "./videoLength.ts";
 
 // Video compression in the owner's browser (docs/redesign/MEDIA.md §3): a phone clip is played in a hidden <video>,
 // each frame is scaled on a canvas and re-encoded with WebCodecs (H.264, or VP9 where H.264 encoding is missing), and
@@ -29,6 +30,14 @@ export async function compressVideo(file: Blob, preset: VideoPreset, startSecond
   const settings = VIDEO_PRESETS[preset];
   const url = URL.createObjectURL(file);
   const video = document.createElement("video");
+  let finished = false;
+  // Frames are read while the hidden player plays in real time, and a browser stops handing them over in a background
+  // tab while playback runs on. So playback pauses with the tab and resumes when it is in front again.
+  const onVisibility = () => {
+    if (finished) return;
+    if (document.hidden) video.pause();
+    else void video.play().catch(() => {});
+  };
   video.muted = true; video.playsInline = true; video.preload = "auto"; video.src = url;
   try {
     await new Promise<void>((resolve, reject) => { video.onloadedmetadata = () => resolve(); video.onerror = () => reject(new Error("This browser cannot play that video file. Try an MP4 or MOV from your phone.")); });
@@ -64,12 +73,13 @@ export async function compressVideo(file: Blob, preset: VideoPreset, startSecond
     let frames = 0;
     video.currentTime = start;
     await new Promise<void>((resolve) => { video.onseeked = () => resolve(); });
+    let lastTimestamp = -1;
+    document.addEventListener("visibilitychange", onVisibility);
     await new Promise<void>((resolve, reject) => {
-      let lastTimestamp = -1;
       const onFrame = (_now: number, info: { mediaTime: number }) => {
         if (failure) { reject(failure); return; }
         const elapsed = info.mediaTime - start;
-        if (elapsed > seconds || video.ended) { video.pause(); resolve(); return; }
+        if (elapsed > seconds || video.ended) { finished = true; video.pause(); resolve(); return; }
         context.drawImage(video, 0, 0, width, height);
         const timestamp = Math.max(0, Math.round(elapsed * 1_000_000));
         if (timestamp > lastTimestamp) {
@@ -83,20 +93,24 @@ export async function compressVideo(file: Blob, preset: VideoPreset, startSecond
         onProgress(Math.min(1, elapsed / seconds));
         video.requestVideoFrameCallback(onFrame);
       };
-      video.onended = () => resolve();
+      video.onended = () => { finished = true; resolve(); };
       video.requestVideoFrameCallback(onFrame);
-      video.play().catch(reject);
+      if (document.hidden) video.pause(); else video.play().catch(reject);
     });
     await encoder.flush();
     encoder.close();
     if (failure) throw failure;
     if (frames === 0) throw new Error("No frames could be read from that video.");
+    // The real length is what was recorded, not what was planned; a recording that came out short is refused.
+    const recorded = checkRecordedLength((lastTimestamp + FRAME) / 1_000_000, seconds);
     muxer.finalize();
     for (let tries = 0; !poster && tries < 20; tries += 1) await new Promise((resolve) => setTimeout(resolve, 25));
     if (!poster) throw new Error("This browser cannot save WebP images. Use Chrome, Edge or Firefox.");
     onProgress(1);
-    return { video: new Blob([muxer.target.buffer], { type: "video/mp4" }), poster, width, height, seconds: Math.round(seconds * 10) / 10, codec: chosen.codec };
+    return { video: new Blob([muxer.target.buffer], { type: "video/mp4" }), poster, width, height, seconds: Math.round(Math.min(recorded, seconds) * 10) / 10, codec: chosen.codec };
   } finally {
+    finished = true;
+    document.removeEventListener("visibilitychange", onVisibility);
     video.removeAttribute("src");
     video.load();
     URL.revokeObjectURL(url);

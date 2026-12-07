@@ -96,3 +96,27 @@ Checked from outside (no dashboard sign-in, no build token):
 
 What the owner does: upload the clip again in the project's *Cover image* (video), add the alt text, **Save draft**,
 check *Preview drafts* (the clip now plays there), then **Publish site** and wait for the Vercel build.
+
+## 7. Walkthrough video (2026-12-07)
+
+A project or event can carry a second video beside its preview/cover: `demo`, a walkthrough of how the app works.
+
+- **Content.** `demo` is optional on project metadata and on events (`DemoVideoSchema` in `src/schema/content.ts`):
+  `{ kind: "video", src, poster, alt, width, height, captions? }`. `media` is unchanged and stays the preview loop and cover.
+  Content stored before this addition is valid as it is; no database change (content is JSON).
+- **Dashboard.** Projects and events have a **Walkthrough video** field: video only, locked to the *Demo video* preset
+  (up to 2 min, 1080p, silent), with an optional **Captions** link to a WebVTT (`.vtt`) file.
+- **Compression.** It plays the video in real time, so a 2-minute video takes about 2 minutes. It pauses while the tab
+  is in the background and resumes in front; the status shows the length actually recorded, and a recording more than a
+  second shorter than planned is refused with a message (before, a background tab could publish a few seconds only).
+- **Site.** The case study and the event page show "Watch the walkthrough" under the cover: the poster with one play
+  button. Nothing is downloaded until it is pressed; then the native player takes over with controls and keyboard
+  focus. It never autoplays or loops, and plays the same with reduced motion (the visitor starts it). The heading and
+  the captions' name are the labels `caseStudy.walkthrough`, `event.walkthrough` and `captions`, with defaults in
+  `src/schema/labelDefaults.ts` (editable under Site content → Labels).
+- **Captions on another host** (R2): the browser fetches them with CORS, and the video too. Allow `GET` from the site
+  origin on the bucket (in addition to the `PUT` in §5), or captions will not load. Without captions nothing changes.
+- **Sound.** Videos are silent: compression keeps the picture only. Use captions for narration.
+- **Tests.** `tests/walkthrough.test.mjs` (schema, dashboard field, length check), `e2e/walkthrough.spec.ts` (poster
+  first, nothing loaded before the press, controls, focus, no loop or autoplay, captions track, event page, pages
+  without one).
