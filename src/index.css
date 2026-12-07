@@ -1141,3 +1141,16 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 
 /* Pass 1 · navbar (2026-12-07): the one action in the bar reads as a button: a hairline box, sharp like every surface. */
 .nav-contact { padding:var(--space-10) var(--space-16); border:var(--space-hairline) solid var(--color-ink); }
+
+/* Pass 1 · hero: availability and the two first actions under the summary; sharp hairline buttons like the navbar's. */
+.hero-actions { margin-top:var(--space-32); display:flex; flex-direction:column; gap:var(--space-16); }
+.hero-status { margin:0; display:flex; align-items:center; gap:var(--space-8); font-size:var(--text-label); letter-spacing:var(--tracking-120); text-transform:uppercase; font-weight:var(--font-weight-medium); }
+.hero-status i { width:8px; height:8px; border-radius:var(--radius-round); background:var(--color-ink); }
+.hero-actions-row { display:flex; flex-wrap:wrap; gap:var(--space-8); }
+.hero-action { display:inline-flex; align-items:center; gap:var(--space-8); min-height:44px; padding:0 var(--space-16); border:var(--space-hairline) solid var(--color-ink); font-size:var(--text-action); letter-spacing:var(--tracking-120); text-transform:uppercase; font-weight:var(--font-weight-medium); transition:transform var(--duration-quick) var(--ease-out); }
+.hero-action:hover { transform:translateY(-2px); }
+.hero-action-primary { background:var(--color-ink); color:var(--color-paper); }
+.hero-action:focus-visible { outline:var(--space-2) solid var(--color-ink); outline-offset:var(--space-4); }
+/* Laptops 860 px tall and less: the title and portrait scale with the screen height, so the actions stay on the first
+   screen and the portrait's location label clears the navbar (it ran under the bar at 768 px and less before). */
+@media (min-width: 801px) and (max-height: 860px) { .hero-title { font-size:var(--text-title-short); } .hero-portrait-zone { width:min(27vw,420px,36vh); } .hero-summary { margin-top:var(--space-16); } .hero-actions { margin-top:var(--space-16); gap:var(--space-8); } }

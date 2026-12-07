@@ -59,7 +59,8 @@
     "body": "17px",
     "small": "14px",
     "action": "12px",
-    "label": "11px"
+    "label": "11px",
+    "title-short": "clamp(44px,9vh,84px)"
   },
   "tracking": {
     "neg-75": "-.075em",

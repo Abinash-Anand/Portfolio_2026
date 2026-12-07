@@ -67,3 +67,4 @@ for dots).
 | # | Section | Baseline | Pass 1 | Change |
 | --- | --- | --- | --- | --- |
 | 1 | Navbar | 22 | 24 | CONTACT is a hairline-boxed button |
+| 2 | Hero | 19 | 25 | Availability line, "See the work" and "Book a conversation" under the summary; short laptops: title and portrait scale with height (fixes the location label under the navbar at 768 px and less, a baseline bug) |
