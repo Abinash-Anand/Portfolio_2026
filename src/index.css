@@ -1211,3 +1211,7 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .nav { transition:background var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out); }
 /* An open menu is a paper sheet: the bar keeps its light tone while it is open. */
 .nav[data-menu="open"][data-tone="dark"] { color:var(--color-ink); background:var(--color-paper-veil); border-bottom-color:var(--color-line-veil); }
+
+/* Pass 2 · projects page: shorter tracks between the stacking rows (68 → 44 svh): the rows still stack, with less blank
+   screen between them. Phones have no tracks. */
+@media (min-width: 801px) { .project-track { min-height:44svh; } .project-track:last-of-type { min-height:auto; } }
