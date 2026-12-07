@@ -418,7 +418,7 @@ function MediaField({ spec, value, path, ctx, onChange }: { spec: Extract<Spec, 
       const result = await compressVideo(file, spec.walkthrough ? "demo" : preset, Number(start) || 0, (share) => setStatus(`Compressing… ${Math.round(share * 100)}% (keep this tab in front)`));
       setStatus(`Compressed ${Math.round(file.size / 1024 / 1024)} MB to ${(result.video.size / 1024 / 1024).toFixed(1)} MB (${result.width} × ${result.height}, ${result.seconds} s). Uploading…`);
       const [src, poster] = await Promise.all([uploadToStorage("video", result.video), uploadToStorage("poster", result.poster)]);
-      onChange({ kind: "video", src, poster, alt: value?.alt ?? "", width: result.width, height: result.height });
+      onChange({ kind: "video", src, poster, alt: value?.alt ?? "", width: result.width, height: result.height, ...(spec.walkthrough ? { seconds: result.seconds } : {}) });
       setStatus(`Uploaded ${(result.video.size / 1024 / 1024).toFixed(1)} MB. Add the alt text below.`);
     } catch (failure) { setStale(failure instanceof StaleDashboard); setStatus(message(failure)); }
   }

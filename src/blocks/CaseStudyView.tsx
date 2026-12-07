@@ -312,7 +312,7 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
   const links = caseStudy?.links ?? metadata.links ?? [];
   return (
     <article className="project-detail cs" ref={article}>
-      <header className={cx("cs-cover", metadata.media && "cs-cover-media")} {...m.scene()}>
+      <header className={cx("cs-cover", metadata.media && !metadata.demo && "cs-cover-media")} {...m.scene()}>
         <div>
         <p className="cs-label">{[metadata.kicker ?? metadata.category, metadata.year].filter(Boolean).join(" · ")}</p>
         <h2 className="detail-title" style={titleFit(metadata.title)}><span className="cs-title-rise">{metadata.title}</span></h2>
@@ -323,7 +323,8 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
         </dl>
         {links.length > 0 && <ul className="cs-cover-links">{links.map((link) => <li key={link.href}><a href={link.href} target="_blank" rel="noopener noreferrer">{`${link.label} ↗`}</a></li>)}</ul>}
         </div>
-        {metadata.media && <Frame depth travel={32} className="cs-cover-frame"><Media media={metadata.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" /></Frame>}
+        {/* With a walkthrough, the walkthrough is the cover's visual (right below); the preview loop stays on the rows. */}
+        {metadata.media && !metadata.demo && <Frame depth travel={32} className="cs-cover-frame"><Media media={metadata.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" /></Frame>}
       </header>
       {headline.length > 0 && <ul className="cs-results">{headline.map((result) => <li key={`${result.value}-${result.label}`}><b><CountUp value={result.value} /></b><span>{result.label}</span></li>)}</ul>}
       {metadata.demo && <WalkthroughPlayer video={metadata.demo} label={l.walkthrough} captionsLabel={l.captions} />}

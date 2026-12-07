@@ -1230,3 +1230,10 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .walkthrough-start:hover .walkthrough-play { transform:scale(1.06); }
 .walkthrough-start:focus-visible { outline:var(--space-2) solid var(--color-light); outline-offset:var(--space-4); }
 .walkthrough-video:focus-visible { outline:var(--space-2) solid var(--color-light); outline-offset:var(--space-4); }
+
+/* Walkthrough as the cover's visual: right under the cover text, one labelled play action over the poster. */
+.walkthrough { margin-top:var(--space-24); }
+.walkthrough-cta { position:absolute; left:50%; top:50%; translate:-50% -50%; display:inline-flex; align-items:center; gap:var(--space-16); min-height:var(--space-48); padding:0 var(--space-24) 0 var(--space-8); background:var(--color-dark-veil); color:var(--color-light); border:var(--space-hairline) solid var(--color-light); font-size:var(--text-action); letter-spacing:var(--tracking-120); text-transform:uppercase; font-weight:var(--font-weight-medium); white-space:nowrap; transition:transform var(--duration-quick) var(--ease-out); }
+.walkthrough-cta .walkthrough-play { position:relative; left:auto; top:auto; translate:none; width:32px; height:32px; border:0; background:transparent; }
+.walkthrough-start:hover .walkthrough-cta { transform:translateY(-2px); }
+.walkthrough-start:hover .walkthrough-play { transform:none; }

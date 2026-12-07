@@ -67,7 +67,7 @@ export type TechnologyGroup = { readonly label: string; readonly items: readonly
 export type AssetRef = { readonly id: string; readonly filename: string; readonly sha256: string; readonly size: number };
 /** An image or video as stored (an uploaded image is an asset until the build copies it to /media/). */
 /** A walkthrough video (src/schema/content.ts DemoVideoSchema): played on request on the case study or event page. */
-export type DemoVideo = { readonly kind: "video"; readonly src: string; readonly poster: string; readonly alt: string; readonly width: number; readonly height: number; readonly captions?: string };
+export type DemoVideo = { readonly kind: "video"; readonly src: string; readonly poster: string; readonly alt: string; readonly width: number; readonly height: number; readonly captions?: string; readonly seconds?: number };
 
 export type MediaRef =
   | { readonly kind: "image"; readonly src?: string; readonly asset?: AssetRef; readonly alt: string; readonly width: number; readonly height: number }
