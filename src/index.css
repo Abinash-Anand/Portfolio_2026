@@ -1160,3 +1160,9 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .project-scene-link { display:inline-flex; align-items:center; gap:var(--space-8); min-height:var(--space-48); padding:0 var(--space-24); border:var(--space-hairline) solid var(--color-ink); font-size:var(--text-action); letter-spacing:var(--tracking-120); text-transform:uppercase; font-weight:var(--font-weight-medium); transition:transform var(--duration-quick) var(--ease-out); }
 .project-scene-link:hover { transform:translateY(-2px); }
 .project-scene-link:focus-visible { outline:var(--space-2) solid var(--color-ink); outline-offset:var(--space-4); }
+
+/* Pass 1 · experience: the waiting card shows "period · company" in full along the strip that shows below the role
+   card (the large name was half covered); stacked phone cards show the period once, in their year bar. */
+.experience-next { flex-direction:row; align-items:flex-end; justify-content:flex-start; gap:var(--space-16); padding:var(--space-16) var(--space-24); }
+.experience-next b { font-size:var(--text-small); line-height:var(--leading-130); }
+.experience-card .experience-panel-period { display:none; }
