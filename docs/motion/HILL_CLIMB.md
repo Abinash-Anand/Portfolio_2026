@@ -49,7 +49,11 @@ Current: `quick` 220 ms, `base` 360 ms, `reveal` 700 ms, `stagger` 60 ms, ease-o
 
 | Variant | Change | Hard rules | Owner |
 | --- | --- | --- | --- |
-| B Snappier hovers | quick 150, base 260 | | |
-| C Calmer entrances | reveal 950, stagger 90 | | |
-| D Brisker entrances | reveal 520, stagger 40 | | |
-| E Gentler curve | ease-out `cubic-bezier(0.28, 0.11, 0.32, 1)` | | |
+| B Snappier hovers | quick 150, base 260 | passed | |
+| C Calmer entrances | reveal 950, stagger 90 | passed | |
+| D Brisker entrances | reveal 520, stagger 40 | passed | |
+| E Gentler curve | ease-out `cubic-bezier(0.28, 0.11, 0.32, 1)` | passed | |
+
+Hard rules: A and every variant passed `ux:check` with no findings (45 layouts, 18 route and viewport runs; JS
+124.9 KB). Films: `scripts/motion-clips.mjs` (each page segment synced on both sides). Review page sent to the owner
+2026-12-07; the branch preview takes `?variant=`.
