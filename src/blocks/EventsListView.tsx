@@ -25,11 +25,11 @@ export default function EventsList({ events, projects, labels, limit, groupByYea
         const moments = event.moments ?? [];
         const credits = [event.built, event.role, event.organizer && `${labels.event.organizer} ${event.organizer}`].filter(Boolean).join(" · ");
         return (
-          <li key={event.slug} className={cx("event-row", m.reveal, event.media ? "has-photo" : "no-photo")} style={{ "--i": position } as CSSProperties}>
+          <li key={event.slug} className={cx("event-row", m.reveal, event.media ? "has-photo" : "no-photo")} style={{ "--i": position } as CSSProperties} {...m.scene()}>
             {groupByYear && firstOfYear && <span className="event-year">{year}</span>}
             {event.media && (
               <div className="event-photo">
-                <Media media={event.media} decorative className="event-photo-media" />
+                <span className="event-photo-zoom scroll-layer" {...m.layer({ y: "-28,0,28", scale: "1.14,1,1.04", damping: "0.16" })}><Media media={event.media} decorative className="event-photo-media" /></span>
                 {moments.length > 0 && (
                   <div className="event-moments" aria-hidden="true">
                     <p className="event-moments-label">{labels.event.moments}</p>

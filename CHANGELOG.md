@@ -3552,3 +3552,13 @@ risk and test plan were stated to the user before any edit.
 - `tests/baseline-lock.test.mjs` (in `pnpm test` and CI): fails when anything in the inventory is removed or an
   existing migration is edited. Checked by removing a block type, which made it fail.
 - `AGENTS.md` and `STABILITY_CONTRACT.md` point to the lock.
+
+## 2026-12-07 — Motion pass (additive on baseline 2026-12-06)
+
+- Section notes and page intros fill from grey to ink, line by line, as they scroll through (`.scroll-fill`, driven by
+  the scene's `--scene-progress`; full ink without motion, under reduced motion and in forced colours).
+- Capability titles drift sideways at alternating depths (±40 px, half on phones); rows clip sideways.
+- Field-log photos and case-study screenshots settle from a slight zoom inside their frames. The scroll-scale rule in
+  `tests/stack-depth.test.mjs` lists them as media exceptions; text still never scales with scroll.
+- Page titles on /projects, /about, /experience and /contact get the same gentle depth as the home section headings.
+- Nothing removed. Checks: tsc, 130 unit, 127 e2e, `pnpm ux:check` (no layout, axe or long-task findings; JS 124.3 KB).

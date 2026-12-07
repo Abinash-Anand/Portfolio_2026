@@ -10,10 +10,10 @@ function PageHeader({ eyebrow, title, intro, children }: BlockProps<z.infer<type
   const m = useMotion();
   return (
     <header className={cx("section-header page-header", m.reveal)} {...m.scene()}>
-      <div className="section-kicker reveal-label"><span>{eyebrow}</span></div>
+      <div className="section-kicker reveal-label scroll-layer" {...m.layer({ y: "10,0,-8", damping: "0.14" })}><span>{eyebrow}</span></div>
       <div className="page-header-body">
-        <h1 className="reveal-heading" tabIndex={-1} data-page-heading="">{title}</h1>
-        {intro && <p className="section-note page-header-intro reveal-meta">{intro}</p>}
+        <h1 className="reveal-heading scroll-layer" {...m.layer({ y: "0,0,-24", damping: "0.16", phase: "-0.015" })} tabIndex={-1} data-page-heading="">{title}</h1>
+        {intro && <p className="section-note page-header-intro reveal-meta"><span className="scroll-fill">{intro}</span></p>}
         {children}
       </div>
     </header>

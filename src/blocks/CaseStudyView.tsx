@@ -57,9 +57,10 @@ function CaseStudyDiagram({ visual, labels }: { visual: GraphVisual; labels: Por
 }
 
 function OtherVisual({ visual }: { visual: CaseStudyVisual }) {
+  const m = useMotion();
   if (visual.kind === "code-excerpt") return <div className="cs-visual"><p className="cs-visual-caption">{visual.description}</p><pre className="cs-code"><code>{visual.code}</code></pre></div>;
   if (visual.kind === "terminal-excerpt") return <div className="cs-visual"><p className="cs-visual-caption">{visual.description}</p><pre className="cs-code">{visual.commands.map((command) => `$ ${command}\n`).join("")}{visual.output}</pre></div>;
-  if (visual.kind === "ui-evidence") return <div className="cs-visual"><img className="cs-visual-image" src={visual.assetPath} alt={visual.alt} loading="lazy" />{visual.caption && <p className="cs-visual-caption">{visual.caption}</p>}</div>;
+  if (visual.kind === "ui-evidence") return <div className="cs-visual" {...m.scene()}><span className="cs-visual-zoom"><img className="cs-visual-image scroll-layer" {...m.layer({ scale: "1.08,1,1", damping: "0.16" })} src={visual.assetPath} alt={visual.alt} loading="lazy" /></span>{visual.caption && <p className="cs-visual-caption">{visual.caption}</p>}</div>;
   return null;
 }
 
