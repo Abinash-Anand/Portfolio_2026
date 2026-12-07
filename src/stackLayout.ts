@@ -128,7 +128,9 @@ const motionProfiles: readonly { readonly x: number; readonly y: number }[] = [
 export function stackTileMotion(tile: StackTile): StackTileMotion {
   const profile = motionProfiles[(tile.index + tile.column) % motionProfiles.length];
   const floor = 0.22 + (tile.index % 4) * 0.04;
-  return { x: `${profile.x},0,${profile.x}`, y: `${profile.y},0,${profile.y}`, opacity: `${floor.toFixed(2)},1,${floor.toFixed(2)}` };
+  // Settle while entering (first quarter of the tile's pass), then hold: tiles already read stay put and readable
+  // (UI/UX pass, 2026-12-07; before, they drifted and faded again on the way out).
+  return { x: `0:${profile.x}, .25:0, 1:0`, y: `0:${profile.y}, .25:0, 1:0`, opacity: `0:${floor.toFixed(2)}, .25:1, 1:1` };
 }
 
 export function layoutStackTiles(groups: readonly StackGroup[]): StackTile[] {

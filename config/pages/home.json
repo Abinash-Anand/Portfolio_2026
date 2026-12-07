@@ -6,12 +6,27 @@
       "id": "hero",
       "type": "hero",
       "props": {
-        "anchor": "top"
+        "anchor": "top",
+        "workCta": {
+          "label": "See the work",
+          "section": "work"
+        }
       },
       "bind": {
         "person": "content.person",
-        "scrollCue": "content.hero.scrollCue"
-      }
+        "scrollCue": "content.hero.scrollCue",
+        "contact": "content.contact"
+      },
+      "actions": [
+        {
+          "trigger": "onBookingClick",
+          "type": "track",
+          "event": {
+            "name": "contact_click",
+            "kind": "calendly"
+          }
+        }
+      ]
     },
     {
       "id": "work",
@@ -273,7 +288,10 @@
                 "projectIndex": "$index"
               }
             }
-          ]
+          ],
+          "props": {
+            "taggedLabel": "Practised in"
+          }
         }
       ]
     },

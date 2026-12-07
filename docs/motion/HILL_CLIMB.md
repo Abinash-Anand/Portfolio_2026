@@ -49,7 +49,40 @@ Current: `quick` 220 ms, `base` 360 ms, `reveal` 700 ms, `stagger` 60 ms, ease-o
 
 | Variant | Change | Hard rules | Owner |
 | --- | --- | --- | --- |
-| B Snappier hovers | quick 150, base 260 | | |
-| C Calmer entrances | reveal 950, stagger 90 | | |
-| D Brisker entrances | reveal 520, stagger 40 | | |
-| E Gentler curve | ease-out `cubic-bezier(0.28, 0.11, 0.32, 1)` | | |
+| B Snappier hovers | quick 150, base 260 | passed | |
+| C Calmer entrances | reveal 950, stagger 90 | passed | |
+| D Brisker entrances | reveal 520, stagger 40 | passed | |
+| E Gentler curve | ease-out `cubic-bezier(0.28, 0.11, 0.32, 1)` | passed | |
+
+Hard rules: A and every variant passed `ux:check` with no findings (45 layouts, 18 route and viewport runs; JS
+124.9 KB). Films: `scripts/motion-clips.mjs` (each page segment synced on both sides). Review page sent to the owner
+2026-12-07; the branch preview takes `?variant=`.
+
+## UI/UX pass (owner spec, 2026-12-07)
+
+The owner's spec replaces round 1's candidates. Tokens: one ease-out `cubic-bezier(0.22, 1, 0.36, 1)`; micro
+150 ms, quick 180 ms, base 360 ms, reveal 500 ms; sharp corners everywhere (`radius` sm, frame and sheet 0; `round` stays
+for dots).
+
+| # | Section | Baseline | Pass 1 | Change |
+| --- | --- | --- | --- | --- |
+| 1 | Navbar | 22 | 24 | CONTACT is a hairline-boxed button |
+| 2 | Hero | 19 | 25 | Availability line, "See the work" and "Book a conversation" under the summary; short laptops: title and portrait scale with height (fixes the location label under the navbar at 768 px and less, a baseline bug) |
+| 3 | Products | 23 | 25 | One proof link per project (code first) beside "View case study"; frames now sharp |
+| 4 | Experience | 21 | 23 | The waiting card reads "period · company" in full (was half covered); phone cards show the period once |
+| 5 | Stack | 19 | 23 | Tiles settle while entering and then hold (before, they drifted and faded again above the middle of the screen); bounds test keeps ≤60 px, ≥0.2 opacity |
+| 6 | How I engineer | 15 | 23 | No "evidence to come" box: a discipline without written evidence links the projects it was practised in (`taggedLabel`, JSON); desktop stage starts under the navbar (removes the empty band) |
+| 7 | About (principles, education) | 20 | 22 | Pinned principles stage starts under the navbar like "How I engineer" (no empty band) |
+| 8 | Capabilities | 18 | 20 | Sideways drift ±40 → ±12 px: titles keep one left edge while read (spec: subtle depth only) |
+| 9 | Contact + footer | 25 | 26 | LinkedIn and GitHub are 44 px hairline buttons (were 21 px text links) |
+| 10 | /projects | 22 | 25 | Summary and "View case study" always visible on desktop rows (were opacity 0 until hover, never on keyboard focus) |
+| 11 | Case study / event page | 25 | 27 | Cover proof links (code, live, notes) as 44 px hairline buttons |
+
+Pass 2 (best-first, lowest scores first):
+
+| Section | Pass 1 | Pass 2 | Change |
+| --- | --- | --- | --- |
+| Capabilities | 20 | 23 | Desktop rows carry their one line (no hover needed to learn what a capability means); hover adds "Discuss a project" |
+| Navbar | 24 | 26 | Takes the tone of the section under it: dark over the contact section (was a pale band); open menu stays light |
+| /projects | 25 | 26 | Shorter tracks between stacking rows on desktop (68 → 44 svh): less blank screen |
+| Case study | 27 | 28 | Bug: the headline result showed at 14 px grey (label rule caught the count-up); now the heading size |

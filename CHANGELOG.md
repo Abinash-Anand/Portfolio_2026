@@ -3562,3 +3562,33 @@ risk and test plan were stated to the user before any edit.
   `tests/stack-depth.test.mjs` lists them as media exceptions; text still never scales with scroll.
 - Page titles on /projects, /about, /experience and /contact get the same gentle depth as the home section headings.
 - Nothing removed. Checks: tsc, 130 unit, 127 e2e, `pnpm ux:check` (no layout, axe or long-task findings; JS 124.3 KB).
+
+## 2026-12-07 — Motion hill climb, round 1 (timing and easing)
+
+- Method in `docs/motion/HILL_CLIMB.md`: one change per candidate, automatic checks first, owner picks from
+  side-by-side films, winners go into `config/theme.json`.
+- `?variant=<id>` applies a candidate from `config/motion-variants.json` (validated by `src/schema/motionVariants.ts`:
+  existing motion tokens only, theme grammar only). Loaded on demand; normal visits download nothing extra.
+- `UX_CHECK_VARIANT=<id> pnpm ux:check` runs every check with a candidate; `scripts/motion-clips.mjs` renders the
+  side-by-side films.
+- Round 1 candidates B to E all passed; no theme value changed yet, waiting for the owner's picks.
+
+## 2026-12-07 — UI/UX pass: unified tokens, Pass 1 · navbar
+
+- Tokens (owner spec): one ease-out `cubic-bezier(0.22, 1, 0.36, 1)`; micro 150, quick 180, reveal 500 ms; sharp
+  corners on frames, the hero sheet and the portrait (radius 0). Pinned value updated in `tests/stack-bricks.test.mjs`.
+- Navbar: CONTACT is a hairline-boxed button on desktop.
+- Checks: tsc, 132 unit, 127 e2e.
+
+## 2026-12-07 — UI/UX hill climb: Pass 1 and Pass 2 (public site only)
+
+Scores and changes per section in `docs/motion/HILL_CLIMB.md`. Nothing removed; new props are optional.
+- Hero: availability line, "See the work" and "Book a conversation"; short laptops fit (title token `text.title-short`),
+  and the portrait's location label no longer runs under the navbar (baseline bug).
+- Products: one code link beside "View case study". Experience: readable next-role strip; one period per phone card.
+- Stack: tiles settle on entry and stay readable. How I engineer: linked "Practised in" projects instead of
+  "evidence to come" (`taggedLabel`); no empty band. About: principles stage under the navbar.
+- Capabilities: subtler drift; one line per row on desktop. Contact: LinkedIn/GitHub as 44 px buttons.
+- /projects: summary and case-study action always visible; shorter gaps. Case study: proof links as buttons; the
+  headline result showed at 14 px (selector bug), now heading size. Navbar: boxed CONTACT; dark over dark sections.
+- Checks: tsc, 132 unit, 127 e2e, `pnpm ux:check` clean (45 layouts, axe, reduced motion, no long tasks; JS 125.4 KB).

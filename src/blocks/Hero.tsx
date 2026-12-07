@@ -14,6 +14,10 @@ const editorialProps = z.strictObject({
   anchor: text,
   person,
   scrollCue: z.strictObject({ label: text, section: text }),
+  /** Availability and the call booking under the summary (UI/UX pass, 2026-12-07). Optional for stored pages. */
+  contact: entity<Portfolio["contact"]>().optional(),
+  /** "See the work": scrolls to a section. Optional for stored pages. */
+  workCta: z.strictObject({ label: text, section: text }).optional(),
 });
 const indexProps = z.strictObject({
   variant: z.literal("index"),
@@ -36,7 +40,7 @@ export { featuredHeroProjects } from "./featuredProjects.ts";
 // portrait separates from its plates (plates 0.6×, portrait 1.15×, 40 px apart) while the grid drifts back; 60–100 %
 // the stage settles to 0.92 and darkens a little as the Products sheet rises over it. Phones keep the stacked layout
 // without the pin (it is taller than one screen there); the same layers still move.
-function EditorialHero({ anchor, person: profile, scrollCue }: BlockProps<z.infer<typeof editorialProps>>) {
+function EditorialHero({ anchor, person: profile, scrollCue, contact, workCta, actions }: BlockProps<z.infer<typeof editorialProps>>) {
   const m = useMotion();
   const style = { "--pin-length": "180svh", "--pin-length-phone": "120svh" } as CSSProperties;
   return (
@@ -50,6 +54,15 @@ function EditorialHero({ anchor, person: profile, scrollCue }: BlockProps<z.infe
               {profile.statement.split("\n").map((line, index) => <span key={line} className="hero-line" style={{ "--i": index } as CSSProperties}><span>{line}</span></span>)}
             </h1>
             <p className="hero-summary">{profile.summary}</p>
+            {(workCta || contact) && (
+              <div className="hero-actions">
+                {contact && <p className="hero-status"><i aria-hidden="true" />{contact.availability}</p>}
+                <div className="hero-actions-row">
+                  {workCta && <a className="hero-action hero-action-primary" href={`#${workCta.section}`}>{workCta.label} <span aria-hidden="true">↓</span></a>}
+                  {contact?.calendly && contact.booking && <a className="hero-action" href={contact.calendly} target="_blank" rel="noreferrer" onClick={() => actions.emit("onBookingClick")}>{contact.booking.label} <span aria-hidden="true">↗</span></a>}
+                </div>
+              </div>
+            )}
           </div>
           <div className="hero-portrait-zone">
             <div className="hero-portrait">
@@ -116,4 +129,4 @@ function Hero(props: BlockProps<z.infer<typeof heroProps>>) {
   return <EditorialHero {...props as BlockProps<z.infer<typeof editorialProps>>} />;
 }
 
-export const hero = defineComponent({ props: heroProps, component: Hero, triggers: ["onProjects", "onProjectOpen"] });
+export const hero = defineComponent({ props: heroProps, component: Hero, triggers: ["onProjects", "onProjectOpen", "onBookingClick"] });
