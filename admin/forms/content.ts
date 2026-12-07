@@ -15,6 +15,7 @@ export const eventEssentialFields: readonly Spec[] = [
   { kind: "date", key: "end", label: "End date", hint: "Leave empty for a one-day event. Shown on: the event page.", optional: true },
   { kind: "text", key: "role", label: "Your role", hint: "e.g. Backend developer in a team of four. Shown on: the event page.", optional: true },
   { kind: "media", key: "media", label: "Cover image", hint: "Shown on: the hover preview in the field log and the top of the event page.", optional: true },
+  { kind: "media", key: "demo", label: "Walkthrough video", hint: "Shown on: the event page, as \"Watch the walkthrough\" (plays when pressed).", optional: true, walkthrough: true },
 ];
 export const eventStoryFields: readonly Spec[] = [
   { kind: "lines", key: "challenge", label: "The challenge", hint: "What the event asked for. One paragraph per line. Shown on: the event page.", optional: true },
@@ -43,6 +44,7 @@ export const eventFields: readonly Spec[] = [...eventEssentialFields, ...eventSt
 export const projectFields: readonly Spec[] = [
   drawingSpec("visual", "Row drawing", "Shown on: the project row (home and the Projects page). None uses the default drawing from Site content → Home hero."),
   { kind: "media", key: "media", label: "Cover image or video", hint: "Shown on: the top of the case study. Images are resized in your browser; videos are compressed there before upload.", optional: true },
+  { kind: "media", key: "demo", label: "Walkthrough video", hint: "Shown on: the case study, as \"Watch the walkthrough\" (plays when pressed). A demo of how the app works, up to 2 minutes.", optional: true, walkthrough: true },
   { kind: "textarea", key: "outcome", label: "Outcome", hint: "One sentence on what the project achieves. Shown on: the case-study cover, under the title.", optional: true },
   { kind: "group", key: "result", label: "Headline result", hint: "One measured number from this project, e.g. 230+ / automated tests. Shown on: the case-study cover.", optional: () => ({ value: "", label: "" }), fields: [
     { kind: "text", key: "value", label: "Value", hint: "e.g. 230+, 35%." },

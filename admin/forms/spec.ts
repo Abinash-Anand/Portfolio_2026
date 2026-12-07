@@ -28,7 +28,7 @@ export type Spec =
   /** The CV link: none, a URL or file path, or an uploaded PDF. */
   | (Base & { readonly kind: "resume" })
   /** An image (uploaded, resized to WebP in the browser, or a path/URL) with alt text and its size. */
-  | (Base & { readonly kind: "media"; readonly optional?: boolean })
+  | (Base & { readonly kind: "media"; readonly optional?: boolean; /** Video only, locked to the 2-min demo preset, with an optional captions URL (walkthrough). */ readonly walkthrough?: boolean })
   /** Every key of an object of strings (and nested objects of strings), labelled from its key. */
   | (Base & { readonly kind: "auto" })
   /** A number (metrics). */
