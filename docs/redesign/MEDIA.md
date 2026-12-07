@@ -120,3 +120,5 @@ A project or event can carry a second video beside its preview/cover: `demo`, a 
 - **Tests.** `tests/walkthrough.test.mjs` (schema, dashboard field, length check), `e2e/walkthrough.spec.ts` (poster
   first, nothing loaded before the press, controls, focus, no loop or autoplay, captions track, event page, pages
   without one).
+- **Cover (update).** With a walkthrough, the cover shows no preview loop: the walkthrough is the cover's visual, right
+  under the cover text, with one button "Watch the walkthrough · m:ss" (length from `seconds`, recorded at upload).

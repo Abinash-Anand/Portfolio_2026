@@ -3608,3 +3608,13 @@ Scores and changes per section in `docs/motion/HILL_CLIMB.md`. Nothing removed; 
 - The project editor maps metadata to a form and back field by field; `demo` was missing from that mapping, so an
   uploaded walkthrough was dropped on save (the video reached storage, the draft never named it). `admin/ProjectEditor.tsx`
   now keeps it; regression test in `tests/walkthrough.test.mjs`. Events were not affected.
+
+## 2026-12-07 — Walkthrough as the cover's visual
+
+- With a walkthrough, the case study and event cover drop the looping preview (it stays on home scenes, rows and hover
+  previews) and the walkthrough follows the cover text as its visual, with one labelled action: "Watch the
+  walkthrough · 1:40". The length is recorded at upload (optional `seconds` on `DemoVideoSchema`; earlier uploads show
+  the label without it). Covers without a walkthrough are unchanged.
+- The overlay's delayed initial focus no longer pulls focus away from something the visitor already focused inside it.
+- Fixture walkthroughs moved to facility-importer and platform-meetup-talk so the cover-video tests keep their subjects.
+- Checks: tsc, 138 unit, 131 e2e, `pnpm ux:check` clean (JS 125.6 KB).

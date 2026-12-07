@@ -127,7 +127,9 @@ const videoUrl = text.refine((href) => localPath(/\.(mp4|webm)$/i)(href) || isHt
 const captionsUrl = text.refine((href) => localPath(/\.vtt$/i)(href) || isHttps(href), "must be a local WebVTT path or an HTTPS URL");
 /** A walkthrough or demo video (up to 2 min, silent, optional WebVTT captions), played on request on the case study or
  *  event page (docs/redesign/MEDIA.md). Separate from `media`, which stays the preview loop and cover. */
-export const DemoVideoSchema = z.strictObject({ kind: z.literal("video"), src: videoUrl, poster: imageUrl, alt: text, width: pixels, height: pixels, captions: captionsUrl.optional() });
+export const DemoVideoSchema = z.strictObject({ kind: z.literal("video"), src: videoUrl, poster: imageUrl, alt: text, width: pixels, height: pixels, captions: captionsUrl.optional(),
+  /** Length in seconds, recorded at upload; shown on the play button. Optional (walkthroughs uploaded before it). */
+  seconds: z.number().positive().max(600).optional() });
 
 /** An image or a video shown with a project, an event or a moment (docs/redesign/MEDIA.md §1). Alt text is required. */
 export const MediaRefSchema = z.union([

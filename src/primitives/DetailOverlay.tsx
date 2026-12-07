@@ -31,7 +31,13 @@ function DetailOverlay({ open, label, labels, actions, children }: BlockProps<z.
     if (!open) return;
     const previous = document.activeElement as HTMLElement;
     document.body.classList.add("overlay-open");
-    const focusTimer = setTimeout(() => closeRef.current?.focus({ preventScroll: true }), focusDelay);
+    // Initial focus goes to Close once the overlay has opened, unless the visitor already acted inside it (e.g. pressed
+    // play on a walkthrough in the first half second); then their focus stays where it is.
+    const focusTimer = setTimeout(() => {
+      const panel = closeRef.current?.closest(".overlay");
+      if (panel && document.activeElement && document.activeElement !== document.body && panel.contains(document.activeElement)) return;
+      closeRef.current?.focus({ preventScroll: true });
+    }, focusDelay);
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") { onClose.current(); return; }
       if (event.key !== "Tab" || !dialogRef.current) return;

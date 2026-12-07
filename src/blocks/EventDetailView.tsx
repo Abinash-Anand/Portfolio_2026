@@ -57,7 +57,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
   const label = [labels.eventKinds[event.kind], eventDate(event, labels.months), event.location].filter(Boolean).join(" · ");
   return (
     <article className="project-detail cs cs-event" ref={article}>
-      <header className={cx("cs-cover", event.media && "cs-cover-media")} {...m.scene()}>
+      <header className={cx("cs-cover", event.media && !event.demo && "cs-cover-media")} {...m.scene()}>
         <div>
         <p className="cs-label">{label}</p>
         <h2 className="detail-title cs-event-title" style={titleFit(event.title)}><span className="cs-title-rise">{event.title}</span></h2>
@@ -68,7 +68,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
         </dl>
         {event.links.length > 0 && <ul className="cs-cover-links">{event.links.map((link) => <li key={link.href}><a href={link.href} target="_blank" rel="noopener noreferrer">{`${link.label} ↗`}</a></li>)}</ul>}
         </div>
-        {event.media && <Frame depth travel={32} className="cs-cover-frame"><Media media={event.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" /></Frame>}
+        {event.media && !event.demo && <Frame depth travel={32} className="cs-cover-frame"><Media media={event.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" /></Frame>}
       </header>
       {event.demo && <WalkthroughPlayer video={event.demo} label={l.walkthrough} captionsLabel={l.captions} />}
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>
