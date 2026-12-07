@@ -1124,3 +1124,14 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 
 /* On-demand block views (src/registry/lazy.tsx): a screen of space while the view loads, so nothing after it shifts. */
 .lazy-view-placeholder { min-height:100svh; }
+
+/* Motion pass (2026-12-07), additive on the locked baseline. All scroll-linked through the shared scene engine; the
+   reduced-motion rule above already flattens every .scroll-layer, and the fill reads full ink without a scene. */
+/* Scroll fill: an inline span whose gradient runs line by line from ink to muted; the edge follows the scene. */
+.scroll-fill { --fill:clamp(0, (var(--scene-progress, 1) - .16) / .38, 1); background:linear-gradient(90deg, var(--color-ink) calc(var(--fill) * 110% - 10%), var(--color-muted) calc(var(--fill) * 110%)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.scroll-fill::selection { color:var(--color-paper); }
+@media (prefers-reduced-motion: reduce) { .scroll-fill { background:none; color:inherit; } }
+@media (forced-colors: active) { .scroll-fill { background:none; color:CanvasText; } }
+.service-row { overflow-x:clip; }
+.event-photo-zoom { position:absolute;inset:0;display:block; }
+.cs-visual-zoom { display:block;overflow:clip; }
