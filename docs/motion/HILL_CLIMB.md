@@ -70,3 +70,4 @@ for dots).
 | 2 | Hero | 19 | 25 | Availability line, "See the work" and "Book a conversation" under the summary; short laptops: title and portrait scale with height (fixes the location label under the navbar at 768 px and less, a baseline bug) |
 | 3 | Products | 23 | 25 | One proof link per project (code first) beside "View case study"; frames now sharp |
 | 4 | Experience | 21 | 23 | The waiting card reads "period · company" in full (was half covered); phone cards show the period once |
+| 5 | Stack | 19 | 23 | Tiles settle while entering and then hold (before, they drifted and faded again above the middle of the screen); bounds test keeps ≤60 px, ≥0.2 opacity |

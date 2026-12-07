@@ -228,17 +228,18 @@ test("stack tile assembly motion stays within the structural travel/opacity boun
   for (const tiles of [real, layoutStackTiles(chunk(names(45), 9)), layoutStackTiles(chunk(names(3), 2))]) {
     for (const tile of tiles) {
       const motion = stackTileMotion(tile);
+      // Keyframes are "progress:value" stops (src/engine/keyframes.ts). Since the UI/UX pass (2026-12-07) tiles settle
+      // while entering and then hold, so a tile already read stays put: assembled from the middle of its pass onward.
+      const stops = (raw) => raw.split(",").map((part) => part.trim().split(":").map(Number));
       for (const [axis, raw] of [["x", motion.x], ["y", motion.y]]) {
-        const frames = raw.split(",").map(Number);
-        assert.equal(frames.length, 3, `tile ${tile.index} ${axis}: must be a 3-point entry,middle,exit keyframe`);
-        assert.ok(frames.every(Number.isFinite), `tile ${tile.index} ${axis}: values must be numeric`);
-        assert.equal(frames[1], 0, `tile ${tile.index} ${axis}: must rest at zero displacement (assembled) in the middle keyframe`);
-        assert.ok(frames.every(frame => Math.abs(frame) <= 60), `tile ${tile.index} ${axis}: travels ${Math.max(...frames.map(Math.abs))}px, above the 60px structural ceiling`);
+        const frames = stops(raw);
+        assert.ok(frames.length >= 3 && frames.every((stop) => stop.length === 2 && stop.every(Number.isFinite)), `tile ${tile.index} ${axis}: must be numeric progress:value stops`);
+        assert.ok(frames.filter(([at]) => at >= 0.25).every(([, value]) => value === 0), `tile ${tile.index} ${axis}: must be assembled (0) from a quarter of its pass onward`);
+        assert.ok(frames.every(([, value]) => Math.abs(value) <= 60), `tile ${tile.index} ${axis}: travels more than the 60px structural ceiling`);
       }
-      const opacityFrames = motion.opacity.split(",").map(Number);
-      assert.equal(opacityFrames.length, 3, `tile ${tile.index} opacity: must be a 3-point entry,middle,exit keyframe`);
-      assert.equal(opacityFrames[1], 1, `tile ${tile.index} opacity: must rest at full opacity`);
-      assert.ok(opacityFrames.every(frame => frame >= floor), `tile ${tile.index} opacity dips to ${Math.min(...opacityFrames)}, below the ${floor} readable floor`);
+      const opacityFrames = stops(motion.opacity);
+      assert.ok(opacityFrames.filter(([at]) => at >= 0.25).every(([, value]) => value === 1), `tile ${tile.index} opacity: must rest at full opacity once entered`);
+      assert.ok(opacityFrames.every(([, value]) => value >= floor), `tile ${tile.index} opacity dips below the ${floor} readable floor`);
     }
   }
   assert.ok(!("scale" in stackTileMotion(real[0])) && !("rotate" in stackTileMotion(real[0])), "stack tile motion must never include scale or rotate");
