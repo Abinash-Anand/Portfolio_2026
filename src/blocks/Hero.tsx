@@ -59,7 +59,7 @@ function EditorialHero({ anchor, person: profile, scrollCue, contact, workCta, a
                 {contact && <p className="hero-status"><i aria-hidden="true" />{contact.availability}</p>}
                 <div className="hero-actions-row">
                   {workCta && <a className="hero-action hero-action-primary" href={`#${workCta.section}`}>{workCta.label} <span aria-hidden="true">↓</span></a>}
-                  {contact?.calendly && contact.booking && <a className="hero-action" href={contact.calendly} target="_blank" rel="noreferrer" aria-label={contact.booking.accessibleLabel} onClick={() => actions.emit("onBookingClick")}>{contact.booking.label} <span aria-hidden="true">↗</span></a>}
+                  {contact?.calendly && contact.booking && <a className="hero-action" href={contact.calendly} target="_blank" rel="noreferrer" onClick={() => actions.emit("onBookingClick")}>{contact.booking.label} <span aria-hidden="true">↗</span></a>}
                 </div>
               </div>
             )}

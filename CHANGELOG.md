@@ -3579,3 +3579,16 @@ risk and test plan were stated to the user before any edit.
   corners on frames, the hero sheet and the portrait (radius 0). Pinned value updated in `tests/stack-bricks.test.mjs`.
 - Navbar: CONTACT is a hairline-boxed button on desktop.
 - Checks: tsc, 132 unit, 127 e2e.
+
+## 2026-12-07 — UI/UX hill climb: Pass 1 and Pass 2 (public site only)
+
+Scores and changes per section in `docs/motion/HILL_CLIMB.md`. Nothing removed; new props are optional.
+- Hero: availability line, "See the work" and "Book a conversation"; short laptops fit (title token `text.title-short`),
+  and the portrait's location label no longer runs under the navbar (baseline bug).
+- Products: one code link beside "View case study". Experience: readable next-role strip; one period per phone card.
+- Stack: tiles settle on entry and stay readable. How I engineer: linked "Practised in" projects instead of
+  "evidence to come" (`taggedLabel`); no empty band. About: principles stage under the navbar.
+- Capabilities: subtler drift; one line per row on desktop. Contact: LinkedIn/GitHub as 44 px buttons.
+- /projects: summary and case-study action always visible; shorter gaps. Case study: proof links as buttons; the
+  headline result showed at 14 px (selector bug), now heading size. Navbar: boxed CONTACT; dark over dark sections.
+- Checks: tsc, 132 unit, 127 e2e, `pnpm ux:check` clean (45 layouts, axe, reduced motion, no long tasks; JS 125.4 KB).
