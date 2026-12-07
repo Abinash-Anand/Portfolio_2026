@@ -66,6 +66,9 @@ export type TechnologyGroup = { readonly label: string; readonly items: readonly
 /** A file uploaded in the dashboard; the build copies it to `/files/<filename>` after checking `sha256`. */
 export type AssetRef = { readonly id: string; readonly filename: string; readonly sha256: string; readonly size: number };
 /** An image or video as stored (an uploaded image is an asset until the build copies it to /media/). */
+/** A walkthrough video (src/schema/content.ts DemoVideoSchema): played on request on the case study or event page. */
+export type DemoVideo = { readonly kind: "video"; readonly src: string; readonly poster: string; readonly alt: string; readonly width: number; readonly height: number; readonly captions?: string };
+
 export type MediaRef =
   | { readonly kind: "image"; readonly src?: string; readonly asset?: AssetRef; readonly alt: string; readonly width: number; readonly height: number }
   | { readonly kind: "video"; readonly src: string; readonly poster: string; readonly alt: string; readonly width: number; readonly height: number; readonly captions?: string };
@@ -96,6 +99,7 @@ export type PortfolioEvent = {
   /** Moments in order (kickoff, first demo, pitch …). */
   readonly moments?: readonly { readonly when: string; readonly title: string; readonly text: string; readonly media?: MediaRef }[];
   readonly media?: MediaRef;
+  readonly demo?: DemoVideo;
 };
 export type EngineeringPrincipleEvidence = { readonly label: string; readonly descriptor: string };
 export type EngineeringPrinciple = {
@@ -160,8 +164,8 @@ export type PortfolioDocument = {
   readonly pages: PagesCopy;
   readonly labels: {
     readonly overlay: { readonly close: string; readonly closeAria: string };
-    readonly event: { readonly overlay: string; readonly challenge: string; readonly moments: string; readonly momentsHint: string; readonly outcome: string; readonly related: string; readonly openProject: string; readonly next: string; readonly role: string; readonly organizer: string; };
-    readonly caseStudy: { readonly contents: string; readonly problem: string; readonly context: string; readonly myRole: string; readonly constraints: string; readonly architecture: string; readonly layerSuffix: string; readonly stackHint: string; readonly decisions: string; readonly why: string; readonly considered: string; readonly principles: string; readonly learnings: string; readonly next: string; readonly role: string; readonly stack: string; };
+    readonly event: { readonly overlay: string; readonly challenge: string; readonly moments: string; readonly momentsHint: string; readonly outcome: string; readonly related: string; readonly openProject: string; readonly next: string; readonly role: string; readonly organizer: string; readonly walkthrough: string; readonly captions: string; };
+    readonly caseStudy: { readonly contents: string; readonly problem: string; readonly context: string; readonly myRole: string; readonly constraints: string; readonly architecture: string; readonly layerSuffix: string; readonly stackHint: string; readonly decisions: string; readonly why: string; readonly considered: string; readonly principles: string; readonly learnings: string; readonly next: string; readonly role: string; readonly stack: string; readonly walkthrough: string; readonly captions: string; };
     readonly projectOverlay: string; readonly experienceOverlay: string; readonly serviceOverlay: string;
     readonly projectCta: string; readonly projectCursor: string; readonly projectVisualPrefix: string; readonly experienceCursor: string; readonly serviceCursor: string;
     readonly caseProgressAria: string; readonly usedIn: string; readonly experienceTechnologies: string;

@@ -1,4 +1,4 @@
-import type { MediaRef, TechnicalVisualData, ProjectImplementation } from "./portfolioData.ts";
+import type { MediaRef, DemoVideo, TechnicalVisualData, ProjectImplementation } from "./portfolioData.ts";
 import type { ExistingProjectNarrative } from "./portfolioProject.ts";
 import type { CaseStudy } from "./caseStudy.ts";
 
@@ -25,6 +25,7 @@ export type RepositoryPortfolioMetadata = {
   readonly tiers?: readonly ProjectTier[]
   readonly layers?: readonly ProjectLayer[]
   readonly principles?: readonly ProjectPrinciple[]
+  readonly demo?: DemoVideo
   readonly media?: MediaRef
   readonly stack?: readonly string[]
   readonly highlights?: readonly Highlight[]

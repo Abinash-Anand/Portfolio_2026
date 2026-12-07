@@ -12,6 +12,7 @@ import { hasProjectSummary } from "./ProjectList.tsx";
 import { titleFit } from "./titleFit.ts";
 import { CountUp } from "../primitives/CountUp.tsx";
 import { Frame } from "../primitives/Frame.tsx";
+import { WalkthroughPlayer } from "../primitives/WalkthroughPlayer.tsx";
 
 // A project's case study in the standard parts (redesign SPEC §2.1): cover, results, then brief, architecture with
 // its layer chapters, decisions, principles and learnings, each listed in a sticky contents index that follows the
@@ -325,6 +326,7 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
         {metadata.media && <Frame depth travel={32} className="cs-cover-frame"><Media media={metadata.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" /></Frame>}
       </header>
       {headline.length > 0 && <ul className="cs-results">{headline.map((result) => <li key={`${result.value}-${result.label}`}><b><CountUp value={result.value} /></b><span>{result.label}</span></li>)}</ul>}
+      {metadata.demo && <WalkthroughPlayer video={metadata.demo} label={l.walkthrough} captionsLabel={l.captions} />}
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>
         {parts.length > 0 && <ContentsIndex parts={parts} active={active ?? ids[0]!} label={l.contents} />}
         <div className="cs-parts">

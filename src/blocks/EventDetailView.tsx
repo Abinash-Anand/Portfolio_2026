@@ -9,6 +9,7 @@ import { ContentsIndex, PartSection, scrollToPart, useActivePart, useSharedTitle
 import { titleFit } from "./titleFit.ts";
 import { Frame } from "../primitives/Frame.tsx";
 import { CountUp } from "../primitives/CountUp.tsx";
+import { WalkthroughPlayer } from "../primitives/WalkthroughPlayer.tsx";
 
 // An event's page (redesign SPEC §2.1 events, §2.5): cover, the challenge, the moments as an exploded stack beside
 // their chapters, the outcome and the related project, each listed in the contents index. Empty parts are left out.
@@ -69,6 +70,7 @@ export default function EventDetailView({ event, events = [], projects = [], lab
         </div>
         {event.media && <Frame depth travel={32} className="cs-cover-frame"><Media media={event.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" /></Frame>}
       </header>
+      {event.demo && <WalkthroughPlayer video={event.demo} label={l.walkthrough} captionsLabel={l.captions} />}
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>
         {parts.length > 0 && <ContentsIndex parts={parts} active={active ?? ids[0]!} label={labels.caseStudy.contents} />}
         <div className="cs-parts">
