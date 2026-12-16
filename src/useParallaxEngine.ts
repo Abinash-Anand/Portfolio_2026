@@ -20,6 +20,8 @@ type ScrollScene = {
   element: HTMLElement;
   root: HTMLElement | null;
   layers: ScrollLayer[];
+  /** Layout top of the scene inside its scroll root. */
+  top: number;
   start: number;
   end: number;
   range: number;
@@ -163,7 +165,7 @@ export function startScrollSceneEngine(): () => void {
             layerCache.set(layer, state);
             return state;
           });
-        return { element, root, layers, start, end: start + range, range, scrubbed: pinned };
+        return { element, root, layers, top, start, end: start + range, range, scrubbed: pinned };
       });
       observedSizes.forEach((element) => {
         if (!sizeTargets.has(element)) {
@@ -195,7 +197,8 @@ export function startScrollSceneEngine(): () => void {
       const pointerRect = anchor?.getBoundingClientRect();
       const elapsed = lastTime ? Math.min(time - lastTime, 64) : 1000 / 60;
       lastTime = time;
-      const strength = viewportWidth < 600 ? 0.26 : viewportWidth < 1100 ? 0.66 : 1;
+      // Phones keep most of the travel (polishTaskList.md T3): at 26 % the scenes read as static on touch screens.
+      const strength = viewportWidth < 600 ? 0.72 : viewportWidth < 1100 ? 0.85 : 1;
       const pointerEnabled = pointerPresent && finePointer.matches && !reducedMotion.matches;
       const writes: (() => void)[] = [];
       let unsettled = false;
@@ -205,7 +208,13 @@ export function startScrollSceneEngine(): () => void {
       scenes.forEach((scene) => {
         if (scene.root && !scene.root.closest(".overlay.open")) return;
         const sceneProgress = clamp(((scrollPositions.get(scene.root) ?? 0) - scene.start) / scene.range);
-        writes.push(() => writeVariable(scene.element, "--scene-progress", String(sceneProgress)));
+        // Entrance (T4): 0 while the scene's top is at the bottom of its screen, 1 once it reaches the top. Phones use it
+        // for the entrances that desktop plays inside a pin.
+        const enter = clamp(((scrollPositions.get(scene.root) ?? 0) - (scene.top - (rootHeights.get(scene.root) ?? viewportHeight))) / ((rootHeights.get(scene.root) ?? viewportHeight) * 0.8));
+        writes.push(() => {
+          writeVariable(scene.element, "--scene-progress", String(sceneProgress));
+          writeVariable(scene.element, "--scene-enter", enter.toFixed(4));
+        });
         const sceneStrength = scene.scrubbed ? 1 : strength;
         scene.layers.forEach((layer) => {
           // Depth on phones (M1.6): a layer that opts in keeps that much of its travel instead of the attenuation.

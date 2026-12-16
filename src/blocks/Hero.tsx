@@ -50,7 +50,7 @@ function EditorialHero({ anchor, person: profile, scrollCue, contact, workCta, a
           <div className="hero-grid scroll-layer" {...m.layer({ y: "0:0, .2:0, .6:-30, 1:-40", scale: "0:1, .2:1, .6:.96, 1:.94", damping: "0.13", phone: "0.6" })} aria-hidden="true" />
           <div className="hero-copy">
             <p className="hero-eyebrow">{profile.role}</p>
-            <h1 className="hero-title type-parallax">
+            <h1 className="hero-title type-parallax" style={{ "--hero-chars": Math.max(8, ...profile.statement.split("\n").map((line) => line.trim().length)) } as CSSProperties}>
               {profile.statement.split("\n").map((line, index) => <span key={line} className="hero-line" style={{ "--i": index } as CSSProperties}><span>{line}</span></span>)}
             </h1>
             <p className="hero-summary">{profile.summary}</p>
@@ -68,7 +68,7 @@ function EditorialHero({ anchor, person: profile, scrollCue, contact, workCta, a
             <div className="hero-portrait">
               <span className="hero-portrait-plate hero-portrait-plate-top scroll-layer" {...m.layer({ x: "0:0, .2:0, .6:-20, 1:-20", y: "0:0, .2:0, .6:-24, 1:-24", damping: "0.14" })} aria-hidden="true" />
               <span className="hero-portrait-plate hero-portrait-plate-bottom scroll-layer" {...m.layer({ x: "0:0, .2:0, .6:-20, 1:-20", y: "0:0, .2:0, .6:-24, 1:-24", damping: "0.145" })} aria-hidden="true" />
-              <img className="hero-portrait-image scroll-layer" {...m.layer({ x: "0:0, .2:0, .6:20, 1:20", y: "0:0, .2:0, .6:-46, 1:-46", pointer: "8", damping: "0.16", phone: "0.6" })} src={profile.portrait} alt={profile.name} />
+              <img className="hero-portrait-image scroll-layer" {...m.layer({ x: "0:0, .2:0, .6:20, 1:20", y: "0:0, .2:0, .6:-46, 1:-46", pointer: "8", damping: "0.16", phone: "1" })} src={profile.portrait} alt={profile.name} />
             </div>
             <div className="hero-meta">
               <span className="hero-meta-location">{profile.location}</span>

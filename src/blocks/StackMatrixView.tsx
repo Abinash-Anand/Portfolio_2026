@@ -117,7 +117,7 @@ export default function StackMatrix({ groups, label, usedInLabel, allLabel, proj
                 <button key={t.name} type="button" data-tile={t.index} data-tier={t.core ? "core" : "breadth"} data-span={t.span} data-state={state}
                   data-filter={filter ? (t.group === filter ? "up" : "down") : undefined} aria-pressed={t.index === selected}
                   className="mx-tile" style={{ "--row": row, "--col": column } as CSSProperties}
-                  onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(t.index); }} onPointerLeave={(event) => { setHovered(null); untilt(event); }} onPointerMove={tilt}
+                  onPointerEnter={(event) => { if (event.pointerType === "mouse") setHovered(t.index); }} onPointerLeave={(event) => { setHovered(null); untilt(event); }} onPointerMove={(event) => { if (event.pointerType === "mouse" && hovered !== t.index) setHovered(t.index); tilt(event); }}
                   onFocus={() => setHovered(t.index)} onBlur={() => setHovered(null)} onClick={() => select(t.index)}>
                   <span className="mx-tile-top"><span className="mx-idx">{String(t.index + 1).padStart(2, "0")}</span>{t.core && <i className="mx-dot" aria-hidden="true" />}</span>
                   <span className="mx-name">{t.name}</span>

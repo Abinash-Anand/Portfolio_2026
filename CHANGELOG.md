@@ -3635,3 +3635,34 @@ Scores and changes per section in `docs/motion/HILL_CLIMB.md`. Nothing removed; 
 - Tokens: `font.mono` (JetBrains Mono, self-hosted, OFL), `color.accent`, `color.tile*`, `radius.tile`, `ease.spring`.
 - Tests: `tests/stack-matrix.test.mjs`, `e2e/stack.spec.ts` (rewritten for the matrix), dashboard note round trip; the
   stale dashboard preview test now reads the scene titles, so the suite runs past it again (18/18).
+
+## 2026-12-16 — Polish pass: hero headline at display scale, motion on phones (polishTaskList.md)
+
+The owner compared screen recordings of the live site on desktop and on an Android phone: the phone felt static, and
+the hero headline was too small and light next to the project names and the closing "Let's build" title.
+
+- **Hero headline** (`src/blocks/Hero.tsx`, `src/index.css`): display size, semibold, line height .90, display
+  tracking. On wide screens it is fitted to the room beside the portrait (the longest authored line, `--hero-chars`)
+  and to the screen height: 107 px at 1920, 75 px at 1440, 65 px at 1280 (was 84 px over six wrapped lines at 1920 and
+  1440). Tablets keep a 56 px floor; phones use the phone display size fitted to about 13 characters a line (50 px at
+  412). Lines wrap balanced, so no word is left alone on a line. Portrait column 22vw (still 400 px on large screens).
+- **Motion on phones** (`src/useParallaxEngine.ts`): scroll layers keep 72 % of their travel under 600 px (was 26 %)
+  and 85 % under 1100 px (was 66 %). The hero portrait keeps all of it, so it travels further than its plates.
+- **Entrances on phones**: the engine also writes `--scene-enter` per scene (0 when its top is at the bottom of the
+  screen, 1 near the top). Phones use it for what desktop plays inside pins: project covers rise and settle, titles
+  slide in, copy unmasks; experience cards rise in. No fades (text keeps full contrast); no new animation loop.
+- **Phones**: experience results in two columns (the fourth no longer sits alone with a one-word-a-line label);
+  sideways chip rows fade at the trailing edge; a short press on tappable things (touch screens only).
+- **Tablets**: the four principle facets take two rows at 801–1100 px (the fourth was cut off at 834 px).
+- **Years** use tabular figures, so the rolling year no longer shows "201 9".
+- Reduced motion: every phone transform stays `none`.
+- Test: `e2e/phone-depth.spec.ts` now asserts the new phone share (portrait > 90 %, plates > 50 % and below the
+  portrait) instead of the old attenuation.
+
+- Stack matrix: a tile that slides under a resting pointer (the plane turns with scroll) regains hover on the next
+  pointer move. `e2e/stack.spec.ts` waits for the plane to come to rest before aiming at a tile; the hover test failed
+  about 1 run in 5 on main before this, and the stronger phone motion made the tap test race too.
+
+Checks: tsc; unit 140; e2e 133 (two full runs, stack suite 6× in a row); ux:check clean (JS 126.1 KB of 130); responsiveness sweep over 7 routes × 10 widths
+(320–2560 px) with no overflow after the tablet fix. Headless Chromium only, not a physical phone. API and dashboard
+are unchanged, so `test:api` and `test:e2e:dashboard` were not run.
