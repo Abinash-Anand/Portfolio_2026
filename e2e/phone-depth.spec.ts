@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Depth on phones (makeoverTaskList.md M1.6): layers that opt in with `data-phone` keep that share of their travel
-// below 600 px; every other layer keeps the attenuation. Headless Chromium at 390 px, not a physical device.
+// Depth on phones (makeoverTaskList.md M1.6, polishTaskList.md T3): layers that opt in with `data-phone` keep that share
+// of their travel below 600 px; every other layer keeps the phone share (72 %), so the portrait still travels further
+// than its plates. Headless Chromium at 390 px, not a physical device.
 
 const smoothstep = (value: number) => value * value * (3 - 2 * value);
 // The designed value at a progress, for "a,b,c" or "progress:value" keyframes (src/engine/keyframes.ts).
@@ -28,7 +29,7 @@ test("on a phone the hero portrait keeps its depth while its plates stay attenua
   await page.evaluate(() => window.scrollTo({ top: innerHeight * 0.15, behavior: "instant" }));
   await expect.poll(async () => Math.abs((await share(page, ".hero-portrait-image")).travel), { timeout: 4000 }).toBeGreaterThan(0);
   await page.waitForTimeout(1500);
-  expect(await page.locator(".hero-portrait-image").getAttribute("data-phone")).toBe("0.6");
+  expect(await page.locator(".hero-portrait-image").getAttribute("data-phone")).toBe("1");
   expect(await page.locator(".hero-portrait-plate-top").getAttribute("data-phone")).toBeNull();
   const portrait = await share(page, ".hero-portrait-image");
   const plate = await share(page, ".hero-portrait-plate-top");
@@ -41,6 +42,7 @@ test("on a phone the hero portrait keeps its depth while its plates stay attenua
   };
   const portraitShare = kept(portrait);
   const plateShare = kept(plate);
-  expect(portraitShare).toBeGreaterThan(0.5);
-  expect(plateShare).toBeLessThan(0.35);
+  expect(portraitShare).toBeGreaterThan(0.9);
+  expect(plateShare).toBeGreaterThan(0.5);
+  expect(plateShare).toBeLessThan(portraitShare - 0.15);
 });

@@ -1,4 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+// The plane turns with scroll: aim at a tile once it is at rest, or the tile can move between aiming and the event.
+async function planeAtRest(page: Page) {
+  let last = "";
+  await expect.poll(async () => {
+    const now = await page.locator(".mx-plane").evaluate((plane) => `${getComputedStyle(plane).transform} ${plane.getBoundingClientRect().top}`);
+    const settled = now === last;
+    last = now;
+    return settled;
+  }, { intervals: [150] }).toBe(true);
+}
+
 
 // Engineering stack matrix (stack_wall variant "matrix", 2026-12-16; earlier: the wall, B06/M2.5). Filter chips lift one
 // layer and recess the rest; focusing, hovering or tapping a tile names where the tool was used in the inspector, with
@@ -27,6 +39,7 @@ test("focusing or tapping a tile names where it was used, with the note, linked 
   await page.goto("/");
   const tile = page.locator(".mx-tile", { hasText: "TypeScript" }).first();
   await tile.scrollIntoViewIfNeeded();
+  await planeAtRest(page);
   if (info.project.name === "mobile") await tile.tap(); else await tile.click();
   const inspector = page.locator(".mx-inspector");
   await expect(inspector.locator("h3")).toHaveText("TypeScript");
@@ -48,6 +61,7 @@ test("hovering a tile lifts it, raises the tools used alongside, and draws trace
   await page.goto("/");
   const tile = page.locator(".mx-tile", { hasText: "Node.js" }).first();
   await tile.scrollIntoViewIfNeeded();
+  await planeAtRest(page);
   await tile.hover();
   await expect(tile).toHaveAttribute("data-state", "active");
   await expect(page.locator(".mx-insp-status span")).toHaveText(/live preview/i);

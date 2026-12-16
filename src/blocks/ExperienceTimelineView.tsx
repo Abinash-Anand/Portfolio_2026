@@ -104,7 +104,7 @@ export default function ExperienceTimeline({ entries, labels, actions }: Experie
       </div>
       <ol className="experience-cards">
         {entries.map((entry, index) => (
-          <li key={entry.id} className="experience-card">
+          <li key={entry.id} className="experience-card" {...m.scene()}>
             <div className="experience-card-year"><span>{yearOf(entry.period)}</span><span>{entry.period}</span></div>
             <RoleCard entry={entry} onOpenStory={open(entry, index)} labels={labels} entered />
           </li>

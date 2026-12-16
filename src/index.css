@@ -1347,3 +1347,54 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 @media (min-width: 1100px) { .mx-insp-summary { display:none; } }
 @media (max-width: 600px) { .mx-plane { grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-8); } .mx-tile { min-height:96px; padding:var(--space-14); } .mx-name { font-size:var(--text-small); } }
 @media (prefers-reduced-motion: reduce) { .mx-plane,.mx-tile { transform:none; } .mx--waving .mx-tile,.mx-pulse { animation:none; } }
+
+/* Polish pass (polishTaskList.md T1–T2) · the hero headline speaks at the display size, like the closing "Let's build"
+   title: tight leading, display tracking, a heavier cut. On wide screens it is fitted to the room beside the portrait
+   (the longest authored line, --hero-chars, set by Hero.tsx) and to the screen height, so the authored lines never
+   wrap into the portrait. Phones use the phone display size, as the closing title does. */
+.hero { --hero-portrait-w:min(22vw,400px); }
+.hero-line > span { text-wrap:balance; }
+.hero-portrait-zone { width:var(--hero-portrait-w); }
+.hero-copy { container-type:inline-size;max-width:calc(100% - var(--hero-portrait-w) - var(--space-64)); }
+.hero-title { --hero-fit:max(var(--text-display-phone), min(var(--text-display), calc(100cqw / (var(--hero-chars, 20) * .56)), 12.5vh));font-size:var(--hero-fit);line-height:var(--leading-90);letter-spacing:calc(var(--tracking-neg-55) + var(--scene-letter, 0em));font-weight:var(--font-weight-semibold); }
+@media (min-width: 801px) and (max-height: 860px) { .hero-title { font-size:var(--hero-fit); } .hero-portrait-zone { width:min(var(--hero-portrait-w),36vh); } }
+@media (max-width: 800px) {
+  .hero-copy { max-width:none; }
+  .hero-title { --hero-fit:min(var(--text-display-phone), 13.6cqw);font-size:var(--hero-fit);line-height:var(--leading-90);letter-spacing:var(--tracking-neg-55);font-weight:var(--font-weight-semibold); }
+  .hero-portrait-zone { width:auto; }
+}
+
+/* Polish pass · phones (T4–T5). Desktop plays these entrances inside pinned scenes; phones have no pin, so the same
+   moves run on --scene-enter (src/useParallaxEngine.ts: 0 while the scene's top is at the bottom of the screen, 1 once
+   it nears the top). Without the engine the fallback is 1: everything at rest. Reduced motion keeps them still. Nothing fades: text stays at full contrast while it moves. */
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
+  .project-scene { --enter:var(--scene-enter, 1);--cover-in:clamp(0, var(--enter) * 1.8, 1);--title-in:clamp(0, (var(--enter) - .12) * 2.4, 1);--copy-in:clamp(0, (var(--enter) - .26) * 2.2, 1); }
+  .project-scene-cover.scroll-layer { transform:translateY(calc((1 - var(--cover-in)) * var(--space-96))) scale(calc(1.08 - var(--cover-in) * .08));transform-origin:50% 100%; }
+  .project-scene-title.scroll-layer { transform:translateX(calc((1 - var(--title-in)) * 36vw)); }
+  .project-scene-copy { clip-path:inset(0 0 calc((1 - var(--copy-in)) * 100%) 0);transform:translateY(calc((1 - var(--copy-in)) * var(--space-24))); }
+  .experience-card { --card-in:clamp(0, var(--scene-enter, 1) * 2.4, 1);transform:translateY(calc((1 - var(--card-in)) * var(--space-64))) scale(calc(.94 + var(--card-in) * .06));transform-origin:50% 0; }
+}
+@media (max-width: 800px) {
+  .experience-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+/* Polish pass · phones (T6): sideways rows fade at the trailing edge, so the cut-off chip reads as "more this way". */
+@media (max-width: 800px) {
+  .stack-filters,.engineering-disciplines,.case-progress,.principle-selector,.cs-index ol { mask-image:linear-gradient(to right, black calc(100% - var(--space-64)), transparent); }
+}
+
+/* Polish pass · touch (T7): a short press on what can be tapped, so a tap feels physical. */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .hero-action,.project-scene-cta,.project-scene-link,.project-scene-title a,.principle-tab,.engineering-disciplines button,.stack-filters button,.mx-chip,.nav-menu,.nav-contact,.contact-action,.social-links a,.experience-card a,.event-row a,.page-links a { transition:scale var(--duration-quick) var(--ease-out); }
+  .hero-action:active,.project-scene-cta:active,.project-scene-link:active,.principle-tab:active,.engineering-disciplines button:active,.stack-filters button:active,.mx-chip:active,.nav-menu:active,.nav-contact:active,.contact-action:active,.social-links a:active,.experience-card a:active,.event-row a:active,.page-links a:active { scale:.97; }
+}
+
+/* Polish pass · tablets (T8): the four principle facets take two rows instead of overflowing the column. */
+@media (min-width: 1101px) { .principle-evidence { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media (min-width: 801px) and (max-width: 1100px) {
+  .principle-evidence { grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-24); }
+  .principle-evidence li:nth-child(odd) { padding-left:0;border-left:0; }
+}
+
+/* Polish pass (T8): rolling years use tabular figures, so a "1" does not leave a gap in its digit slot ("201 9"). */
+.odometer,.education-year,.experience-card-year span:first-child { font-variant-numeric:tabular-nums; }
