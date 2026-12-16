@@ -121,7 +121,28 @@
             "projects": "content.projects"
           },
           "props": {
-            "allLabel": "All"
+            "allLabel": "All",
+            "variant": "matrix",
+            "matrix": {
+              "core": "Core pillar",
+              "breadth": "Complementary",
+              "coreDepth": "Core · used in 2+ places",
+              "baseDepth": "Breadth · used in 1 place",
+              "dependencies": "Active circuit · used alongside",
+              "systems": "Production systems",
+              "locked": "Status: locked trace",
+              "live": "Status: live preview",
+              "reset": "Reset",
+              "legendCore": "T-shape core (Z+9)",
+              "legendBreadth": "Breadth (Z0)",
+              "zActive": "Z+28",
+              "zFilter": "Z+20",
+              "zCore": "Z+9",
+              "zBase": "Z0",
+              "linked": "Linked",
+              "more": "Details",
+              "less": "Hide details"
+            }
           },
           "actions": [
             {

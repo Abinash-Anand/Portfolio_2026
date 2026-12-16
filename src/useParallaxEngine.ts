@@ -241,6 +241,9 @@ export function startScrollSceneEngine(): () => void {
               writeVariable(layer.element, `--scene-${key}`, `${current[key]}${unit}`);
             });
             writeVariable(layer.element, "--pointer-x", `${layer.pointerX}px`);
+            // Unitless twins, for layers that turn with the pointer (e.g. rotateY(calc(var(--pointer-u-x) * 1deg))).
+            writeVariable(layer.element, "--pointer-u-x", String(layer.pointerX));
+            writeVariable(layer.element, "--pointer-u-y", String(layer.pointerY));
             writeVariable(layer.element, "--pointer-y", `${layer.pointerY}px`);
           });
         });

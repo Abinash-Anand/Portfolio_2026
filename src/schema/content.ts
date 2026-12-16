@@ -258,7 +258,8 @@ export const PortfolioDocumentSchema = z.strictObject({
   technologies: z.array(z.strictObject({ label: text, items: z.array(z.strictObject({
     name: text,
     depth: z.enum(["daily", "shipped", "familiar"]).optional(),
-    usedIn: z.array(z.union([z.strictObject({ project: slug }), z.strictObject({ label: text })], { error: "must be {project: <slug>} or {label: <text>}" })).min(1, "must name at least one project or place"),
+    /** `note`: how the tool was used there (optional, shown in the stack matrix inspector). */
+    usedIn: z.array(z.union([z.strictObject({ project: slug, note: text.optional() }), z.strictObject({ label: text, note: text.optional() })], { error: "must be {project: <slug>} or {label: <text>}, each with an optional note" })).min(1, "must name at least one project or place"),
   })) })),
   disciplines: z.array(z.strictObject({ id: disciplineId, label: text, summary: text })),
   events: z.array(EventSchema),

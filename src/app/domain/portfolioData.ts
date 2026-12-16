@@ -58,11 +58,13 @@ export type EducationChapter = EducationChapterSource & { readonly yearStart: st
 /** A discipline the evidence matrix and project tags refer to; the list is content, so new ones need no code. */
 export type Discipline = { readonly id: string; readonly label: string; readonly summary: string };
 /** Where a technology was used: a project (rendered with its title) or free text (an employer, a course). */
-export type TechnologyUse = { readonly project: string } | { readonly label: string };
+export type TechnologyUse = ({ readonly project: string } | { readonly label: string }) & { readonly note?: string };
+/** One place a technology was used: a project (slug) or another place (a job), with an optional note on how. */
+export type TechnologyPlace = { readonly name: string; readonly project?: string; readonly note?: string };
 export type TechnologyDepth = "daily" | "shipped" | "familiar";
 export type TechnologyGroupSource = { readonly label: string; readonly items: readonly { readonly name: string; readonly depth?: TechnologyDepth; readonly usedIn: readonly TechnologyUse[] }[] };
 /** As rendered: "Used in" is one line of titles and labels; older documents default to shipped. */
-export type TechnologyGroup = { readonly label: string; readonly items: readonly { readonly name: string; readonly depth: TechnologyDepth; readonly usedIn: string; readonly projects: readonly string[] }[] };
+export type TechnologyGroup = { readonly label: string; readonly items: readonly { readonly name: string; readonly depth: TechnologyDepth; readonly usedIn: string; readonly projects: readonly string[]; readonly places: readonly TechnologyPlace[] }[] };
 /** A file uploaded in the dashboard; the build copies it to `/files/<filename>` after checking `sha256`. */
 export type AssetRef = { readonly id: string; readonly filename: string; readonly sha256: string; readonly size: number };
 /** An image or video as stored (an uploaded image is an asset until the build copies it to /media/). */

@@ -53,6 +53,7 @@ export function normalizePortfolio(document: PortfolioDocument): Portfolio {
         depth: item.depth ?? "shipped",
         usedIn: uses.map(use => "project" in use ? titles.get(use.project)! : use.label).join(" · "),
         projects: uses.flatMap(use => "project" in use ? [use.project] : []),
+        places: uses.map(use => ("project" in use ? {name: titles.get(use.project)!, project: use.project} : {name: use.label}) as {name: string; project?: string; note?: string}).map((place, index) => (uses[index]!.note ? {...place, note: uses[index]!.note} : place)),
       };
     }),
   }));
