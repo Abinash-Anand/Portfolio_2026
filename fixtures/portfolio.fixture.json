@@ -665,7 +665,8 @@
           "name": "TypeScript",
           "usedIn": [
             {
-              "project": "code-sentinel"
+              "project": "code-sentinel",
+              "note": "Typed contracts shared by the review UI and the API"
             }
           ]
         },

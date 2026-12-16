@@ -161,7 +161,11 @@ export function FormField({ spec, value, path, ctx, onChange }: { spec: Spec; va
       const uses: Json[] = value ?? [];
       const projects = uses.filter((use) => "project" in use).map((use) => use.project as string);
       const places = uses.filter((use) => "label" in use).map((use) => use.label as string);
-      const update = (nextProjects: string[], nextPlaces: string[]) => onChange([...nextProjects.map((project) => ({ project })), ...nextPlaces.map((label) => ({ label }))]);
+      // Notes (how the tool was used there) survive changes to the selection.
+      const noteOf = (key: string) => (uses.find((use) => use.project === key || use.label === key)?.note as string | undefined);
+      const withNote = (entry: Record<string, string>, key: string) => { const note = noteOf(key); return note ? { ...entry, note } : entry; };
+      const update = (nextProjects: string[], nextPlaces: string[]) => onChange([...nextProjects.map((project) => withNote({ project }, project)), ...nextPlaces.map((label) => withNote({ label }, label))]);
+      const setNote = (key: string, note: string) => onChange(uses.map((use) => (use.project === key || use.label === key ? (note.trim() ? { ...use, note } : Object.fromEntries(Object.entries(use).filter(([field]) => field !== "note"))) : use)));
       return (
         <fieldset className="field" aria-describedby={describedBy(spec, path, ctx)}>
           <legend className="field-label">{spec.label}</legend>
@@ -173,6 +177,11 @@ export function FormField({ spec, value, path, ctx, onChange }: { spec: Spec; va
             format={(current) => (current as string[]).join(", ")}
             parse={(text) => text.split(",").map((item) => item.trim()).filter(Boolean)}
             onValue={(next) => update(projects, next as string[])} />
+          {uses.length > 0 && <span className="field-label">How it was used there (optional; shown in the stack inspector)</span>}
+          {uses.map((use) => {
+            const key = (use.project ?? use.label) as string, name = use.project ? ctx.projects.find((project) => project.slug === use.project)?.title ?? key : key;
+            return <label key={key} className="field-label" htmlFor={`${idFor(path)}-note-${key}`}>{name}<input id={`${idFor(path)}-note-${key}`} className="input" value={(use.note as string | undefined) ?? ""} placeholder="e.g. Typed API contracts shared by the UI and the server" onChange={(event) => setNote(key, event.target.value)} /></label>;
+          })}
           <ErrorText path={path} ctx={ctx} />
         </fieldset>
       );

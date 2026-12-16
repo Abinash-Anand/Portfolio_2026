@@ -37,11 +37,16 @@
     "gray-69": "#454542",
     "gray-63": "#3f3f3c",
     "gray-58": "#3a3a37",
-    "gray-56": "#383836"
+    "gray-56": "#383836",
+    "accent": "#d96b27",
+    "tile": "#faf9f5",
+    "tile-core": "#f2f0e8",
+    "tile-recessed": "#eceae2"
   },
   "font": {
     "family": {
-      "sans": "\"Inter\", Arial, sans-serif"
+      "sans": "\"Inter\", Arial, sans-serif",
+      "mono": "\"JetBrains Mono\", ui-monospace, Menlo, Consolas, monospace"
     },
     "weight": {
       "regular": 400,
@@ -165,7 +170,8 @@
     "sm": "0",
     "round": "50%",
     "frame": "0",
-    "sheet": "0"
+    "sheet": "0",
+    "tile": "3px"
   },
   "z": {
     "nav": 50,
@@ -176,7 +182,8 @@
   "motion": {
     "ease": {
       "out": "cubic-bezier(0.22, 1, 0.36, 1)",
-      "in-out": "cubic-bezier(0.65, 0, 0.35, 1)"
+      "in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
+      "spring": "cubic-bezier(0.2, 0.9, 0.25, 1.08)"
     },
     "duration": {
       "stagger": "60ms",

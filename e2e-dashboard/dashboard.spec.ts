@@ -387,7 +387,8 @@ test("saving visibility and links keeps unsaved edits; leaving with unsaved edit
 test("preview renders the real site from drafts", async () => {
   const preview = await context.newPage();
   await preview.goto("/admin/preview.html");
-  await expect(preview.locator("a.project-row .project-title")).toHaveText(["SynthGraph", "ParkRabbit", "Eber", "FounderX", "Field Notes"], { ignoreCase: true });
+  // Home shows projects as scenes since the makeover (M2.2); the titles are the scenes' titles.
+  await expect(preview.locator(".project-scene-title-text")).toHaveText(["SynthGraph", "ParkRabbit", "Eber", "FounderX", "Field Notes"], { ignoreCase: true });
   await preview.close();
 });
 
@@ -440,6 +441,15 @@ test("every site section is a form: one field edited and saved per section, erro
   await page.goto("/admin/#/site/technologies");
   const savedTypescript = page.locator('details.list-item:has(> summary:text-is("TypeScript"))');
   await expect(savedTypescript.getByLabel("Depth", { exact: true })).toHaveValue("daily");
+  // Stack matrix notes (2026-12-16): how a tool was used in a place; kept when the selection of places changes.
+  const note = savedTypescript.getByPlaceholder(/Typed API contracts/).first();
+  await note.fill("Typed contracts shared by the UI and the API");
+  await savedTypescript.getByRole("checkbox").last().check();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Draft saved.")).toBeVisible();
+  await page.goto("/admin/#/site/technologies");
+  const notedTypescript = page.locator('details.list-item:has(> summary:text-is("TypeScript"))');
+  await expect(notedTypescript.getByPlaceholder(/Typed API contracts/).first()).toHaveValue("Typed contracts shared by the UI and the API");
   // The CV: no link → a link, with its text.
   await page.goto("/admin/#/site/resume");
   await page.getByLabel("A link").check();

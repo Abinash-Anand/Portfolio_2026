@@ -40,6 +40,14 @@ const render = document => renderToStaticMarkup(React.createElement(App, {store:
 /** The tiles in the rendered stack field, in document order. Matches each <li>'s own attributes and its index/name text
  * independently of the wrapper markup between them, so it survives presentational changes inside the tile. */
 function renderedTiles(html) {
+  // The stack matrix (stack_wall variant "matrix", 2026-12-16): one <button class="mx-tile"> per tool.
+  const matrix = [...html.matchAll(/<button[^>]*class="mx-tile"[^>]*>[\s\S]*?<\/button>/g)].map(([tile]) => ({
+    category: tile.match(/mx-cat">([^<]*)</)?.[1] ?? "",
+    style: tile.match(/style="([^"]*)"/)?.[1] ?? "",
+    number: Number(tile.match(/mx-idx">(\d+)</)?.[1]),
+    name: tile.match(/mx-name">([^<]*)</)?.[1] ?? "",
+  }));
+  if (matrix.length) return matrix;
   const field = html.match(/<ul class="stack-field"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? "";
   return [...field.matchAll(/<li class="stack-tile reveal"[^>]*>[\s\S]*?<\/li>/g)].map(([li]) => ({
     category: li.match(/data-category="([^"]*)"/)?.[1] ?? "",
@@ -123,7 +131,8 @@ test("the stack renders exactly the technologies in the data, with their categor
   assert.deepEqual(tiles.map(({category, name}) => ({category, name})), expected);
   assert.deepEqual(tiles.map(tile => tile.number), tiles.map((_, index) => index + 1));
   assert.deepEqual([...new Set(tiles.map(tile => tile.category))], realDocument.technologies.map(group => group.label));
-  for (const item of storeFor(realDocument).portfolio.technologies.flatMap(group => group.items)) assert.ok(html.includes(`<b>${item.usedIn}</b>`), item.usedIn);
+  // Each tool names where it was used: in the wall's tile, or in the matrix tile's screen-reader text.
+  for (const item of storeFor(realDocument).portfolio.technologies.flatMap(group => group.items)) assert.ok(html.includes(`<b>${item.usedIn}</b>`) || html.includes(`visually-hidden">${item.usedIn}<`), item.usedIn);
   assert.ok(!/class="stack-group/.test(html), "the former multi-column stack markup must be gone");
 });
 

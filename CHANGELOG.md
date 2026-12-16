@@ -3618,3 +3618,20 @@ Scores and changes per section in `docs/motion/HILL_CLIMB.md`. Nothing removed; 
 - The overlay's delayed initial focus no longer pulls focus away from something the visitor already focused inside it.
 - Fixture walkthroughs moved to facility-importer and platform-meetup-talk so the cover-video tests keep their subjects.
 - Checks: tsc, 138 unit, 131 e2e, `pnpm ux:check` clean (JS 125.6 KB).
+
+## 2026-12-16 — Engineering stack as a 3D tactile matrix (owner's prototype, real data)
+
+- `stack_wall` gains `variant: "matrix"` (`src/blocks/StackMatrixView.tsx`, on demand, 2.9 KB gzip): keycap tiles on a
+  plane that turns with the pointer and shears with scroll (shared scene engine; new unitless `--pointer-u-x/-y`);
+  tools used in two or more places sit raised as the "core"; hover/focus lifts a tile, presses its neighbours, raises
+  the tools used alongside it and draws schematic traces; the inspector names where it was used, linked to the case
+  study; filter chips lift a layer; a wave when the section arrives; phones get a compact sheet with Details. Home and
+  About use it; the wall stays available. Reduced motion: flat plane, no wave, still pulse.
+- Built from the content, not the prototype's sample data (which named products that do not exist): 33 tools, real
+  places, "used alongside" = shared projects or jobs.
+- Content: optional `note` on each place a tool was used (`technologies[].items[].usedIn[].note`), edited under Site
+  content → Stack ("How it was used there"); the inspector shows it, else the project's summary. Notes survive changes
+  to the selected places.
+- Tokens: `font.mono` (JetBrains Mono, self-hosted, OFL), `color.accent`, `color.tile*`, `radius.tile`, `ease.spring`.
+- Tests: `tests/stack-matrix.test.mjs`, `e2e/stack.spec.ts` (rewritten for the matrix), dashboard note round trip; the
+  stale dashboard preview test now reads the scene titles, so the suite runs past it again (18/18).
