@@ -280,9 +280,17 @@ test("a dashboard opened before a deploy explains a missing code chunk and offer
   await expect(cover.getByRole("status")).toHaveText(/The dashboard was updated after you opened this page/);
   await expect(cover.getByRole("button", { name: "Reload dashboard" })).toBeVisible();
   await page.unrouteAll();
+  // The offered reload is the way out: the page forgets the failed chunk (a browser keeps a failed module load for the
+  // page's lifetime) and the same upload now reaches the video code, which reads the file and refuses it as not a video.
+  await Promise.all([page.waitForEvent("load"), cover.getByRole("button", { name: "Reload dashboard" }).click()]);
+  const reloaded = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Cover image$/ }) }).first();
+  await reloaded.locator('input[type="file"][accept="video/*"]').setInputFiles({ name: "clip.webm", mimeType: "video/webm", buffer: Buffer.from("not a real video") });
+  await expect(reloaded.getByRole("status")).toHaveText(/cannot play that video file/);
 });
 
 test("a video is compressed in this browser and uploaded straight to storage, never through the API", async () => {
+  // Records a two-second clip in real time, then compresses it as it plays: more than the default 30 s on a CI runner.
+  test.setTimeout(60_000);
   const puts: { url: string; type: string | null; body: Buffer }[] = [];
   await page.route(/^https:\/\/[0-9a-f]{32}\.r2\.cloudflarestorage\.com\//, async (route) => {
     const request = route.request();
@@ -322,7 +330,8 @@ test("a video is compressed in this browser and uploaded straight to storage, ne
   const cover = page.locator("fieldset.group", { has: page.locator("legend", { hasText: /^Cover image$/ }) }).first();
   await cover.getByLabel("Or a video").selectOption("preview");
   await cover.locator('input[type="file"][accept="video/*"]').setInputFiles({ name: "clip.webm", mimeType: "video/webm", buffer: Buffer.from(clip, "base64") });
-  await expect(cover.getByText(/^Uploaded [\d.]+ MB\. Add the alt text below\.$/)).toBeVisible({ timeout: 30_000 });
+  // Waiting on the status line itself: if the upload fails, the report shows the message the owner would see.
+  await expect(cover.getByRole("status")).toHaveText(/^Uploaded [\d.]+ MB\. Add the alt text below\.$/, { timeout: 30_000 });
   await cover.getByLabel("Alt text").fill("Kickoff at the venue");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByText("Draft saved.")).toBeVisible();

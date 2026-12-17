@@ -3677,3 +3677,22 @@ are unchanged, so `test:api` and `test:e2e:dashboard` were not run.
   comes to rest exactly at the end of the scroll instead of staying a few pixels low.
 
 Checks: listed in the PR. Headless Chromium only, not a physical phone.
+
+## 2026-12-17 — Dashboard video upload test fixed in CI
+
+The `api` CI job had failed on every commit since 2026-12-07 on one dashboard test, "a video is compressed in this
+browser and uploaded straight to storage", and, because the dashboard tests run in order, the 10 after it never ran.
+
+- Cause: the test before it ("a dashboard opened before a deploy…") blocks the video code file to fake a deploy, then
+  removes the block without reloading. Chrome keeps a failed module load for the page's lifetime, and the next test
+  opened the same address (only the `#` part), which does not reload, so its upload showed "The dashboard was updated
+  after you opened this page" until it timed out. The browser build in the development container does not keep the
+  failure, which is why it passed locally; the stock Chrome for Testing that CI downloads reproduced it every time.
+- The dashboard was right: in real use the owner clicks "Reload dashboard". The fix is in `e2e-dashboard/dashboard.spec.ts`:
+  - the deploy test now clicks "Reload dashboard" and checks the same upload then reaches the video code (it refuses
+    the fake file as not a video), so the way out is tested too;
+  - the video test waits on the status line, so a failure reports the message the owner would see instead of a bare
+    timeout, and has a 60 s budget (it records a 2 s clip in real time before compressing it).
+
+Checks: dashboard tests 18/18, twice on the development container's browser and twice on the stock binary CI uses;
+unit 140. Site code is unchanged.
