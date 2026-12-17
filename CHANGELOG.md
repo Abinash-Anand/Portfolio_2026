@@ -3696,3 +3696,21 @@ browser and uploaded straight to storage", and, because the dashboard tests run 
 
 Checks: dashboard tests 18/18, twice on the development container's browser and twice on the stock binary CI uses;
 unit 140. Site code is unchanged.
+
+## 2026-12-17 — Hero headline at full width on laptops and desktops (polishTaskList.md T11)
+
+The owner asked for the hero headline to match the closing title's size on laptops. At 1440 px the closing title is
+130 px, and the hero's longest line ("Scalable, reliable web") would be wider than the screen at that size, so the owner
+was shown two mock-ups and chose A: the headline across the full width over its three authored lines (B, the exact
+size, needed six lines and pushed the summary and buttons below the first screen).
+
+- `src/index.css`, ≥ 1101 px: the headline is fitted to the full content width (and 15 % of the screen height): 93 px at
+  1280, 100 at 1366, 106 at 1440, 114 at 1536, 125 at 1680, the closing title's 136 px from about 1680 up (was 65–107).
+  The portrait moves down to the right of the summary and buttons, sized by screen width and height so it stays
+  below the headline; its name card sits to its left; the scroll cue moves to the left. Shorter screens (≤ 860 px
+  tall) start the headline higher and use a smaller portrait. Phones and tablets are unchanged.
+- Checked at nine sizes from 1101 × 700 to 2560 × 1440: no overlap between the headline, portrait, name card, summary
+  and buttons, everything on the first screen, and at least 22 px between the photo and the last line while it drifts
+  during the scroll.
+
+Checks: tsc; unit 140; e2e 133; ux:check clean (JS 126.1 KB). Headless Chromium only.
