@@ -176,7 +176,8 @@ export function ContentsIndex({ parts, active, label }: { parts: readonly Part[]
 }
 
 export function PartSection({ id, title, children }: { id: string; title?: string; children: ReactNode }) {
-  return <section className="cs-part" id={`part-${id}`} data-part={id} tabIndex={-1} aria-label={title}>{title && <h3 className="cs-part-title">{title}</h3>}{children}</section>;
+  const m = useMotion();
+  return <section className="cs-part" id={`part-${id}`} data-part={id} tabIndex={-1} aria-label={title}>{title && <h3 className="cs-part-title cs-enter" {...m.scene()}>{title}</h3>}{children}</section>;
 }
 
 /** The architecture part: the exploded stack of tiers next to the layer chapters (SPEC §2.5). */
@@ -193,7 +194,7 @@ function Architecture({ project, labels, caseStudy, detail, chapters, active }: 
   };
   return (
     <>
-      {caseStudy?.architecture && <div className="cs-prose"><Paragraphs section={caseStudy.architecture} /></div>}
+      {caseStudy?.architecture && <div className="cs-prose cs-enter" {...m.scene()}><Paragraphs section={caseStudy.architecture} /></div>}
       {tiers.length > 0 ? (
         <div className="cs-stage" ref={article} {...m.scene()}>
           <div className="cs-stage-visual">
@@ -217,7 +218,7 @@ function Architecture({ project, labels, caseStudy, detail, chapters, active }: 
           </div>
           <div className="cs-chapters">
             {chapters.map((chapter, index) => (
-              <div className={cx("cs-chapter", chapter.tier === activeTier && "is-current")} key={chapter.id} data-part={chapter.id} data-tier={chapter.tier} tabIndex={-1}>
+              <div className={cx("cs-chapter", "cs-enter", chapter.tier === activeTier && "is-current")} key={chapter.id} data-part={chapter.id} data-tier={chapter.tier} tabIndex={-1} {...m.scene()}>
                 {(index === 0 || chapters[index - 1]!.tier !== chapter.tier) && <p className="cs-chapter-tier">{`${tiers[chapter.tier]!.name} ${labels.layerSuffix}`}</p>}
                 {chapter.layer
                   ? <LayerChapter layer={chapter.layer} />
@@ -228,7 +229,7 @@ function Architecture({ project, labels, caseStudy, detail, chapters, active }: 
         </div>
       ) : graphs.map((visual) => <CaseStudyDiagram key={visual.id} visual={visual} labels={detail.architecture} />)}
       {tiers.length === 0 && graphs.length === 0 && project.narrative.architecture.length > 0 && (
-        <ol className="cs-flow">{project.narrative.architecture.map((node) => <li key={node}>{node}</li>)}</ol>
+        <ol className="cs-flow">{project.narrative.architecture.map((node) => <li key={node} className="cs-enter" {...m.scene()}>{node}</li>)}</ol>
       )}
       {tiers.length === 0 && caseStudy?.implementation && <div className="cs-prose"><Paragraphs section={caseStudy.implementation} /></div>}
       {others.map((visual) => <OtherVisual key={visual.id} visual={visual} />)}
@@ -263,8 +264,9 @@ function Decision({ decision, labels }: { decision: NonNullable<CaseStudy["techn
   const [open, setOpen] = useState(false);
   const more = Boolean(decision.rationale || decision.alternatives?.length);
   const id = `cs-decision-more-${decision.id}`;
+  const m = useMotion();
   return (
-    <div className={cx("cs-decision", open && "is-open")}>
+    <div className={cx("cs-decision", "cs-enter", open && "is-open")} {...m.scene()}>
       <div>
         <h4>{more ? <button type="button" className="cs-decision-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>{decision.title}<i aria-hidden="true">+</i></button> : decision.title}</h4>
         <Paragraphs section={decision.decision} />
@@ -326,7 +328,7 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
         {/* With a walkthrough, the walkthrough is the cover's visual (right below); the preview loop stays on the rows. */}
         {metadata.media && !metadata.demo && <Frame depth travel={32} className="cs-cover-frame"><Media media={metadata.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" /></Frame>}
       </header>
-      {headline.length > 0 && <ul className="cs-results">{headline.map((result) => <li key={`${result.value}-${result.label}`}><b><CountUp value={result.value} /></b><span>{result.label}</span></li>)}</ul>}
+      {headline.length > 0 && <ul className="cs-results">{headline.map((result) => <li key={`${result.value}-${result.label}`} className="cs-enter" {...m.scene()}><b><CountUp value={result.value} /></b><span>{result.label}</span></li>)}</ul>}
       {metadata.demo && <WalkthroughPlayer video={metadata.demo} label={l.walkthrough} captionsLabel={l.captions} />}
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>
         {parts.length > 0 && <ContentsIndex parts={parts} active={active ?? ids[0]!} label={l.contents} />}
@@ -334,13 +336,13 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
           {ids.includes("brief") && (
             <PartSection id="brief" title={l.problem}>
               <div className="cs-two">
-                {problem && <div className="cs-prose"><p className="cs-kicker">{detail.decisionLabels[0]}</p><Paragraphs section={problem} /></div>}
+                {problem && <div className="cs-prose cs-enter" {...m.scene()}><p className="cs-kicker">{detail.decisionLabels[0]}</p><Paragraphs section={problem} /></div>}
                 <div>
-                  {caseStudy?.context && <div className="cs-prose"><p className="cs-kicker">{l.context}</p><Paragraphs section={caseStudy.context} /></div>}
-                  {caseStudy?.role && <div className="cs-prose"><p className="cs-kicker">{l.myRole}</p><Paragraphs section={caseStudy.role} /></div>}
+                  {caseStudy?.context && <div className="cs-prose cs-enter" {...m.scene()}><p className="cs-kicker">{l.context}</p><Paragraphs section={caseStudy.context} /></div>}
+                  {caseStudy?.role && <div className="cs-prose cs-enter" {...m.scene()}><p className="cs-kicker">{l.myRole}</p><Paragraphs section={caseStudy.role} /></div>}
                 </div>
               </div>
-              {constraints.length > 0 && <ul className="cs-constraints" aria-label={l.constraints}>{constraints.map((constraint, index) => <li key={index}>{constraint.title && <b>{constraint.title}</b>}{constraint.paragraphs.join(" ")}</li>)}</ul>}
+              {constraints.length > 0 && <ul className="cs-constraints" aria-label={l.constraints}>{constraints.map((constraint, index) => <li key={index} className="cs-enter" {...m.scene()}>{constraint.title && <b>{constraint.title}</b>}{constraint.paragraphs.join(" ")}</li>)}</ul>}
             </PartSection>
           )}
           {hasArchitecture && <PartSection id="architecture" title={l.architecture}><Architecture project={project} labels={l} caseStudy={caseStudy} detail={detail} chapters={chapters} active={active ?? ids[0]!} /></PartSection>}
@@ -351,12 +353,12 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
           )}
           {principles.length > 0 && (
             <PartSection id="principles" title={l.principles}>
-              <ul className="cs-principles">{principles.map((principle) => <li key={principle.statement}><b>{principle.statement}</b><span>{principle.evidence}</span><small>{principle.where}</small></li>)}</ul>
+              <ul className="cs-principles">{principles.map((principle) => <li key={principle.statement} className="cs-enter" {...m.scene()}><b>{principle.statement}</b><span>{principle.evidence}</span><small>{principle.where}</small></li>)}</ul>
             </PartSection>
           )}
           {learnings.length > 0 && (
             <PartSection id="learnings" title={l.learnings}>
-              <ul className="cs-learnings">{learnings.map((learning, index) => <li key={index}>{learning.title && <b>{learning.title}</b>}{learning.paragraphs.join(" ")}</li>)}</ul>
+              <ul className="cs-learnings">{learnings.map((learning, index) => <li key={index} className="cs-enter" {...m.scene()}>{learning.title && <b>{learning.title}</b>}{learning.paragraphs.join(" ")}</li>)}</ul>
             </PartSection>
           )}
         </div>

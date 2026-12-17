@@ -3666,3 +3666,14 @@ the hero headline was too small and light next to the project names and the clos
 Checks: tsc; unit 140; e2e 133 (two full runs, stack suite 6× in a row); ux:check clean (JS 126.1 KB of 130); responsiveness sweep over 7 routes × 10 widths
 (320–2560 px) with no overflow after the tablet fix. Headless Chromium only, not a physical phone. API and dashboard
 are unchanged, so `test:api` and `test:e2e:dashboard` were not run.
+
+## 2026-12-17 — Case study entrances on phones (polishTaskList.md T10)
+
+- `src/blocks/CaseStudyView.tsx`: part titles, prose, constraints, architecture chapters, decisions, principles,
+  learnings and headline results are scenes (`cs-enter`). On phones (≤ 760 px) part titles wipe in from the left as they
+  rise and every other block rises into place as it scrolls into the case-study overlay, on `--scene-enter` measured
+  against the overlay's own scroll. No fades; reduced motion and desktop are unchanged.
+- `src/useParallaxEngine.ts`: a scene too close to the end of its scroll area to finish its entrance is rescaled, so it
+  comes to rest exactly at the end of the scroll instead of staying a few pixels low.
+
+Checks: listed in the PR. Headless Chromium only, not a physical phone.

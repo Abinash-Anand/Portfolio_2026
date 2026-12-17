@@ -75,6 +75,8 @@ export function startScrollSceneEngine(): () => void {
     const renderedVariables = new WeakMap<HTMLElement, Map<string, string>>();
     const revealed = new WeakSet<Element>();
     const rootHeights = new Map<HTMLElement | null, number>();
+    // Furthest scroll position of each root (null: the page), for entrances near the end of a scroll area.
+    const rootMax = new Map<HTMLElement | null, number>();
     const observedSizes = new Set<Element>();
     let scenes: ScrollScene[] = [];
     let viewportHeight = innerHeight;
@@ -131,12 +133,15 @@ export function startScrollSceneEngine(): () => void {
       pageMax = Math.max(0, document.documentElement.scrollHeight - viewportHeight);
       rootHeights.clear();
       rootHeights.set(null, viewportHeight);
+      rootMax.clear();
+      rootMax.set(null, pageMax);
       const sizeTargets = new Set<Element>([document.documentElement]);
       scenes = [...document.querySelectorAll<HTMLElement>("[data-scroll-scene]")].map((element) => {
         const root = element.closest<HTMLElement>(".overlay-scroll");
         const height = root ? root.clientHeight : viewportHeight;
         if (root && !rootHeights.has(root)) {
           rootHeights.set(root, height);
+          rootMax.set(root, Math.max(0, root.scrollHeight - height));
           sizeTargets.add(root);
         }
         const top = layoutTop(element) - (root ? layoutTop(root) : 0);
@@ -210,7 +215,11 @@ export function startScrollSceneEngine(): () => void {
         const sceneProgress = clamp(((scrollPositions.get(scene.root) ?? 0) - scene.start) / scene.range);
         // Entrance (T4): 0 while the scene's top is at the bottom of its screen, 1 once it reaches the top. Phones use it
         // for the entrances that desktop plays inside a pin.
-        const enter = clamp(((scrollPositions.get(scene.root) ?? 0) - (scene.top - (rootHeights.get(scene.root) ?? viewportHeight))) / ((rootHeights.get(scene.root) ?? viewportHeight) * 0.8));
+        // A scene too close to the end to reach 1 is rescaled, so it comes to rest exactly at the end of the scroll.
+        const rootHeight = rootHeights.get(scene.root) ?? viewportHeight;
+        const entering = (scroll: number) => clamp((scroll - (scene.top - rootHeight)) / (rootHeight * 0.8));
+        const reachable = entering(rootMax.get(scene.root) ?? Infinity);
+        const enter = reachable > 0 && reachable < 1 ? clamp(entering(scrollPositions.get(scene.root) ?? 0) / reachable) : entering(scrollPositions.get(scene.root) ?? 0);
         writes.push(() => {
           writeVariable(scene.element, "--scene-progress", String(sceneProgress));
           writeVariable(scene.element, "--scene-enter", enter.toFixed(4));
