@@ -1398,3 +1398,12 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 
 /* Polish pass (T8): rolling years use tabular figures, so a "1" does not leave a gap in its digit slot ("201 9"). */
 .odometer,.education-year,.experience-card-year span:first-child { font-variant-numeric:tabular-nums; }
+
+/* Case study on phones (polishTaskList.md T10): each block enters as it scrolls into the overlay, on the same
+   --scene-enter the home page uses (src/useParallaxEngine.ts; scenes inside the overlay measure against its own scroll).
+   Part titles wipe in from the left as they rise; prose, chapters, decisions and list items rise into place. Desktop
+   keeps its own motion (exploded stack, next-project title). Without the engine the fallback is 1: at rest. */
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .cs-enter { --cs-in:clamp(0, var(--scene-enter, 1) * 2.4, 1);transform:translateY(calc((1 - var(--cs-in)) * var(--space-48))); }
+  .cs-part-title.cs-enter { --cs-in:clamp(0, var(--scene-enter, 1) * 2, 1);clip-path:inset(-.2em calc((1 - var(--cs-in)) * 100%) -.2em 0);transform:translateY(calc((1 - var(--cs-in)) * var(--space-24))); }
+}

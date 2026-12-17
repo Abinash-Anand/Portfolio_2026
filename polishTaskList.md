@@ -38,6 +38,7 @@ animation loops, no scroll hijacking); reduced motion keeps every screen still a
 - [x] T7 Touch press feedback on buttons, chips, cards and tiles (token timing). (F8)
 - [x] T8 Responsiveness sweep: 320, 375, 412, 768, 834, 1024, 1280, 1440, 1920, 2560 px — no horizontal overflow, no
       collisions, no clipped text.
+- [x] T10 Case study pages on phones (2026-12-17): part titles wipe in, blocks rise in as they enter the overlay.
 - [x] T9 Checks: tsc, unit, build, e2e, ux:check; reduced motion still flat; CHANGELOG.
 
 ## Hill-climb log
