@@ -1407,3 +1407,23 @@ html[data-shared-open] .cs-title-rise { animation:none; }
   .cs-enter { --cs-in:clamp(0, var(--scene-enter, 1) * 2.4, 1);transform:translateY(calc((1 - var(--cs-in)) * var(--space-48))); }
   .cs-part-title.cs-enter { --cs-in:clamp(0, var(--scene-enter, 1) * 2, 1);clip-path:inset(-.2em calc((1 - var(--cs-in)) * 100%) -.2em 0);transform:translateY(calc((1 - var(--cs-in)) * var(--space-24))); }
 }
+
+/* Hero at full width on laptops and desktops (polishTaskList.md T11, owner's choice A): the headline runs across the
+   whole page, as the closing title does, fitted so the three authored lines fill it (106 px at 1440, the full display
+   size from about 1680 px). The portrait moves down to the right of the summary and buttons, its size bounded by the
+   screen height so it stays below the headline; its name card sits to its left; the scroll cue moves to the left. */
+@media (min-width: 1101px) {
+  .hero { --hero-portrait-w:min(17vw,300px,26vh); }
+  .hero-stage { align-content:start;padding-top:calc(var(--space-64) + 8vh); }
+  .hero-copy { max-width:none; }
+  .hero-title { --hero-fit:min(var(--text-display), calc(100cqw / (var(--hero-chars, 20) * .56)), 15vh); }
+  .hero-summary,.hero-actions { max-width:min(520px, calc(100% - var(--hero-portrait-w) - var(--space-96) - 190px)); }
+  .hero-portrait-zone { top:auto;bottom:7vh;transform:none; }
+  .hero-meta { bottom:0;right:calc(100% + var(--space-32)); }
+  .scroll-cue { right:auto;left:var(--page-gutter); }
+}
+@media (min-width: 1101px) and (max-height: 860px) {
+  .hero { --hero-portrait-w:min(17vw,300px,23vh); }
+  .hero-stage { padding-top:calc(var(--space-64) + 4vh); }
+  .hero-portrait-zone { width:var(--hero-portrait-w);bottom:5vh; }
+}

@@ -39,6 +39,8 @@ animation loops, no scroll hijacking); reduced motion keeps every screen still a
 - [x] T8 Responsiveness sweep: 320, 375, 412, 768, 834, 1024, 1280, 1440, 1920, 2560 px — no horizontal overflow, no
       collisions, no clipped text.
 - [x] T10 Case study pages on phones (2026-12-17): part titles wipe in, blocks rise in as they enter the overlay.
+- [x] T11 Hero headline at full width on laptops and desktops (2026-12-17, owner chose option A of two mock-ups): 106 px at
+      1440 (footer 130), the footer's 136 px from about 1680; the portrait moves down beside the summary and buttons.
 - [x] T9 Checks: tsc, unit, build, e2e, ux:check; reduced motion still flat; CHANGELOG.
 
 ## Hill-climb log
