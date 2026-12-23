@@ -23,16 +23,18 @@ const share = (page: Page, selector: string) => page.evaluate((s) => {
   return { travel: parseFloat(element.style.getPropertyValue("--scene-y")) || 0, frames: element.dataset.y!, progress: Number(scene.style.getPropertyValue("--scene-progress")) };
 }, selector);
 
-test("on a phone the hero portrait keeps its depth while its plates stay attenuated", async ({ page }, info) => {
+// The home hero is the cinematic variant since 2026-12-23 (owner choice): its photo opts in with `data-phone="1"`, so it
+// keeps its full travel, while a layer that does not opt in (the Products kicker) keeps the phone share.
+test("on a phone the hero photo keeps its depth while other layers stay attenuated", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile");
   await page.goto("/");
-  await page.evaluate(() => window.scrollTo({ top: innerHeight * 0.15, behavior: "instant" }));
-  await expect.poll(async () => Math.abs((await share(page, ".hero-portrait-image")).travel), { timeout: 4000 }).toBeGreaterThan(0);
+  await page.evaluate(() => window.scrollTo({ top: innerHeight, behavior: "instant" }));
+  await expect.poll(async () => Math.abs((await share(page, ".hero-cine-photo")).travel), { timeout: 4000 }).toBeGreaterThan(0);
   await page.waitForTimeout(1500);
-  expect(await page.locator(".hero-portrait-image").getAttribute("data-phone")).toBe("1");
-  expect(await page.locator(".hero-portrait-plate-top").getAttribute("data-phone")).toBeNull();
-  const portrait = await share(page, ".hero-portrait-image");
-  const plate = await share(page, ".hero-portrait-plate-top");
+  expect(await page.locator(".hero-cine-photo").getAttribute("data-phone")).toBe("1");
+  expect(await page.locator("#work .section-kicker").getAttribute("data-phone")).toBeNull();
+  const photo = await share(page, ".hero-cine-photo");
+  const kicker = await share(page, "#work .section-kicker");
   // The engine scales the distance from a layer's rest (its value mid-scene), so compare that distance.
   const kept = ({ travel, frames, progress }: { travel: number; frames: string; progress: number }) => {
     const rest = designed(frames, 0.5);
@@ -40,9 +42,9 @@ test("on a phone the hero portrait keeps its depth while its plates stay attenua
     expect(Math.abs(full)).toBeGreaterThan(3);
     return Math.abs((travel - rest) / full);
   };
-  const portraitShare = kept(portrait);
-  const plateShare = kept(plate);
-  expect(portraitShare).toBeGreaterThan(0.9);
-  expect(plateShare).toBeGreaterThan(0.5);
-  expect(plateShare).toBeLessThan(portraitShare - 0.15);
+  const photoShare = kept(photo);
+  const kickerShare = kept(kicker);
+  expect(photoShare).toBeGreaterThan(0.9);
+  expect(kickerShare).toBeGreaterThan(0.5);
+  expect(kickerShare).toBeLessThan(photoShare - 0.15);
 });

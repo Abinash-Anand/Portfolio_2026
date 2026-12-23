@@ -3840,3 +3840,33 @@ The owner asked for an audit of duplicate sections and approved every recommende
 
 - All block types stay registered; `/about` keeps the engineering matrix and stack; services, experience, principles
   and education unchanged.
+
+## 2026-12-23 — Cinematic full-bleed hero (owner choice)
+
+The owner reviewed four hero mockups built around a new photo (the atrium shot) and chose design B ("B · Cinematic").
+
+### Added
+
+- `hero` variant `cinematic`: the black-and-white atrium photo fills the first screen under a dark veil; the statement,
+  availability and actions sit in its upper left; the summary and three sourced results (value, label, the project or
+  company it came from) at the lower right. Results whose source is not shown on the site are left out.
+- `public/images/hero-atrium-1500.webp` and `-900.webp` (phones), graded black and white from the owner's photo.
+- Desktop motion (CSS on the shared scene progress, pin 220 svh): the photo pushes in, the statement lines rise away in
+  turn, the proof sinks and fades, and the existing dark iris opens from the photo's centre onto the Products line.
+  Phones and short screens: a still first screen (statement at the top, actions at the foot, the person visible between)
+  with the proof below on dark; the photo keeps a small parallax drift. Reduced motion: no pin, no push, one screen.
+- The fixed bar's text turns light while it is see-through over the dark hero.
+
+### Changed
+
+- Home's hero node uses the cinematic variant and binds `results`, `projects`, `experience` and `resume` (the CV
+  action appears only when a résumé is published).
+- Content: the statement is now "I build and ship / web products, / end to end." and the summary leads with what was
+  shipped (both editable in the dashboard as before).
+- `e2e/phone-depth.spec.ts` checks the same rule on the new hero (the photo keeps its full travel on phones, a layer
+  that does not opt in keeps the phone share); `tests/schema-engine.test.mjs` accepts either hero variant as the one
+  hero on home.
+
+### Preserved
+
+- The editorial and index heroes stay registered and unchanged; no block type, route, content field or token removed.

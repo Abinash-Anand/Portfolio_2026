@@ -6,17 +6,28 @@
       "id": "hero",
       "type": "hero",
       "props": {
+        "variant": "cinematic",
         "anchor": "top",
+        "photo": {
+          "src": "/images/hero-atrium-1500.webp",
+          "srcPhone": "/images/hero-atrium-900.webp",
+          "alt": "Abinash Anand standing in a round university atrium"
+        },
         "workCta": {
           "label": "See the work",
           "section": "work"
         },
-        "ghostWord": "Full-stack"
+        "resultLimit": 3,
+        "resultsLabel": "Selected results"
       },
       "bind": {
         "person": "content.person",
         "scrollCue": "content.hero.scrollCue",
         "contact": "content.contact",
+        "resume": "content.resume",
+        "results": "content.results",
+        "projects": "content.projects",
+        "experience": "content.experience",
         "irisTitle": "content.sections.projects.title"
       },
       "actions": [

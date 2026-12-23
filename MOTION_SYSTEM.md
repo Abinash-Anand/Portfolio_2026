@@ -171,6 +171,10 @@ stacked layouts of the same content (`[data-pin-phone="off"]` unpins them on pho
 5. **Stack, 3D fly-through** (new `stack_flythrough`): every tool on a tile placed in depth (seeded as in the
    prototype); the camera travels 2400 px forward and tiles fade in from the distance and out past the camera.
    *Taken off the home page on 2026-12-23 (the stack matrix lists the same tools); the block stays registered.*
+1b. **Hero, cinematic variant** (2026-12-23, home's hero since then): pin 220 svh. The full-bleed photo scales to ×1.54 by
+   62 % (CSS on `--push-e`, not an engine scale, so the structural-layer rule holds); eyebrow and actions lift and fade by
+   35 %; the statement lines rise away in turn and are gone by about 45 %; the proof column sinks 96 px and fades; the
+   iris opens at the photo's centre (50 % 46 %). Phones: unpinned, the photo drifts 48 px with `data-phone="1"`.
 6. **About, split wipe** (new `about_wipe`): the portrait half wipes open, the statement lights up word by word, and the
    About notes rise (since 2026-12-23 the home page passes `note`, `itemsLabel` and `items` from `content.about`; without
    `items` the scene shows project figures as before). Words are dimmed only while the scene is near the screen (`data-offscreen`), so they are never left dim.
