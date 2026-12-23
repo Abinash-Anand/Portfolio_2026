@@ -10,6 +10,18 @@ export function viewsLoaded(): Promise<void> {
   return Promise.allSettled([...loading]).then(() => undefined);
 }
 
+/** Resolves once every on-demand view requested so far has loaded and rendered (no placeholder left), within 3 s. */
+export function viewsRendered(): Promise<void> {
+  return viewsLoaded().then(() => new Promise<void>((done) => {
+    const started = performance.now();
+    const check = () => {
+      if (!document.querySelector(".lazy-view-placeholder") || performance.now() - started > 3000) done();
+      else requestAnimationFrame(check);
+    };
+    check();
+  }));
+}
+
 export function lazyView<P extends object>(load: () => Promise<{ default: ComponentType<P> }>): ComponentType<P> {
   const pending = load();
   loading.add(pending);

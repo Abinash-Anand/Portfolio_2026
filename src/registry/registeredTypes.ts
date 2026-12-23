@@ -5,4 +5,5 @@ export const registeredTypeNames: readonly string[] = [
   "scroll_progress", "cursor", "navbar", "footer",
   "hero", "section_header", "project_list", "project_scenes", "case_study", "event_detail", "experience_timeline", "experience_story", "stack_wall", "principles",
   "education", "services_list", "service_detail", "contact", "engineering_matrix", "events_list", "numbers_first",
+  "case_zoom", "stack_flythrough", "about_wipe",
 ];

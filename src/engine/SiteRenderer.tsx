@@ -3,7 +3,7 @@ import type { AnalyticsPort } from "../app/application/AnalyticsPort.ts";
 import type { RegistryEntry } from "../registry/types.ts";
 import type { SiteBundle } from "../schema/site.ts";
 import { useScrollSceneEngine } from "./sceneEngine.ts";
-import { viewsLoaded } from "../registry/lazy.tsx";
+import { viewsLoaded, viewsRendered } from "../registry/lazy.tsx";
 import { fillTemplate, type Scope } from "./bindings.ts";
 import { EngineContext, ScopeContext, type Engine, type Modals } from "./context.ts";
 import { Router, type State } from "./router.ts";
@@ -100,7 +100,7 @@ function useRouteChange(state: State, pagePath: string, title: string, announce:
 export function SiteRenderer({ bundle, content, analytics, registry }: { bundle: SiteBundle; content: unknown; analytics: AnalyticsPort; registry: Readonly<Record<string, RegistryEntry>> }) {
   useScrollSceneEngine();
   useInitialHash();
-  const router = useMemo(() => new Router(bundle.site.routes, import.meta.env.BASE_URL, () => ({ content, site: bundle.site }), bundle.site.notFound), [bundle, content]);
+  const router = useMemo(() => new Router(bundle.site.routes, import.meta.env.BASE_URL, () => ({ content, site: bundle.site }), bundle.site.notFound, viewsRendered), [bundle, content]);
   const state = useSyncExternalStore((listener) => router.subscribe(listener), () => router.current(), () => router.current());
   const { match } = state;
   const pageMatch = useMemo(() => router.page(state), [router, state]);

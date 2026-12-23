@@ -147,7 +147,46 @@ the previous `0.08`–`0.22` spread), per the per-role values listed above. This
 ~350ms — much closer to the original baseline feel. No travel values, phase values, or any other file changed; this
 was a `data-damping`-only correction in `src/App.tsx`.
 
-### Cinematic pass (2026-12-23; owner approved the cinematic prototype)
+### Cinematic scenes, as in the prototype (2026-12-23; owner request)
+
+The owner found the first cinematic pass did not look like the prototype ("Cinematic parallax prototype" artifact) and
+asked for its seven scenes exactly. Each is one camera move driven by that scene's `--scene-progress` from the shared
+engine, written in CSS as eased ranges (`t*t*(3-2t)` over `clamp(0,(p-a)/(b-a),1)`). There is no new loop. The
+prototype's inertia scroll was added afterwards at the owner's request (below). The moves run only at
+801 px wide or more, 560 px tall or more, with motion allowed. Phones, short screens and reduced motion get still,
+stacked layouts of the same content (`[data-pin-phone="off"]` unpins them on phones).
+
+1. **Hero, camera push into a dark iris** (`hero`, new optional props `ghostWord`, `irisTitle`): the lines fly apart
+   to alternate sides, the portrait pushes in to 2.2×, an outline word slides behind, and from 60 % a dark circle opens
+   from the portrait onto the Products title, which lands from 1.6×.
+2. **Products, dark horizontal dolly** (`project_scenes` `variant: "dolly"`, `backword`): one pinned track, 110 svh
+   per project; panels pass sideways, each title runs ahead of its panel, the film counter-moves inside its frame, an
+   outline "Selected work" travels behind, a rail and counter show the position. Keyboard focus and the router's
+   return to a closed project scroll to the panel's centred position (`reveal` event, `src/engine/router.ts`).
+3. **Case study, zoom-through** (new `case_zoom`): the frame opens from an inset to full screen, the art settles from
+   1.4×, then the outcome rises and the facts slide in.
+4. **Experience, depth planes** (`experience_timeline` `variant: "planes"`): years far behind, companies in the middle,
+   role cards near, each plane at its own speed. Phones and reduced motion keep the card list.
+5. **Stack, 3D fly-through** (new `stack_flythrough`): every tool on a tile placed in depth (seeded as in the
+   prototype); the camera travels 2400 px forward and tiles fade in from the distance and out past the camera.
+   The tech-stack matrix follows unchanged.
+6. **About, split wipe** (new `about_wipe`): the portrait half wipes open, the statement lights up word by word, and the
+   stats rise. Words are dimmed only while the scene is near the screen (`data-offscreen`), so they are never left dim.
+7. **Contact, pull-back** (220 svh): the headline lands from 3× and the grid from 2.2×.
+
+The projects and stack section headers stay in the DOM, visually hidden while the dolly and fly-through show the same
+title. Drawings in the dark scenes are recoloured, not inverted. Contrast: faint decorative labels were lifted to pass
+axe (`ux:check` clean).
+
+**Wheel inertia (owner approved exception to rule 7, 2026-12-23).** Vertical mouse-wheel input moves a target; the
+engine's own frame eases the page towards it (`inertiaStep`, time constant 110 ms, as in the prototype) before any
+scene reads the scroll position, so the scenes follow the eased position in the same frame. Extreme deltas are still
+dampened (`dampenWheelDelta`). Native: keyboard, touch, scrollbar drags, Shift/sideways gestures, nested scrollers that
+can still move, open overlays and reduced motion. Any scroll the engine did not make (keys, scrollbar, a link, the
+router) ends the glide where it is, and a key, pointer or touch press ends it at once. Still one
+`requestAnimationFrame` loop (`tests/stack-depth.test.mjs`).
+
+### Cinematic pass (superseded by the section above) (2026-12-23; owner approved the cinematic prototype)
 
 The owner found the depth pass too subtle, reviewed a cinematic prototype (Today / Cinematic / Wild) and asked for the
 cinematic level on the site. Each pinned scene is now one camera move, driven by that scene's `--scene-progress` from

@@ -14,7 +14,7 @@ import { validatePortfolioDocument } from "../src/app/application/portfolioContr
 import { normalizePortfolio } from "../src/app/application/normalizePortfolio.ts";
 import { noAnalytics } from "../src/app/application/AnalyticsPort.ts";
 import * as projectRoute from "../src/projectRoute.ts";
-import { dampenWheelDelta, wheelPassThrough, wheelSoftRange } from "../src/useParallaxEngine.ts";
+import { dampenWheelDelta, inertiaStep, inertiaTime, wheelPassThrough, wheelSoftRange } from "../src/useParallaxEngine.ts";
 
 // Stack-by-depth rendering and motion-policy checks.
 
@@ -184,6 +184,31 @@ test("extreme wheel input is dampened, not hijacked: pass-through below threshol
   // "auto" would silently defer to the page's own CSS scroll-behavior (smooth), reintroducing exactly the animated,
   // laggy jump this feature exists to avoid -- "instant" is required, not merely conventional.
   assert.ok(!/scrollBy\(\{[^}]*behavior:\s*["']auto["']/.test(engineSource), "the damped scrollBy must never use behavior: \"auto\", which defers to CSS scroll-behavior");
+});
+
+test("wheel inertia eases towards the target, settles, and stays inside the engine's one loop (owner exception 2026-12-23)", () => {
+  // Exponential approach: monotonic, never overshoots, lands exactly on the target once within half a pixel.
+  let current = 0;
+  let frames = 0;
+  while (current !== 600 && frames < 200) {
+    const next = inertiaStep(current, 600, 1000 / 60);
+    assert.ok(next > current && next <= 600, `step ${frames} must move forward without overshooting`);
+    current = next;
+    frames++;
+  }
+  assert.equal(current, 600, "the glide must settle on its target");
+  assert.ok(frames * (1000 / 60) < inertiaTime * 10, "a 600 px glide must settle within ten time constants");
+  assert.equal(inertiaStep(300, 0, 16), 300 - 300 * (1 - Math.exp(-16 / inertiaTime)), "upwards glides use the same curve");
+  // Structural: the glide is stepped in the engine's render (no second loop), writes instantly (never CSS smooth),
+  // honours reduced motion and open overlays, leaves sideways gestures and nested scrollers native, and any scroll it
+  // did not make (keys, scrollbar, touch, router) ends it.
+  assert.match(engineSource, /glide\.current = inertiaStep\(glide\.current, glide\.target, elapsed\)/);
+  assert.match(engineSource, /scrollTo\(\{ top: glide\.current, behavior: "instant" \}\)/);
+  assert.match(engineSource, /if \(reducedMotion\.matches \|\| document\.body\.classList\.contains\("overlay-open"\)\) glide = null/);
+  assert.match(engineSource, /!reducedMotion\.matches && !sideways && raw !== 0 && !nestedScroller\(event\.target, raw\)/);
+  assert.match(engineSource, /Math\.abs\(window\.scrollY - glideWritten\) > 3\) glide = null/);
+  for (const name of ["keydown", "pointerdown", "touchstart"]) assert.match(engineSource, new RegExp(`addEventListener\\("${name}", endGlide`));
+  assert.equal((engineSource.match(/requestAnimationFrame\(/g) ?? []).length, 1, "the engine keeps a single requestAnimationFrame loop");
 });
 
 test("the capability row holds its inversion while its detail is open", () => {

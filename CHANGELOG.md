@@ -3756,3 +3756,59 @@ Checks: tsc; unit 139/140 (the one failure is the known CRLF checkout of migrati
 133 across two runs; the failures were `project-routes` "a direct link … first home source" (flaky under parallel
 load: it fails 6/18 on the unchanged code too) and once `engineering` "picking a discipline", which passed on rerun;
 ux:check clean. Headless Chromium only; physical wheel, trackpad and phones not verified.
+
+## 2026-12-23 — Cinematic scenes as in the prototype
+
+### Added
+
+- Blocks `case_zoom`, `stack_flythrough`, `about_wipe` (`src/blocks/CinematicScenes.tsx`, one lazy view chunk), used
+  on the home page from JSON; `project_scenes` variant `dolly`, `experience_timeline` variant `planes`; hero props
+  `ghostWord` and `irisTitle`. Nothing removed: the old variants stay the default.
+- MOTION_SYSTEM.md "Cinematic scenes, as in the prototype" describes the seven scenes.
+
+### Changed
+
+- Home page: hero push into a dark iris, dark horizontal dolly through the projects, case-study zoom-through,
+  experience depth planes, stack fly-through, about split wipe, contact pull-back, all driven by `--scene-progress`.
+- The router dispatches a cancelable `reveal` event on the link it returns to; the dolly answers it by scrolling to the
+  panel's position (otherwise the link's container is scrolled into view as before).
+- e2e: the project-scroll helpers in `project-routes` and `case-study` know the dolly; `engineering` waits for the
+  on-demand views before scrolling; `content-architecture` accepts the panel markup.
+
+### Preserved
+
+- Native scroll, one animation loop, no inertia scroll; reduced motion, phones and short screens get still layouts;
+  keyboard focus reaches every panel; tokens only.
+
+Checks: tsc; unit 139/140 (the known CRLF checkout of migration 0001); build; ux:check clean; e2e 131–132 of 133 per
+run, the failures being the known flaky `project-routes` "direct link … first home source" and `engineering` "picking a
+discipline" (each passes alone). Headless Chromium only; physical wheel, trackpad and phones not verified.
+
+## 2026-12-23 — Wheel inertia (owner approved exception)
+
+### Added
+
+- Wheel inertia in the shared scene engine (`src/useParallaxEngine.ts`, `inertiaStep`): mouse-wheel scrolling eases
+  to its target over about 110 ms, as in the cinematic prototype. The owner asked for it; AGENTS.md rule 7 and
+  STABILITY_CONTRACT.md §4 record the exception and its limits. `tests/stack-depth.test.mjs` covers the curve and the
+  limits (one loop, instant writes, reduced motion, overlays, sideways and nested scrolling native, any foreign scroll
+  ends the glide).
+- `viewsRendered()` (`src/registry/lazy.tsx`), passed to the router.
+
+### Fixed
+
+- Closing a directly loaded project right after the page loaded could return to the wrong place: the page underneath
+  had not rendered the projects yet, so the first link to that project was an event's. The router now looks for the
+  link once the on-demand views have rendered. This was the cause of the long-standing flaky e2e test "a direct link …
+  first home source" (now 20/20 on repeat).
+- e2e `engineering`: waits for the scroll-picked discipline to land before clicking.
+
+### Preserved
+
+- Keyboard, touch, scrollbar, overlays and reduced motion scroll natively; one animation loop; tokens only.
+
+Checks: tsc; unit 140/141 (the known CRLF checkout of migration 0001); build; ux:check clean (initial JS 126.9 KB of
+130); e2e 133/133 in two of three runs, the third failing once on `engineering` "picking a discipline" (a click into
+its pinned panel, no wheel involved). Glide measured in headless Chromium (one notch settles in about 450 ms, a key
+press stops it); physical wheel, trackpad and phones not verified.
+

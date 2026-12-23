@@ -34,7 +34,56 @@ function RoleCard({ entry, onOpenStory, labels, entered }: { entry: ExperienceEn
   );
 }
 
-export default function ExperienceTimeline({ entries, labels, actions }: ExperienceTimelineProps) {
+function PhoneCards({ entries, labels, open }: { entries: readonly ExperienceEntry[]; labels: Portfolio["labels"]; open: (entry: ExperienceEntry, index: number) => () => void }) {
+  const m = useMotion();
+  return (
+    <ol className="experience-cards">
+      {entries.map((entry, index) => (
+        <li key={entry.id} className="experience-card" {...m.scene()}>
+          <div className="experience-card-year"><span>{yearOf(entry.period)}</span><span>{entry.period}</span></div>
+          <RoleCard entry={entry} onOpenStory={open(entry, index)} labels={labels} entered />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// Depth planes (cinematic pass, 2026-12-23; the owner's approved prototype): a pinned scene, 140 svh + 60 per role, in
+// time order. Three planes travel up at three speeds (CSS, from --scene-progress): the years in outline far back
+// (slowest), the company names in the middle, the role cards up front (fastest). Phones: the same cards as the timeline.
+function Planes({ entries, labels, actions }: ExperienceTimelineProps) {
+  const m = useMotion();
+  const open = (entry: ExperienceEntry, index: number) => () => actions.emit("onOpenStory", { item: entry, index });
+  const ordered = entries.map((entry, index) => ({ entry, index })).reverse();
+  return (
+    <>
+      <div className="experience-planes pinned-track" data-pin-phone="off" style={{ "--pin-length": `${140 + entries.length * 60}svh`, "--roles": entries.length } as CSSProperties} {...m.scene("pinned")}>
+        <div className="experience-planes-stage pinned-stage">
+          <div className="experience-plane experience-plane-far" aria-hidden="true">{ordered.map(({ entry }, order) => <span key={entry.id} style={{ "--i": order } as CSSProperties}>{yearOf(entry.period)}</span>)}</div>
+          <div className="experience-plane experience-plane-mid" aria-hidden="true">{ordered.map(({ entry }, order) => <span key={entry.id} style={{ "--i": order } as CSSProperties}>{entry.company}</span>)}</div>
+          <ol className="experience-plane experience-plane-near">
+            {ordered.map(({ entry, index }, order) => (
+              <li key={entry.id} className="experience-plane-card" style={{ "--i": order } as CSSProperties}>
+                <p className="experience-plane-period">{entry.period}</p>
+                <h3>{entry.role}</h3>
+                <b>{entry.company}</b>
+                <button type="button" className="experience-panel-expand" onClick={open(entry, index)} data-cursor={labels.experienceCursor}>{labels.experienceExpand}<b>↗</b></button>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+      <PhoneCards entries={entries} labels={labels} open={open} />
+    </>
+  );
+}
+
+export default function ExperienceTimeline(props: ExperienceTimelineProps) {
+  if (props.variant === "planes") return <Planes {...props} />;
+  return <Timeline {...props} />;
+}
+
+function Timeline({ entries, labels, actions }: ExperienceTimelineProps) {
   const m = useMotion();
   const total = entries.length;
   const [activeIndex, setActiveIndex] = useState(0);

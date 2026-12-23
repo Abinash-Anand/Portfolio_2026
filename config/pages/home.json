@@ -10,12 +10,14 @@
         "workCta": {
           "label": "See the work",
           "section": "work"
-        }
+        },
+        "ghostWord": "Full-stack"
       },
       "bind": {
         "person": "content.person",
         "scrollCue": "content.hero.scrollCue",
-        "contact": "content.contact"
+        "contact": "content.contact",
+        "irisTitle": "content.sections.projects.title"
       },
       "actions": [
         {
@@ -49,7 +51,9 @@
           "id": "project-scenes",
           "type": "project_scenes",
           "props": {
-            "length": 200
+            "length": 200,
+            "variant": "dolly",
+            "backword": "Selected work"
           },
           "bind": {
             "projects": "content.projects",
@@ -69,6 +73,30 @@
                 "name": "project_open",
                 "projectIndex": "$index"
               }
+            }
+          ]
+        },
+        {
+          "id": "case-zoom",
+          "type": "case_zoom",
+          "props": {
+            "heading": "Open a project and the camera goes through the frame.",
+            "label": "Case study",
+            "factLabels": {
+              "stack": "Stack",
+              "role": "Role"
+            }
+          },
+          "bind": {
+            "project": "content.projects.0",
+            "labels": "content.labels"
+          },
+          "actions": [
+            {
+              "trigger": "onItemOpen",
+              "type": "navigate",
+              "to": "/projects/{$item.metadata.slug}",
+              "overlay": true
             }
           ]
         }
@@ -105,7 +133,10 @@
               "modal": "experience-story",
               "item": "$item"
             }
-          ]
+          ],
+          "props": {
+            "variant": "planes"
+          }
         },
         {
           "id": "experience-overlay",
@@ -225,6 +256,15 @@
           }
         },
         {
+          "id": "stack-flythrough",
+          "type": "stack_flythrough",
+          "bind": {
+            "groups": "content.technologies",
+            "label": "content.sections.stack.eyebrow",
+            "title": "content.sections.stack.title"
+          }
+        },
+        {
           "id": "stack-wall",
           "type": "stack_wall",
           "bind": {
@@ -331,6 +371,19 @@
           "type": "section_header",
           "bind": {
             "...": "content.sections.about"
+          }
+        },
+        {
+          "id": "about-wipe",
+          "type": "about_wipe",
+          "props": {
+            "label": "About",
+            "productsLabel": "products built and shipped"
+          },
+          "bind": {
+            "person": "content.person",
+            "statement": "content.engineeringPrinciples.0.explanation",
+            "projects": "content.projects"
           }
         },
         {
