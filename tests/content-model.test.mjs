@@ -30,6 +30,9 @@ test("discipline references resolve; project references may point at hidden or d
 });
 
 test("technology uses render project titles (never stale text) and free-text places as written", () => {
+  // Every project shown, so the check covers all of them whatever the owner hides today.
+  const document = structuredClone(read("portfolio.json"));
+  for (const project of document.projects) delete project.metadata.hidden;
   const view = normalizePortfolio(validatePortfolioDocument(document));
   const titles = Object.fromEntries(document.projects.map((project) => [project.slug, project.metadata.title]));
   for (const [groupIndex, group] of document.technologies.entries()) {

@@ -47,7 +47,8 @@ test("the checked-in portfolio.json is real, production-valid, placeholder-free 
   assert.ok(!/\+\d[\d\s().-]{8,}\d|\(\d{3}\)\s?\d{3}[-\s]\d{4}/.test(realDocumentText), "contains a phone-number-like sequence");
   const snapshot = await contentSnapshot(realDocumentText, "repository", "portfolio.json");
   assert.deepEqual(JSON.parse(JSON.stringify(snapshot.document)), realDocument);
-  assert.deepEqual(storeFor(realDocument).portfolio.projects.map((project) => project.metadata.slug), ["synthgraph", "parkrabbit", "eber-app", "founderx"]);
+  const shown = (slug) => !realDocument.projects.find((project) => project.slug === slug).metadata.hidden;
+  assert.deepEqual(storeFor(realDocument).portfolio.projects.map((project) => project.metadata.slug), ["synthgraph", "parkrabbit", "eber-app", "founderx"].filter(shown), "projects in order; hidden ones left out");
 });
 
 test("production content rejects fixture content and placeholder identity; fixture mode requires fixture content", async () => {

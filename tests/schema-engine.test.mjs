@@ -279,7 +279,10 @@ test("engineering matrix: filled marks need discipline-tagged evidence, outlined
     else assert.equal(mark, null);
   }));
   assert.ok(matrix.flat().some((mark) => mark?.level === "evidence"), "the fixture exercises filled marks");
-  const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture) }));
+  // The matrix lives on /about (taken off the home page on 2026-12-23): render that page as the entry page.
+  const aboutFirst = config();
+  aboutFirst.pages.home = { ...aboutFirst.pages.about, id: "home" };
+  const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(aboutFirst) }));
   // B07A (M2.6): disciplines as toggle buttons and the first one's evidence panel.
   assert.match(html, /<div class="engineering-disciplines" role="group" aria-label="[^"]+">/);
   assert.equal((html.match(/class="engineering-discipline" aria-pressed="true"/g) ?? []).length, 1);

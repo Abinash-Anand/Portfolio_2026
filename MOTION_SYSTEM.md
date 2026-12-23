@@ -164,18 +164,20 @@ stacked layouts of the same content (`[data-pin-phone="off"]` unpins them on pho
    outline "Selected work" travels behind, a rail and counter show the position. Keyboard focus and the router's
    return to a closed project scroll to the panel's centred position (`reveal` event, `src/engine/router.ts`).
 3. **Case study, zoom-through** (new `case_zoom`): the frame opens from an inset to full screen, the art settles from
-   1.4×, then the outcome rises and the facts slide in.
+   1.4×, then the outcome rises and the facts slide in. *Taken off the home page on 2026-12-23 (it repeated the first
+   project); the block stays registered for later use.*
 4. **Experience, depth planes** (`experience_timeline` `variant: "planes"`): years far behind, companies in the middle,
    role cards near, each plane at its own speed. Phones and reduced motion keep the card list.
 5. **Stack, 3D fly-through** (new `stack_flythrough`): every tool on a tile placed in depth (seeded as in the
    prototype); the camera travels 2400 px forward and tiles fade in from the distance and out past the camera.
-   The tech-stack matrix follows unchanged.
+   *Taken off the home page on 2026-12-23 (the stack matrix lists the same tools); the block stays registered.*
 6. **About, split wipe** (new `about_wipe`): the portrait half wipes open, the statement lights up word by word, and the
-   stats rise. Words are dimmed only while the scene is near the screen (`data-offscreen`), so they are never left dim.
+   About notes rise (since 2026-12-23 the home page passes `note`, `itemsLabel` and `items` from `content.about`; without
+   `items` the scene shows project figures as before). Words are dimmed only while the scene is near the screen (`data-offscreen`), so they are never left dim.
 7. **Contact, pull-back** (220 svh): the headline lands from 3× and the grid from 2.2×.
 
-The projects and stack section headers stay in the DOM, visually hidden while the dolly and fly-through show the same
-title. Drawings in the dark scenes are recoloured, not inverted. Contrast: faint decorative labels were lifted to pass
+The projects section header stays in the DOM, visually hidden while the dolly shows the same title (the stack header
+was hidden the same way while the fly-through was on the page). Drawings in the dark scenes are recoloured, not inverted. Contrast: faint decorative labels were lifted to pass
 axe (`ux:check` clean).
 
 **Wheel inertia (owner approved exception to rule 7, 2026-12-23).** Vertical mouse-wheel input moves a target; the

@@ -15,6 +15,9 @@ let context: BrowserContext;
 let page: Page;
 const sessionState = resolve("test-results/dashboard-owner-session.json");
 const snapshot = async () => (await (await fetch(`${API}/public/snapshot`, { headers: { authorization: `Bearer ${"b".repeat(40)}` } })).json());
+// Projects hidden in portfolio.json (metadata.hidden) are imported and editable but left out of the published site.
+const hiddenInRepo = (JSON.parse(readFileSync(resolve("portfolio.json"), "utf8")).projects as { slug: string; metadata: { hidden?: boolean } }[]).filter((project) => project.metadata.hidden).map((project) => project.slug);
+const shown = (slug: string) => !hiddenInRepo.includes(slug);
 
 /** The newest sign-in link the API's console email adapter wrote to the outbox file. */
 function latestSignInLink(): string {
@@ -91,7 +94,7 @@ test("importing portfolio.json makes every project editable and publishes it onc
   await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
   await expect(page.locator(".row-title")).toHaveCount(4);
   await expect(page.locator(".row").filter({ hasText: "FounderX" })).toContainText("Incomplete: not shown on the site");
-  expect((await snapshot()).document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx"]);
+  expect((await snapshot()).document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx"].filter(shown));
 });
 
 test("dashboard screens: no axe violations and no sideways scrolling at 1440 and 390 px (D6.2)", async () => {
@@ -180,7 +183,7 @@ test("a new project appears on the site only after it is shown and published", a
   await page.getByRole("button", { name: "Publish site" }).click();
   await expect(page.getByText(/Published\. The site rebuilds/)).toBeVisible();
   const published = await snapshot();
-  expect(published.document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx", "field-notes"]);
+  expect(published.document.projects.map((project: { slug: string }) => project.slug)).toEqual(["synthgraph", "parkrabbit", "eber-app", "founderx", "field-notes"].filter(shown));
   expect(published.document.projects[1].metadata.summary).toBe("Edited in the dashboard e2e test.");
   expect(published.document.projects[1].metadata.outcome).toBe("Pushes parking updates in real time.");
   expect(published.document.projects[1].metadata.result).toEqual({ value: "500+", label: "concurrent state updates" });
@@ -397,7 +400,8 @@ test("preview renders the real site from drafts", async () => {
   const preview = await context.newPage();
   await preview.goto("/admin/preview.html");
   // Home shows projects as scenes since the makeover (M2.2); the titles are the scenes' titles.
-  await expect(preview.locator(".project-scene-title-text")).toHaveText(["SynthGraph", "ParkRabbit", "Eber", "FounderX", "Field Notes"], { ignoreCase: true });
+  const scenes = [["synthgraph", "SynthGraph"], ["parkrabbit", "ParkRabbit"], ["eber-app", "Eber"], ["founderx", "FounderX"], ["field-notes", "Field Notes"]];
+  await expect(preview.locator(".project-scene-title-text")).toHaveText(scenes.filter(([slug]) => shown(slug)).map(([, title]) => title), { ignoreCase: true });
   await preview.close();
 });
 

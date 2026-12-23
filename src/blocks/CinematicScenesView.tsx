@@ -81,13 +81,13 @@ export function StackFlythrough({ groups, label, title }: StackFlythroughProps) 
 
 /** Split wipe, 240 svh. 0–35 %: the portrait wipes open from the left and settles from 1.3× while a halftone drifts
  * across it; 18–70 %: the statement lights up word by word; 55–90 %: the figures rise at three speeds. */
-export function AboutWipe({ label, person, statement, projects, productsLabel }: AboutWipeProps) {
+export function AboutWipe({ label, person, statement, projects = [], productsLabel, note, itemsLabel, items }: AboutWipeProps) {
   const m = useMotion();
   const words = statement.trim().split(/\s+/);
   const featured = projects.filter((project) => project.metadata.featured);
-  const stats = [
+  const stats = items ? [] : [
     ...featured.filter((project) => project.metadata.result).slice(0, 2).map((project) => ({ value: project.metadata.result!.value, label: `${project.metadata.result!.label} · ${project.metadata.title}` })),
-    { value: String(featured.length), label: productsLabel },
+    ...(productsLabel ? [{ value: String(featured.length), label: productsLabel }] : []),
   ];
   return (
     <div className="about-wipe pinned-track" data-pin-phone="off" style={{ "--pin-length": "240svh" } as CSSProperties} {...m.scene("pinned")}>
@@ -101,9 +101,21 @@ export function AboutWipe({ label, person, statement, projects, productsLabel }:
           <p className="about-wipe-words" style={{ "--count": words.length } as CSSProperties}>
             {words.map((word, index) => <span key={`${word}${index}`} style={{ "--n": index } as CSSProperties}>{word} </span>)}
           </p>
-          <ul className="about-wipe-stats">
-            {stats.map((stat, index) => <li key={stat.label} style={{ "--i": index } as CSSProperties}><b>{stat.value}</b><span>{stat.label}</span></li>)}
-          </ul>
+          {/* The rise is staggered by --i (CSS: starts at 55 % + 5 % per step, 25 % long); steps stay under 2.5 so the
+              last item lands by 92 % of the scene. */}
+          {items ? (
+            <div className="about-wipe-notes">
+              {note && <p className="about-wipe-note" style={{ "--i": 0 } as CSSProperties}>{note}</p>}
+              {itemsLabel && <p className="about-wipe-items-label" style={{ "--i": 0.5 } as CSSProperties}>{itemsLabel}</p>}
+              <ul className="about-wipe-items">
+                {items.map((item, index) => <li key={item} style={{ "--i": 1 + index * 0.4 } as CSSProperties}>{item}</li>)}
+              </ul>
+            </div>
+          ) : (
+            <ul className="about-wipe-stats">
+              {stats.map((stat, index) => <li key={stat.label} style={{ "--i": index } as CSSProperties}><b>{stat.value}</b><span>{stat.label}</span></li>)}
+            </ul>
+          )}
         </div>
       </div>
     </div>

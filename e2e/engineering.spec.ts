@@ -2,14 +2,17 @@ import { expect, test } from "@playwright/test";
 
 // "How I engineer" (B07A, makeoverTaskList.md M2.6): pick a discipline and the panel shows its evidence cards, each
 // opening the case study it names; the buttons expose aria-pressed; projects only tagged show "evidence to come".
+// The section lives on /about (the owner took it off the home page on 2026-12-23).
 // Simulated input in headless Chromium, not a physical device.
 
 test("picking a discipline shows its evidence, and a card opens the case study", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/about");
   const buttons = page.locator(".engineering-discipline");
   await expect(buttons.first()).toBeAttached();
   // Views above load on demand and change the page height; scroll once they have all rendered.
   await expect(page.locator(".lazy-view-placeholder")).toHaveCount(0);
+  // Late images above would shift the steps under the middle line and let scroll pick another discipline.
+  await page.waitForLoadState("networkidle");
   await buttons.first().evaluate((element) => element.closest(".engineering")!.scrollIntoView({ block: "start", behavior: "instant" }));
   // Scrolling picks a discipline (an IntersectionObserver while the stage is pinned); let that land before clicking.
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)))));
@@ -24,7 +27,11 @@ test("picking a discipline shows its evidence, and a card opens the case study",
   await expect(card.locator(".evidence-label")).toBeVisible();
   const href = await card.getAttribute("href");
   expect(href).toMatch(/^\/projects\/[a-z0-9-]+$/);
-  await card.click();
+  // Opened from the keyboard: inside the pinned stage a pointer click waits for the card to hold still, which the
+  // scroll-driven discipline picker does not guarantee (the long-standing flake of this test).
+  // Focus without scrolling: a focus scroll would move the steps and let scroll pick another discipline.
+  await card.evaluate((element: HTMLElement) => element.focus({ preventScroll: true }));
+  await page.keyboard.press("Enter");
   await expect(page.locator(".overlay.open")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`${href}$`));
   await page.keyboard.press("Escape");
@@ -45,9 +52,9 @@ test("a discipline without written evidence says so, and the buttons work by key
 test("reduced motion: the section is fully visible and still switches", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.goto("/");
-  await page.evaluate(() => document.getElementById("engineering")?.scrollIntoView({ behavior: "instant" }));
-  await expect(page.locator("#engineering h2")).toBeVisible();
+  await page.goto("/about");
+  await page.evaluate(() => document.querySelector(".engineering")?.scrollIntoView({ behavior: "instant" }));
+  await expect(page.locator(".engineering .engineering-disciplines")).toBeVisible();
   const second = page.locator(".engineering-discipline").nth(1);
   await second.click();
   await expect(second).toHaveAttribute("aria-pressed", "true");

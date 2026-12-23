@@ -1509,7 +1509,7 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .case-zoom-stage { padding:var(--space-64) var(--page-gutter);display:flex;flex-direction:column;gap:var(--space-32); }
 .case-zoom-head { display:flex;justify-content:space-between;align-items:end;gap:var(--space-24); }
 .case-zoom-head h3 { margin:0;max-width:13em;font-size:var(--text-heading);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium); }
-.case-zoom-head p,.stack-fly-label,.about-wipe-label,.experience-plane-period { margin:0;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-muted); }
+.case-zoom-head p,.stack-fly-label,.about-wipe-label,.about-wipe-items-label,.experience-plane-period { margin:0;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-muted); }
 .case-zoom-frame { position:relative;overflow:clip;background:var(--color-dark);color:var(--color-light);padding:var(--space-32); }
 .case-zoom-art { display:block;margin:0 0 var(--space-32); }
 .case-zoom-art .tech-visual { border:0; }
@@ -1549,7 +1549,11 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .about-wipe-stats li { padding-top:var(--space-12);border-top:var(--space-hairline) solid var(--color-ink); }
 .about-wipe-stats b { display:block;font-size:var(--text-heading);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium); }
 .about-wipe-stats span { color:var(--color-muted);font-size:var(--text-small); }
-@media (max-width: 800px) { .about-wipe-stage { grid-template-columns:1fr; } .about-wipe-half { min-height:42svh; } .about-wipe-text { padding:var(--space-32) var(--page-gutter); } .about-wipe-stats { grid-template-columns:1fr; } }
+.about-wipe-notes { display:grid;gap:var(--space-12); }
+.about-wipe-note { margin:0 0 var(--space-12);max-width:52ch;color:var(--color-muted); }
+.about-wipe-items { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--space-24);margin:0;padding:0;list-style:none; }
+.about-wipe-items li { padding:var(--space-12) 0;border-top:var(--space-hairline) solid var(--color-ink); }
+@media (max-width: 800px) { .about-wipe-stage { grid-template-columns:1fr; } .about-wipe-half { min-height:42svh; } .about-wipe-text { padding:var(--space-32) var(--page-gutter); } .about-wipe-stats,.about-wipe-items { grid-template-columns:1fr; } }
 
 /* The camera moves */
 @media (min-width: 801px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
@@ -1639,6 +1643,7 @@ html[data-shared-open] .cs-title-rise { animation:none; }
   .about-wipe-dots { translate:calc(var(--e) * 120px - 60px) 0; }
   .about-wipe-text { padding:14vh 5vw 8vh;gap:5vh; }
   .about-wipe:not([data-offscreen]) .about-wipe-words span { opacity:calc(.14 + .86 * clamp(0, (var(--p) - .18 - .52 * var(--n) / var(--count)) / .05, 1)); }
+  .about-wipe-note,.about-wipe-items-label,.about-wipe-items li,
   .about-wipe-stats li { --in:clamp(0, (var(--p) - .55 - var(--i) * .05) / .25, 1);translate:0 calc((1 - var(--in) * var(--in) * (3 - 2 * var(--in))) * (80px + var(--i) * 50px));opacity:clamp(0, (var(--p) - .55 - var(--i) * .05) / .2, 1); }
 
   /* 7 · Contact, pull-back. The finale is 220 svh with its screen held; --q is the hold's own progress (the scene runs

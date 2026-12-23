@@ -75,30 +75,6 @@
               }
             }
           ]
-        },
-        {
-          "id": "case-zoom",
-          "type": "case_zoom",
-          "props": {
-            "heading": "Open a project and the camera goes through the frame.",
-            "label": "Case study",
-            "factLabels": {
-              "stack": "Stack",
-              "role": "Role"
-            }
-          },
-          "bind": {
-            "project": "content.projects.0",
-            "labels": "content.labels"
-          },
-          "actions": [
-            {
-              "trigger": "onItemOpen",
-              "type": "navigate",
-              "to": "/projects/{$item.metadata.slug}",
-              "overlay": true
-            }
-          ]
         }
       ]
     },
@@ -256,15 +232,6 @@
           }
         },
         {
-          "id": "stack-flythrough",
-          "type": "stack_flythrough",
-          "bind": {
-            "groups": "content.technologies",
-            "label": "content.sections.stack.eyebrow",
-            "title": "content.sections.stack.title"
-          }
-        },
-        {
           "id": "stack-wall",
           "type": "stack_wall",
           "bind": {
@@ -309,54 +276,6 @@
       ]
     },
     {
-      "id": "engineering",
-      "type": "section",
-      "style": {
-        "variant": "engineering"
-      },
-      "props": {
-        "anchor": "engineering"
-      },
-      "children": [
-        {
-          "id": "engineering-header",
-          "type": "section_header",
-          "bind": {
-            "...": "content.sections.engineering"
-          }
-        },
-        {
-          "id": "engineering-matrix",
-          "type": "engineering_matrix",
-          "bind": {
-            "disciplines": "content.disciplines",
-            "projects": "content.projects",
-            "labels": "content.labels",
-            "caption": "content.sections.engineering.title"
-          },
-          "actions": [
-            {
-              "trigger": "onItemOpen",
-              "type": "navigate",
-              "to": "/projects/{$item.metadata.slug}",
-              "overlay": true
-            },
-            {
-              "trigger": "onItemOpen",
-              "type": "track",
-              "event": {
-                "name": "project_open",
-                "projectIndex": "$index"
-              }
-            }
-          ],
-          "props": {
-            "taggedLabel": "Practised in"
-          }
-        }
-      ]
-    },
-    {
       "id": "about",
       "type": "section",
       "style": {
@@ -377,13 +296,14 @@
           "id": "about-wipe",
           "type": "about_wipe",
           "props": {
-            "label": "About",
-            "productsLabel": "products built and shipped"
+            "label": "About"
           },
           "bind": {
             "person": "content.person",
-            "statement": "content.engineeringPrinciples.0.explanation",
-            "projects": "content.projects"
+            "statement": "content.about.description",
+            "note": "content.about.exploration",
+            "itemsLabel": "content.about.interestsLabel",
+            "items": "content.about.interests"
           }
         },
         {
