@@ -3812,3 +3812,31 @@ Checks: tsc; unit 140/141 (the known CRLF checkout of migration 0001); build; ux
 its pinned panel, no wheel involved). Glide measured in headless Chromium (one notch settles in about 450 ms, a key
 press stops it); physical wheel, trackpad and phones not verified.
 
+## 2026-12-23 — Home page sections cut (owner approved; new baseline 2026-12-23)
+
+The owner asked for an audit of duplicate sections and approved every recommended cut: "Apply all cuts".
+
+### Removed
+
+- Home: the case-study zoom (`case_zoom`), which repeated the first project's panel, with a heading that described the
+  animation rather than the work.
+- Home: the stack fly-through (`stack_flythrough`); the stack matrix below it lists the same 33 tools under the same
+  title.
+- Home: "Every layer, with evidence" (`engineering_matrix`). It stays on `/about`. This is the one locked part
+  removed, so the baseline moves to `baseline/2026-12-23.json` (the 2026-12-06 file stays as a record).
+- FounderX is hidden (`metadata.hidden` in `portfolio.json`) until it has a summary, stack and result; it was an empty
+  panel with placeholder art. Unhide it in the dashboard or the file. If the site is published from the dashboard, set
+  the same flag there.
+
+### Changed
+
+- Home About scene: the statement is the About description, followed by "Currently deepening…" and the areas being
+  explored, instead of project figures shown for the third time. `about_wipe` gains optional `note`, `itemsLabel` and
+  `items`; `projects` and `productsLabel` become optional and behave as before when given.
+- Tests: the engineering e2e and the matrix render test use `/about`; content tests no longer assume every project is
+  shown.
+
+### Preserved
+
+- All block types stay registered; `/about` keeps the engineering matrix and stack; services, experience, principles
+  and education unchanged.

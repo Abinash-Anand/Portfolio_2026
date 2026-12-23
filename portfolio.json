@@ -837,7 +837,8 @@
         "schemaVersion": 1,
         "title": "FounderX",
         "order": 4,
-        "disciplines": []
+        "disciplines": [],
+        "hidden": true
       },
       "repositoryUrl": "https://github.com/Abinash-Anand/FounderX",
       "liveUrl": null

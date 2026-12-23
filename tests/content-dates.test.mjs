@@ -51,7 +51,9 @@ test("the repository content is schemaVersion 3, and the site shows newest first
 });
 
 test("the v2 → v3 upgrade reproduces the rendered text, and is a no-op on v3", () => {
+  // The upgrade is checked with every project shown (a hidden project is left out of rendered text by design).
   const v3 = read("portfolio.json");
+  for (const project of v3.projects) delete project.metadata.hidden;
   const v2 = { ...v3, schemaVersion: 2,
     experience: v3.experience.map(({ start, end, technologies, ...rest }) => ({ ...rest, period: formatPeriod(start, end, labels), tech: technologies.join(" · ") })),
     education: v3.education.map(({ start, end, endIsExpected, ...rest }) => ({ ...rest, yearStart: start, yearEnd: end })),

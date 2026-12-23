@@ -58,6 +58,13 @@ Agents never ask for database URLs, R2 keys or dashboard sign-ins (AGENTS.md).
 - Compare later work: `git diff baseline-2026-12-06 -- src config`.
 - To restore, open a pull request that reverts to the tag. Never force-push `main`.
 
+## Baseline 2026-12-23
+
+The owner approved the home page cuts from the section audit on 2026-12-23 ("Apply all cuts"). Removed from the
+locked inventory: `engineering_matrix` on the home page (it stays on `/about`). Everything else in 2026-12-06 is kept;
+the rest of the difference is additions. Inventory `baseline/2026-12-23.json`; tag `baseline-2026-12-23` on the merge
+commit. Migration hashes in it are of the committed (LF) files.
+
 ## Changing the baseline
 
 When the owner approves removing or replacing something, or accepts a new version as the next baseline:
