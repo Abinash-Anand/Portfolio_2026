@@ -1199,6 +1199,47 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 .hero-action:hover { transform:translateY(-2px); }
 .hero-action-primary { background:var(--color-ink); color:var(--color-paper); }
 .hero-action:focus-visible { outline:var(--space-2) solid var(--color-ink); outline-offset:var(--space-4); }
+
+/* Cinematic hero (design B, 2026-12-23, owner choice): the black-and-white atrium photo fills the first screen under a
+   dark veil; the statement and actions in its upper left, the summary and three sourced results at the lower right.
+   Phones: the photo fills the first screen, the statement at its top and the actions at its foot; the proof follows on dark. */
+.hero-cine .hero-sticky { background:var(--color-dark);color:var(--color-light);border-bottom:0; }
+.hero-cine-stage { position:relative;height:100%;min-height:100svh; }
+.hero-cine-frame { position:absolute;inset:0;overflow:hidden; }
+.hero-cine-frame picture { display:contents; }
+.hero-cine-photo { position:absolute;inset:calc(-1 * var(--space-64)) 0 0;width:100%;height:calc(100% + var(--space-64));object-fit:cover;object-position:50% 76%;transform-origin:50% 42%; }
+.hero-cine-veil { position:absolute;inset:0;background:color-mix(in srgb, var(--color-dark) 52%, transparent); }
+.hero-cine-copy { position:absolute;z-index:1;top:calc(var(--space-64) + 9vh);left:var(--page-gutter);width:min(52vw, 820px);display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-24); }
+.hero-cine-eyebrow { margin:0;display:flex;align-items:center;gap:var(--space-10);font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-gray-214); }
+.hero-cine-eyebrow i { flex-shrink:0;width:var(--space-8);height:var(--space-8);border-radius:var(--radius-round);background:var(--color-accent); }
+.hero-cine-title { margin:0;font-size:var(--text-title);line-height:var(--leading-98);letter-spacing:var(--tracking-neg-45);font-weight:var(--font-weight-medium); }
+.hero-cine-actions { margin-top:var(--space-8); }
+.hero-cine .hero-action { border-color:var(--color-light);color:var(--color-light); }
+.hero-cine .hero-action-primary { background:var(--color-light);color:var(--color-ink); }
+.hero-cine .hero-action:focus-visible,.hero-cine-cue:focus-visible { outline-color:var(--color-light); }
+.hero-cine-proof { position:absolute;z-index:1;right:var(--page-gutter);bottom:calc(var(--space-48) + 2vh);width:min(30vw, 400px);display:flex;flex-direction:column;gap:var(--space-20); }
+.hero-cine-summary { margin:0;font-size:var(--text-body);line-height:var(--leading-155);color:var(--color-gray-214); }
+.hero-cine-results { margin:0;padding:0;list-style:none; }
+.hero-cine-results li { display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-16);padding:var(--space-12) 0;border-top:var(--space-hairline) solid color-mix(in srgb, var(--color-light) 40%, transparent); }
+.hero-cine-results li:last-child { border-bottom:var(--space-hairline) solid color-mix(in srgb, var(--color-light) 40%, transparent); }
+.hero-cine-results b { font-size:var(--text-heading);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-30);font-weight:var(--font-weight-medium); }
+.hero-cine-results span { font-size:var(--text-small);line-height:var(--leading-145);text-align:right;color:var(--color-light); }
+.hero-cine-results small { display:block;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;color:var(--color-gray-214); }
+.hero-cine-cue { z-index:1;left:var(--page-gutter);right:auto;color:var(--color-light); }
+/* The fixed bar is see-through at the top of the page; over the dark photo its text turns light. */
+body:has(.hero-cine) .nav:not(.nav--scrolled) { color:var(--color-light); }
+/* Phones, and screens too short for the two corners: one column. */
+@media (max-width: 800px), (max-height: 559px) {
+  .hero-cine-stage { height:auto;min-height:0; }
+  /* The statement over the dark ceiling, the actions over the floor: the person stays visible between them. */
+  .hero-cine-frame { position:relative;min-height:100svh;display:flex; }
+  .hero-cine-copy { position:relative;top:auto;left:auto;width:auto;flex:1;gap:var(--space-16);padding:calc(var(--space-64) + var(--space-24)) var(--page-gutter) var(--space-32); }
+  .hero-cine-actions { margin-top:auto; }
+  .hero-cine-title { font-size:var(--text-display-phone); }
+  .hero-cine-proof { position:static;width:auto;padding:var(--space-32) var(--page-gutter) var(--space-48); }
+  .hero-cine-cue { display:none; }
+  .hero-cine + .projects { margin-top:0; }
+}
 /* Laptops 860 px tall and less: the title and portrait scale with the screen height, so the actions stay on the first
    screen and the portrait's location label clears the navbar (it ran under the bar at 768 px and less before). */
 @media (min-width: 801px) and (max-height: 860px) { .hero-title { font-size:var(--text-title-short); } .hero-portrait-zone { width:min(27vw,420px,36vh); } .hero-summary { margin-top:var(--space-16); } .hero-actions { margin-top:var(--space-16); gap:var(--space-8); } }
@@ -1580,6 +1621,15 @@ html[data-shared-open] .cs-title-rise { animation:none; }
   .hero .scroll-cue.scroll-layer { opacity:calc(1 - clamp(0, var(--p) / .12, 1)); }
   .hero-iris { display:grid;place-items:center;position:absolute;z-index:4;inset:0;background:var(--color-dark);color:var(--color-light);clip-path:circle(calc(var(--iris) * var(--iris) * (3 - 2 * var(--iris)) * 150%) at 62% 40%); }
   .hero-iris p { --in:clamp(0, (var(--p) - .68) / .32, 1);margin:0;padding:0 5vw;text-align:center;font-size:var(--text-display);line-height:var(--leading-92);letter-spacing:var(--tracking-neg-50);font-weight:var(--font-weight-medium);scale:calc(1.6 - var(--in) * var(--in) * (3 - 2 * var(--in)) * .6);opacity:clamp(0, (var(--p) - .66) / .24, 1); }
+  /* 1b · Cinematic hero (design B): the photo pushes in ×1.5 towards the atrium's centre by 62 %; the eyebrow and actions
+     lift and fade by 35 %; the lines rise away in turn and are gone by about 45 % (top line first); the proof sinks and fades; the dark iris opens
+     from the middle of the photo onto the Products line. */
+  .hero-cine .hero-cine-photo.scroll-layer { transform:scale(calc(1.04 + var(--push-e) * .5)); }
+  .hero-cine .hero-cine-line { translate:0 calc(var(--lines-e) * (-34vh + var(--i) * 7vh));opacity:calc(1 - clamp(0, (var(--p) - .06 - var(--i) * .05) / .26, 1)); }
+  .hero-cine .hero-cine-eyebrow,.hero-cine .hero-cine-actions { translate:0 calc(var(--fade) * -64px);opacity:calc(1 - var(--fade)); }
+  .hero-cine .hero-cine-proof { translate:0 calc(var(--fade) * 96px);opacity:calc(1 - var(--fade)); }
+  .hero-cine .hero-cine-cue { opacity:calc(1 - clamp(0, var(--p) / .12, 1)); }
+  .hero-cine .hero-iris { clip-path:circle(calc(var(--iris) * var(--iris) * (3 - 2 * var(--iris)) * 150%) at 50% 46%); }
 
   /* 2 · Products, horizontal dolly (110 svh per project + 90). The track travels left by its own overflow; each title runs
      ahead of its panel (60 vw per full travel, at rest when its panel is centred); films drift ±3.5 % against their windows; the outline word slides 76 vw the other
