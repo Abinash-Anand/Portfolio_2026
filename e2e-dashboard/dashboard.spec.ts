@@ -400,7 +400,8 @@ test("preview renders the real site from drafts", async () => {
   const preview = await context.newPage();
   await preview.goto("/admin/preview.html");
   // Home shows projects as scenes since the makeover (M2.2); the titles are the scenes' titles.
-  await expect(preview.locator(".project-scene-title-text")).toHaveText(["SynthGraph", "ParkRabbit", "Eber", "FounderX", "Field Notes"], { ignoreCase: true });
+  const scenes = [["synthgraph", "SynthGraph"], ["parkrabbit", "ParkRabbit"], ["eber-app", "Eber"], ["founderx", "FounderX"], ["field-notes", "Field Notes"]];
+  await expect(preview.locator(".project-scene-title-text")).toHaveText(scenes.filter(([slug]) => shown(slug)).map(([, title]) => title), { ignoreCase: true });
   await preview.close();
 });
 
