@@ -91,7 +91,9 @@ test("drafts are private until publish; invalid content is refused with the fiel
   const after = (await build()).body;
   assert.notEqual(after.source.hash, before);
   const portfolio = createPortfolioRepository(after.document).getPortfolio();
-  assert.deepEqual(portfolio.projects.map((project) => project.metadata.slug), ["synthgraph", "parkrabbit", "eber-app", "founderx", "new-product"]);
+  // Hidden projects (metadata.hidden in portfolio.json) are left out of the site.
+  const shown = (slug: string) => !realDocument.projects.find((project: { slug: string }) => project.slug === slug)?.metadata.hidden;
+  assert.deepEqual(portfolio.projects.map((project) => project.metadata.slug), ["synthgraph", "parkrabbit", "eber-app", "founderx", "new-product"].filter(shown));
   assert.equal(portfolio.footer.statement, "Built with care.");
   assert.equal(portfolio.projects.at(-1)!.metadata.liveUrl, "https://example-live.dev");
   assert.equal((await owner.request("GET", "/admin/overview")).body.pendingChanges, 0);
