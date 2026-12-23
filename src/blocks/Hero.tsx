@@ -38,7 +38,9 @@ export { featuredHeroProjects } from "./featuredProjects.ts";
 // The editorial hero (B01, makeoverTaskList.md M2.1): a pinned, scrubbed scene 180 svh long (src/primitives/PinnedScene.tsx
 // markup: the engine reads it the same way). The statement's lines rise in turn on arrival; 20–60 % of the pin the
 // portrait separates from its plates (plates 0.6×, portrait 1.15×, 40 px apart) while the grid drifts back; 60–100 %
-// the stage settles to 0.92 and darkens a little as the Products sheet rises over it. Phones keep the stacked layout
+// the stage settles to 0.92 and darkens a little as the Products sheet rises over it. Depth pass (2026-12-23): from 20 %
+// the copy peels away in layers (eyebrow and the top line fastest, each line below a little slower, the summary and
+// actions slowest), so the headline fans open as it leaves; the grid sinks further back and the portrait lifts more. Phones keep the stacked layout
 // without the pin (it is taller than one screen there); the same layers still move.
 function EditorialHero({ anchor, person: profile, scrollCue, contact, workCta, actions }: BlockProps<z.infer<typeof editorialProps>>) {
   const m = useMotion();
@@ -47,15 +49,15 @@ function EditorialHero({ anchor, person: profile, scrollCue, contact, workCta, a
     <section className="hero pinned-track" id={anchor} data-pin-phone="off" style={style} {...m.scene("pinned")}>
       <div className="hero-sticky pinned-stage">
         <div className="hero-stage scroll-layer" {...m.layer({ scale: "0:1, .6:1, 1:.92", damping: "1" })}>
-          <div className="hero-grid scroll-layer" {...m.layer({ y: "0:0, .2:0, .6:-30, 1:-40", scale: "0:1, .2:1, .6:.96, 1:.94", damping: "0.13", phone: "0.6" })} aria-hidden="true" />
+          <div className="hero-grid scroll-layer" {...m.layer({ y: "0:0, .2:0, .6:-70, 1:-110", scale: "0:1, .2:1, .6:.94, 1:.9", damping: "0.13", phone: "0.6" })} aria-hidden="true" />
           <div className="hero-copy">
-            <p className="hero-eyebrow">{profile.role}</p>
+            <p className="hero-eyebrow scroll-layer" {...m.layer({ y: "0:0, .2:0, 1:-60" })}>{profile.role}</p>
             <h1 className="hero-title type-parallax" style={{ "--hero-chars": Math.max(8, ...profile.statement.split("\n").map((line) => line.trim().length)) } as CSSProperties}>
-              {profile.statement.split("\n").map((line, index) => <span key={line} className="hero-line" style={{ "--i": index } as CSSProperties}><span>{line}</span></span>)}
+              {profile.statement.split("\n").map((line, index) => <span key={line} className="hero-line scroll-layer" style={{ "--i": index } as CSSProperties} {...m.layer({ y: `0:0, .2:0, 1:${-Math.max(16, 56 - index * 12)}` })}><span>{line}</span></span>)}
             </h1>
-            <p className="hero-summary">{profile.summary}</p>
+            <p className="hero-summary scroll-layer" {...m.layer({ y: "0:0, .2:0, 1:-22" })}>{profile.summary}</p>
             {(workCta || contact) && (
-              <div className="hero-actions">
+              <div className="hero-actions scroll-layer" {...m.layer({ y: "0:0, .2:0, 1:-12" })}>
                 {contact && <p className="hero-status"><i aria-hidden="true" />{contact.availability}</p>}
                 <div className="hero-actions-row">
                   {workCta && <a className="hero-action hero-action-primary" href={`#${workCta.section}`}>{workCta.label} <span aria-hidden="true">↓</span></a>}
@@ -68,9 +70,9 @@ function EditorialHero({ anchor, person: profile, scrollCue, contact, workCta, a
             <div className="hero-portrait">
               <span className="hero-portrait-plate hero-portrait-plate-top scroll-layer" {...m.layer({ x: "0:0, .2:0, .6:-20, 1:-20", y: "0:0, .2:0, .6:-24, 1:-24", damping: "0.14" })} aria-hidden="true" />
               <span className="hero-portrait-plate hero-portrait-plate-bottom scroll-layer" {...m.layer({ x: "0:0, .2:0, .6:-20, 1:-20", y: "0:0, .2:0, .6:-24, 1:-24", damping: "0.145" })} aria-hidden="true" />
-              <img className="hero-portrait-image scroll-layer" {...m.layer({ x: "0:0, .2:0, .6:20, 1:20", y: "0:0, .2:0, .6:-46, 1:-46", pointer: "8", damping: "0.16", phone: "1" })} src={profile.portrait} alt={profile.name} />
+              <img className="hero-portrait-image scroll-layer" {...m.layer({ x: "0:0, .2:0, .6:24, 1:28", y: "0:0, .2:0, .6:-46, 1:-60", pointer: "14", damping: "0.16", phone: "1" })} src={profile.portrait} alt={profile.name} />
             </div>
-            <div className="hero-meta">
+            <div className="hero-meta scroll-layer" {...m.layer({ y: "0:0, .2:0, 1:-40" })}>
               <span className="hero-meta-location">{profile.location}</span>
               <span className="hero-meta-connector" aria-hidden="true" />
               <span className="hero-meta-name">{profile.name}</span>

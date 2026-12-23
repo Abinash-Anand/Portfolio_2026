@@ -3714,3 +3714,36 @@ size, needed six lines and pushed the summary and buttons below the first screen
   during the scroll.
 
 Checks: tsc; unit 140; e2e 133; ux:check clean (JS 126.1 KB). Headless Chromium only.
+
+## 2026-12-23 — Smoother scrolling and deeper parallax
+
+The owner asked for scrolling to feel smooth instead of jittery and flickery, and for much more parallax. Details,
+measurements and every new value are in `MOTION_SYSTEM.md`, "Scroll smoothness and depth pass".
+
+### Fixed
+
+- Scroll stutter. The engine wrote the page-progress variable on `<html>`, which restyled the whole document (about
+  1,250 elements) on every scroll frame. It is now written on the progress line. In a 4× CPU-slowed wheel benchmark,
+  style work fell from 8.6 s to 0.95 s and frames over 50 ms from about 80 to 0–3.
+- Every scroll layer carried `filter: blur(0px)`; only layers that animate blur keep a filter now.
+- The stack matrix's endless trace pulse paused off screen (the engine marks far-off scenes `data-offscreen`).
+- The matrix plane's transform transition, restarted on every scroll frame, made it trail the page; removed.
+- The scroll position for Back/Forward is saved when scrolling pauses (and before clicks and on leaving the page),
+  not with `history.replaceState` on every frame, which Safari limits to about 100 calls in 10 s.
+
+### Changed
+
+- More depth through the same engine and layers: the hero copy peels away in layers as the hero leaves; section and
+  page headers move on three planes; project scenes keep moving through their hold (title drift, rising cover, the film
+  moving inside its frame, staggered copy rows); a deeper matrix tilt on wide screens; window parallax in case-study and
+  event cover frames; stronger travel in services, project list rows and the contact finale.
+
+### Preserved
+
+- Native scrolling (no smooth-scroll library, no scroll hijacking), one animation loop, transform ownership, the 60 px
+  structural ceiling with no scale or rotate on content, and reduced motion (nothing in view moves).
+
+Checks: tsc; unit 139/140 (the one failure is the known CRLF checkout of migration 0001, unrelated); e2e 131–132 of
+133 across two runs; the failures were `project-routes` "a direct link … first home source" (flaky under parallel
+load: it fails 6/18 on the unchanged code too) and once `engineering` "picking a discipline", which passed on rerun;
+ux:check clean. Headless Chromium only; physical wheel, trackpad and phones not verified.
