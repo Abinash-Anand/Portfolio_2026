@@ -1458,32 +1458,195 @@ html[data-shared-open] .cs-title-rise { animation:none; }
   .hero-portrait-zone { width:var(--hero-portrait-w);bottom:5vh; }
 }
 
-/* Cinematic pass (2026-12-23; the owner approved the cinematic prototype). Each pinned scene is a camera move driven by
-   its own --scene-progress (written by the shared scene engine; nothing here runs its own loop). Only where the pins
-   are live: wide screens, at least 560 px tall, motion allowed. Everywhere else the ghost planes are not
-   drawn and the page is the depth pass above. The CSS `translate`/`scale` properties compose with the engine's
-   `transform`, so the scroll layers keep their own keyframes.
-   Hero, camera push: from 20 % of the pin the headline lines fly apart (alternate sides, top line furthest), the
-   eyebrow, summary, actions and meta fade, the portrait pushes in to 2.8× towards the centre, an outline of the role
-   slides across behind, all while the Products sheet rises over the stage.
-   Products, zoom-through: the frame arrives from 1.45× below and leaves at 0.62×, the title sweeps in from the right
-   edge and lifts away faster than the copy as the scene ends, and an outline project number, rising from under the frame, travels the other way
-   behind it (the engine's transform applies after the 3.4× scale, so its keyframes are small).
-   Experience, depth planes: the active year in outline far behind, at its own slow speed.
-   Contact, pull-back: the headline lands from 2.2×, the grid recedes from 2×. */
-.hero-ghost,.project-scene-ghost,.experience-ghost { display:none; }
-@media (min-width: 801px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
-  .project-scene-ghost,.experience-ghost { display:block;position:absolute;z-index:-1;top:50%;right:var(--page-gutter);font-size:var(--text-display);line-height:var(--leading-90);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium);color:transparent;-webkit-text-stroke:var(--space-hairline) var(--color-line);pointer-events:none;user-select:none;translate:0 -50%;transform-origin:100% 50%; }
-  .project-scene-ghost { top:auto;bottom:0;translate:0 30%;scale:3.4;transform-origin:100% 100%; }
-  .experience-ghost { scale:3; }
+/* Cinematic scenes (2026-12-23; the owner's approved cinematic prototype, implemented scene for scene). Every pinned
+   scene is one camera move driven by its own --scene-progress, written by the shared scene engine: nothing here runs a
+   loop and scrolling stays native. A move is "from progress a to b", eased with smoothstep in CSS:
+   --t: clamp(0, (p - a) / (b - a), 1); eased = t * t * (3 - 2t). The moves run only where the pins are live (at least
+   801 px wide and 560 px tall, motion allowed); everywhere else the same markup is a still, stacked section.
+   The CSS `translate` and `scale` properties compose with the engine's `transform`; where a move replaces a layer's
+   transform it sets `transform` itself. */
+
+/* Still layouts (phones, short screens, reduced motion) */
+.hero-ghost,.hero-iris { display:none; }
+.project-dolly,.case-zoom,.experience-planes,.stack-fly,.about-wipe { margin-inline:calc(var(--page-gutter) * -1); }
+.project-dolly { border-top:0;background:var(--color-dark);color:var(--color-light); }
+.project-dolly-stage { padding:var(--space-64) var(--page-gutter); }
+.project-dolly-backword,.project-dolly-rail,.project-dolly-count { display:none; }
+.project-dolly-track { display:flex;flex-direction:column;gap:var(--space-64); }
+.project-panel { display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:var(--space-48);align-items:center; }
+.project-panel .project-scene-meta { color:var(--color-gray-163); }
+.project-panel-title { position:relative;z-index:2;margin:var(--space-16) 0 0;font-size:var(--text-title);line-height:var(--leading-86);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium);text-transform:uppercase;white-space:nowrap; }
+.project-panel-title a { color:inherit; }
+.project-panel-title a:focus-visible { outline:var(--space-2) solid var(--color-light);outline-offset:var(--space-4); }
+.project-panel-outcome { margin:var(--space-22) 0;max-width:20em;font-size:var(--text-lead);line-height:var(--leading-130); }
+.project-panel-stat { display:flex;align-items:baseline;gap:var(--space-14);margin:0;padding-top:var(--space-16);border-top:var(--space-hairline) solid var(--color-gray-74); }
+.project-panel-stat b { font-size:var(--text-heading);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium);color:var(--color-accent); }
+.project-panel-stat span { max-width:16em;color:var(--color-gray-183); }
+.project-panel-tags { display:flex;flex-wrap:wrap;gap:var(--space-6);margin:var(--space-18) 0 0;padding:0;list-style:none; }
+.project-panel-tags li { padding:var(--space-4) var(--space-8);border:var(--space-hairline) solid var(--color-gray-74);font-size:var(--text-action);letter-spacing:var(--tracking-100);text-transform:uppercase; }
+.project-panel-actions { display:flex;flex-wrap:wrap;gap:var(--space-8);margin-top:var(--space-24); }
+.project-panel .project-scene-cta { background:var(--color-light);color:var(--color-ink); }
+.project-panel .project-scene-link { color:var(--color-light);border-color:var(--color-gray-74); }
+.project-panel .project-scene-cta:focus-visible,.project-panel .project-scene-link:focus-visible { outline-color:var(--color-light); }
+.project-panel-window .frame { background:var(--color-surface-deep);border-color:var(--color-gray-63); }
+.project-panel-window .frame-bar { background:var(--color-gray-56);border-color:var(--color-gray-63); }
+.project-panel-window .frame-label { color:var(--color-gray-183); }
+.project-panel-window .frame-bar i { background:var(--color-gray-85); }
+.project-panel-window .frame-media { overflow:clip;aspect-ratio:16/10; }
+.project-panel-film { display:block;width:120%;height:100%;margin-left:-10%; }
+.project-panel-film .project-scene-media,.project-panel-film .project-scene-drawing { width:100%;height:100%;aspect-ratio:auto; }
+.project-panel-film .tech-visual,.case-zoom-art .tech-visual { background:transparent;color:var(--color-light); }
+.project-panel-film .pipeline i,.case-zoom-art .pipeline i { border-color:var(--color-surface-deep); }
+.case-zoom-art .pipeline i { border-color:var(--color-dark); }
+.project-panel-film .pipeline i:first-child,.case-zoom-art .pipeline i:first-child,.project-panel-film .nodes i:nth-child(3),.project-panel-film .radar i:nth-child(2) { background:var(--color-accent); }
+.project-panel-film .retrieval span,.case-zoom-art .retrieval span { background:var(--color-surface-deep); }
+@media (max-width: 800px) {
+  .project-dolly-stage { padding:var(--space-48) var(--page-gutter); }
+  .project-panel { grid-template-columns:1fr;gap:var(--space-20); }
+  .project-panel-title { --panel-title-size:min(var(--text-title), 11.5vw);white-space:normal;font-size:var(--panel-title-size); }
 }
-@media (min-width: 1100px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
-  .hero { --hero-out:clamp(0, (var(--scene-progress, 0) - .2) / .6, 1); }
-  .hero-line { --dir:-1;translate:calc(var(--hero-out) * var(--hero-out) * var(--dir) * (36vw - var(--i, 0) * 5vw)) 0; }
-  .hero-line:nth-child(even) { --dir:1; }
-  .hero-eyebrow,.hero-summary,.hero-actions,.hero-meta,.scroll-cue { opacity:calc(1 - var(--hero-out) * 1.8); }
-  .hero-portrait { translate:calc(var(--hero-out) * -22vw) calc(var(--hero-out) * 6vh);scale:calc(1 + var(--hero-out) * var(--hero-out) * 1.8);transform-origin:50% 40%; }
-  .hero-portrait-plate { opacity:calc(1 - var(--hero-out) * 2.2); }
-  .hero-grid { scale:calc(1 + var(--hero-out) * .9);opacity:calc(.24 * (1 - var(--hero-out))); }
-  .hero-ghost { display:block;position:absolute;z-index:-1;left:0;top:62%;font-size:var(--text-display);line-height:var(--leading-90);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium);text-transform:uppercase;white-space:nowrap;color:transparent;-webkit-text-stroke:var(--space-hairline) var(--color-line);pointer-events:none;user-select:none;opacity:calc(var(--hero-out) * 2);scale:2.4;transform-origin:0 50%;translate:calc(12vw - var(--hero-out) * 60vw) 0; }
+
+.case-zoom-stage { padding:var(--space-64) var(--page-gutter);display:flex;flex-direction:column;gap:var(--space-32); }
+.case-zoom-head { display:flex;justify-content:space-between;align-items:end;gap:var(--space-24); }
+.case-zoom-head h3 { margin:0;max-width:13em;font-size:var(--text-heading);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium); }
+.case-zoom-head p,.stack-fly-label,.about-wipe-label,.experience-plane-period { margin:0;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-muted); }
+.case-zoom-frame { position:relative;overflow:clip;background:var(--color-dark);color:var(--color-light);padding:var(--space-32); }
+.case-zoom-art { display:block;margin:0 0 var(--space-32); }
+.case-zoom-art .tech-visual { border:0; }
+.case-zoom-over { display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--space-48);align-items:end; }
+.case-zoom-title { margin:0;font-size:var(--text-title);line-height:var(--leading-95);letter-spacing:var(--tracking-neg-45);font-weight:var(--font-weight-medium); }
+.case-zoom-title a { color:inherit; }
+.case-zoom-title a:focus-visible { outline:var(--space-2) solid var(--color-light);outline-offset:var(--space-4); }
+.case-zoom-facts { display:grid;gap:var(--space-10);margin:0;padding:0;list-style:none; }
+.case-zoom-facts li { display:flex;justify-content:space-between;gap:var(--space-16);padding-top:var(--space-10);border-top:var(--space-hairline) solid var(--color-gray-74); }
+.case-zoom-facts b { font-weight:var(--font-weight-medium);color:var(--color-accent);text-align:right; }
+@media (max-width: 800px) { .case-zoom-head { flex-direction:column;align-items:start; } .case-zoom-over { grid-template-columns:1fr; } .case-zoom-frame { padding:var(--space-20); } .case-zoom-title { --case-title-size:min(var(--text-title), 10vw);font-size:var(--case-title-size); } }
+
+.experience-planes-stage { display:block;padding:0 var(--page-gutter); }
+.experience-plane-far,.experience-plane-mid { display:none; }
+.experience-plane-near { display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--space-16);margin:0;padding:0;list-style:none; }
+.experience-plane-card { position:relative;background:var(--color-tile);border:var(--space-hairline) solid var(--color-ink);padding:var(--space-28);box-shadow:var(--shadow-preview); }
+.experience-plane-card h3 { margin:var(--space-14) 0 0;font-size:var(--text-subhead);line-height:var(--leading-110);letter-spacing:var(--tracking-neg-20);font-weight:var(--font-weight-medium); }
+.experience-plane-card > b { display:block;margin-top:var(--space-18);font-weight:var(--font-weight-medium); }
+.experience-plane-card .experience-panel-expand { margin-top:var(--space-20); }
+@media (max-width: 800px), (prefers-reduced-motion: reduce) { .experience-planes { display:none; } }
+
+.stack-fly { background:var(--color-dark);color:var(--color-light); }
+.stack-fly-stage { padding:var(--space-64) var(--page-gutter);display:flex;flex-direction:column;gap:var(--space-24); }
+.stack-fly-label { color:var(--color-gray-163); }
+.stack-fly-camera { display:flex;flex-wrap:wrap;gap:var(--space-6);margin:0;padding:0;list-style:none; }
+.stack-fly-tile { padding:var(--space-14) var(--space-18);border:var(--space-hairline) solid var(--color-gray-74);background:var(--color-surface-deep);white-space:nowrap;font-size:var(--text-lead);font-weight:var(--font-weight-medium); }
+.stack-fly-tile[data-core] { border-color:var(--color-accent);color:var(--color-light); }
+.stack-fly-line { margin:0;max-width:16em;font-size:var(--text-title);line-height:var(--leading-95);letter-spacing:var(--tracking-neg-50);font-weight:var(--font-weight-medium); }
+
+.about-wipe-stage { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);background:var(--color-paper); }
+.about-wipe-half { position:relative;overflow:clip;background:var(--color-tile);min-height:60svh; }
+.about-wipe-half img { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%; }
+.about-wipe-dots { position:absolute;inset:-10%;background:radial-gradient(circle,var(--color-ink) 1.1px,transparent 1.6px) 0 0 / 9px 9px;mask-image:linear-gradient(90deg,transparent 35%,var(--color-mask) 80%);opacity:.55;pointer-events:none; }
+.about-wipe-text { padding:var(--space-96) var(--page-gutter) var(--space-64);display:flex;flex-direction:column;justify-content:center;gap:var(--space-48); }
+.about-wipe-words { margin:0;font-size:var(--text-heading);line-height:var(--leading-110);letter-spacing:var(--tracking-neg-30);font-weight:var(--font-weight-medium); }
+.about-wipe-stats { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-24);margin:0;padding:0;list-style:none; }
+.about-wipe-stats li { padding-top:var(--space-12);border-top:var(--space-hairline) solid var(--color-ink); }
+.about-wipe-stats b { display:block;font-size:var(--text-heading);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium); }
+.about-wipe-stats span { color:var(--color-muted);font-size:var(--text-small); }
+@media (max-width: 800px) { .about-wipe-stage { grid-template-columns:1fr; } .about-wipe-half { min-height:42svh; } .about-wipe-text { padding:var(--space-32) var(--page-gutter); } .about-wipe-stats { grid-template-columns:1fr; } }
+
+/* The camera moves */
+@media (min-width: 801px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .project-dolly-stage,.case-zoom-stage,.experience-planes-stage,.stack-fly-stage { padding:0; }
+  .projects > .section-header:has(+ .project-dolly) { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
+  .section-header + .stack-fly .stack-fly-label { display:none; }
+  .hero + .projects:has(> .project-dolly) { margin-top:0;padding-top:0;background:var(--color-dark);border-bottom-color:var(--color-gray-58); }
+
+  /* 1 · Hero, camera push (pin 260 svh). Grid ×1.8 and fades by 70 %; the outline word slides 40 vw left; eyebrow and
+     summary lift and fade; the three lines fly apart (−40, +34, −28 vw by 75 %, fading 25–70 %); the plate drifts;
+     the portrait pushes in ×2.2 towards the centre by 62 %; from 60 % a dark iris opens out of it onto the Products line. */
+  .hero { --p:var(--scene-progress, 0);--e:calc(var(--p) * var(--p) * (3 - 2 * var(--p)));--fade:clamp(0, var(--p) / .35, 1);--lines:clamp(0, var(--p) / .75, 1);--lines-e:calc(var(--lines) * var(--lines) * (3 - 2 * var(--lines)));--push:clamp(0, var(--p) / .62, 1);--push-e:calc(var(--push) * var(--push) * (3 - 2 * var(--push)));--iris:clamp(0, (var(--p) - .6) / .4, 1); }
+  .hero .hero-stage.scroll-layer { transform:none; }
+  .hero .hero-shade { display:none; }
+  .hero .hero-grid.scroll-layer { transform:scale(calc(1 + var(--e) * .8));opacity:calc(.24 * (1 - clamp(0, var(--p) / .7, 1))); }
+  .hero-ghost { display:block;position:absolute;z-index:-1;left:4vw;bottom:-4vh;font-size:var(--text-display);line-height:var(--leading-83);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-semibold);white-space:nowrap;color:transparent;-webkit-text-stroke:var(--space-hairline) var(--color-gray-207);pointer-events:none;user-select:none;scale:3.3;transform-origin:0 100%;translate:calc(var(--e) * -40vw) 0; }
+  .hero .hero-eyebrow.scroll-layer { transform:translateY(calc(clamp(0, var(--p) / .5, 1) * -140px));opacity:calc(1 - var(--fade)); }
+  .hero .hero-line.scroll-layer { --dir:-40vw;transform:translateX(calc(var(--lines-e) * var(--dir)));opacity:calc(1 - clamp(0, (var(--p) - .25) / .45, 1)); }
+  .hero .hero-line.scroll-layer:nth-child(2) { --dir:34vw; }
+  .hero .hero-line.scroll-layer:nth-child(3) { --dir:-28vw; }
+  .hero .hero-summary.scroll-layer,.hero .hero-actions.scroll-layer,.hero .hero-meta.scroll-layer { transform:translateY(calc(clamp(0, var(--p) / .6, 1) * -220px));opacity:calc(1 - var(--fade)); }
+  .hero .hero-portrait-plate.scroll-layer { transform:translate(calc(clamp(0, var(--p) / .7, 1) * -8vw), calc(clamp(0, var(--p) / .7, 1) * -30vh)); }
+  .hero .hero-portrait-image.scroll-layer { transform:translate(calc(var(--push-e) * -24vw), calc(var(--push-e) * -14vh)) scale(calc(1 + var(--push-e) * 1.2)); }
+  .hero .scroll-cue.scroll-layer { opacity:calc(1 - clamp(0, var(--p) / .12, 1)); }
+  .hero-iris { display:grid;place-items:center;position:absolute;z-index:4;inset:0;background:var(--color-dark);color:var(--color-light);clip-path:circle(calc(var(--iris) * var(--iris) * (3 - 2 * var(--iris)) * 150%) at 62% 40%); }
+  .hero-iris p { --in:clamp(0, (var(--p) - .68) / .32, 1);margin:0;padding:0 5vw;text-align:center;font-size:var(--text-display);line-height:var(--leading-92);letter-spacing:var(--tracking-neg-50);font-weight:var(--font-weight-medium);scale:calc(1.6 - var(--in) * var(--in) * (3 - 2 * var(--in)) * .6);opacity:clamp(0, (var(--p) - .66) / .24, 1); }
+
+  /* 2 · Products, horizontal dolly (110 svh per project + 90). The track travels left by its own overflow; each title runs
+     ahead of its panel (60 vw per full travel, at rest when its panel is centred); films drift ±3.5 % against their windows; the outline word slides 76 vw the other
+     way; the rail fills; the count follows. */
+  .project-dolly { --p:var(--scene-progress, 0);--e:calc(var(--p) * var(--p) * (3 - 2 * var(--p))); }
+  .project-dolly-stage { container-type:inline-size;background:var(--color-dark); }
+  .project-dolly-backword { display:block;position:absolute;top:9vh;left:0;margin:0;font-size:var(--text-display);line-height:var(--leading-83);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-semibold);white-space:nowrap;color:transparent;-webkit-text-stroke:var(--space-hairline) var(--color-gray-58);pointer-events:none;user-select:none;scale:2.45;transform-origin:0 0;translate:calc(6vw - var(--e) * 76vw) 0; }
+  .project-dolly-track { position:absolute;top:0;bottom:0;left:0;flex-direction:row;align-items:center;gap:8cqw;padding:0 11cqw;width:max-content;translate:calc(var(--e) * (100cqw - 100%)) 0; }
+  .project-panel { width:min(78cqw, 1180px);gap:4cqw; }
+  .project-panel-title { translate:calc((var(--i) / max(1, var(--panels) - 1) - var(--e)) * 60vw) 0; }
+  .project-panel-film { translate:calc((2 * var(--e) - 1) * 3.5cqw) 0; }
+  .project-dolly-rail { display:block;position:absolute;left:11cqw;right:11cqw;bottom:7vh;height:var(--space-hairline);background:var(--color-gray-58); }
+  .project-dolly-rail i { position:absolute;inset:0;background:var(--color-accent);transform-origin:0 50%;scale:var(--e) 1; }
+  .project-dolly-count { display:grid;position:absolute;right:11cqw;bottom:calc(7vh + var(--space-14));margin:0;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);color:var(--color-gray-163); }
+  .project-dolly-count span { grid-area:1 / 1;justify-self:end;opacity:calc(clamp(0, (var(--p) * var(--panels) * .999 - var(--i)) * 100, 1) * clamp(0, (var(--i) + 1 - var(--p) * var(--panels) * .999) * 100, 1)); }
+
+  /* 3 · Zoom-through (280 svh). The frame opens from a card (inset 30 %) to the full screen by 50 %; the drawing settles
+     from ×1.4 and drifts 4 vw; the heading lifts away by 40 %; the outcome rises 42–75 %; the facts slide in 55–90 %. */
+  .case-zoom { --p:var(--scene-progress, 0);--e:calc(var(--p) * var(--p) * (3 - 2 * var(--p)));--open:clamp(0, var(--p) / .5, 1);--inset:calc(30 * (1 - var(--open) * var(--open) * (3 - 2 * var(--open)))); }
+  .case-zoom-stage { display:block;background:var(--color-paper); }
+  .case-zoom-head { position:absolute;left:var(--page-gutter);right:var(--page-gutter);top:13vh;translate:0 calc(clamp(0, var(--p) / .4, 1) * -120px);opacity:calc(1 - clamp(0, var(--p) / .3, 1)); }
+  .case-zoom-frame { position:absolute;inset:0;padding:0;clip-path:inset(calc(var(--inset) * 1%) calc(var(--inset) * .73%) calc(var(--inset) * .27%) calc(var(--inset) * .73%)); }
+  .case-zoom-art { position:absolute;inset:-4% -6% 30% -6%;margin:0;display:grid;place-items:center;scale:calc(1.4 - var(--e) * .4);translate:calc(var(--e) * -4vw) 0; }
+  .case-zoom-art .tech-visual,.case-zoom-art .case-zoom-media { width:100%;height:100%;object-fit:cover; }
+  .case-zoom-over { position:absolute;left:5vw;right:5vw;bottom:9vh;gap:5vw; }
+  .case-zoom-title { --in:clamp(0, (var(--p) - .42) / .33, 1);translate:0 calc((1 - var(--in) * var(--in) * (3 - 2 * var(--in))) * 140px);opacity:clamp(0, (var(--p) - .42) / .26, 1); }
+  .case-zoom-facts li { --in:clamp(0, (var(--p) - .55 - var(--i) * .05) / .25, 1);translate:calc((1 - var(--in) * var(--in) * (3 - 2 * var(--in))) * (30vw + var(--i) * 10vw)) 0;opacity:clamp(0, (var(--p) - .55 - var(--i) * .05) / .2, 1); }
+
+  /* 4 · Experience, depth planes (140 svh + 60 per role). Years far back (slowest), companies in the middle, role cards
+     up front (fastest): each plane travels its own distance over the same scroll. */
+  .experience-planes { --p:var(--scene-progress, 0);--e:calc(var(--p) * var(--p) * (3 - 2 * var(--p))); }
+  .experience-planes-stage { background:var(--color-paper); }
+  .experience-planes ~ .experience-cards { display:none; }
+  .experience-plane { position:absolute;inset:0;margin:0; }
+  .experience-plane-far,.experience-plane-mid { display:block;pointer-events:none;user-select:none; }
+  .experience-plane-far { translate:0 calc(40vh - var(--e) * (35vh * (var(--roles) - 1) + 40vh)); }
+  .experience-plane-far span { position:absolute;right:-2vw;top:calc(var(--i) * 70vh);font-size:var(--text-display);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-semibold);color:transparent;-webkit-text-stroke:var(--space-hairline) var(--color-gray-207);scale:3.1;transform-origin:100% 0; }
+  .experience-plane-mid { translate:0 calc(70vh - var(--e) * (70vh * (var(--roles) - 1) + 80vh)); }
+  .experience-plane-mid span { position:absolute;left:var(--page-gutter);top:calc(30vh + var(--i) * 70vh);font-size:var(--text-heading);letter-spacing:var(--tracking-neg-40);font-weight:var(--font-weight-medium);color:var(--color-gray-111); }
+  .experience-plane-near { display:block;translate:0 calc(100vh - var(--e) * (90vh * (var(--roles) - 1) + 150vh)); }
+  .experience-plane-card { position:absolute;right:6vw;top:calc(20vh + var(--i) * 90vh);width:min(440px, 80vw); }
+
+  /* 5 · Stack, fly-through (320 svh). Tools at seeded depths; the camera travels 2400 px in, so each tool grows, passes
+     the viewer and fades (opacity from its depth relative to the camera); the line lands 72–100 % as the field clears. */
+  .stack-fly { --p:var(--scene-progress, 0);--e:calc(var(--p) * var(--p) * (3 - 2 * var(--p)));--cz:calc(var(--e) * 2400); }
+  .stack-fly-stage { display:block;perspective:800px;perspective-origin:50% 50%;background:var(--color-dark); }
+  .stack-fly-label { position:absolute;left:var(--page-gutter);top:12vh; }
+  .stack-fly-camera { display:block;position:absolute;left:50%;top:50%;transform-style:preserve-3d;transform:translate3d(0,0,calc(var(--cz) * 1px)); }
+  .stack-fly-tile { --net:calc(var(--z) + var(--cz));position:absolute;left:0;top:0;backface-visibility:hidden;transform:translate(-50%,-50%) translate3d(var(--x), var(--y), calc(var(--z) * 1px)); }
+  .stack-fly:not([data-offscreen]) .stack-fly-tile { opacity:clamp(0, min((650 - var(--net)) / 250, (var(--net) + 2900) / 900), 1); }
+  .stack-fly-line { --in:clamp(0, (var(--p) - .72) / .28, 1);position:absolute;inset:0;display:grid;place-items:center;max-width:none;padding:0 6vw;text-align:center;pointer-events:none;scale:calc(.85 + var(--in) * var(--in) * (3 - 2 * var(--in)) * .15);opacity:clamp(0, (var(--p) - .72) / .2, 1); }
+
+  /* 6 · About, split wipe (240 svh). The portrait wipes open from the left by 35 % and settles from ×1.3 by 60 % while
+     it drifts 12 vh; the halftone drifts 120 px; the statement lights up word by word (18–70 %; the unlit state only while the scene is near the screen,
+     so the words are never left dim off screen); the figures rise
+     55–90 % at three speeds. */
+  .about-wipe { --p:var(--scene-progress, 0);--e:calc(var(--p) * var(--p) * (3 - 2 * var(--p)));--wipe:clamp(0, var(--p) / .35, 1);--settle:clamp(0, var(--p) / .6, 1); }
+  .about-wipe-stage { height:100svh; }
+  .about-wipe-half { min-height:0;clip-path:inset(0 calc((1 - var(--wipe) * var(--wipe) * (3 - 2 * var(--wipe))) * 100%) 0 0); }
+  .about-wipe-half img { transform:translateY(calc(6vh - var(--e) * 12vh)) scale(calc(1.3 - var(--settle) * var(--settle) * (3 - 2 * var(--settle)) * .3)); }
+  .about-wipe-dots { translate:calc(var(--e) * 120px - 60px) 0; }
+  .about-wipe-text { padding:14vh 5vw 8vh;gap:5vh; }
+  .about-wipe:not([data-offscreen]) .about-wipe-words span { opacity:calc(.14 + .86 * clamp(0, (var(--p) - .18 - .52 * var(--n) / var(--count)) / .05, 1)); }
+  .about-wipe-stats li { --in:clamp(0, (var(--p) - .55 - var(--i) * .05) / .25, 1);translate:0 calc((1 - var(--in) * var(--in) * (3 - 2 * var(--in))) * (80px + var(--i) * 50px));opacity:clamp(0, (var(--p) - .55 - var(--i) * .05) / .2, 1); }
+
+  /* 7 · Contact, pull-back. The finale is 220 svh with its screen held; --q is the hold's own progress (the scene runs
+     from its top entering the screen, so the hold is (3.2p − 1) / 1.2). The grid recedes from ×2.2 by 80 % and fades
+     in; the line lands from ×3 by 70 % (drawn from the start of the hold); the ways to reach you rise 55–90 %. */
+  .contact { height:220svh;--q:clamp(0, (var(--scene-progress, 0) * 3.2 - 1) / 1.2, 1); }
+  .contact .contact-grid.scroll-layer { --in:clamp(0, var(--q) / .8, 1);transform:scale(calc(2.2 - var(--in) * var(--in) * (3 - 2 * var(--in)) * 1.2));opacity:calc(clamp(0, var(--q) / .6, 1) * .5); }
+  .contact .contact-meta.scroll-layer { transform:translateY(calc((1 - clamp(0, var(--q) / .6, 1)) * -60px));opacity:clamp(0, var(--q) / .5, 1); }
+  .contact .contact-title.scroll-layer { --in:clamp(0, var(--q) / .7, 1);transform-origin:0 100%;transform:translateY(calc((1 - var(--in)) * -10vh)) scale(calc(3 - var(--in) * var(--in) * (3 - 2 * var(--in)) * 2));opacity:clamp(0, var(--q) * 40, 1); }
+  .contact .contact-action.scroll-layer,.contact .social-links.scroll-layer { --in:clamp(0, (var(--q) - .55) / .35, 1);transform:translateY(calc((1 - var(--in) * var(--in) * (3 - 2 * var(--in))) * 140px));opacity:clamp(0, (var(--q) - .55) / .3, 1); }
 }

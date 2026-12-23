@@ -62,6 +62,7 @@ as reference for how existing visuals and motion behave, not as constraints on s
 6. **Keep the look.** The editorial, monochrome, spacious visual identity stays unless the owner approves a change.
    Accessibility (keyboard, focus, contrast, reduced motion) is never traded away.
 7. **No scroll hijacking, no competing animation loops.** Motion goes through the shared scene engine and motion tokens.
+   The owner approved one exception on 2026-12-23: wheel inertia inside the shared engine (`STABILITY_CONTRACT.md` §4).
 
 ## Workflow
 

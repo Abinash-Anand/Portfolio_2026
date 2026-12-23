@@ -69,8 +69,11 @@ verified by screenshot comparison at desktop and mobile widths.
 ## 4. Motion
 
 - Motion is opted into per node via `style.motion` (`scene`, `reveal`, `none`) and timed by motion tokens.
-- Scroll-linked motion reacts to native scrolling; no scroll hijacking, snapping or custom scroll engines. The one
-  existing exception — compressing only the part of a wheel delta above 160 px — stays exactly that narrow.
+- Scroll-linked motion reacts to native scrolling; no scroll hijacking, snapping or custom scroll engines. Two
+  exceptions, each exactly this narrow: compressing the part of a wheel delta above 160 px, and wheel inertia (owner
+  approved 2026-12-23, from the cinematic prototype): vertical mouse-wheel input eases the page to its target inside
+  the shared engine's own frame. Keyboard, touch, scrollbar, sideways gestures, nested scrollers, open overlays and
+  reduced motion stay native, and any scroll the engine did not make ends the glide at once.
 - Scene progress derives from scroll state and cached, transform-independent geometry; rendered transforms are never
   inputs to later progress.
 - Reveals end in a visible state; nothing is stranded invisible.

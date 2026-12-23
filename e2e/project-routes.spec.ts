@@ -21,8 +21,23 @@ function collectErrors(page: Page) {
 async function showRow(page: Page, title: string) {
   await page.evaluate(() => document.querySelector("#work")?.scrollIntoView({ behavior: "instant" }));
   const target = row(page, title);
-  // 30 % into the scene's pin, where the title has slid in.
   await target.evaluate((element) => {
+    // Pinned per-project scene: 30 % into its pin, where the title has slid in. Dolly (cinematic pass): the scroll that
+    // centres this panel; the track's travel is eased with smoothstep, so invert it.
+    const dolly = element.closest(".project-dolly") as HTMLElement | null;
+    if (dolly && getComputedStyle(dolly.querySelector(".project-dolly-track")!).position !== "absolute") {
+      element.scrollIntoView({ block: "center", behavior: "instant" });
+      return;
+    }
+    if (dolly) {
+      const panels = [...dolly.querySelectorAll(".project-panel")];
+      const target = panels.indexOf(element.closest(".project-panel")!) / Math.max(1, panels.length - 1);
+      let low = 0, high = 1;
+      for (let step = 0; step < 30; step++) { const mid = (low + high) / 2; if (mid * mid * (3 - 2 * mid) < target) low = mid; else high = mid; }
+      const top = dolly.getBoundingClientRect().top + scrollY;
+      scrollTo({ top: top + (dolly.offsetHeight - innerHeight) * low, behavior: "instant" });
+      return;
+    }
     const scene = element.closest(".project-scene") as HTMLElement;
     const top = scene.getBoundingClientRect().top + scrollY;
     scrollTo({ top: top + (scene.offsetHeight - innerHeight) * 0.3, behavior: "instant" });

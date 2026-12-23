@@ -18,6 +18,10 @@ const editorialProps = z.strictObject({
   contact: entity<Portfolio["contact"]>().optional(),
   /** "See the work": scrolls to a section. Optional for stored pages. */
   workCta: z.strictObject({ label: text, section: text }).optional(),
+  /** Cinematic camera push (2026-12-23): the outline word that slides behind the stage, and the line the dark iris
+   * opens onto (desktop, motion allowed). Optional for stored pages. */
+  ghostWord: text.optional(),
+  irisTitle: text.optional(),
 });
 const indexProps = z.strictObject({
   variant: z.literal("index"),
@@ -42,7 +46,7 @@ export { featuredHeroProjects } from "./featuredProjects.ts";
 // the copy peels away in layers (eyebrow and the top line fastest, each line below a little slower, the summary and
 // actions slowest), so the headline fans open as it leaves; the grid sinks further back and the portrait lifts more. Phones keep the stacked layout
 // without the pin (it is taller than one screen there); the same layers still move.
-function EditorialHero({ anchor, person: profile, scrollCue, contact, workCta, actions }: BlockProps<z.infer<typeof editorialProps>>) {
+function EditorialHero({ anchor, person: profile, scrollCue, contact, workCta, ghostWord, irisTitle, actions }: BlockProps<z.infer<typeof editorialProps>>) {
   const m = useMotion();
   // Cinematic pass (2026-12-23, owner request): a longer pin gives the camera push room (desktop only; phones unchanged).
   const style = { "--pin-length": "260svh", "--pin-length-phone": "120svh" } as CSSProperties;
@@ -51,7 +55,7 @@ function EditorialHero({ anchor, person: profile, scrollCue, contact, workCta, a
       <div className="hero-sticky pinned-stage">
         <div className="hero-stage scroll-layer" {...m.layer({ scale: "0:1, .6:1, 1:.92", damping: "1" })}>
           <div className="hero-grid scroll-layer" {...m.layer({ y: "0:0, .2:0, .6:-70, 1:-110", scale: "0:1, .2:1, .6:.94, 1:.9", damping: "0.13", phone: "0.6" })} aria-hidden="true" />
-          <span className="hero-ghost" aria-hidden="true">{profile.role}</span>
+          {ghostWord && <span className="hero-ghost" aria-hidden="true">{ghostWord}</span>}
           <div className="hero-copy">
             <p className="hero-eyebrow scroll-layer" {...m.layer({ y: "0:0, .2:0, 1:-60" })}>{profile.role}</p>
             <h1 className="hero-title type-parallax" style={{ "--hero-chars": Math.max(8, ...profile.statement.split("\n").map((line) => line.trim().length)) } as CSSProperties}>
@@ -84,6 +88,7 @@ function EditorialHero({ anchor, person: profile, scrollCue, contact, workCta, a
           </div>
           <a className="scroll-cue scroll-layer" {...m.layer({ opacity: "0:1, .15:1, .3:0, 1:0" })} href={`#${scrollCue.section}`}><span>{scrollCue.label}</span><span>↓</span></a>
           <span className="hero-shade scroll-layer" {...m.layer({ opacity: "0:0, .6:0, 1:1" })} aria-hidden="true" />
+          {irisTitle && <div className="hero-iris" aria-hidden="true"><p>{irisTitle}</p></div>}
         </div>
       </div>
     </section>

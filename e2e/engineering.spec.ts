@@ -8,7 +8,11 @@ test("picking a discipline shows its evidence, and a card opens the case study",
   await page.goto("/");
   const buttons = page.locator(".engineering-discipline");
   await expect(buttons.first()).toBeAttached();
+  // Views above load on demand and change the page height; scroll once they have all rendered.
+  await expect(page.locator(".lazy-view-placeholder")).toHaveCount(0);
   await buttons.first().evaluate((element) => element.closest(".engineering")!.scrollIntoView({ block: "start", behavior: "instant" }));
+  // Scrolling picks a discipline (an IntersectionObserver while the stage is pinned); let that land before clicking.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)))));
   // Pick a discipline that has written evidence.
   const withEvidence = page.locator(".engineering-discipline", { has: page.locator(".engineering-discipline-count:not(:empty)") }).first();
   await withEvidence.click();

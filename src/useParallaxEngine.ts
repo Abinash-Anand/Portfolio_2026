@@ -50,6 +50,24 @@ export function dampenWheelDelta(raw: number): number {
   const compressed = wheelSoftRange * (1 - Math.exp(-excess / wheelSoftRange));
   return Math.sign(raw) * (wheelPassThrough + compressed);
 }
+// Wheel inertia (owner approved 2026-12-23, from the cinematic prototype; STABILITY_CONTRACT.md section 4): wheel input
+// moves a target and the engine's own frame eases the page towards it with this time constant. Keyboard, touch,
+// scrollbar and reduced motion stay native; any scroll the engine did not make cancels the glide.
+export const inertiaTime = 110;
+export function inertiaStep(current: number, target: number, elapsed: number): number {
+  const next = current + (target - current) * (1 - Math.exp(-elapsed / inertiaTime));
+  return Math.abs(target - next) < 0.5 ? target : next;
+}
+/** True when the wheel should scroll something inside the page first (a nested scroller that can still move). */
+function nestedScroller(start: EventTarget | null, delta: number): boolean {
+  for (let node = start instanceof Element ? start : null; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+    if (node.scrollHeight <= node.clientHeight + 1) continue;
+    const overflow = getComputedStyle(node).overflowY;
+    if (overflow !== "auto" && overflow !== "scroll") continue;
+    if (delta > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 1 : node.scrollTop > 0) return true;
+  }
+  return false;
+}
 function normalizedWheelDelta(event: WheelEvent): number {
   if (event.deltaMode === 1) return event.deltaY * 16; // DOM_DELTA_LINE
   if (event.deltaMode === 2) return event.deltaY * innerHeight; // DOM_DELTA_PAGE
@@ -85,6 +103,9 @@ export function startScrollSceneEngine(): () => void {
     let geometryDirty = true;
     let frame = 0;
     let lastTime = 0;
+    // The wheel glide: where the page is easing to, and the scroll position the engine last wrote.
+    let glide: { current: number; target: number } | null = null;
+    let glideWritten = -1;
     let disposed = false;
     let pointerX = -100;
     let pointerY = -100;
@@ -210,17 +231,28 @@ export function startScrollSceneEngine(): () => void {
 
     function render(time: number) {
       if (geometryDirty) measure();
+      const elapsed = lastTime ? Math.min(time - lastTime, 64) : 1000 / 60;
+      lastTime = time;
+      let unsettled = false;
+      // Step the wheel glide first, so every scene below reads the position of this frame.
+      if (glide) {
+        if (reducedMotion.matches || document.body.classList.contains("overlay-open")) glide = null;
+        else {
+          glide.current = inertiaStep(glide.current, glide.target, elapsed);
+          scrollTo({ top: glide.current, behavior: "instant" });
+          glideWritten = window.scrollY;
+          if (glide.current === glide.target) glide = null;
+          else unsettled = true;
+        }
+      }
       const scrollPositions = new Map<HTMLElement | null, number>([[null, window.scrollY]]);
       rootHeights.forEach((_, root) => { if (root) scrollPositions.set(root, root.scrollTop); });
       const anchor = pointerTarget?.parentElement?.matches(".magnetic-anchor") ? pointerTarget.parentElement : pointerTarget;
       const pointerRect = anchor?.getBoundingClientRect();
-      const elapsed = lastTime ? Math.min(time - lastTime, 64) : 1000 / 60;
-      lastTime = time;
       // Phones keep most of the travel (polishTaskList.md T3): at 26 % the scenes read as static on touch screens.
       const strength = viewportWidth < 600 ? 0.72 : viewportWidth < 1100 ? 0.85 : 1;
       const pointerEnabled = pointerPresent && finePointer.matches && !reducedMotion.matches;
       const writes: (() => void)[] = [];
-      let unsettled = false;
       const progress = pageMax ? clamp((scrollPositions.get(null) ?? 0) / pageMax) : 0;
       writes.push(() => progressTargets.forEach((target) => writeVariable(target, "--progress", progress.toFixed(4))));
 
@@ -356,6 +388,17 @@ export function startScrollSceneEngine(): () => void {
       if ((event.target as Element | null)?.closest?.(".overlay-scroll")) return; // the overlay's own nested scroll container handles itself
       if (document.body.classList.contains("overlay-open")) return; // an open overlay: never scroll the page behind it
       const raw = normalizedWheelDelta(event);
+      // Inertia: vertical wheel input that would scroll the page moves the glide's target instead (extreme deltas are
+      // still dampened). Sideways gestures, Shift+wheel, nested scrollers and reduced motion stay native.
+      const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      if (!reducedMotion.matches && !sideways && raw !== 0 && !nestedScroller(event.target, raw)) {
+        event.preventDefault();
+        if (!glide) glide = { current: window.scrollY, target: window.scrollY };
+        const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+        glide.target = clamp(glide.target + dampenWheelDelta(raw), 0, max);
+        requestRender();
+        return;
+      }
       if (Math.abs(raw) <= wheelPassThrough) return; // slow/normal/fast scrolling: untouched, native handles it
       event.preventDefault();
       // "auto" defers to the page's own scroll-behavior CSS property (smooth here), which would silently reintroduce
@@ -363,6 +406,9 @@ export function startScrollSceneEngine(): () => void {
       // the native wheel scroll this replaces would have felt.
       scrollBy({ top: dampenWheelDelta(raw), behavior: "instant" });
     };
+    // A scroll the engine did not make (keys, scrollbar, touch, a link, the router) ends the glide where it is.
+    const onPageScroll = () => { if (glide && Math.abs(window.scrollY - glideWritten) > 3) glide = null; };
+    const endGlide = () => { glide = null; };
     const mutations = new MutationObserver((records) => {
       const selector = "[data-scroll-scene], [data-scroll-layer], .reveal, .overlay-scroll, .scroll-progress";
       if (records.some((record) => [...record.addedNodes, ...record.removedNodes].some((node) =>
@@ -372,6 +418,10 @@ export function startScrollSceneEngine(): () => void {
     mutations.observe(document.body, { childList: true, subtree: true });
     document.addEventListener("scroll", requestRender, { passive: true, capture: true });
     addEventListener("wheel", onWheel, { passive: false });
+    addEventListener("scroll", onPageScroll, { passive: true });
+    addEventListener("keydown", endGlide, true);
+    addEventListener("pointerdown", endGlide, true);
+    addEventListener("touchstart", endGlide, { capture: true, passive: true });
     addEventListener("resize", invalidateGeometry);
     addEventListener("orientationchange", invalidateGeometry);
     addEventListener("pointermove", onPointer, { passive: true });
@@ -391,6 +441,10 @@ export function startScrollSceneEngine(): () => void {
       mutations.disconnect();
       document.removeEventListener("scroll", requestRender, true);
       removeEventListener("wheel", onWheel);
+      removeEventListener("scroll", onPageScroll);
+      removeEventListener("keydown", endGlide, true);
+      removeEventListener("pointerdown", endGlide, true);
+      removeEventListener("touchstart", endGlide, true);
       removeEventListener("resize", invalidateGeometry);
       removeEventListener("orientationchange", invalidateGeometry);
       removeEventListener("pointermove", onPointer);

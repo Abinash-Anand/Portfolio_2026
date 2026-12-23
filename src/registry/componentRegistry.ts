@@ -19,6 +19,7 @@ import { eventDetail } from "../blocks/EventDetail.tsx";
 import { experienceTimeline } from "../blocks/ExperienceTimeline.tsx";
 import { experienceStory } from "../blocks/ExperienceStory.tsx";
 import { stackWall } from "../blocks/StackWall.tsx";
+import { aboutWipe, caseZoom, stackFlythrough } from "../blocks/CinematicScenes.tsx";
 import { principles } from "../blocks/Principles.tsx";
 import { education } from "../blocks/Education.tsx";
 import { servicesList } from "../blocks/ServicesList.tsx";
@@ -64,6 +65,10 @@ export const componentRegistry: Readonly<Record<string, RegistryEntry>> = {
   engineering_matrix: engineeringMatrixBlock,
   events_list: eventsList,
   numbers_first: numbersFirst,
+  // cinematic scenes (2026-12-23)
+  case_zoom: caseZoom,
+  stack_flythrough: stackFlythrough,
+  about_wipe: aboutWipe,
 };
 
 export const registeredTypes: ReadonlySet<string> = new Set(Object.keys(componentRegistry));

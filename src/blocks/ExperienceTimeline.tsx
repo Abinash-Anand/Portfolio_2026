@@ -8,6 +8,9 @@ import { lazyView } from "../registry/lazy.tsx";
 const props = z.object({
   entries: entities<ExperienceEntry>(),
   labels: entity<Portfolio["labels"]>(),
+  /** "timeline": the pinned role selector. "planes" (cinematic pass, 2026-12-23): three planes at three speeds, years far
+   * back, companies in the middle, role cards up front. */
+  variant: z.enum(["timeline", "planes"]).default("timeline"),
 });
 
 export type ExperienceTimelineProps = BlockProps<z.infer<typeof props>>;

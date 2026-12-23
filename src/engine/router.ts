@@ -87,8 +87,11 @@ export class Router {
   private readonly scope: () => Scope;
 
   private readonly notFound: Site["notFound"];
+  /** Resolves once the page's on-demand views have rendered (the renderer passes it in; files and tests need none). */
+  private readonly ready: () => Promise<void>;
 
-  constructor(routes: readonly Route[], base: string, scope: () => Scope, notFound?: Site["notFound"]) {
+  constructor(routes: readonly Route[], base: string, scope: () => Scope, notFound?: Site["notFound"], ready: () => Promise<void> = () => Promise.resolve()) {
+    this.ready = ready;
     this.routes = routes;
     this.notFound = notFound;
     this.base = base;
@@ -139,9 +142,15 @@ export class Router {
     history.replaceState(null, "", `${this.href(fallback)}${location.search}`);
     this.update(this.settle(fallback, "replace"));
     if (trim(closed) === trim(fallback)) return;
-    const link = document.querySelector<HTMLElement>(`a[href="${CSS.escape(this.href(closed))}"]`);
-    link?.parentElement?.scrollIntoView({ block: "start", behavior: "instant" });
-    requestAnimationFrame(() => link?.focus({ preventScroll: true }));
+    const href = this.href(closed);
+    // Closed right after a direct load, the page underneath may still be rendering its views, and the first matching
+    // link would then be a later one (an event's link instead of the project's): look once they have rendered.
+    void this.ready().then(() => {
+      const link = document.querySelector<HTMLElement>(`a[href="${CSS.escape(href)}"]`);
+      // A container that moves its content itself (the projects dolly travels sideways) can take over with `reveal`.
+      if (link?.dispatchEvent(new Event("reveal", { bubbles: true, cancelable: true }))) link.parentElement?.scrollIntoView({ block: "start", behavior: "instant" });
+      requestAnimationFrame(() => link?.focus({ preventScroll: true }));
+    });
   }
 
   private onPop = () => {
