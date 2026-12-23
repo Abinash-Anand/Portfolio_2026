@@ -134,7 +134,9 @@ test("structural parallax travel is small, and no content layer scales or rotate
   // contact-title: the finale headline settling from 0.96 (B09, M2.9). cs-next-title: the case study's next title (B03).
   // event-photo-zoom, cs-visual-image: photos settling from a slight zoom inside their clipping frame (motion pass
   // 2026-12-07); media only, never text.
-  const decorative = /\b(hero-grid|hero-art|hero-stage|hero-shade|project-scene-title|project-scene-cover|contact-title|cs-next-title|event-photo-zoom|cs-visual-image|scroll-cue|project-visual-backdrop|project-art-layer|project-overlay|contact-grid|detail-art-layer)\b/;
+  // project-scene-ghost, experience-ghost: outline numbers and years far behind the content (cinematic pass 2026-12-23,
+  // owner approved); aria-hidden, never content.
+  const decorative = /\b(hero-grid|hero-art|hero-stage|hero-shade|project-scene-ghost|experience-ghost|project-scene-title|project-scene-cover|contact-title|cs-next-title|event-photo-zoom|cs-visual-image|scroll-cue|project-visual-backdrop|project-art-layer|project-overlay|contact-grid|detail-art-layer)\b/;
   const travel = [];
   // Keyframes are "a,b,c" or "progress:value" stops (src/engine/keyframes.ts); travel is the largest value either way.
   const amounts = (raw) => raw.split(",").map((part) => Math.abs(Number(part.includes(":") ? part.split(":")[1] : part)));

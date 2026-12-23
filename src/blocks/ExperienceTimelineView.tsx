@@ -81,6 +81,7 @@ export default function ExperienceTimeline({ entries, labels, actions }: Experie
           {entries.map((item, index) => <div key={item.id} data-experience-step={index} style={{ height: `${100 / total}%` }} />)}
         </div>
         <div className="experience-sticky pinned-stage">
+          <span className="experience-ghost scroll-layer" {...m.layer({ y: "0:70, 1:-70", scale: "0:1.2, 1:.9" })} aria-hidden="true">{yearOf(active.period)}</span>
           <div className="experience-grid">
             <div className="experience-selector" role="group" aria-label={labels.experienceTimelineAria}>
               <Odometer value={yearOf(active.period)} scrub={false} className="experience-year-roll" />

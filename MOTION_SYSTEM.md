@@ -147,6 +147,29 @@ the previous `0.08`–`0.22` spread), per the per-role values listed above. This
 ~350ms — much closer to the original baseline feel. No travel values, phase values, or any other file changed; this
 was a `data-damping`-only correction in `src/App.tsx`.
 
+### Cinematic pass (2026-12-23; owner approved the cinematic prototype)
+
+The owner found the depth pass too subtle, reviewed a cinematic prototype (Today / Cinematic / Wild) and asked for the
+cinematic level on the site. Each pinned scene is now one camera move, driven by that scene's `--scene-progress` from
+the shared engine (no new loop, no scroll hijacking, native scroll unchanged; inertia scroll from the prototype was not
+adopted). It runs only where the pins are live: at least 801 px wide (hero: 1100 px), at least 560 px tall, motion
+allowed. Phones, short screens and reduced motion keep the depth pass.
+
+- **Hero, camera push** (pin 180 → 260 svh): from 20 % the headline lines fly apart to alternate sides (top line
+  furthest, up to 36 vw), the eyebrow, summary, actions, meta and scroll cue fade, the portrait pushes in to 2.8×
+  towards the centre, the plates fade, the grid swells and fades, and an outline of the role (`.hero-ghost`) slides
+  across behind. CSS `translate`/`scale`/`opacity` from `--hero-out`, composed with the layers' own transforms.
+- **Products, zoom-through:** the frame arrives from 1.45× and 420 px below and leaves at 0.62×; the title sweeps in
+  from 1100 px right and lifts away faster than the copy at the end; the film or drawing moves ±7 % in a 1.18 crop; an
+  outline project number (`.project-scene-ghost`) rises from under the frame and travels the other way.
+- **Experience, depth planes:** the active year in outline (`.experience-ghost`) far behind, at its own slow speed.
+- **Contact, pull-back:** the headline lands from 2.2×, the grid recedes from 2×.
+- `tests/stack-depth.test.mjs`: the two ghost planes join the decorative list (aria-hidden, never content). The 60 px
+  ceiling on structural content layers is unchanged; the hero lines' fly-apart is CSS on the pinned hero only, after
+  the statement has been read (from 20 % of its pin).
+- Note: the engine's `transform` applies after the CSS `scale` property, so a layer scaled in CSS travels its
+  keyframes times that scale (the ghost numbers' keyframes are small for that reason).
+
 ### Scroll smoothness and depth pass (2026-12-23; owner request)
 
 The owner asked for scrolling to feel "smooth, buttery" instead of "jittery and flickery", and for much more parallax.

@@ -3715,6 +3715,15 @@ size, needed six lines and pushed the summary and buttons below the first screen
 
 Checks: tsc; unit 140; e2e 133; ux:check clean (JS 126.1 KB). Headless Chromium only.
 
+## 2026-12-23 — Cinematic parallax
+
+- Owner request, after reviewing the cinematic prototype: the pinned scenes become camera moves on desktop. Hero camera
+  push (headline lines fly apart, portrait pushes in to 2.8×, outline role word behind; pin 260 svh), Products
+  zoom-through (frame from 1.45×, title sweep, outline project numbers behind), Experience depth planes (outline year
+  far behind), Contact pull-back (headline from 2.2×, grid from 2×). See MOTION_SYSTEM.md "Cinematic pass".
+- Driven by the scene engine's `--scene-progress`; only where pins are live (≥801 px, hero ≥1100 px, ≥560 px tall,
+  motion allowed). Phones and reduced motion unchanged. Native scrolling unchanged.
+
 ## 2026-12-23 — Smoother scrolling and deeper parallax
 
 The owner asked for scrolling to feel smooth instead of jittery and flickery, and for much more parallax. Details,

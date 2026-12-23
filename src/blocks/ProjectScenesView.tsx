@@ -40,10 +40,11 @@ export default function ProjectScenes({ projects, labels, length, actions }: Pro
                 {meta && <p className="project-scene-meta">{meta}</p>}
                 <p className="project-scene-count" aria-hidden="true">{pad(index + 1)} / {total}</p>
               </div>
-              <h3 className="project-scene-title scroll-layer" {...m.layer({ x: "0:640, .25:0, 1:-48" })}>
+              <span className="project-scene-ghost scroll-layer" {...m.layer({ x: "0:40, 1:-160" })} aria-hidden="true">{pad(index + 1)}</span>
+              <h3 className="project-scene-title scroll-layer" {...m.layer({ x: "0:1100, .25:0, 1:-48", y: "0:0, .65:0, 1:-170" })}>
                 <a href={href} onClick={open} data-cursor={labels.projectCursor}><span className="project-scene-title-text">{metadata.title}</span></a>
               </h3>
-              <div className="project-scene-cover scroll-layer" {...m.layer({ y: "0:160, .25:0, .6:-36, 1:-96", scale: "0:1.1, .25:1, .6:1, 1:.72" })}>
+              <div className="project-scene-cover scroll-layer" {...m.layer({ y: "0:420, .25:0, .6:-36, 1:-260", scale: "0:1.45, .25:1, .6:1, 1:.62" })}>
                 <Frame label={metadata.links?.find((link) => /^https?:/.test(link.href))?.href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "")}>
                   {metadata.media ? <Media media={metadata.media} decorative className="project-scene-media" /> : <span className="project-scene-drawing"><TechnicalVisual visual={project.visual} large /></span>}
                 </Frame>

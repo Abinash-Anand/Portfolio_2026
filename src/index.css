@@ -1084,7 +1084,7 @@ html[data-shared-open] .overlay.open { opacity:1; }
   .project-scene-cover .frame-media { overflow:clip; }
   /* Clip only the bottom edge (the unmask): rows lifting at the end must not lose their tops. */
   .project-scene-copy { clip-path:inset(calc(var(--space-96) * -1) calc(var(--space-96) * -1) calc((1 - var(--unmask)) * 100%) calc(var(--space-96) * -1)); }
-  .project-scene-cover .project-scene-media,.project-scene-cover .project-scene-drawing { transform:translate3d(0, calc((var(--scene-progress, .5) - .5) * -9%), 0) scale(1.12); }
+  .project-scene-cover .project-scene-media,.project-scene-cover .project-scene-drawing { transform:translate3d(0, calc((var(--scene-progress, .5) - .5) * -14%), 0) scale(1.18); }
   .project-scene-copy > * { --row-in:clamp(0, (var(--scene-progress, 1) - .25 - var(--row, 0) * .04) / .16, 1);--row-lift:clamp(0, (var(--scene-progress, 0) - .6) / .4, 1);translate:0 calc((1 - var(--row-in)) * var(--space-32) * (1 + var(--row, 0) * .5) - var(--row-lift) * (var(--space-12) + var(--row, 0) * var(--space-10))); }
   .project-scene-copy > :nth-child(2) { --row:1; }
   .project-scene-copy > :nth-child(3) { --row:2; }
@@ -1456,4 +1456,34 @@ html[data-shared-open] .cs-title-rise { animation:none; }
   .hero { --hero-portrait-w:min(17vw,300px,23vh); }
   .hero-stage { padding-top:calc(var(--space-64) + 4vh); }
   .hero-portrait-zone { width:var(--hero-portrait-w);bottom:5vh; }
+}
+
+/* Cinematic pass (2026-12-23; the owner approved the cinematic prototype). Each pinned scene is a camera move driven by
+   its own --scene-progress (written by the shared scene engine; nothing here runs its own loop). Only where the pins
+   are live: wide screens, at least 560 px tall, motion allowed. Everywhere else the ghost planes are not
+   drawn and the page is the depth pass above. The CSS `translate`/`scale` properties compose with the engine's
+   `transform`, so the scroll layers keep their own keyframes.
+   Hero, camera push: from 20 % of the pin the headline lines fly apart (alternate sides, top line furthest), the
+   eyebrow, summary, actions and meta fade, the portrait pushes in to 2.8× towards the centre, an outline of the role
+   slides across behind, all while the Products sheet rises over the stage.
+   Products, zoom-through: the frame arrives from 1.45× below and leaves at 0.62×, the title sweeps in from the right
+   edge and lifts away faster than the copy as the scene ends, and an outline project number, rising from under the frame, travels the other way
+   behind it (the engine's transform applies after the 3.4× scale, so its keyframes are small).
+   Experience, depth planes: the active year in outline far behind, at its own slow speed.
+   Contact, pull-back: the headline lands from 2.2×, the grid recedes from 2×. */
+.hero-ghost,.project-scene-ghost,.experience-ghost { display:none; }
+@media (min-width: 801px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .project-scene-ghost,.experience-ghost { display:block;position:absolute;z-index:-1;top:50%;right:var(--page-gutter);font-size:var(--text-display);line-height:var(--leading-90);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium);color:transparent;-webkit-text-stroke:var(--space-hairline) var(--color-line);pointer-events:none;user-select:none;translate:0 -50%;transform-origin:100% 50%; }
+  .project-scene-ghost { top:auto;bottom:0;translate:0 30%;scale:3.4;transform-origin:100% 100%; }
+  .experience-ghost { scale:3; }
+}
+@media (min-width: 1100px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .hero { --hero-out:clamp(0, (var(--scene-progress, 0) - .2) / .6, 1); }
+  .hero-line { --dir:-1;translate:calc(var(--hero-out) * var(--hero-out) * var(--dir) * (36vw - var(--i, 0) * 5vw)) 0; }
+  .hero-line:nth-child(even) { --dir:1; }
+  .hero-eyebrow,.hero-summary,.hero-actions,.hero-meta,.scroll-cue { opacity:calc(1 - var(--hero-out) * 1.8); }
+  .hero-portrait { translate:calc(var(--hero-out) * -22vw) calc(var(--hero-out) * 6vh);scale:calc(1 + var(--hero-out) * var(--hero-out) * 1.8);transform-origin:50% 40%; }
+  .hero-portrait-plate { opacity:calc(1 - var(--hero-out) * 2.2); }
+  .hero-grid { scale:calc(1 + var(--hero-out) * .9);opacity:calc(.24 * (1 - var(--hero-out))); }
+  .hero-ghost { display:block;position:absolute;z-index:-1;left:0;top:62%;font-size:var(--text-display);line-height:var(--leading-90);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium);text-transform:uppercase;white-space:nowrap;color:transparent;-webkit-text-stroke:var(--space-hairline) var(--color-line);pointer-events:none;user-select:none;opacity:calc(var(--hero-out) * 2);scale:2.4;transform-origin:0 50%;translate:calc(12vw - var(--hero-out) * 60vw) 0; }
 }

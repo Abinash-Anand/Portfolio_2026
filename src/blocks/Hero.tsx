@@ -44,12 +44,14 @@ export { featuredHeroProjects } from "./featuredProjects.ts";
 // without the pin (it is taller than one screen there); the same layers still move.
 function EditorialHero({ anchor, person: profile, scrollCue, contact, workCta, actions }: BlockProps<z.infer<typeof editorialProps>>) {
   const m = useMotion();
-  const style = { "--pin-length": "180svh", "--pin-length-phone": "120svh" } as CSSProperties;
+  // Cinematic pass (2026-12-23, owner request): a longer pin gives the camera push room (desktop only; phones unchanged).
+  const style = { "--pin-length": "260svh", "--pin-length-phone": "120svh" } as CSSProperties;
   return (
     <section className="hero pinned-track" id={anchor} data-pin-phone="off" style={style} {...m.scene("pinned")}>
       <div className="hero-sticky pinned-stage">
         <div className="hero-stage scroll-layer" {...m.layer({ scale: "0:1, .6:1, 1:.92", damping: "1" })}>
           <div className="hero-grid scroll-layer" {...m.layer({ y: "0:0, .2:0, .6:-70, 1:-110", scale: "0:1, .2:1, .6:.94, 1:.9", damping: "0.13", phone: "0.6" })} aria-hidden="true" />
+          <span className="hero-ghost" aria-hidden="true">{profile.role}</span>
           <div className="hero-copy">
             <p className="hero-eyebrow scroll-layer" {...m.layer({ y: "0:0, .2:0, 1:-60" })}>{profile.role}</p>
             <h1 className="hero-title type-parallax" style={{ "--hero-chars": Math.max(8, ...profile.statement.split("\n").map((line) => line.trim().length)) } as CSSProperties}>
