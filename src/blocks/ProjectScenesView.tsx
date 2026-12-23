@@ -11,6 +11,9 @@ import type { ProjectScenesProps } from "./ProjectScenes.tsx";
 // cover rises 120 px and settles from 1.06; 25–60 %: outcome, stack and the key number are unmasked (full contrast,
 // driven by --scene-progress in CSS) and the number counts up; 60–100 %: the frame shrinks toward the corner as the
 // next project's scene follows. The rail fills with the scene. Phones: no pin, one card per project, film on top.
+// Depth pass (2026-12-23): after landing, the title keeps drifting left and the frame keeps rising through the hold, the
+// film or drawing moves the other way inside its frame (CSS, from --scene-progress), and the copy's rows unmask one
+// after another, then lift at their own speeds as the frame shrinks away.
 
 const pad = (value: number) => String(value).padStart(2, "0");
 const plainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
@@ -37,10 +40,11 @@ export default function ProjectScenes({ projects, labels, length, actions }: Pro
                 {meta && <p className="project-scene-meta">{meta}</p>}
                 <p className="project-scene-count" aria-hidden="true">{pad(index + 1)} / {total}</p>
               </div>
-              <h3 className="project-scene-title scroll-layer" {...m.layer({ x: "0:640, .25:0, 1:0" })}>
+              <span className="project-scene-ghost scroll-layer" {...m.layer({ x: "0:40, 1:-160" })} aria-hidden="true">{pad(index + 1)}</span>
+              <h3 className="project-scene-title scroll-layer" {...m.layer({ x: "0:1100, .25:0, 1:-48", y: "0:0, .65:0, 1:-170" })}>
                 <a href={href} onClick={open} data-cursor={labels.projectCursor}><span className="project-scene-title-text">{metadata.title}</span></a>
               </h3>
-              <div className="project-scene-cover scroll-layer" {...m.layer({ y: "0:120, .25:0, .6:0, 1:-40", scale: "0:1.06, .25:1, .6:1, 1:.72" })}>
+              <div className="project-scene-cover scroll-layer" {...m.layer({ y: "0:420, .25:0, .6:-36, 1:-260", scale: "0:1.45, .25:1, .6:1, 1:.62" })}>
                 <Frame label={metadata.links?.find((link) => /^https?:/.test(link.href))?.href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "")}>
                   {metadata.media ? <Media media={metadata.media} decorative className="project-scene-media" /> : <span className="project-scene-drawing"><TechnicalVisual visual={project.visual} large /></span>}
                 </Frame>

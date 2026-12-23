@@ -37,13 +37,16 @@ function useScrollDepth(analytics: AnalyticsPort, enabled: boolean) {
 function useScrollMemory() {
   useEffect(() => {
     history.scrollRestoration = "manual";
-    let frame = 0;
-    const save = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => history.replaceState({ ...(history.state ?? {}), scroll: scrollY }, ""));
-    };
+    // Written once scrolling pauses, not every frame (2026-12-23): replaceState is synchronous work in the frame, and
+    // Safari refuses it past about 100 calls in 10 s. A click (before the router navigates) or leaving the page saves
+    // at once, so Back still returns to the exact position.
+    let timer = 0;
+    const write = () => { clearTimeout(timer); history.replaceState({ ...(history.state ?? {}), scroll: scrollY }, ""); };
+    const save = () => { clearTimeout(timer); timer = window.setTimeout(write, 120); };
     addEventListener("scroll", save, { passive: true });
-    return () => { cancelAnimationFrame(frame); removeEventListener("scroll", save); };
+    addEventListener("click", write, { capture: true });
+    addEventListener("pagehide", write);
+    return () => { clearTimeout(timer); removeEventListener("scroll", save); removeEventListener("click", write, { capture: true }); removeEventListener("pagehide", write); };
   }, []);
 }
 

@@ -58,7 +58,7 @@ touching anything else about how the page scrolls.
 ### Page scroll progress
 
 - **Trigger / element:** native document scrolling; `.scroll-progress`, a fixed 2 px bar.
-- **Properties:** engine writes root `--progress = clamp(scrollY / pageMax)`; CSS owns `scaleX`, with left transform origin. `pageMax` is cached document height minus viewport height; zero range produces zero progress.
+- **Properties:** engine writes `--progress = clamp(scrollY / pageMax)` on the `.scroll-progress` element itself (since 2026-12-23; the document root only when a page has no progress line); CSS owns `scaleX`, with left transform origin. Writing it on the root restyled the whole document every scroll frame; see "Scroll smoothness and depth pass". `pageMax` is cached document height minus viewport height; zero range produces zero progress.
 - **Timing/easing:** updated through the shared requestAnimationFrame render; no dedicated transition or visual damping on the bar.
 - **Responsive:** same document-based indicator across layouts, with range recomputed on geometry invalidation. Overlay scrolling does not drive its value.
 - **Reduced motion:** remains functional; it is not a `.scroll-layer` and its informative scale is not disabled.
@@ -146,6 +146,85 @@ the previous `0.08`–`0.22` spread), per the per-role values listed above. This
 (decorative still measurably slower than content) while cutting the slowest layers' settle time from ~600ms to
 ~350ms — much closer to the original baseline feel. No travel values, phase values, or any other file changed; this
 was a `data-damping`-only correction in `src/App.tsx`.
+
+### Cinematic pass (2026-12-23; owner approved the cinematic prototype)
+
+The owner found the depth pass too subtle, reviewed a cinematic prototype (Today / Cinematic / Wild) and asked for the
+cinematic level on the site. Each pinned scene is now one camera move, driven by that scene's `--scene-progress` from
+the shared engine (no new loop, no scroll hijacking, native scroll unchanged; inertia scroll from the prototype was not
+adopted). It runs only where the pins are live: at least 801 px wide (hero: 1100 px), at least 560 px tall, motion
+allowed. Phones, short screens and reduced motion keep the depth pass.
+
+- **Hero, camera push** (pin 180 → 260 svh): from 20 % the headline lines fly apart to alternate sides (top line
+  furthest, up to 36 vw), the eyebrow, summary, actions, meta and scroll cue fade, the portrait pushes in to 2.8×
+  towards the centre, the plates fade, the grid swells and fades, and an outline of the role (`.hero-ghost`) slides
+  across behind. CSS `translate`/`scale`/`opacity` from `--hero-out`, composed with the layers' own transforms.
+- **Products, zoom-through:** the frame arrives from 1.45× and 420 px below and leaves at 0.62×; the title sweeps in
+  from 1100 px right and lifts away faster than the copy at the end; the film or drawing moves ±7 % in a 1.18 crop; an
+  outline project number (`.project-scene-ghost`) rises from under the frame and travels the other way.
+- **Experience, depth planes:** the active year in outline (`.experience-ghost`) far behind, at its own slow speed.
+- **Contact, pull-back:** the headline lands from 2.2×, the grid recedes from 2×.
+- `tests/stack-depth.test.mjs`: the two ghost planes join the decorative list (aria-hidden, never content). The 60 px
+  ceiling on structural content layers is unchanged; the hero lines' fly-apart is CSS on the pinned hero only, after
+  the statement has been read (from 20 % of its pin).
+- Note: the engine's `transform` applies after the CSS `scale` property, so a layer scaled in CSS travels its
+  keyframes times that scale (the ghost numbers' keyframes are small for that reason).
+
+### Scroll smoothness and depth pass (2026-12-23; owner request)
+
+The owner asked for scrolling to feel "smooth, buttery" instead of "jittery and flickery", and for much more parallax.
+Measured with a wheel-scroll benchmark (100 px notches at 60 ms, 1440 × 900, headless Chromium with CPU slowed 4×):
+
+| | before | after |
+| --- | --- | --- |
+| style recalculation during the run | 8.6 s | 0.95 s |
+| frames over 50 ms | ~80 | 0–3 |
+| long animation frames | ~75 | 1–3 |
+
+At full speed, style recalculation fell from 1.15 s to 0.2 s and frames over 50 ms from 9–14 to 0–4.
+
+**Causes found and fixed:**
+
+1. **Whole-document restyle every frame.** `--progress` was written on `<html>`; an unregistered custom property inherits,
+   so each change restyled all ~1,250 elements (~30 ms at full speed in the trace). It is now written on the progress line.
+2. **A filter on every layer.** `.scroll-layer` carried `filter: blur(var(--scene-blur, 0px))`, giving each layer a
+   filter effect node to composite every frame, though no layer animates blur. Only `[data-blur]` layers carry it now.
+3. **An endless loop off screen.** The stack matrix's trace pulse (`mx-flow`) restyled the page 60 times a second even
+   when the matrix was out of view. The engine marks scenes more than a quarter screen away `data-offscreen` (one
+   IntersectionObserver), and the pulse pauses there.
+4. **A transition retargeted every frame.** `.mx-plane` had `transition: transform` on a transform fed by
+   `--scene-progress`, so the plane trailed the page. Removed; the engine already eases the pointer part.
+5. **History writes in the frame.** The scroll position was saved with `history.replaceState` on every scroll frame
+   (Safari refuses more than about 100 calls in 10 s). It is saved once scrolling pauses (120 ms), before a click is
+   handled, and on `pagehide`.
+
+The navbar's per-frame tone sampling (`elementFromPoint` + `getComputedStyle`) was measured too: with fix 1 in place it
+costs ~2.5 ms per frame, most of it a restyle the frame needs anyway, so it was left as it is.
+
+**Depth added** (structural layers stay within the 60 px ceiling and never scale or rotate; decorative layers as listed
+in `tests/stack-depth.test.mjs`):
+
+- Hero (pinned, scrubbed): from 20 % the copy peels away in layers: eyebrow −60, headline lines −56/−44/−32 (top line
+  fastest, so the lines fan open), meta −40, summary −22, actions −12. Grid y to −110 and scale to .9; portrait to
+  x 28 / y −60 with pointer 14.
+- Section headers: kicker `26,0,-22`, heading `56,0,-48`, note `42,0,-38` (three planes; the heading/note difference
+  stays under their gap). Page headers: kicker `24,0,-20`, heading `0,0,-56`.
+- Project scenes (pinned): title `x 0:640, .25:0, 1:-48` (keeps drifting after it lands, clear of the rail); cover
+  `y 0:160, .25:0, .6:-36, 1:-96`, `scale 0:1.1, .25:1, .6:1, 1:.72`. CSS, desktop only: the film or drawing moves
+  ±4.5 % against its frame inside a 1.12 crop; the copy's rows unmask one after another from further down each and lift
+  at their own speeds while the frame shrinks (`translate`, so hover transforms keep their owner). The copy's clip now
+  clips only its bottom edge.
+- Stack matrix (≥1100 px): the plane tilts through 16° (was 6°) and turns 4° as it passes; narrower screens keep 6°,
+  because the near edge of a full-width plane would project past a 320 px screen.
+- Depth frames (`Frame depth`, case-study and event covers): the film moves against the frame by half its travel
+  inside a 1.1 crop, read from the frame's inherited `--scene-y`.
+- Services: index `x 12,0,0` (it stays inside the row's clip), titles `x ±36,0,∓18 / y 16,0,-12`, arrow
+  `x 20,0,-14 / y 8,0,-10`. Project list rows: index `20,0,-24`, copy `40,0,-34`, meta `28,0,-30`.
+- Contact: grid `y -140,0,120`, `scale 1.08,1,.96`, strength .8; meta `24,0,-40`; title `60,0,-44` from .92; actions
+  `40,0,-36`; socials `32,0,-44`.
+
+Reduced motion still neutralises every one of these (checked: no element in view moves while scrolling with
+`prefers-reduced-motion: reduce`). Not verified: physical mouse wheel, trackpad and phones; headless timing only.
 
 ### Project hover
 

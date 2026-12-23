@@ -93,6 +93,10 @@ export function startScrollSceneEngine(): () => void {
     let previousPointerTarget: HTMLElement | null = null;
     let cursorDirty = false;
     let cursor: HTMLElement | null = null;
+    // Where the page-progress variable is written (the progress line). Writing it on <html> made every scroll frame
+    // restyle the whole document (~1,250 elements, the main scroll hitch measured on 2026-12-23); written on the line
+    // itself it restyles one element. The document root stays the fallback for a page with no progress line.
+    let progressTargets: HTMLElement[] = [];
     let previewX = 0;
     let previewY = 0;
     let previewPlaced = false;
@@ -126,6 +130,13 @@ export function startScrollSceneEngine(): () => void {
       { threshold: 0.12 },
     );
     const resizeObserver = new ResizeObserver(invalidateGeometry);
+    // Scenes well off screen are marked data-offscreen, so their endless decorative loops (the stack matrix's trace
+    // pulse) pause instead of restyling the page every frame while nobody can see them (2026-12-23).
+    const onScreen = new IntersectionObserver(
+      (entries) => entries.forEach((entry) => entry.target.toggleAttribute("data-offscreen", !entry.isIntersecting)),
+      { rootMargin: "25% 0px" },
+    );
+    const watchedScenes = new WeakSet<Element>();
 
     function measure() {
       viewportHeight = innerHeight;
@@ -154,6 +165,7 @@ export function startScrollSceneEngine(): () => void {
         const range = pinned ? sectionHeight - height : visibleOrigin ? Math.max(sectionHeight - height, height * 0.2) * 2 : height + sectionHeight;
         const start = pinned ? top : visibleOrigin ? top - range / 2 : top - height;
         sizeTargets.add(element);
+        if (!watchedScenes.has(element)) { watchedScenes.add(element); onScreen.observe(element); }
         const layers = [...element.querySelectorAll<HTMLElement>("[data-scroll-layer]")]
           .filter((layer) => layer.closest("[data-scroll-scene]") === element)
           .map((layer) => {
@@ -191,6 +203,8 @@ export function startScrollSceneEngine(): () => void {
         }
       });
       cursor = document.querySelector(".cursor");
+      progressTargets = [...document.querySelectorAll<HTMLElement>(".scroll-progress")];
+      if (!progressTargets.length) progressTargets = [document.documentElement];
       geometryDirty = false;
     }
 
@@ -208,7 +222,7 @@ export function startScrollSceneEngine(): () => void {
       const writes: (() => void)[] = [];
       let unsettled = false;
       const progress = pageMax ? clamp((scrollPositions.get(null) ?? 0) / pageMax) : 0;
-      writes.push(() => writeVariable(document.documentElement, "--progress", String(progress)));
+      writes.push(() => progressTargets.forEach((target) => writeVariable(target, "--progress", progress.toFixed(4))));
 
       scenes.forEach((scene) => {
         if (scene.root && !scene.root.closest(".overlay.open")) return;
@@ -350,7 +364,7 @@ export function startScrollSceneEngine(): () => void {
       scrollBy({ top: dampenWheelDelta(raw), behavior: "instant" });
     };
     const mutations = new MutationObserver((records) => {
-      const selector = "[data-scroll-scene], [data-scroll-layer], .reveal, .overlay-scroll";
+      const selector = "[data-scroll-scene], [data-scroll-layer], .reveal, .overlay-scroll, .scroll-progress";
       if (records.some((record) => [...record.addedNodes, ...record.removedNodes].some((node) =>
         node instanceof Element && (node.matches(selector) || node.querySelector(selector)),
       ))) invalidateGeometry();
@@ -372,6 +386,7 @@ export function startScrollSceneEngine(): () => void {
     return () => {
       disposed = true;
       resizeObserver.disconnect();
+      onScreen.disconnect();
       reveals.disconnect();
       mutations.disconnect();
       document.removeEventListener("scroll", requestRender, true);
