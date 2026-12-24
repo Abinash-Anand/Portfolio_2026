@@ -142,15 +142,33 @@ export function overlapProbe() {
     // overlapping. Any other overlap still counts.
     const track = el?.closest(".pinned-track");
     const stage = track?.querySelector(":scope > .pinned-stage");
-    const pinned = stage && getComputedStyle(stage).position === "sticky" ? track : null;
+    // A held section (sheet rise, src/engine/motion.ts) is likewise covered by the section rising over it.
+    const holder = el?.closest("[data-held]");
+    const held = holder && getComputedStyle(holder).position === "sticky" ? holder : null;
+    const pinned = (stage && getComputedStyle(stage).position === "sticky" ? track : null) ?? held;
     const covered = (rect) => {
       if (!pinned) return false;
       const top = document.elementFromPoint((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2);
       return Boolean(top && !pinned.contains(top) && !top.contains(pinned));
     };
-    const rects = [...range.getClientRects()].filter((rect) => rect.width > 1 && rect.height > 1 && rect.bottom > 0 && rect.top < innerHeight && !covered(rect));
+    // Text is measured where it can be seen: an ancestor that clips (overflow hidden or clip) cuts its box, so a large
+    // line drawn past the edge of its own band (the contact pull-back) is not counted where it is cut off.
+    const clip = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
+    for (let node = el?.parentElement; node && node !== document.body; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+      const box = node.getBoundingClientRect();
+      if (style.overflowX !== "visible") { clip.left = Math.max(clip.left, box.left); clip.right = Math.min(clip.right, box.right); }
+      if (style.overflowY !== "visible") { clip.top = Math.max(clip.top, box.top); clip.bottom = Math.min(clip.bottom, box.bottom); }
+    }
+    const visible = (rect) => {
+      const left = Math.max(rect.left, clip.left), right = Math.min(rect.right, clip.right);
+      const top = Math.max(rect.top, clip.top), bottom = Math.min(rect.bottom, clip.bottom);
+      return { left, right, top, bottom, width: right - left, height: bottom - top };
+    };
+    const rects = [...range.getClientRects()].map(visible).filter((rect) => rect.width > 1 && rect.height > 1 && rect.bottom > 0 && rect.top < innerHeight && !covered(rect));
     if (!rects.length || excluded(el)) continue;
-    for (const rect of rects) boxes.push({ section, rect, text: text.textContent.trim().slice(0, 40) });
+    for (const rect of rects) boxes.push({ section, rect, held, text: text.textContent.trim().slice(0, 40) });
   }
   const hits = [];
   for (let i = 0; i < boxes.length; i++) {
@@ -159,7 +177,13 @@ export function overlapProbe() {
       if (a.section === b.section) continue;
       const w = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
       const h = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
-      if (w > 2 && h > 2) hits.push({ a: `${a.section}: ${a.text}`, b: `${b.section}: ${b.text}`, px: Math.round(Math.min(w, h)) });
+      // Where a held section's line runs under the edge of the sheet rising over it, only the part outside counts.
+      const under = (box) => {
+        if (!box.held) return false;
+        const top = document.elementFromPoint(Math.max(a.rect.left, b.rect.left) + w / 2, Math.max(a.rect.top, b.rect.top) + h / 2);
+        return Boolean(top && !box.held.contains(top));
+      };
+      if (w > 2 && h > 2 && !under(a) && !under(b)) hits.push({ a: `${a.section}: ${a.text}`, b: `${b.section}: ${b.text}`, px: Math.round(Math.min(w, h)) });
     }
   }
   return hits;

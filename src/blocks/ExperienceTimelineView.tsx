@@ -8,6 +8,7 @@ import { canDrawFold } from "./foldDrum.ts";
 import { paintRoleCard, readFoldTheme } from "./foldCards.ts";
 import { useFoldScene } from "./foldScene.ts";
 import { loadImage } from "./curvePosters.ts";
+import { scrollIntoViewUnheld } from "../engine/motion.ts";
 
 // Experience (B04, makeoverTaskList.md M2.3): a pinned scene, 60 svh per role. The year rolls like an odometer when the
 // role changes; the progress list fills role by role; the role card slides in from the right, its metric chips a little
@@ -128,7 +129,9 @@ function FoldStage(props: ExperienceTimelineProps & { onFail: () => void }) {
   const count = entries.length;
   const toneList = tones ?? ["photo", "paper", "dark"];
   const signature = `${entries.map((entry) => [entry.id, entry.company, entry.role, entry.period, entry.tech, ...(entry.highlights ?? [])].join("|")).join("||")}#${toneList.join()}#${backdrop ?? ""}`;
+  const restCanvas = useRef<HTMLCanvasElement | null>(null);
   const control = useFoldScene({
+    rest: restCanvas,
     track, canvas, count, signature,
     shape: { tall: 0.58, tallPhone: 0.56, aspect: 0.52 },
     drum: { shade: 0.28, crease: 0.22 },
@@ -140,7 +143,7 @@ function FoldStage(props: ExperienceTimelineProps & { onFail: () => void }) {
       return entries.map((entry, index) => paintRoleCard({
         number: pad2(index + 1), period: entry.period, tech: entry.tech, company: entry.company, role: entry.role,
         year: yearOf(entry.period), highlights: entry.highlights ?? [], tone: toneList[index % toneList.length]!,
-      }, layout.width * ratio, layout.height * ratio, theme, photo));
+      }, layout.width * ratio, layout.height * ratio, theme, photo, ratio));
     },
     onCurrent: setCurrent,
     onLayout: (layout) => {
@@ -165,6 +168,7 @@ function FoldStage(props: ExperienceTimelineProps & { onFail: () => void }) {
         <div className="experience-fold-stage fold-stage pinned-stage" tabIndex={-1}>
           {backdrop && <img className="project-curve-backdrop" src={backdrop} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
           <canvas ref={canvas} className="fold-canvas" aria-hidden="true" />
+          <canvas ref={restCanvas} className="fold-rest-card" aria-hidden="true" />
           <span className="film-grain" aria-hidden="true" />
           <button type="button" className="fold-frame experience-fold-frame" onClick={open(entry, current)} data-cursor={labels.experienceCursor} aria-label={`${labels.experienceExpand}: ${entry.company}, ${entry.role}`}>
             <i /><i /><i /><i />
@@ -229,7 +233,7 @@ function Timeline({ entries, labels, actions }: ExperienceTimelineProps) {
     const step = trackRef.current?.querySelector<HTMLElement>(`[data-experience-step="${index}"]`);
     if (step && step.offsetParent !== null) {
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      step.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+      scrollIntoViewUnheld(step, { block: "center", behavior: reduced ? "auto" : "smooth" });
     } else {
       setActiveIndex(index);
     }

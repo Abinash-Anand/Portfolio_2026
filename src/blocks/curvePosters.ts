@@ -1,10 +1,12 @@
-import type { PortfolioProjectView } from "../app/application/portfolioProjects.ts";
-import type { TechnicalVisualData } from "../app/domain/portfolioData.ts";
+import type { MediaRef, TechnicalVisualData } from "../app/domain/portfolioData.ts";
 import { mediaSrc } from "./Media.tsx";
 
 // Card pictures for the curved work strip (src/blocks/curveStrip.ts). A project with media shows it (a video shows its
 // poster); one without is drawn: the same technical diagram as TechnicalVisual, on a dark or paper ground in turn,
 // with the title and the diagram's label. Every colour and font comes from the theme tokens on the page.
+
+/** What a card picture needs: a project, or an event dressed as one (its photo or its project's, its title). */
+export type Poster = { metadata: { title: string; media?: MediaRef }; visual: TechnicalVisualData };
 
 export type PosterTheme = { dark: string; light: string; paper: string; ink: string; muted: string; accent: string; sans: string; mono: string };
 
@@ -43,7 +45,7 @@ export function loadImage(src: string): Promise<HTMLImageElement | null> {
   return pending;
 }
 
-export const posterSource = (project: PortfolioProjectView) => (project.metadata.media ? mediaSrc(project.metadata.media) : "");
+export const posterSource = (project: Poster) => (project.metadata.media ? mediaSrc(project.metadata.media) : "");
 
 function cover(g: CanvasRenderingContext2D, image: HTMLImageElement, width: number, height: number, zoom: number) {
   const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight) * zoom;
@@ -95,7 +97,7 @@ function diagram(g: CanvasRenderingContext2D, visual: TechnicalVisualData, u: nu
 }
 
 /** One card picture, `width` × `height` device pixels; `hover` is the centre card's preview state. */
-export function paintPoster(project: PortfolioProjectView, index: number, width: number, height: number, theme: PosterTheme, image: HTMLImageElement | null, hover: boolean): HTMLCanvasElement {
+export function paintPoster(project: Poster, index: number, width: number, height: number, theme: PosterTheme, image: HTMLImageElement | null, hover: boolean): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;

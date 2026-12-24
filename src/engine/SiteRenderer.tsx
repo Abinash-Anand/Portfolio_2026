@@ -8,6 +8,7 @@ import { fillTemplate, type Scope } from "./bindings.ts";
 import { EngineContext, ScopeContext, type Engine, type Modals } from "./context.ts";
 import { Router, type State } from "./router.ts";
 import { SchemaNodes } from "./SchemaRenderer.tsx";
+import { scrollIntoViewUnheld } from "./motion.ts";
 
 // The application shell: one router, one modal state, one scroll-scene engine. Renders the site chrome around the
 // page the current route names. Knows nothing about where the bundle or the content came from.
@@ -70,7 +71,7 @@ function useInitialHash() {
       const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
       const held = target && current === height ? still + 1 : 0;
       if (held < 20 && now - started < 3000) return settle(current, held, started);
-      target?.scrollIntoView({ behavior: "instant" });
+      if (target) scrollIntoViewUnheld(target, { behavior: "instant" });
       stop();
     });
     void viewsLoaded().then(() => settle(-1, 0, performance.now()));
@@ -90,7 +91,7 @@ function useRouteChange(state: State, pagePath: string, title: string, announce:
     const saved = state.scroll;
     const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
     if (state.cause === "pop" && typeof saved === "number") scrollTo({ top: saved, behavior: "instant" });
-    else if (target) target.scrollIntoView({ behavior: "instant" });
+    else if (target) scrollIntoViewUnheld(target, { behavior: "instant" });
     else scrollTo({ top: 0, behavior: "instant" });
     document.querySelector<HTMLElement>("main [data-page-heading], main h1")?.focus({ preventScroll: true });
     announce(title);

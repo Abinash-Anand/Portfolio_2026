@@ -3,6 +3,7 @@ import type { Action } from "../schema/node.ts";
 import { AnalyticsEventSchema } from "../schema/analytics.ts";
 import { fillTemplate, resolvePath, resolveValue, type Scope } from "./bindings.ts";
 import type { Engine } from "./context.ts";
+import { scrollIntoViewUnheld } from "./motion.ts";
 
 // The action dispatcher. Components never perform effects themselves: they report a trigger (with the item it
 // concerns) and the node's declarative `actions` decide what happens.
@@ -62,9 +63,11 @@ export function runAction(action: Action, scope: Scope, engine: Engine): void {
       window.open(href, "_blank", "noopener,noreferrer");
       return;
     }
-    case "scrollTo":
-      document.getElementById(action.target)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    case "scrollTo": {
+      const target = document.getElementById(action.target);
+      if (target) scrollIntoViewUnheld(target, { behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       return;
+    }
   }
 }
 

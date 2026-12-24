@@ -94,7 +94,9 @@ function Drum(props: CapabilityFoldProps & { caps: Cap[]; onFail: () => void; on
   const [spots, setSpots] = useState<ProofSpot[][]>([]);
   const count = caps.length;
   const signature = JSON.stringify(caps.map((cap) => [cap.title, cap.how, cap.tone, cap.proofs.map((proof) => [proof.kicker, proof.title, proof.line, pictureSource(proof)]), cap.tools]));
+  const restCanvas = useRef<HTMLCanvasElement | null>(null);
   const control = useFoldScene({
+    rest: restCanvas,
     track, canvas, count, signature,
     shape: { tall: 0.6, tallPhone: 0.6, aspect: 0.5 },
     drum: { shade: 0.3, crease: 0.2 },
@@ -130,6 +132,7 @@ function Drum(props: CapabilityFoldProps & { caps: Cap[]; onFail: () => void; on
       }}>
       <div className="capability-fold-stage fold-stage pinned-stage" tabIndex={-1}>
         <canvas ref={canvas} className="fold-canvas" aria-hidden="true" />
+        <canvas ref={restCanvas} className="fold-rest-card" aria-hidden="true" />
         <div className="fold-frame capability-fold-frame" data-light={toneIsLight(cap.tone) ? "" : undefined}>
           <i /><i /><i /><i />
           <button type="button" className="capability-fold-open" aria-label={`${labels.readMoreAbout} ${cap.title}`} onClick={(event) => onOpen(current, -1, event.currentTarget)} />

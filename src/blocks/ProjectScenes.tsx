@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Portfolio } from "../app/domain/portfolioData.ts";
+import type { Portfolio, PortfolioEvent } from "../app/domain/portfolioData.ts";
 import type { PortfolioProjectView } from "../app/application/portfolioProjects.ts";
 import { defineComponent, type BlockProps } from "../registry/types.ts";
 import { entities, entity, optionalText, text } from "../registry/props.ts";
@@ -20,11 +20,15 @@ const props = z.object({
   backword: text.optional(),
   /** "curve": the photo blurred behind the strip. */
   backdrop: optionalText,
-  /** "curve": names of the carousel/grid switch and of the step buttons (copy stays in JSON). */
-  viewLabels: z.object({ group: text, carousel: text, grid: text }).optional(),
+  /** "curve": names of the step buttons (copy stays in JSON). The carousel/grid switch and its `viewLabels` are gone
+   * (owner, DS3); a page that still sends them is fine, unknown props are dropped. */
   stepLabels: z.object({ previous: text, next: text }).optional(),
+  /** "curve": events in the same carousel behind a Products · Events switch (owner, 2026-12-24); the switch's names and
+   * the step buttons' names while events show. */
+  events: entities<PortfolioEvent>().optional(),
+  sourceLabels: z.object({ group: text, products: text, events: text, previous: text, next: text }).optional(),
 });
 
 export type ProjectScenesProps = BlockProps<z.infer<typeof props>>;
 
-export const projectScenes = defineComponent({ props, component: lazyView<ProjectScenesProps>(() => import("./ProjectScenesView.tsx")), triggers: ["onItemOpen"] });
+export const projectScenes = defineComponent({ props, component: lazyView<ProjectScenesProps>(() => import("./ProjectScenesView.tsx")), triggers: ["onItemOpen", "onEventOpen"] });

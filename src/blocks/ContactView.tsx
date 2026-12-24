@@ -6,11 +6,11 @@ import type { ContactProps } from "./Contact.tsx";
 // Contact finale (B09, makeoverTaskList.md M2.9): the background darkens as the section arrives (scrubbed by its scene
 // progress in CSS); the headline rises word by word from masks and settles from 0.96; the grid drifts at 0.6×; the email
 // and booking buttons lean toward a fine pointer (at most 8 px, the engine's magnetic targets).
-export default function Contact({ anchor, contact, actions }: ContactProps) {
+export default function Contact({ anchor, enter, contact, actions }: ContactProps) {
   let word = 0;
   const m = useMotion();
   return (
-    <section className="contact" id={anchor} {...m.scene()}>
+    <section className="contact" id={anchor} data-enter={enter} {...m.scene()}>
       <div className={cx("contact-sticky", m.reveal)}>
         <div className="contact-grid scroll-layer" {...m.layer({ y: "-140,0,120", scale: "1.08,1,0.96", opacity: "0.45,0.9,0.5", damping: "0.13", phone: "0.6", strength: "0.8" })} aria-hidden="true" />
         <div className="contact-meta reveal-label scroll-layer" {...m.layer({ y: "24,0,-40", damping: "0.19" })}><span>{contact.availability}</span><span>{contact.location}</span></div>

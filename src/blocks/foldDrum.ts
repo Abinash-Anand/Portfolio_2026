@@ -1,8 +1,9 @@
 // The folding vertical carousel's renderer (owner choice, 2026-12-24; designTaskList.md DS1 and DS2, mockups in
 // docs/design/mockups/experience-fold and how-i-engineer). One full-width card per item on a drum: the card in focus is
 // flat; past its top and bottom edges a card bends over a curve (radius about 27% of the card's height) away from the
-// viewer, darkens and fades as it turns. With scroll speed the card's sides trail, it stretches a little and the
-// colours split at the fold; a warm glow sits on the crease. A soft mesh (24 × 80 cells) per card, one texture each,
+// viewer, darkens and fades as it turns. With scroll speed the card's sides trail and it stretches a little; a warm
+// glow sits on the crease. The cards carry text, so the colours never split (owner, 2026-12-24: the split stays on the
+// picture strip only). A soft mesh (24 × 80 cells) per card, one texture each,
 // drawn farthest first. Frames come from the shared scene engine (src/engine/sceneFrames.ts), never from a loop of its
 // own. Returns null where WebGL is missing or would be software-rendered; the view then shows its plain list.
 
@@ -10,7 +11,7 @@ const VERTEX = `precision highp float;
 attribute vec2 a;
 uniform vec2 screen, card;
 uniform float cy, centreY, fold, radius, persp, vel, time;
-varying vec2 vUv; varying float vTh, vOff;
+varying vec2 vUv; varying float vTh;
 void main(){
   vec2 hs = screen * .5;
   float uu = (a.x - .5) * 2.;
@@ -27,17 +28,14 @@ void main(){
   float x = sx * s * (1. + abs(vel) * .035 * sag) * (1. + .035 * min(th, 1.6));
   y = y * s + vel * vel * card.y * .012 * sin(uu * 3. + time * 1.4);
   vUv = a; vTh = th;
-  vOff = (.006 * min(th, 1.5) + abs(vel) * .01) * sign(sy);
   gl_Position = vec4(x / hs.x, -(y + centreY) / hs.y, 0., 1.);
 }`;
 
 const FRAGMENT = `precision mediump float;
 uniform sampler2D t0; uniform float shadeMin, creaseMax; uniform vec3 glow;
-varying vec2 vUv; varying float vTh, vOff;
-vec4 s(vec2 uv){ vec2 m = step(vec2(0.), uv) * step(uv, vec2(1.)); return texture2D(t0, uv) * m.x * m.y; }
+varying vec2 vUv; varying float vTh;
 void main(){
-  vec4 c = s(vUv), r = s(vUv + vec2(0., vOff)), b = s(vUv - vec2(0., vOff));
-  vec4 col = vec4(r.r, c.g, b.b, max(c.a, max(r.a, b.a)));
+  vec4 col = texture2D(t0, vUv);
   float shade = mix(1., shadeMin, smoothstep(.0, 1.5, vTh));
   float crease = smoothstep(.0, .18, vTh) * (1. - smoothstep(.18, .9, vTh)) * creaseMax;
   float fade = 1. - smoothstep(1.35, 1.8, vTh);

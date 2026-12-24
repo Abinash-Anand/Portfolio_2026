@@ -48,7 +48,8 @@
         "variant": "projects"
       },
       "props": {
-        "anchor": "work"
+        "anchor": "work",
+        "enter": "rise"
       },
       "children": [
         {
@@ -72,10 +73,18 @@
             "stepLabels": {
               "previous": "Previous product",
               "next": "Next product"
+            },
+            "sourceLabels": {
+              "group": "Show products or events",
+              "products": "Products",
+              "events": "Events",
+              "previous": "Previous event",
+              "next": "Next event"
             }
           },
           "bind": {
             "projects": "content.projects",
+            "events": "content.events",
             "labels": "content.labels"
           },
           "actions": [
@@ -92,6 +101,12 @@
                 "name": "project_open",
                 "projectIndex": "$index"
               }
+            },
+            {
+              "trigger": "onEventOpen",
+              "type": "navigate",
+              "to": "/events/{$item.slug}",
+              "overlay": true
             }
           ]
         }
@@ -104,7 +119,8 @@
         "variant": "experience"
       },
       "props": {
-        "anchor": "experience"
+        "anchor": "experience",
+        "enter": "rise"
       },
       "children": [
         {
@@ -182,7 +198,8 @@
         "variant": "engineering"
       },
       "props": {
-        "anchor": "engineering"
+        "anchor": "engineering",
+        "enter": "rise"
       },
       "children": [
         {
@@ -263,7 +280,8 @@
         "variant": "events"
       },
       "props": {
-        "anchor": "events"
+        "anchor": "events",
+        "enter": "rise"
       },
       "children": [
         {
@@ -333,7 +351,8 @@
         "variant": "about"
       },
       "props": {
-        "anchor": "about"
+        "anchor": "about",
+        "enter": "rise"
       },
       "children": [
         {
@@ -382,7 +401,8 @@
       "id": "contact",
       "type": "contact",
       "props": {
-        "anchor": "contact"
+        "anchor": "contact",
+        "enter": "rise"
       },
       "bind": {
         "contact": "content.contact"

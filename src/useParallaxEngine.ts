@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { parseKeyframes, sampleKeyframes, type Keyframes } from "./engine/keyframes.ts";
 import { connectSceneFrames, sceneFrameOf } from "./engine/sceneFrames.ts";
+import { withHoldsReleased } from "./engine/motion.ts";
 
 type Frames = Keyframes;
 type LayerState = { x: number; y: number; scale: number; opacity: number; rotate: number; blur: number };
@@ -98,6 +99,9 @@ export function startScrollSceneEngine(): () => void {
     const rootMax = new Map<HTMLElement | null, number>();
     const observedSizes = new Set<Element>();
     let scenes: ScrollScene[] = [];
+    // Sheet rise (src/engine/sceneFrames.ts): each section that rises, the one it covers, and its own page top.
+    let holds: { held: HTMLElement; next: HTMLElement; nextTop: number }[] = [];
+    const heldElements = new Set<HTMLElement>();
     let viewportHeight = innerHeight;
     let viewportWidth = innerWidth;
     let pageMax = 0;
@@ -161,6 +165,10 @@ export function startScrollSceneEngine(): () => void {
     const watchedScenes = new WeakSet<Element>();
 
     function measure() {
+      withHoldsReleased(measureReleased);
+    }
+
+    function measureReleased() {
       viewportHeight = innerHeight;
       viewportWidth = innerWidth;
       pageMax = Math.max(0, document.documentElement.scrollHeight - viewportHeight);
@@ -206,6 +214,27 @@ export function startScrollSceneEngine(): () => void {
           });
         return { element, root, layers, top, start, end: start + range, range, scrubbed: pinned };
       });
+      const stillHeld = new Set<HTMLElement>();
+      holds = [...document.querySelectorAll<HTMLElement>('[data-enter="rise"]')].flatMap((next) => {
+        const held = next.previousElementSibling;
+        if (!(held instanceof HTMLElement) || next.closest(".overlay-scroll")) return [];
+        stillHeld.add(held);
+        held.toggleAttribute("data-held", true);
+        // A section shorter than the screen holds with its top at the top of the screen, not below it.
+        writeVariable(held, "--hold-top", `${Math.min(0, Math.round(viewportHeight - held.offsetHeight))}px`);
+        writeVariable(held, "--hold-view", `${viewportHeight}px`);
+        sizeTargets.add(held);
+        sizeTargets.add(next);
+        return [{ held, next, nextTop: layoutTop(next) }];
+      });
+      heldElements.forEach((element) => {
+        if (!stillHeld.has(element)) {
+          element.removeAttribute("data-held");
+          element.removeAttribute("data-hold-free");
+        }
+      });
+      heldElements.clear();
+      stillHeld.forEach((element) => heldElements.add(element));
       observedSizes.forEach((element) => {
         if (!sizeTargets.has(element)) {
           resizeObserver.unobserve(element);
@@ -256,6 +285,18 @@ export function startScrollSceneEngine(): () => void {
       const writes: (() => void)[] = [];
       const progress = pageMax ? clamp((scrollPositions.get(null) ?? 0) / pageMax) : 0;
       writes.push(() => progressTargets.forEach((target) => writeVariable(target, "--progress", progress.toFixed(4))));
+      // Sheet rise: how far the rising section covers the held one's screen (0 → 1), and the hold let go once it is
+      // covered by half a screen more (the held section is out of sight on both sides of that line).
+      const pageScroll = scrollPositions.get(null) ?? 0;
+      holds.forEach(({ held, nextTop }) => {
+        const top = nextTop - pageScroll;
+        const cover = clamp((viewportHeight - top) / viewportHeight);
+        const free = top < -viewportHeight * 0.5;
+        writes.push(() => {
+          writeVariable(held, "--cover", cover.toFixed(3));
+          if (held.hasAttribute("data-hold-free") !== free) held.toggleAttribute("data-hold-free", free);
+        });
+      });
 
       scenes.forEach((scene) => {
         if (scene.root && !scene.root.closest(".overlay.open")) return;

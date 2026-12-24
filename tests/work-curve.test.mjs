@@ -100,11 +100,11 @@ test("the decoding title keeps the real text in place for layout and assistive t
 test("the carousel keeps a real, focusable link per product and keyboard steps", () => {
   const view = read("src/blocks/ProjectCurveView.tsx");
   assert.match(view, /className="project-scene project-panel" data-index=\{index\}/);
-  assert.match(view, /<h3 className="project-scene-title"><a href=\{actions\.href\("onItemOpen"/);
+  assert.match(view, /<h3 className="project-scene-title"><a href=\{actions\.href\(item\.trigger, item\.payload\)\}/, "products emit onItemOpen, events onEventOpen");
   assert.match(view, /if \(event\.currentTarget\.matches\(":focus-visible"\)\) control\.current\?\.go\(index\);/, "keyboard focus brings a product to the centre (never a pointer press)");
   assert.match(view, /useState\(canDrawStrip\)/, "no WebGL: the grid from the first render");
   assert.match(view, /event\.key === "ArrowRight"/);
-  assert.doesNotMatch(view, /project-curve-views|aria-pressed/, "DS3: no view switch");
+  assert.doesNotMatch(view, /project-curve-views|viewLabels|"carousel" \| "grid"/, "DS3: no carousel/grid switch (the Products · Events switch changes content, not layout)");
   assert.match(view, /if \(!strip\) \{ onFail\(\); return; \}/, "no WebGL: the grid");
 });
 
@@ -149,6 +149,31 @@ test("both folds draw from the shared engine, keep every item reachable and fall
   assert.doesNotMatch(css, /vstage|project-curve-views/);
 });
 
+test("text cards never split colours; still scenes skip the GPU work (owner, 2026-12-24)", () => {
+  const drum = read("src/blocks/foldDrum.ts");
+  const fragment = drum.slice(drum.indexOf("const FRAGMENT"), drum.indexOf("const SEG_X"));
+  assert.equal((fragment.match(/texture2D\(/g) ?? []).length, 1, "the fold samples each card once: no colour split");
+  assert.doesNotMatch(drum, /vOff/);
+  assert.match(read("src/blocks/curveStrip.ts"), /vec4\(r\.r, c\.g, b\.b/, "the picture strip keeps its split");
+  const scene = read("src/blocks/foldScene.ts");
+  assert.match(scene, /if \(s\.velocity === 0 && s\.position === s\.drawnAt\) return false;/);
+  const strip = read("src/blocks/ProjectCurveView.tsx");
+  assert.match(strip, /if \(s\.velocity === 0 && s\.drawn === `\$\{s\.position\}:\$\{s\.hover\}`\) return false;/);
+});
+
+test("a resting fold card is drawn crisp; dark intros fill light; pinned stages do not double the section space", () => {
+  const scene = read("src/blocks/foldScene.ts");
+  assert.match(scene, /restCanvas\.style\.left = `\$\{Math\.round\(/, "the crisp copy sits at whole pixels");
+  assert.match(scene, /toggleAttribute\("data-fold-still"/);
+  for (const view of ["src/blocks/CapabilityFoldView.tsx", "src/blocks/ExperienceTimelineView.tsx"]) assert.match(read(view), /className="fold-rest-card" aria-hidden="true"/);
+  const css = read("src/index.css").replace(/\r\n/g, "\n");
+  assert.match(css, /\[data-fold-still\] \.fold-rest-card \{ visibility:visible; \}/);
+  assert.match(css, /linear-gradient\(90deg, var\(--fill-on, var\(--color-ink\)\)/);
+  assert.match(css, /\.projects:has\(\.project-curve-block\) \.section-note \{ --fill-on:var\(--color-light\)/);
+  assert.match(css, /\.experience:has\(\.experience-fold\) \.section-note \{ --fill-on:var\(--color-light\)/);
+  assert.match(css, /\.page-section:has\(> \.capability-fold-block\[data-mode="drum"\]\) \{ padding-bottom:0; \}/);
+});
+
 test("the film grain is the mockups' hard noise tile, on the dark scenes only", () => {
   const png = readFileSync(resolve(root, "public/images/grain.png"));
   assert.equal(png.subarray(1, 4).toString(), "PNG");
@@ -179,7 +204,7 @@ test("How I engineer's evidence resolves: every proof names a project, a role or
 test("without WebGL the grid still gives every product a real title link", () => {
   const view = read("src/blocks/ProjectCurveView.tsx");
   assert.match(view, /className="project-scene project-panel project-curve-card bracketed"/);
-  assert.match(view, /<h3 className="project-scene-title"><a href=\{actions\.href\("onItemOpen", payload\)\} onClick=\{open\(payload\)\}/, "the title link comes first in the DOM and feeds the title morph");
+  assert.match(view, /<h3 className="project-scene-title"><a href=\{actions\.href\(item\.trigger, item\.payload\)\} onClick=\{open\(item\)\}/, "the title link comes first in the DOM and feeds the title morph");
 });
 
 test("tearing the strip down keeps the canvas usable (React StrictMode re-runs the setup on the same canvas)", () => {

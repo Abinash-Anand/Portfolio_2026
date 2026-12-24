@@ -5,7 +5,7 @@ import { entity, text } from "../registry/props.ts";
 import { lazyView } from "../registry/lazy.tsx";
 
 // Props and registration; the view (ContactView.tsx) loads on demand (src/registry/lazy.tsx).
-const props = z.object({ anchor: text, contact: entity<Portfolio["contact"]>() });
+const props = z.object({ anchor: text, enter: z.enum(["rise"]).optional(), contact: entity<Portfolio["contact"]>() });
 
 export type ContactProps = BlockProps<z.infer<typeof props>>;
 

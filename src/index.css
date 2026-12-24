@@ -314,7 +314,7 @@ a { text-decoration: none; }
 .experience-stats { display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--space-8);margin:0;padding:0;list-style:none; }
 .experience-stats li { display:flex;flex-direction:column;gap:var(--space-4);padding:var(--space-12) var(--space-16);border:var(--space-hairline) solid var(--color-line);background:var(--color-paper); }
 .experience-stats b { font-size:var(--text-subhead);line-height:var(--leading-100);letter-spacing:var(--tracking-neg-20);font-weight:var(--font-weight-medium); }
-.experience-stats span { font-size:var(--text-small);letter-spacing:var(--tracking-none);color:var(--color-muted); }
+.experience-stats span { font-size:var(--text-small);letter-spacing:var(--tracking-none);color:var(--color-muted);overflow-wrap:break-word;hyphens:auto; }
 .experience-panel-highlights { list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--space-8); }
 .experience-panel-highlights li { font-size:var(--text-small);letter-spacing:var(--tracking-none); }
 .experience-panel-expand { display:inline-flex;align-items:center;gap:var(--space-6);min-height:var(--space-44);margin-top:var(--space-24);border:0;border-bottom:var(--space-hairline) solid var(--color-ink);background:transparent;padding:0;color:var(--color-ink);font-size:var(--text-action);letter-spacing:var(--tracking-120);text-transform:uppercase; }
@@ -460,7 +460,9 @@ a { text-decoration: none; }
 .principle-steps { position:absolute;inset:0;pointer-events:none; }
 .principle-stage { display:grid;grid-template-columns:minmax(200px,30%) 1fr;gap:var(--space-64);align-content:center;padding:var(--space-96) 0 var(--space-48); }
 /* B08 (M2.7): the statement rises from a mask when the principle changes; the facets slide in as small cards. */
-.principle-statement { overflow:clip;padding-bottom:.06em; }
+/* Clipped only vertically, for the line's rise; the padding keeps the last line's descenders (g, y) inside the clip and
+   the negative margin keeps the spacing below as it was (owner, 2026-12-24). */
+.principle-statement { overflow-x:visible;overflow-y:clip;padding-bottom:.22em; }
 .principle-statement-line { display:block;animation:line-rise var(--duration-reveal) var(--ease-out) backwards; }
 .principle-evidence li { animation:facet-in var(--duration-reveal) var(--ease-out) backwards;animation-delay:calc((var(--i, 0) + 2) * var(--duration-stagger)); }
 @keyframes facet-in { from { opacity:0;transform:translateX(var(--space-24)); } }
@@ -482,7 +484,7 @@ a { text-decoration: none; }
 .principle-content.is-entered .principle-statement { transform:translateY(0);transition-delay:0ms; }
 .principle-content.is-entered .principle-explanation { transform:translateY(0);transition-delay:var(--duration-stagger); }
 .principle-content.is-entered .principle-evidence { transform:translateY(0);transition-delay:calc(var(--duration-stagger) * 2); }
-.principle-statement { margin:0;max-width:12em;font-size:var(--text-title);line-height:var(--leading-95);letter-spacing:var(--tracking-neg-50);font-weight:var(--font-weight-medium); }
+.principle-statement { margin:0 0 -.16em;max-width:12em;font-size:var(--text-title);line-height:var(--leading-95);letter-spacing:var(--tracking-neg-50);font-weight:var(--font-weight-medium); }
 .principle-explanation { margin:var(--space-32) 0 0;max-width:620px;font-size:var(--text-lead);line-height:var(--leading-150);color:var(--color-muted);letter-spacing:var(--tracking-none) }
 .principle-evidence { list-style:none;margin:var(--space-64) 0 0;padding:var(--space-32) 0 0;border-top:1px solid var(--color-line);display:grid;grid-template-columns:repeat(4,1fr);gap:0 var(--space-24); }
 .principle-evidence li { padding-left:var(--space-24);border-left:1px solid var(--color-line); }
@@ -495,8 +497,11 @@ a { text-decoration: none; }
 .education-sticky { top:0;display:flex;align-items:center; }
 .education-grid { display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0 var(--space-64);width:100%; }
 .education-chapter-index { margin:0;font-size:var(--text-label);text-transform:uppercase;letter-spacing:var(--tracking-120);color:var(--color-muted);font-weight:var(--font-weight-medium) }
-.education-year { display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-8);margin-top:var(--space-24);font-size:var(--text-display);line-height:var(--leading-92);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium); }
+/* The years read as one range on one line, start, rule, end (owner, 2026-12-24; they used to stack). */
+.education-year { display:flex;flex-direction:row;align-items:center;gap:var(--space-16);white-space:nowrap;margin-top:var(--space-24);font-size:var(--text-display);line-height:var(--leading-92);letter-spacing:var(--tracking-neg-60);font-weight:var(--font-weight-medium); }
 .education-year-rule { width:40px;height:1px;background:var(--color-line); }
+/* On one line the range is wider than the two columns allow between the phone layout and 1200 px: the title size there. */
+@media (min-width: 801px) and (max-width: 1199px) { .education-year { font-size:var(--text-title); } }
 .education-institution { margin:var(--space-24) 0 0;font-size:var(--text-subhead);line-height:var(--leading-110);letter-spacing:var(--tracking-neg-20);font-weight:var(--font-weight-medium); }
 .education-subline { margin:var(--space-8) 0 0;font-size:var(--text-small);color:var(--color-muted);letter-spacing:var(--tracking-none) }
 .education-meta { list-style:none;margin:var(--space-32) 0 0;padding-top:var(--space-24);border-top:1px solid var(--color-line);display:flex;flex-direction:column; }
@@ -1176,7 +1181,9 @@ html[data-shared-open] .cs-title-rise { animation:none; }
 /* Motion pass (2026-12-07), additive on the locked baseline. All scroll-linked through the shared scene engine; the
    reduced-motion rule above already flattens every .scroll-layer, and the fill reads full ink without a scene. */
 /* Scroll fill: an inline span whose gradient runs line by line from ink to muted; the edge follows the scene. */
-.scroll-fill { --fill:clamp(0, (var(--scene-progress, 1) - .16) / .38, 1); background:linear-gradient(90deg, var(--color-ink) calc(var(--fill) * 110% - 10%), var(--color-muted) calc(var(--fill) * 110%)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+/* The note fills from its quiet colour to its strong one as the section arrives; dark sections set both light
+   (--fill-on / --fill-off), so the filled words never turn ink-on-dark (owner, 2026-12-24). */
+.scroll-fill { --fill:clamp(0, (var(--scene-progress, 1) - .16) / .38, 1); background:linear-gradient(90deg, var(--fill-on, var(--color-ink)) calc(var(--fill) * 110% - 10%), var(--fill-off, var(--color-muted)) calc(var(--fill) * 110%)); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .scroll-fill::selection { color:var(--color-paper); }
 @media (prefers-reduced-motion: reduce) { .scroll-fill { background:none; color:inherit; } }
 @media (forced-colors: active) { .scroll-fill { background:none; color:CanvasText; } }
@@ -1354,7 +1361,7 @@ body:has(.hero-cine) .nav:not(.nav--scrolled) { color:var(--color-light); }
 .mx-tile[data-state="connected"] { --tile-z:16px; opacity:1; border-color:var(--color-gray-119); background:var(--color-tile); box-shadow:0 10px 20px -6px color-mix(in srgb, var(--color-ink) 12%, transparent), 0 2px 4px color-mix(in srgb, var(--color-ink) 6%, transparent); }
 .mx-tile[data-state="active"] { --tile-z:28px; z-index:2; opacity:1; border-color:var(--color-ink); background:var(--color-tile); box-shadow:0 22px 38px -10px var(--mx-ink-shadow), 0 6px 12px -3px color-mix(in srgb, var(--color-ink) 8%, transparent), 0 0 0 1px var(--color-ink); }
 .mx-tile[data-span="2"] { grid-column:span 2; }
-.mx-tile-top,.mx-tile-foot { display:flex; justify-content:space-between; align-items:center; gap:var(--space-8); }
+.mx-tile-top,.mx-tile-foot { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-8); }
 .mx-idx,.mx-cat,.mx-z { font-family:var(--font-mono); font-size:var(--text-label); letter-spacing:var(--tracking-80); color:var(--color-muted); }
 .mx-cat { text-transform:uppercase; letter-spacing:var(--tracking-120); color:var(--color-muted); }
 .mx-z { opacity:0; transition:opacity var(--duration-quick) var(--ease-out); }
@@ -1696,10 +1703,12 @@ body:has(.hero-cine) .nav:not(.nav--scrolled) { color:var(--color-light); }
   .about-wipe-note,.about-wipe-items-label,.about-wipe-items li,
   .about-wipe-stats li { --in:clamp(0, (var(--p) - .55 - var(--i) * .05) / .25, 1);translate:0 calc((1 - var(--in) * var(--in) * (3 - 2 * var(--in))) * (80px + var(--i) * 50px));opacity:clamp(0, (var(--p) - .55 - var(--i) * .05) / .2, 1); }
 
-  /* 7 · Contact, pull-back. The finale is 220 svh with its screen held; --q is the hold's own progress (the scene runs
-     from its top entering the screen, so the hold is (3.2p − 1) / 1.2). The grid recedes from ×2.2 by 80 % and fades
-     in; the line lands from ×3 by 70 % (drawn from the start of the hold); the ways to reach you rise 55–90 %. */
-  .contact { height:220svh;--q:clamp(0, (var(--scene-progress, 0) * 3.2 - 1) / 1.2, 1); }
+  /* 7 · Contact, pull-back. The finale is 220 svh with its screen held; --q is the entrance's own progress. The scene
+     runs from its top entering the screen (3.2 screens), and --q starts once the band covers a third of the screen, so
+     the line is already landing as the band rises instead of after an empty dark screen (owner, 2026-12-24), and ends
+     with the hold: (3.2p − .35) / 1.85. The grid recedes from ×2.2 by 80 % and fades in; the line lands from ×3 by
+     70 %; the ways to reach you rise 55–90 %. */
+  .contact { height:220svh;--q:clamp(0, (var(--scene-progress, 0) * 3.2 - .35) / 1.85, 1); }
   .contact .contact-grid.scroll-layer { --in:clamp(0, var(--q) / .8, 1);transform:scale(calc(2.2 - var(--in) * var(--in) * (3 - 2 * var(--in)) * 1.2));opacity:calc(clamp(0, var(--q) / .6, 1) * .5); }
   .contact .contact-meta.scroll-layer { transform:translateY(calc((1 - clamp(0, var(--q) / .6, 1)) * -60px));opacity:clamp(0, var(--q) / .5, 1); }
   .contact .contact-title.scroll-layer { --in:clamp(0, var(--q) / .7, 1);transform-origin:0 100%;transform:translateY(calc((1 - var(--in)) * -10vh)) scale(calc(3 - var(--in) * var(--in) * (3 - 2 * var(--in)) * 2));opacity:clamp(0, var(--q) * 40, 1); }
@@ -1711,6 +1720,7 @@ body:has(.hero-cine) .nav:not(.nav--scrolled) { color:var(--color-light); }
    it, the decoding caption below and the step buttons. Card size and centre come from the view (--curve-*). */
 .projects:has(.project-curve-block) { background:var(--color-dark);color:var(--color-light);border-top-color:var(--color-dark); }
 .projects:has(.project-curve-block) .section-kicker,.projects:has(.project-curve-block) .section-note { color:color-mix(in srgb, var(--color-light) 62%, transparent); }
+.projects:has(.project-curve-block) .section-note { --fill-on:var(--color-light);--fill-off:color-mix(in srgb, var(--color-light) 62%, transparent); }
 .project-curve-block { margin-inline:calc(var(--page-gutter) * -1); }
 .project-curve-stage { min-height:100svh;isolation:isolate;overflow:clip; }
 .project-curve-backdrop { position:absolute;inset:calc(var(--space-40) * -1);width:calc(100% + var(--space-80));height:calc(100% + var(--space-80));object-fit:cover;object-position:50% 70%;filter:blur(var(--space-14)) brightness(.52) saturate(.6);transform:scale(1.08);z-index:0; }
@@ -1734,6 +1744,19 @@ body:has(.hero-cine) .nav:not(.nav--scrolled) { color:var(--color-light); }
 .project-curve .project-scene-title a { color:inherit;text-decoration:none; }
 .project-curve .project-scene-title a:focus-visible { outline-color:var(--color-light); }
 .project-curve-captions p { margin:var(--space-2) 0 0;font-size:var(--text-small);color:color-mix(in srgb, var(--color-light) 55%, transparent); }
+/* Products · Events switch (owner, 2026-12-24, mockup "Products and events carousel"): above the centre card, the
+   chosen side a light block with its count; in the grid fallback it sits above the grid. Events' outcome under the caption. */
+.project-curve-source { position:absolute;z-index:3;left:50%;top:calc(var(--curve-centre-y, 46svh) - var(--curve-card-h, 200px) / 2 - var(--space-44) - var(--space-36));transform:translateX(-50%);display:flex;gap:var(--space-6);padding:var(--space-4);border:var(--space-hairline) solid color-mix(in srgb, var(--color-light) 22%, transparent);background:color-mix(in srgb, var(--color-dark) 88%, transparent); }
+/* Phones: the strip bends its card edges up, so the switch sits higher. */
+@media (max-width: 800px) { .project-curve-source { top:calc(var(--curve-centre-y, 42svh) - var(--curve-card-h, 160px) / 2 - var(--space-44) - var(--space-80)); } }
+.project-curve-source button { min-height:var(--space-44);padding:0 var(--space-20);display:flex;align-items:center;gap:var(--space-10);cursor:pointer;border:0;background:transparent;color:color-mix(in srgb, var(--color-light) 72%, transparent);font:inherit;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);transition:background var(--duration-quick) var(--ease-out),color var(--duration-quick) var(--ease-out); }
+.project-curve-source button span { color:color-mix(in srgb, var(--color-light) 48%, transparent); }
+.project-curve-source button:hover { color:var(--color-light); }
+.project-curve-source button[aria-pressed="true"] { background:var(--color-light);color:var(--color-ink); }
+.project-curve-source button[aria-pressed="true"] span { color:color-mix(in srgb, var(--color-accent) 72%, var(--color-ink)); }
+.project-curve-source button:focus-visible { outline:var(--space-2) solid var(--color-accent);outline-offset:var(--space-3); }
+.project-curve-gridview > .project-curve-source { position:static;transform:none;width:max-content;margin:0 auto var(--space-32); }
+.project-curve-outcome { display:inline-block;margin-top:var(--space-12);padding:var(--space-6) var(--space-10);border:var(--space-hairline) solid var(--color-accent);font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium); }
 .project-curve-steps { position:absolute;z-index:3;right:var(--page-gutter);bottom:var(--space-28);display:flex;gap:var(--space-8); }
 .project-curve-steps button { width:var(--space-44);height:var(--space-44);display:grid;place-items:center;cursor:pointer;color:var(--color-light);background:color-mix(in srgb, var(--color-dark) 60%, transparent);border:var(--space-hairline) solid color-mix(in srgb, var(--color-light) 22%, transparent);transition:border-color var(--duration-quick) var(--ease-out); }
 .project-curve-steps button:hover:not(:disabled) { border-color:var(--color-light); }
@@ -1816,6 +1839,17 @@ body:has(.hero-cine) .nav:not(.nav--scrolled) { color:var(--color-light); }
 .fold-track { margin-inline:calc(var(--page-gutter) * -1); }
 .fold-stage { isolation:isolate;outline:none; }
 .fold-canvas { position:absolute;inset:0;width:100%;height:100%;z-index:1;display:block; }
+/* Section rhythm (owner, 2026-12-24: "the flow is getting disrupted every time we go to a new section"). A pinned stage
+   is a full screen with its card centred, so it already carries the space around its content (about a fifth of the
+   screen above and below). Where one ends a section, the section adds no bottom padding and no gap under its header,
+   so the space between sections stays the same as between the plain ones instead of doubling. */
+@media (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .page-section:has(> .project-curve-block[data-ready]),.page-section:has(> .experience-fold),.page-section:has(> .capability-fold-block[data-mode="drum"]) { padding-bottom:0; }
+  .page-section:has(> .project-curve-block[data-ready]) > .section-header,.page-section:has(> .experience-fold) > .section-header,.page-section:has(> .capability-fold-block[data-mode="drum"]) > .section-header { margin-bottom:0; }
+}
+/* The card in focus, drawn crisp at whole device pixels while the fold rests (src/blocks/foldScene.ts); the drum shows through while it moves. */
+.fold-rest-card { position:absolute;z-index:2;display:block;visibility:hidden;pointer-events:none; }
+[data-fold-still] .fold-rest-card { visibility:visible; }
 .fold-frame { position:absolute;z-index:3;left:50%;top:calc(50% + var(--fold-card-y, 0px));width:calc(var(--fold-card-w, 320px) + var(--space-16));height:calc(var(--fold-card-h, 200px) + var(--space-16));transform:translate(-50%, -50%);opacity:var(--fold-rest, 1);transition:opacity var(--duration-quick) var(--ease-out); }
 .fold-frame > i { position:absolute;width:var(--space-15);height:var(--space-15);pointer-events:none; }
 .fold-frame > i::before,.fold-frame > i::after { content:"";position:absolute;background:var(--color-light); }
@@ -1848,6 +1882,7 @@ body:has(.hero-cine) .nav:not(.nav--scrolled) { color:var(--color-light); }
 @media (min-height: 560px) and (prefers-reduced-motion: no-preference) {
   .experience:has(.experience-fold) { background:var(--color-dark);color:var(--color-light);border-top-color:var(--color-dark); }
   .experience:has(.experience-fold) .section-kicker,.experience:has(.experience-fold) .section-note { color:color-mix(in srgb, var(--color-light) 62%, transparent); }
+  .experience:has(.experience-fold) .section-note { --fill-on:var(--color-light);--fill-off:color-mix(in srgb, var(--color-light) 62%, transparent); }
 }
 .experience-fold-stage { background:var(--color-dark); }
 .experience-fold-stage .project-curve-backdrop { object-position:50% 30%; }
@@ -1908,7 +1943,7 @@ body:has(.hero-cine) .nav:not(.nav--scrolled) { color:var(--color-light); }
 .capability-row-tools .capability-tools { margin-top:var(--space-12); }
 .capability-tools { list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:0 var(--space-24); }
 .capability-tools li { padding:var(--space-12) 0;border-top:var(--space-hairline) solid var(--color-gray-214);display:flex;flex-direction:column; }
-.capability-tools strong { font-weight:var(--font-weight-medium);font-size:var(--text-body); }
+.capability-tools strong { font-weight:var(--font-weight-medium);font-size:var(--text-body);overflow-wrap:break-word;hyphens:auto; }
 .capability-tools small { color:var(--color-muted);font-size:var(--text-caption); }
 .capability-proof-go { display:inline-flex;align-items:center;gap:var(--space-8);min-height:var(--space-44);padding:0;color:var(--color-ink);background:none;border:0;border-bottom:var(--space-hairline) solid var(--color-accent);font:inherit;text-decoration:none;white-space:nowrap;cursor:pointer; }
 .capability-proof-go:focus-visible { outline:var(--space-2) solid var(--color-accent);outline-offset:var(--space-3); }
@@ -1966,3 +2001,17 @@ body:has(.capability-sheet) .scroll-progress { opacity:0; }
 .decode-text[data-decoding] > .decode-text-real { color:transparent; }
 .decode-text-glyphs { position:absolute;left:0;top:0;width:100%;pointer-events:none; }
 .project-curve-card-picture { order:-1; }
+
+/* Sheet rise (owner choice A, 2026-12-24; src/engine/motion.ts). A section with `enter: "rise"` slides up over the
+   one before it like a sheet (hairline, rounded top corners, a soft shadow, the same look as Products over the hero);
+   the one before holds its last screen and dims to half as it is covered. The engine writes --hold-top, --hold-view and
+   --cover and sets data-hold-free once the section is covered by half a screen more. Every rising section is opaque
+   (paper unless its variant sets a ground). Reduced motion: sections simply follow each other, nothing held. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-held] { position:relative;isolation:isolate; }
+  [data-enter="rise"] { position:relative;z-index:2;border-top:var(--space-hairline) solid var(--color-line-tint);border-top-left-radius:var(--radius-sheet);border-top-right-radius:var(--radius-sheet);box-shadow:0 -24px 48px -24px color-mix(in srgb, var(--color-ink) 22%, transparent); }
+  :where([data-enter="rise"]) { background-color:var(--color-paper); }
+  [data-held]:not([data-hold-free]) { position:sticky;top:var(--hold-top, 0px); }
+  [data-held]::after { content:"";position:absolute;z-index:9;left:0;right:0;bottom:0;height:var(--hold-view, 100svh);background:var(--color-ink);opacity:calc(var(--cover, 0) * .5);pointer-events:none; }
+  .holds-measuring [data-held] { position:relative;top:auto; }
+}
