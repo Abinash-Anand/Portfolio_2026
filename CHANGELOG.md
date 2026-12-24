@@ -4132,3 +4132,21 @@ The owner reviewed the live site on 2026-12-24 and approved these changes ("yes,
 ### Tests
 - `curve-events`, `schema-engine`, `stack-depth`, `content-architecture`, `sheet-rise`, `work-curve`, and the browser
   specs `events` and `event-page` now check the events in the Work strip instead of the Field log.
+
+## 2026-12-24 — Ink-wipe button hover; the sheet rise folds the held section in half
+
+The owner picked two boards from the review mockups on 2026-12-24: board 1 option A and board 2 option B.
+
+### Changed
+- Buttons (`src/index.css`, "Button hover · ink wipe"): hero actions, the navbar Contact, the contact social links and
+  "Open case study" fill from the bottom in the opposite tone on hover and keyboard focus, the label flips colour and
+  the arrow nudges. Each ground names its fill and label colour from theme tokens. Touch screens keep the short press
+  and get the fill on focus only; reduced motion keeps the colour change without the motion. Replaces the 2 px lift.
+- Sheet rise (`src/index.css`, `src/useParallaxEngine.ts`): the held section no longer just dims. While the next sheet
+  rises seven tenths of the way, its lower half folds up over its top half like paper (a shaded flap hinged at the
+  middle line, the space under it in shadow); then the folded sheet foreshortens toward its top edge and darkens. All
+  from `--cover`; the engine adds `data-hold-tip` for the last stretch so a resting section carries no transform, and
+  measuring releases it. A flat foreshortening, not a 3D turn, so nothing above the screen swings into view.
+
+### Tests
+- New `tests/hover-wipe.test.mjs`; `tests/sheet-rise.test.mjs` checks the fold, the tip flag and the measuring release.

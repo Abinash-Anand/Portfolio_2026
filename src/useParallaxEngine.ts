@@ -231,6 +231,7 @@ export function startScrollSceneEngine(): () => void {
         if (!stillHeld.has(element)) {
           element.removeAttribute("data-held");
           element.removeAttribute("data-hold-free");
+          element.removeAttribute("data-hold-tip");
         }
       });
       heldElements.clear();
@@ -292,9 +293,12 @@ export function startScrollSceneEngine(): () => void {
         const top = nextTop - pageScroll;
         const cover = clamp((viewportHeight - top) / viewportHeight);
         const free = top < -viewportHeight * 0.5;
+        // The folded sheet tips back only for the last stretch, so a resting section never carries a 3D transform.
+        const tip = cover > 0.72 && !free;
         writes.push(() => {
           writeVariable(held, "--cover", cover.toFixed(3));
           if (held.hasAttribute("data-hold-free") !== free) held.toggleAttribute("data-hold-free", free);
+          if (held.hasAttribute("data-hold-tip") !== tip) held.toggleAttribute("data-hold-tip", tip);
         });
       });
 

@@ -2004,14 +2004,48 @@ body:has(.capability-sheet) .scroll-progress { opacity:0; }
 
 /* Sheet rise (owner choice A, 2026-12-24; src/engine/motion.ts). A section with `enter: "rise"` slides up over the
    one before it like a sheet (hairline, rounded top corners, a soft shadow, the same look as Products over the hero);
-   the one before holds its last screen and dims to half as it is covered. The engine writes --hold-top, --hold-view and
-   --cover and sets data-hold-free once the section is covered by half a screen more. Every rising section is opaque
-   (paper unless its variant sets a ground). Reduced motion: sections simply follow each other, nothing held. */
+   the one before holds its last screen. The engine writes --hold-top, --hold-view and --cover, sets data-hold-tip for
+   the last stretch of the cover and data-hold-free once the section is covered by half a screen more. Every rising
+   section is opaque (paper unless its variant sets a ground). Reduced motion: sections simply follow each other.
+   Fold in half (owner review 2026-12-24, mockup board 2 option B), all from --cover: while the next sheet rises seven tenths
+   of the way, the held screen's lower half folds up over its top half like paper. The flap (::before) is the
+   back of that lower half, hinged at the middle line and seen only once it has turned past edge-on; the space it leaves
+   falls into shadow (::after, lower half). Then the folded sheet tips back toward its top edge (data-hold-tip) and
+   darkens as the rising sheet covers the rest. The tip is a flat foreshortening, not a 3D turn: a turn would swing the
+   part of a tall section above the screen into view (and into every measurement), a squash toward the top never does. */
 @media (prefers-reduced-motion: no-preference) {
   [data-held] { position:relative;isolation:isolate; }
   [data-enter="rise"] { position:relative;z-index:2;border-top:var(--space-hairline) solid var(--color-line-tint);border-top-left-radius:var(--radius-sheet);border-top-right-radius:var(--radius-sheet);box-shadow:0 -24px 48px -24px color-mix(in srgb, var(--color-ink) 22%, transparent); }
   :where([data-enter="rise"]) { background-color:var(--color-paper); }
   [data-held]:not([data-hold-free]) { position:sticky;top:var(--hold-top, 0px); }
-  [data-held]::after { content:"";position:absolute;z-index:9;left:0;right:0;bottom:0;height:var(--hold-view, 100svh);background:var(--color-ink);opacity:calc(var(--cover, 0) * .5);pointer-events:none; }
+  [data-held] { overflow-x:clip;--fold:clamp(0, var(--cover, 0) / .7, 1);--tip:clamp(0, (var(--cover, 0) - .72) / .28, 1);--flap-shade:calc(46% - (var(--fold) - .5) * 52% + var(--tip) * 34%); }
+  [data-held]::before { content:"";position:absolute;z-index:9;left:0;right:0;bottom:calc(var(--hold-view, 100svh) / 2);height:calc(var(--hold-view, 100svh) / 2);background-color:inherit;background-image:linear-gradient(to bottom, color-mix(in srgb, var(--color-light) 9%, transparent), transparent 35%),linear-gradient(to top, color-mix(in srgb, var(--color-ink) var(--flap-shade), transparent), color-mix(in srgb, var(--color-ink) calc(var(--flap-shade) * .35), transparent));border-top:var(--space-hairline) solid var(--color-line-tint);border-bottom:var(--space-hairline) solid var(--color-line-tint);transform-origin:50% 100%;transform:perspective(1400px) rotateX(calc(-180deg + var(--fold) * 180deg));backface-visibility:hidden;pointer-events:none; }
+  [data-held]::after { content:"";position:absolute;z-index:9;left:0;right:0;bottom:0;height:var(--hold-view, 100svh);background:linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) calc(var(--tip) * 50%), transparent) 0 50%, color-mix(in srgb, var(--color-ink) calc(clamp(0, var(--fold) * 2, 1) * 85%), transparent) 50% 100%);pointer-events:none; }
+  [data-held][data-hold-tip]:not([data-hold-free]) { transform-origin:50% calc(100% - var(--hold-view, 100svh));transform:scale(calc(1 - var(--tip) * .08), calc(1 - var(--tip) * .3)); }
   .holds-measuring [data-held] { position:relative;top:auto; }
+  .holds-measuring [data-held][data-hold-tip] { transform:none; }
+}
+
+/* Button hover · ink wipe (owner review 2026-12-24, mockup board 1 option A). The button fills from the bottom in the
+   opposite tone and its label flips colour; the arrow nudges toward where it goes. Keyboard focus shows the same.
+   Each button names the fill (--wipe-fill) and the label colour on it (--wipe-ink) for the ground it sits on. Touch
+   screens keep their short press (T7) and get the fill on focus only. */
+.hero-action,.nav-contact,.social-links a,.project-scene-cta { --wipe-fill:var(--color-ink);--wipe-ink:var(--color-paper);position:relative;isolation:isolate;overflow:hidden; }
+.hero-action-primary,.project-scene-cta { --wipe-fill:var(--color-paper);--wipe-ink:var(--color-ink); }
+.hero-cine .hero-action,.nav[data-tone="dark"]:not([data-menu="open"]) .nav-contact,.contact .social-links a { --wipe-fill:var(--color-light);--wipe-ink:var(--color-ink); }
+.hero-cine .hero-action-primary { --wipe-fill:var(--color-dark);--wipe-ink:var(--color-light); }
+:is(.hero-action,.nav-contact,.social-links a,.project-scene-cta)::before { content:"";position:absolute;inset:0;z-index:-1;background:var(--wipe-fill);transform:scaleY(0);transform-origin:50% 100%;pointer-events:none; }
+:is(.hero-action,.project-scene-cta) > span[aria-hidden] { display:inline-block; }
+:is(.hero-action,.nav-contact,.social-links a,.project-scene-cta):focus-visible { color:var(--wipe-ink); }
+:is(.hero-action,.nav-contact,.social-links a,.project-scene-cta):focus-visible::before { transform:scaleY(1); }
+.project-scene-cta:is(:hover,:focus-visible) { box-shadow:inset 0 0 0 var(--space-hairline) var(--color-ink); }
+@media (hover: hover) {
+  :is(.hero-action,.nav-contact,.social-links a,.project-scene-cta):hover { color:var(--wipe-ink);transform:none; }
+  :is(.hero-action,.nav-contact,.social-links a,.project-scene-cta):hover::before { transform:scaleY(1); }
+  :is(.hero-action,.project-scene-cta):is(:hover,:focus-visible) > span[aria-hidden] { transform:translate(var(--space-3), calc(var(--space-3) * -1)); }
+  .hero-action-primary:is(:hover,:focus-visible) > span[aria-hidden] { transform:translateY(var(--space-3)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.hero-action,.nav-contact,.social-links a,.project-scene-cta) { transition:color var(--duration-base) var(--ease-out),box-shadow var(--duration-base) var(--ease-out); }
+  :is(.hero-action,.nav-contact,.social-links a,.project-scene-cta)::before,:is(.hero-action,.project-scene-cta) > span[aria-hidden] { transition:transform var(--duration-base) var(--ease-out); }
 }

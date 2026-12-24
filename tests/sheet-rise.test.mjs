@@ -36,7 +36,14 @@ test("the engine measures with the holds let go and writes the hold, the cover a
   const css = read("src/index.css");
   assert.match(css, /\.holds-measuring \[data-held\] \{ position:relative;top:auto; \}/);
   assert.match(css, /\[data-held\]:not\(\[data-hold-free\]\) \{ position:sticky;top:var\(--hold-top, 0px\); \}/);
-  assert.match(css, /opacity:calc\(var\(--cover, 0\) \* \.5\)/);
+  // Fold in half (owner review 2026-12-24, mockup board 2 option B): the flap and the shadow follow --cover, and
+  // the folded sheet tips back only while data-hold-tip is set, so a resting section carries no 3D transform.
+  assert.match(css, /--fold:clamp\(0, var\(--cover, 0\) \/ \.7, 1\);--tip:clamp\(0, \(var\(--cover, 0\) - \.72\) \/ \.28, 1\)/);
+  assert.match(css, /\[data-held\]::before \{[^}]*transform:perspective\(1400px\) rotateX\(calc\(-180deg \+ var\(--fold\) \* 180deg\)\);backface-visibility:hidden;/);
+  assert.match(css, /\[data-held\]\[data-hold-tip\]:not\(\[data-hold-free\]\) \{[^}]*transform:scale\(calc\(1 - var\(--tip\) \* \.08\), calc\(1 - var\(--tip\) \* \.3\)\); \}/, "a flat tip never swings hidden content into view");
+  assert.match(css, /\.holds-measuring \[data-held\]\[data-hold-tip\] \{ transform:none; \}/, "measuring sees no tip");
+  assert.match(engine, /const tip = cover > 0\.72 && !free;/);
+  assert.match(engine, /element\.removeAttribute\("data-hold-tip"\);/);
   const block = css.slice(css.indexOf("/* Sheet rise (owner choice A"));
   assert.match(block, /^\/\* Sheet rise[\s\S]*?\*\/\n@media \(prefers-reduced-motion: no-preference\) \{/, "reduced motion holds nothing");
 });
