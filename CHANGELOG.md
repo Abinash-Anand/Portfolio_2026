@@ -4069,3 +4069,9 @@ hero.
   the API answers with a JSON 404 and the client uses the agent token.
 - `e2e/deep-link`: "a visitor who scrolls first is not pulled back" reads the visitor's position once the wheel glide has
   stopped, not at a fixed 600 ms (on CI the inertia tail was still moving, failing main since #43 by 8 px).
+
+## 2026-12-24 — How I engineer note without a count
+
+### Changed
+- `config/pages/home.json`: the How I engineer note reads "What I can own end to end, …" instead of "Five things …",
+  since the owner's services now hold six capabilities (and may change again from the dashboard).
