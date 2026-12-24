@@ -57,3 +57,36 @@ export function useMotion(): MotionTools {
 export function cx(...names: ReadonlyArray<string | false | null | undefined>): string {
   return names.filter(Boolean).join(" ");
 }
+
+// Sheet rise (owner choice A, 2026-12-24). A section marked `enter: "rise"` slides up over the one before it; that one
+// holds its last screen (sticky, top = viewport height − its own height) and dims as it is covered. The shared scene
+// engine (src/useParallaxEngine.ts; kept here, in the motion module every page loads, so it adds no chunk of its own) finds the pairs, writes --hold-top, --hold-view and --cover, and lets a hold go
+// once the section is covered by half a screen more, so a covered section sits back in its own place and links to it
+// land where they should.
+//
+// A sticky box reports where it is stuck, not where it sits in the page. Anything that needs a section's page position
+// reads it here, with every hold let go for that one synchronous read (no frame is painted in between).
+
+export const HOLDS_MEASURING = "holds-measuring";
+
+/** Runs `read` with every held section back in its own place. */
+export function withHoldsReleased<T>(read: () => T): T {
+  const root = document.documentElement;
+  if (root.classList.contains(HOLDS_MEASURING)) return read();
+  root.classList.add(HOLDS_MEASURING);
+  try {
+    return read();
+  } finally {
+    root.classList.remove(HOLDS_MEASURING);
+  }
+}
+
+/** The element's top in the page, as if no section were held. */
+export function pageTop(element: Element): number {
+  return withHoldsReleased(() => element.getBoundingClientRect().top + window.scrollY);
+}
+
+/** Scrolls an element into view from its own place in the page, not from where a hold keeps it. */
+export function scrollIntoViewUnheld(element: Element, options: ScrollIntoViewOptions): void {
+  withHoldsReleased(() => element.scrollIntoView(options));
+}

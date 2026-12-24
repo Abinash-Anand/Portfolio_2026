@@ -39,6 +39,7 @@ export default function StackWall({ groups, label, usedInLabel, allLabel, projec
             <li key={tile.index} className={cx("stack-tile", m.reveal)} {...m.scene()} data-category={tile.category} data-emphasis={emphasis} style={{ "--span-lg": tile.spans.lg, "--span-md": tile.spans.md, "--span-sm": tile.spans.sm, "--tile-col": tile.column } as CSSProperties}>
               <button
                 type="button"
+                className="bracketed"
                 aria-pressed={pinned?.index === tile.index}
                 onMouseEnter={() => setActive(tile)}
                 onFocus={() => setActive(tile)}

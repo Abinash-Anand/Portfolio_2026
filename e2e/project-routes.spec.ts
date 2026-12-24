@@ -20,10 +20,28 @@ function collectErrors(page: Page) {
 /** The page uses smooth anchor scrolling; jump instantly so a click never lands mid-scroll. */
 async function showRow(page: Page, title: string) {
   await page.evaluate(() => document.querySelector("#work")?.scrollIntoView({ behavior: "instant" }));
+  // The curved strip settles on carousel or grid (no WebGL) after it loads; find the title only then.
+  await page.locator(".project-scenes").first().waitFor();
+  await page.waitForFunction(() => !document.querySelector(".project-curve-block") || !!document.querySelector(".project-curve-block[data-ready]"));
   const target = row(page, title);
   await target.evaluate((element) => {
     // Pinned per-project scene: 30 % into its pin, where the title has slid in. Dolly (cinematic pass): the scroll that
     // centres this panel; the track's travel is eased with smoothstep, so invert it.
+    // Curved strip (owner choice, 2026-12-24): one caption per product; scroll the pin to that card (whole cards sit at
+    // whole steps of the pin), or off the pin focus the caption, which brings its card to the centre.
+    const curve = element.closest(".project-curve") as HTMLElement | null;
+    if (curve) {
+      const index = Number(element.closest("[data-index]")!.getAttribute("data-index"));
+      const count = curve.querySelectorAll(".project-curve-captions > li").length;
+      if (getComputedStyle(curve.querySelector(".pinned-stage")!).position === "sticky") {
+        const top = curve.getBoundingClientRect().top + scrollY;
+        scrollTo({ top: top + (curve.offsetHeight - innerHeight) * (index / Math.max(1, count - 1)), behavior: "instant" });
+      } else {
+        curve.scrollIntoView({ block: "start", behavior: "instant" });
+        (element as HTMLElement).focus();
+      }
+      return;
+    }
     const dolly = element.closest(".project-dolly") as HTMLElement | null;
     if (dolly && getComputedStyle(dolly.querySelector(".project-dolly-track")!).position !== "absolute") {
       element.scrollIntoView({ block: "center", behavior: "instant" });

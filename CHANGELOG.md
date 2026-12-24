@@ -3870,3 +3870,182 @@ The owner reviewed four hero mockups built around a new photo (the atrium shot) 
 ### Preserved
 
 - The editorial and index heroes stay registered and unchanged; no block type, route, content field or token removed.
+
+## 2026-12-24 — Curved work strip, folding Experience, How I engineer (owner approved; new baseline 2026-12-24)
+
+The owner chose the curved products strip ("Replace Work with the curved strip — for products/projects only"), then
+approved three mockups in `designTaskList.md` (DS1–DS3) and asked for them to be built: "So go ahead and like whatever
+designs you made, mockups, implement all of those exactly as it is to the smallest pixel." DS2 merges Capabilities and
+Engineering stack on home into one section, which removes those two sections from the home page (below).
+
+### Added
+
+- `project_scenes` variant `curve`: the products on a bent WebGL strip pinned to the scroll (`ProjectCurveView.tsx`,
+  `curveStrip.ts`, `curvePosters.ts`), corner crosses on the card in focus, a caption per product, up/down buttons; no
+  WebGL gives a grid of real title links. `DecodeText` (letters resolve once on entry) on the Work and Experience
+  headings; none in How I engineer, at the owner's request.
+- DS1, `experience_timeline` variant `fold`: one role per screen on a WebGL drum (`foldDrum.ts`, `foldScene.ts`,
+  `foldCards.ts`), newest first; each card folds back over the top as the next unfolds, with the mockup's liquid trail,
+  sag, crease glow and chromatic edge. Monochrome grounds in turn (photo, paper, dark), the first highlight figure in the
+  accent. Rail with the role number, up/down buttons, Arrow keys, a hidden list of buttons for screen readers and a live
+  region. The card opens the role's story.
+- DS2, `capability_fold` (new block, registered): How I engineer, after Experience. Five capability cards on the same
+  fold (dark, tile, sunken grounds): the how, the projects and roles that prove it (tiles that open the detail sheet at
+  that proof), the tools and where each was used, a "Read more" chip. The detail sheet unfolds from its top edge: story,
+  proofs with thumbnails and links (case study, the role's story, or how this site is built), tools; Escape, focus trap,
+  focus returned. Calm list where the fold does not run.
+- Content: `services[].evidence` (`how`, up to four `proofs` with `ref` to a project slug, an experience id or `site`,
+  `line` and optional `image`, up to eight `tools` named as in Technologies), filled for the five capabilities;
+  dashboard group "How I engineer (home)" on each capability.
+- DS3: the mockups' film grain (`public/images/grain.png`, a 160 px noise tile stepped through six offsets) on the dark
+  Work and Experience scenes.
+- Tokens `text.sheet-title`, `text.sheet-story`, `text.caption`.
+- Tests: `tests/work-curve.test.mjs` (strip, fold position and layout, engine-only frames, fallbacks, grain, evidence
+  refs and tools resolve), `e2e/how-i-engineer.spec.ts`.
+
+### Changed
+
+- Home order: hero, Work, Experience, How I engineer, Field log, About, Contact.
+- **Removed from home (owner approved, quote above):** the Engineering stack section (`stack_wall`) and the
+  Capabilities section (`services_list`, `service_detail`). Both blocks stay registered and in use: the stack matrix on
+  `/about`, the capability rows and their pop-up on `/contact`. New inventory `baseline/2026-12-24.json`; apart from
+  those three home blocks, the difference from 2026-12-23 is additions only.
+- DS3: the strip's Carousel / Grid switch is gone ("I don't want to give the user to change anything"); the carousel
+  shows when WebGL works, the grid otherwise.
+- The rejected Experience "stage" variant was never released and is gone; `list` stays as the compact fallback.
+- The folds treat a CPU WebGL renderer (SwiftShader, llvmpipe, Microsoft Basic Render) like no WebGL and show the calm
+  lists: Chrome does not flag those as a performance caveat, yet they cost about 100 ms a frame. Headless Chromium is
+  one, so the automated checks see the lists; the folds were checked in the desktop app's browser (AMD GPU).
+- Tests that rendered the stack or the capability rows from home now render `/about` and `/contact`; the "hidden node"
+  test hides How I engineer; deep-link and navigation checks use `#engineering`.
+
+### Fixed
+
+- `DetailOverlay`: initial focus on Close could be lost when a busy page held the overlay's visibility transition at
+  its start (the single focus call was ignored); it now retries briefly until Close has focus.
+
+### Preserved
+
+- Every block type, route, content field and token from 2026-12-23 except the three home placements above; reduced
+  motion, short screens (under 560 px tall) and no WebGL get static lists with the same content and links; one
+  animation loop (the shared scene engine); keyboard and screen-reader access to every role and capability.
+
+### Verification
+
+- `pnpm exec tsc --noEmit` clean; `pnpm test` 153 tests, 152 pass. The one failure, "existing database migrations are
+  unchanged", happens only on this Windows checkout: it hashes the CRLF working copy, and the committed (LF) file
+  matches the inventory.
+- `pnpm build`, `pnpm ux:check` pass; `pnpm test:e2e` 141 passed, 25 skipped, none failed. The drum sheet test skips in headless
+  Chromium (CPU WebGL).
+- `pnpm test:api` and `pnpm test:e2e:dashboard` not run: both need Postgres, and Docker was not running.
+- In the desktop app's browser (simulated input, 1440×900 and 390×844, fixture content): the folds rest on whole cards
+  with neighbours folded, the sheet opens at the proof clicked, Escape returns focus, proof links open the case study
+  and the role story. Not tested on a physical phone.
+
+## 2026-12-24 — Readability and frame-cost fixes after the scroll review (owner approved)
+
+The owner approved four fixes from a review of the full scroll: "drop the colour split on both fold sections, keep the
+fold motion, stop drawing off-screen idle canvases, and verify/fix the footer gap, clipped heading, and date
+wrapping". Content is untouched (it stays editable in the dashboard).
+
+### Changed
+
+- `src/blocks/foldDrum.ts`: the folds (Experience, How I engineer) no longer split colours at the crease while
+  scrolling; the cards carry text. The bend, trail and crease glow stay. The Products strip keeps its split.
+- `src/blocks/foldScene.ts`, `src/blocks/ProjectCurveView.tsx`: a canvas that is still and already drawn at its
+  position skips the frame, so the three WebGL scenes do no GPU work while the page scrolls elsewhere (measured in the
+  in-app browser: 0 draw calls off screen, drawing resumes as soon as a scene moves).
+- Contact: the entrance starts once the dark band covers a third of the screen, so "Let's build something useful."
+  is already landing as the band rises instead of after an empty dark screen; the end of the entrance is unchanged.
+- Principles: the statement is clipped only vertically and keeps the last line's descenders (g, y) inside the clip;
+  the spacing below is unchanged.
+- Education: the years read as one range on one line (start, rule, end) instead of stacking; between the phone layout
+  and 1200 px they use the title size so both columns fit.
+
+## 2026-12-24 — Larger reading text (owner request)
+
+The owner asked for the site's general text to be larger: "the entire website text size is very small. Can you
+increase it a bit because it's very hard to read?", then "just a little more, maybe by one". Headings are unchanged.
+
+### Changed
+
+- `config/theme.json` text tokens: body 17 → 19 px, small 14 → 17 px, caption 13 → 15 px, action 12 → 14 px, label
+  11 → 13 px, lead `clamp(18px,1.5vw,22px)` → `clamp(20px,1.7vw,24px)`, sheet story `clamp(17px,1.4vw,20px)` →
+  `clamp(19px,1.6vw,22px)`. Token names are unchanged, so every component follows.
+- `src/blocks/foldCards.ts`: the text painted on the Experience and How I engineer cards scales with the card as
+  before but never drops below a readable size (labels 12–13 px, proof and tool lines 13.5–14 px, descriptions
+  16–17 px); its line spacing follows the text size, and the description and proof lines hold fewer lines rather than
+  run into the tools. On a short phone card a proof or the tools that do not fit above the "Read more" chip are left
+  to the detail sheet, which lists them all. `paintRoleCard` takes the device pixel ratio for this (defaults to 1).
+- Narrow phones (320–360 px) with the larger text: the stack tiles' label row wraps instead of pushing the page
+  sideways; the capability tool names and the experience stat labels break long words ("Authentication", "processed")
+  instead of running past their column.
+- `scripts/layout-guard.mjs`: the overlap probe measures text where it can be seen, cut by any ancestor that clips
+  (overflow hidden or clip), as the overflow probe already did. The contact pull-back's large line, drawn past the top
+  of its own dark band and clipped there, was reported as overlapping the section above although nothing showed.
+
+### Preserved
+
+- Headings, display type, layout, colours and motion; no token, block, field or route removed. Content stays editable
+  in the dashboard. The API serves `config/theme.json` unless the owner has saved a customised theme in the
+  dashboard; a saved theme keeps its own sizes for these tokens (only tokens it lacks come from the defaults).
+
+## 2026-12-24 — Crisp resting cards, readable intros, even section spacing (owner request)
+
+The owner found the card text hard to read, a section intro that faded "grayish to black" on a dark ground, too much
+white space, and "the flow is getting disrupted every time we go to a new section".
+
+### Changed
+
+- Folds (`src/blocks/foldScene.ts`, both fold views): when a card comes to rest it is also drawn into a plain 2D
+  canvas (`.fold-rest-card`) at whole device pixels over the drum, so its text is as sharp as the page's own; the
+  WebGL card, resampled as a texture, softened small text at 125 % and 150 % display scaling. The drum shows again as
+  soon as the card moves (`data-fold-still` on the track).
+- Section intros (`.scroll-fill`): the fill colours come from `--fill-on` / `--fill-off`; the dark Products and
+  Experience sections set both light, so the filled words no longer turn ink-black on the dark ground.
+- Section rhythm: a section that ends in a pinned stage (Products strip, Experience fold, How I engineer fold) drops
+  its bottom padding and the gap under its header, since the full-screen stage already holds the space around its
+  centred card. At 1440 × 900 the empty space after the last card fell from about 430 px to about 290 px, and from
+  the intro to the first card from about 245 px to about 160 px, close to the 256 px between plain sections.
+
+## 2026-12-24 — Sheet rise between every section (owner choice A)
+
+The owner felt "the flow is getting disrupted every time we go to a new section" and chose option A of the
+"Section transitions" mockup: every section slides up over the one before it, the move Products already made over the
+hero.
+
+### Added
+
+- `enter: "rise"` on `section` and `contact` props (optional, JSON only); home marks Work, Experience, How I engineer,
+  Field log, About and Contact.
+- `src/engine/motion.ts`: `withHoldsReleased`, `pageTop`, `scrollIntoViewUnheld`. The shared scene engine finds each
+  rising section and the one before it, holds that one on its last screen (sticky at viewport height − its height,
+  `--hold-top`; a section shorter than the screen holds with its top at the top), dims it to half as it is covered (`--cover`) and lets the hold go half a screen after it is covered
+  (`data-hold-free`), so a covered section sits back in its own place. No extra scroll length and no new loop.
+- The rising section looks like the hero's sheet: hairline, rounded top corners, soft shadow; paper unless its variant
+  sets a ground. Reduced motion: nothing is held.
+- `tests/sheet-rise.test.mjs`.
+
+### Changed
+
+- Page positions read while a section may be held go through `motion.ts`: the engine's measuring, the fold and
+  strip step buttons, Experience's step jump and the `scrollTo` action. A sticky box reports where it is stuck, so
+  these were off by the hold.
+- `scripts/layout-guard.mjs`: text in a held section under the sheet rising over it counts as covered, tested where
+  the two actually overlap.
+- Navbar: the section named in the bar is the last one, in page order, in the middle band, since a held section stays
+  under the one rising over it (it used to name Field log while About filled the screen).
+
+## 2026-12-24 — Products and events in the work carousel (owner request)
+
+### Added
+- Home's curved work carousel shows events too: a **Products · Events** switch above the centre card (each side with
+  its count; Products is the default) swaps the cards in the same strip. Event cards use the event's photo, or the
+  linked project's picture when it has none; the caption gives kind, place and month and the outcome as an outlined
+  chip, and opening one goes to the event page. Mockup: "Products and events carousel".
+- `project_scenes` props (curve variant): `events` and `sourceLabels` (switch and step-button names), both optional;
+  the block also emits `onEventOpen`. `config/pages/home.json` binds `content.events` and adds the copy and action.
+  The grid fallback (no WebGL) shows the same switch above the grid.
+- Field log stays on home; whether events replace it there is the owner's call (baseline lock).
+- Removed the unused `viewLabels` prop of `project_scenes` (the carousel/grid switch went with DS3; no page sends it,
+  and unknown props are dropped), which keeps initial JS within its 130 KB budget.

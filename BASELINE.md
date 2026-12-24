@@ -65,6 +65,15 @@ locked inventory: `engineering_matrix` on the home page (it stays on `/about`). 
 the rest of the difference is additions. Inventory `baseline/2026-12-23.json`; tag `baseline-2026-12-23` on the merge
 commit. Migration hashes in it are of the committed (LF) files.
 
+## Baseline 2026-12-24
+
+The owner approved the design task list (DS1–DS3) and asked for it to be built on 2026-12-24 ("implement all of those
+exactly as it is"). DS2 merges Capabilities and Engineering stack into How I engineer, so home no longer places
+`stack_wall`, `services_list` or `service_detail`; all three stay registered and in use on `/about` and `/contact`.
+Everything else in 2026-12-23 is kept; the rest of the difference is additions. Inventory `baseline/2026-12-24.json`
+(written through the script's `inventory()`, migration hashes of the committed LF files); tag `baseline-2026-12-24` on
+the merge commit.
+
 ## Changing the baseline
 
 When the owner approves removing or replacing something, or accepts a new version as the next baseline:

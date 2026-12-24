@@ -33,11 +33,16 @@ function DetailOverlay({ open, label, labels, actions, children }: BlockProps<z.
     document.body.classList.add("overlay-open");
     // Initial focus goes to Close once the overlay has opened, unless the visitor already acted inside it (e.g. pressed
     // play on a walkthrough in the first half second); then their focus stays where it is.
-    const focusTimer = setTimeout(() => {
+    // A busy page (a WebGL scene behind the overlay) can hold the overlay's visibility transition at its start, where a
+    // focus() call is silently ignored; try again briefly until Close takes the focus.
+    let tries = 0;
+    const focusClose = () => {
       const panel = closeRef.current?.closest(".overlay");
       if (panel && document.activeElement && document.activeElement !== document.body && panel.contains(document.activeElement)) return;
       closeRef.current?.focus({ preventScroll: true });
-    }, focusDelay);
+      if (document.activeElement !== closeRef.current && ++tries < 20) focusTimer = setTimeout(focusClose, focusDelay / 3);
+    };
+    let focusTimer = setTimeout(focusClose, focusDelay);
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") { onClose.current(); return; }
       if (event.key !== "Tab" || !dialogRef.current) return;

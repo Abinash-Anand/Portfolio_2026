@@ -33,11 +33,14 @@ export type ExperienceSource = {
 };
 /** Experience as rendered: the source plus its derived period text ("Oct 2023—Now") and technology line. */
 export type Experience = ExperienceSource & { readonly period: string; readonly tech: string };
+export type CapabilityProof = { readonly ref: string; readonly line: string; readonly image?: string };
 export type Capability = {
   readonly id: string;
   readonly title: string;
   readonly description: string;
   readonly story?: { readonly paragraphs: readonly string[] };
+  /** Home's "How I engineer" fold (designTaskList.md DS2): how the work is done, where it was proven, the tools. */
+  readonly evidence?: { readonly how: string; readonly proofs: readonly CapabilityProof[]; readonly tools: readonly string[] };
 };
 export type EducationMetaRow = { readonly label: string; readonly value: string };
 export type EducationChapterSource = {

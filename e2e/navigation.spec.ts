@@ -9,7 +9,7 @@ test("the bar names the section in view and its progress line sits under it", as
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".nav-section")).toHaveCount(0);
-  for (const id of ["experience", "stack"]) {
+  for (const id of ["experience", "engineering"]) {
     await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     await page.evaluate((section) => document.getElementById(section)!.scrollIntoView({ behavior: "instant" }), id);
     const eyebrow = (await page.locator(`#${id} .section-kicker > span`).last().textContent())!.trim();

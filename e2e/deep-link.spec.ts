@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // A first visit to a section link (/#experience) lands on that section, even though block views load on demand
 // (src/registry/lazy.tsx, makeoverTaskList.md M1.10). Headless Chromium, not a physical device.
 
-for (const section of ["experience", "stack", "about", "contact"]) {
+for (const section of ["experience", "engineering", "about", "contact"]) {
   test(`/#${section} lands on its section`, async ({ page }) => {
     await page.goto(`/#${section}`);
     // The landing settles once the on-demand views have rendered; wait for the final position, within 2 px.

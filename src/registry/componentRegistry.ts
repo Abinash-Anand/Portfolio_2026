@@ -17,6 +17,7 @@ import { projectScenes } from "../blocks/ProjectScenes.tsx";
 import { caseStudy } from "../blocks/CaseStudy.tsx";
 import { eventDetail } from "../blocks/EventDetail.tsx";
 import { experienceTimeline } from "../blocks/ExperienceTimeline.tsx";
+import { capabilityFold } from "../blocks/CapabilityFold.tsx";
 import { experienceStory } from "../blocks/ExperienceStory.tsx";
 import { stackWall } from "../blocks/StackWall.tsx";
 import { aboutWipe, caseZoom, stackFlythrough } from "../blocks/CinematicScenes.tsx";
@@ -55,6 +56,7 @@ export const componentRegistry: Readonly<Record<string, RegistryEntry>> = {
   case_study: caseStudy,
   event_detail: eventDetail,
   experience_timeline: experienceTimeline,
+  capability_fold: capabilityFold,
   experience_story: experienceStory,
   stack_wall: stackWall,
   principles,

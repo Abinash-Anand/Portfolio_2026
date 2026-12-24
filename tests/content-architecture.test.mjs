@@ -30,7 +30,7 @@ function alternateDocument() {
   document.results = [];
   document.experience = [{id: "experience-alternate", company: "company.alternate", role: "role.alternate", start: "2001-02", end: null, technologies: ["technology.alternate"], description: "experience.alternate"}];
   document.technologies = [{label: "stack.alternate", items: [{name: "technology.alternate", usedIn: [{label: "project-beta.title"}]}]}];
-  document.services = [{id: "service-alternate", title: "service.alternate", description: "capability.alternate"}];
+  document.services = [{id: "service-alternate", title: "service.alternate", description: "capability.alternate", evidence: {how: "how.alternate", proofs: [{ref: "project-beta", line: "proof.alternate"}], tools: ["technology.alternate"]}}];
   document.contact = {...document.contact, email: "contact@fixture.invalid", calendly: "https://calendly.com/fixture-owner/15min", headingLines: ["contact.alternate"], socials: [{label: "social.alternate", href: "https://example.invalid/social"}]};
   return document;
 }
@@ -51,7 +51,7 @@ test("canonical JSON supplies every fixture narrative, visual and sparse case st
 
 test("the unchanged React components render a structurally different portfolio", () => {
   const html = render(alternateDocument());
-  for (const text of ["person.alternate", "hero.alternate", "hero.second-line", "portrait.alternate", "project-beta.title", "project-alpha.title", "company.alternate", "stack.alternate", "technology.alternate", "service.alternate", "contact@fixture.invalid", "contact.alternate", "social.alternate"]) assert.ok(html.includes(text), text);
+  for (const text of ["person.alternate", "hero.alternate", "hero.second-line", "portrait.alternate", "project-beta.title", "project-alpha.title", "company.alternate", "technology.alternate", "service.alternate", "how.alternate", "proof.alternate", "contact@fixture.invalid", "contact.alternate", "social.alternate"]) assert.ok(html.includes(text), text);
   assert.ok(html.indexOf("project-beta.title") < html.indexOf("project-alpha.title"));
   assert.equal((html.match(/class="project-scene (?:pinned-track|project-panel)"/g) ?? []).length, 2);
   assert.ok(!html.includes(fixture.person.name));

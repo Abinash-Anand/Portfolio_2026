@@ -60,12 +60,15 @@
     "title": "clamp(44px,6vw,84px)",
     "heading": "clamp(32px,3.4vw,56px)",
     "subhead": "clamp(24px,2vw,28px)",
-    "lead": "clamp(18px,1.5vw,22px)",
-    "body": "17px",
-    "small": "14px",
-    "action": "12px",
-    "label": "11px",
-    "title-short": "clamp(44px,9vh,84px)"
+    "lead": "clamp(20px,1.7vw,24px)",
+    "body": "19px",
+    "small": "17px",
+    "action": "14px",
+    "label": "13px",
+    "title-short": "clamp(44px,9vh,84px)",
+    "sheet-title": "clamp(36px,5vw,68px)",
+    "sheet-story": "clamp(19px,1.6vw,22px)",
+    "caption": "15px"
   },
   "tracking": {
     "neg-75": "-.075em",

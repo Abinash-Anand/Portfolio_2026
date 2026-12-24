@@ -44,12 +44,17 @@ function Navbar({ name, top, navigation, pages, current, menuLabel, actions }: B
   const menuButton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLElement>(null);
   useEffect(() => {
+    // A held section (sheet rise, src/engine/motion.ts) stays in the band under the one rising over it, and later
+    // sections always paint over earlier ones, so the section in view is the last one, in page order, in the band.
+    const inBand = new Set<Element>();
     const observer = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        setActive(entry.target.id);
-        setInView(sectionName(entry.target));
-      }),
+      (entries) => {
+        entries.forEach((entry) => (entry.isIntersecting ? inBand.add(entry.target) : inBand.delete(entry.target)));
+        const visible = [...document.querySelectorAll("main section[id]")].filter((section) => inBand.has(section)).pop();
+        if (!visible) return;
+        setActive(visible.id);
+        setInView(sectionName(visible));
+      },
       { rootMargin: "-35% 0px -55%" },
     );
     // Sections render as their views load (src/registry/lazy.tsx), so watch for new ones.

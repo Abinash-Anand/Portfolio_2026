@@ -18,7 +18,7 @@ async function planeAtRest(page: Page) {
 // in headless Chromium, not a physical device.
 
 test("a filter chip lifts its layer and recesses the rest", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/about");
   const chips = page.locator(".mx-chip");
   await chips.first().scrollIntoViewIfNeeded();
   await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
@@ -36,7 +36,7 @@ test("a filter chip lifts its layer and recesses the rest", async ({ page }) => 
 });
 
 test("focusing or tapping a tile names where it was used, with the note, linked to the case study", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/about");
   const tile = page.locator(".mx-tile", { hasText: "TypeScript" }).first();
   await tile.scrollIntoViewIfNeeded();
   await planeAtRest(page);
@@ -58,7 +58,7 @@ test("focusing or tapping a tile names where it was used, with the note, linked 
 
 test("hovering a tile lifts it, raises the tools used alongside, and draws traces to them and the inspector", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "traces and hover are for wide screens");
-  await page.goto("/");
+  await page.goto("/about");
   const tile = page.locator(".mx-tile", { hasText: "Node.js" }).first();
   await tile.scrollIntoViewIfNeeded();
   await planeAtRest(page);
@@ -75,7 +75,7 @@ test("with reduced motion the plane lies flat and the trace pulse stands still",
   test.skip(info.project.name === "mobile", "one viewport is enough");
   const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/about");
   await page.locator(".mx-plane").scrollIntoViewIfNeeded();
   await expect.poll(() => page.locator(".mx-plane").evaluate((plane) => getComputedStyle(plane).transform)).toBe("none");
   await expect.poll(() => page.locator(".mx-pulse").evaluate((path) => getComputedStyle(path).animationName)).toBe("none");

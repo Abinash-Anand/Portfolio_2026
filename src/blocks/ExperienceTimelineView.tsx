@@ -1,9 +1,14 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Experience as ExperienceEntry, Portfolio } from "../app/domain/portfolioData.ts";
 import { useMotion } from "../engine/motion.ts";
 import { Odometer } from "../primitives/CountUp.tsx";
 import type { ExperienceTimelineProps } from "./ExperienceTimeline.tsx";
 import { statOf } from "./statChips.ts";
+import { canDrawFold } from "./foldDrum.ts";
+import { paintRoleCard, readFoldTheme } from "./foldCards.ts";
+import { useFoldScene } from "./foldScene.ts";
+import { loadImage } from "./curvePosters.ts";
+import { scrollIntoViewUnheld } from "../engine/motion.ts";
 
 // Experience (B04, makeoverTaskList.md M2.3): a pinned scene, 60 svh per role. The year rolls like an odometer when the
 // role changes; the progress list fills role by role; the role card slides in from the right, its metric chips a little
@@ -78,7 +83,118 @@ function Planes({ entries, labels, actions }: ExperienceTimelineProps) {
   );
 }
 
+// Compact list (owner choice, 2026-12-24): one row per role, newest first: the period, the role and company, a few
+// technologies and the story button. Corner crosses frame a row on hover and keyboard focus. No pin, the same on phones.
+function List({ entries, labels, actions }: ExperienceTimelineProps) {
+  const open = (entry: ExperienceEntry, index: number) => () => actions.emit("onOpenStory", { item: entry, index });
+  return (
+    <ol className="experience-list">
+      {entries.map((entry, index) => (
+        <li key={entry.id} className="experience-list-row bracketed">
+          <p className="experience-list-period">{entry.period}</p>
+          <div className="experience-list-role">
+            <h3>{entry.role}</h3>
+            <b>{entry.company}</b>
+          </div>
+          {entry.technologies.length > 0 && <ul className="experience-list-tech" aria-label={labels.experienceTechnologies}>{entry.technologies.slice(0, 4).map((item) => <li key={item}>{item}</li>)}</ul>}
+          <button type="button" className="experience-panel-expand" onClick={open(entry, index)} data-cursor={labels.experienceCursor}>{labels.experienceExpand}<b>↗</b></button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// Folding vertical carousel (owner choice, 2026-12-24; designTaskList.md DS1, mockup docs/design/mockups/experience-fold):
+// the curved work scene continues downwards. One dark pinned stage on the same blurred photo and grain, 100 svh + 85
+// per further role, newest role first. Each role is a full-width card on a WebGL drum (src/blocks/foldDrum.ts): the
+// card in focus lies flat inside the corner crosses, the next one peeks out curved under it, and scrolling folds the
+// current role back over the top while the next unfolds. Frames come from the shared scene engine. "Read full story"
+// on the card in focus (and every role in the hidden list) opens the story overlay. Reduced motion, short screens and
+// browsers without usable WebGL get the compact list (CSS or the probe picks it).
+const pad2 = (value: number) => String(value).padStart(2, "0");
+
+function Fold(props: ExperienceTimelineProps) {
+  const [webgl, setWebgl] = useState(canDrawFold);
+  const fail = useCallback(() => setWebgl(false), []);
+  if (!webgl || !props.entries.length) return <List {...props} />;
+  return <FoldStage {...props} onFail={fail} />;
+}
+
+function FoldStage(props: ExperienceTimelineProps & { onFail: () => void }) {
+  const { entries, labels, actions, backdrop, tones, stepLabels, onFail } = props;
+  const m = useMotion();
+  const track = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [current, setCurrent] = useState(0);
+  const count = entries.length;
+  const toneList = tones ?? ["photo", "paper", "dark"];
+  const signature = `${entries.map((entry) => [entry.id, entry.company, entry.role, entry.period, entry.tech, ...(entry.highlights ?? [])].join("|")).join("||")}#${toneList.join()}#${backdrop ?? ""}`;
+  const restCanvas = useRef<HTMLCanvasElement | null>(null);
+  const control = useFoldScene({
+    rest: restCanvas,
+    track, canvas, count, signature,
+    shape: { tall: 0.58, tallPhone: 0.56, aspect: 0.52 },
+    drum: { shade: 0.28, crease: 0.22 },
+    paint: async (layout, ratio) => {
+      const element = track.current;
+      if (!element) return null;
+      const theme = readFoldTheme(element);
+      const photo = backdrop && toneList.includes("photo") ? await loadImage(backdrop) : null;
+      return entries.map((entry, index) => paintRoleCard({
+        number: pad2(index + 1), period: entry.period, tech: entry.tech, company: entry.company, role: entry.role,
+        year: yearOf(entry.period), highlights: entry.highlights ?? [], tone: toneList[index % toneList.length]!,
+      }, layout.width * ratio, layout.height * ratio, theme, photo, ratio));
+    },
+    onCurrent: setCurrent,
+    onLayout: (layout) => {
+      const element = track.current;
+      if (!element) return;
+      element.style.setProperty("--fold-card-w", `${layout.width}px`);
+      element.style.setProperty("--fold-card-h", `${layout.height}px`);
+      element.style.setProperty("--fold-card-y", `${layout.offsetY}px`);
+    },
+    onFail,
+  });
+  const open = (entry: ExperienceEntry, index: number) => () => actions.emit("onOpenStory", { item: entry, index });
+  const go = (index: number) => control.current?.go(index);
+  const entry = entries[current] ?? entries[0]!;
+  return (
+    <>
+      <div ref={track} className="experience-fold fold-track pinned-track" style={{ "--pin-length": `${100 + Math.max(1, count - 1) * 85}svh`, "--pin-length-phone": `${100 + Math.max(1, count - 1) * 85}svh` } as CSSProperties} {...m.scene("pinned")}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") { event.preventDefault(); go(current + 1); }
+          if (event.key === "ArrowUp") { event.preventDefault(); go(current - 1); }
+        }}>
+        <div className="experience-fold-stage fold-stage pinned-stage" tabIndex={-1}>
+          {backdrop && <img className="project-curve-backdrop" src={backdrop} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
+          <canvas ref={canvas} className="fold-canvas" aria-hidden="true" />
+          <canvas ref={restCanvas} className="fold-rest-card" aria-hidden="true" />
+          <span className="film-grain" aria-hidden="true" />
+          <button type="button" className="fold-frame experience-fold-frame" onClick={open(entry, current)} data-cursor={labels.experienceCursor} aria-label={`${labels.experienceExpand}: ${entry.company}, ${entry.role}`}>
+            <i /><i /><i /><i />
+            <span className="fold-read" aria-hidden="true">{labels.experienceExpand} ↗</span>
+          </button>
+          <div className="fold-rail" aria-hidden="true"><span className="fold-now">{pad2(current + 1)}</span><span className="fold-rule"><span /></span><span>{pad2(count)}</span></div>
+          {stepLabels && count > 1 && (
+            <div className="fold-nav">
+              <button type="button" aria-label={stepLabels.previous} onClick={() => go(current - 1)}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 10l5-5 5 5" /></svg></button>
+              <button type="button" aria-label={stepLabels.next} onClick={() => go(current + 1)}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 6l5 5 5-5" /></svg></button>
+            </div>
+          )}
+          <ol className="visually-hidden">
+            {entries.map((item, index) => <li key={item.id}><button type="button" onFocus={() => go(index)} onClick={open(item, index)}>{`${item.company}, ${item.role}, ${item.period}. ${labels.experienceExpand}`}</button></li>)}
+          </ol>
+          <p className="visually-hidden" aria-live="polite">{`${entry.company}, ${entry.role}, ${entry.period}`}</p>
+        </div>
+      </div>
+      <List {...props} />
+    </>
+  );
+}
+
 export default function ExperienceTimeline(props: ExperienceTimelineProps) {
+  if (props.variant === "fold") return <Fold {...props} />;
+  if (props.variant === "list") return <List {...props} />;
   if (props.variant === "planes") return <Planes {...props} />;
   return <Timeline {...props} />;
 }
@@ -117,7 +233,7 @@ function Timeline({ entries, labels, actions }: ExperienceTimelineProps) {
     const step = trackRef.current?.querySelector<HTMLElement>(`[data-experience-step="${index}"]`);
     if (step && step.offsetParent !== null) {
       const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      step.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+      scrollIntoViewUnheld(step, { block: "center", behavior: reduced ? "auto" : "smooth" });
     } else {
       setActiveIndex(index);
     }

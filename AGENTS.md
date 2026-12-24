@@ -21,6 +21,10 @@ version (`35535e2`); see **`fixTaskList.md`**. Do not reintroduce the redesign's
 outcome rows, stack tiers, evidence list) without the owner's request. The case-study and event pages, media and the
 dashboard from the redesign stay. `redesignTaskList.md` and `docs/redesign/` are kept as a record.
 
+**2026-12-24: design task list** (`designTaskList.md`): approved mockups, one task each, kept in
+`docs/design/mockups/`. The owner asked for DS1–DS3 to be built on 2026-12-24; they are done (CHANGELOG, baseline
+2026-12-24). Build later tasks only when the owner asks.
+
 **2026-12-05: dashboard workflow** (`dashboardTaskList.md`, done): tabbed editors without JSON boxes, Site content
 grouped like the website, AI drafts over MCP with owner review. Agents only ever write drafts; keep it that way.
 
