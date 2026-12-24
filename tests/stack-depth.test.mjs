@@ -298,7 +298,9 @@ test("project scenes on home are real links to their case-study route", () => {
   // Home renders one scene per project (M2.2); its title is the link (the Projects page keeps the row list).
   const rows = [...html.matchAll(/<h3 class="project-scene-title[^"]*"[^>]*><a href="([^"]+)"/g)].map(([, href]) => href);
   const slugs = storeFor(fixture).portfolio.projects.map((project) => project.metadata.slug);
-  assert.deepEqual(rows, slugs.map((slug) => projectRoute.projectPath("/", slug)));
+  // The products come first; the events follow in the same strip (owner review 2026-12-24) and link to their own pages.
+  assert.deepEqual(rows.filter((href) => !href.startsWith("/events/")), slugs.map((slug) => projectRoute.projectPath("/", slug)));
+  assert.deepEqual(rows.slice(slugs.length), storeFor(fixture).portfolio.events.map((event) => `/events/${event.slug}`));
   assert.doesNotMatch(html, /<button class="project-row/);
   assert.match(appSource, /event\.button !== 0 \|\| event\.metaKey \|\| event\.ctrlKey \|\| event\.shiftKey \|\| event\.altKey/, "modified clicks must keep native link behaviour");
   const rewrites = JSON.parse(read("vercel.json")).rewrites;

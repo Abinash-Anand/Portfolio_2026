@@ -270,7 +270,16 @@ test("an event and a project's disciplines and case study are forms; both publis
 
   const preview = await context.newPage();
   await preview.goto("/admin/preview.html");
-  await expect(preview.locator("#events .event-row")).toContainText("Hack Days 2026");
+  // Field log left home (owner review 2026-12-24): the event shows in the Work strip, behind its Events switch.
+  await preview.waitForFunction(() => !!document.querySelector(".project-curve-block[data-ready]"));
+  const events = preview.locator(".project-curve-source button", { hasText: "Events" });
+  await events.evaluate((element) => {
+    document.documentElement.classList.add("holds-measuring");
+    element.scrollIntoView({ block: "center", behavior: "instant" });
+    document.documentElement.classList.remove("holds-measuring");
+  });
+  await events.click();
+  await expect(preview.locator('[data-kind="event"]', { hasText: "Hack Days 2026" }).first()).toBeAttached();
   await preview.close();
 });
 
@@ -401,7 +410,8 @@ test("preview renders the real site from drafts", async () => {
   await preview.goto("/admin/preview.html");
   // Home shows projects as scenes since the makeover (M2.2); the titles are the scenes' titles.
   const scenes = [["synthgraph", "SynthGraph"], ["parkrabbit", "ParkRabbit"], ["eber-app", "Eber"], ["founderx", "FounderX"], ["field-notes", "Field Notes"]];
-  await expect(preview.locator(".project-scene-title-text")).toHaveText(scenes.filter(([slug]) => shown(slug)).map(([, title]) => title), { ignoreCase: true });
+  // Events follow the products in the same strip (owner review 2026-12-24); count the product cards only.
+  await expect(preview.locator('[data-kind="product"] .project-scene-title-text')).toHaveText(scenes.filter(([slug]) => shown(slug)).map(([, title]) => title), { ignoreCase: true });
   await preview.close();
 });
 

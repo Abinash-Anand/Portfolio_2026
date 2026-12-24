@@ -19,9 +19,11 @@ import { pageTop } from "../engine/motion.ts";
 // plays the card's preview. Every frame is drawn from the shared scene engine. Off the pin (reduced motion, short
 // screens, motion token off) the step buttons and keys move it instead. Grid: every product at once, only as the
 // fallback without WebGL; visitors get no view switch (owner, 2026-12-24, designTaskList.md DS3). With events bound,
-// a Products · Events switch above the centre card swaps what the same carousel shows (owner, 2026-12-24, mockup
-// "Products and events carousel"): an event card is painted like a product's (its photo, else its project's picture),
-// its caption names its kind, place and month and shows its outcome, and it opens the event page.
+// the strip holds the products and then the events, one scroll (owner, 2026-12-24 review: "when the projects are
+// finished it should automatically show the events … only then go down"). The Products · Events switch above the
+// centre card shows which part the centre card is in and jumps to the start of a part. An event card is painted like a
+// product's (its photo, else its project's picture), its caption names its kind, place and month and shows its
+// outcome, and it opens the event page. The grid fallback shows one part at a time behind the same switch.
 
 type Payload = { item: PortfolioProjectView; index: number };
 const plainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
@@ -47,7 +49,9 @@ const metaOf = (project: PortfolioProjectView) => [project.metadata.category, pr
 type Source = "products" | "events";
 /** One card of the carousel: a product or an event, with what its caption shows and what opening it emits. */
 type CurveItem = { key: string; title: string; meta: string; outcome?: string; poster: Poster; trigger: "onItemOpen" | "onEventOpen"; payload: { item: unknown; index: number } };
-type ViewProps = ProjectScenesProps & { items: CurveItem[]; switcher: ReactNode };
+/** The Products · Events switch, drawn by the view that knows which part is showing; null without events. */
+type Switcher = (active: Source, choose: (next: Source) => void) => ReactNode;
+type ViewProps = ProjectScenesProps & { items: CurveItem[]; split: number; switcher: Switcher };
 
 const productItems = (projects: readonly PortfolioProjectView[]): CurveItem[] =>
   projects.map((project, index) => ({ key: project.metadata.slug, title: project.metadata.title, meta: metaOf(project), poster: project, trigger: "onItemOpen", payload: { item: project, index } }));
@@ -66,40 +70,37 @@ const eventItems = (events: readonly PortfolioEvent[], projects: readonly Portfo
 
 export function ProjectCurve(props: ProjectScenesProps) {
   const [webgl, setWebgl] = useState(canDrawStrip);
+  // The grid fallback shows one part at a time; the carousel shows both in one strip.
   const [source, setSource] = useState<Source>("products");
-  const block = useRef<HTMLDivElement>(null);
   const { projects, labels, sourceLabels } = props;
   const events = props.events ?? [];
-  const showEvents = source === "events" && events.length > 0;
-  const items = useMemo(() => (showEvents ? eventItems(events, projects, labels) : productItems(projects)), [showEvents, events, projects, labels]);
-  // Switching starts the new list at its first card: from inside the pin, back to the pin's top (its length changes).
-  const choose = (next: Source) => () => {
-    const pin = block.current?.querySelector<HTMLElement>(".project-curve");
-    if (pin && getComputedStyle(pin.querySelector(".pinned-stage")!).position === "sticky" && scrollY > pageTop(pin)) scrollTo({ top: pageTop(pin), behavior: "instant" });
-    setSource(next);
-  };
-  const switcher = sourceLabels && events.length > 0 ? (
-    <div className="project-curve-source" role="group" aria-label={sourceLabels.group}>
+  const withEvents = !!sourceLabels && events.length > 0;
+  const products = useMemo(() => productItems(projects), [projects]);
+  const happenings = useMemo(() => (withEvents ? eventItems(events, projects, labels) : []), [withEvents, events, projects, labels]);
+  const all = useMemo(() => [...products, ...happenings], [products, happenings]);
+  const switcher: Switcher = (active, choose) => (withEvents ? (
+    <div className="project-curve-source" role="group" aria-label={sourceLabels!.group} data-source={active}>
       {(["products", "events"] as const).map((entry) => (
-        <button key={entry} type="button" aria-pressed={source === entry} onClick={choose(entry)}>
-          {sourceLabels[entry]} <span>{String(entry === "events" ? events.length : projects.length).padStart(2, "0")}</span>
+        <button key={entry} type="button" aria-pressed={active === entry} onClick={() => choose(entry)}>
+          {sourceLabels![entry]} <span>{String(entry === "events" ? events.length : projects.length).padStart(2, "0")}</span>
         </button>
       ))}
     </div>
-  ) : null;
-  const view: ViewProps = { ...props, items, switcher, ...(showEvents && sourceLabels ? { stepLabels: { previous: sourceLabels.previous, next: sourceLabels.next } } : {}) };
+  ) : null);
   const fail = useCallback(() => setWebgl(false), []);
   // Set once the block has settled on carousel or grid (the strip drew, or the grid is showing); tests wait for it.
   const [drawn, setDrawn] = useState(false);
   const ready = useCallback(() => setDrawn(true), []);
   return (
-    <div ref={block} className="project-scenes project-curve-block" data-view={webgl ? "carousel" : "grid"} data-source={source} data-ready={!webgl || drawn ? "" : undefined}>
-      {webgl ? <Carousel {...view} onFail={fail} onReady={ready} /> : <Grid {...view} />}
+    <div className="project-scenes project-curve-block" data-view={webgl ? "carousel" : "grid"} data-ready={!webgl || drawn ? "" : undefined}>
+      {webgl
+        ? <Carousel {...props} items={all} split={products.length} switcher={switcher} onFail={fail} onReady={ready} />
+        : <Grid {...props} items={source === "events" && withEvents ? happenings : products} split={products.length} switcher={(_, choose) => switcher(source, (next) => { setSource(next); choose(next); })} />}
     </div>
   );
 }
 
-function Carousel({ items, switcher, labels, backdrop, stepLabels, actions, onFail, onReady }: ViewProps & { onFail: () => void; onReady: () => void }) {
+function Carousel({ items, split, switcher, labels, backdrop, stepLabels, sourceLabels, actions, onFail, onReady }: ViewProps & { onFail: () => void; onReady: () => void }) {
   const m = useMotion();
   const count = items.length;
   const track = useRef<HTMLDivElement>(null);
@@ -230,6 +231,9 @@ function Carousel({ items, switcher, labels, backdrop, stepLabels, actions, onFa
 
   const shown = items[current] ?? items[0];
   if (!shown) return null;
+  // Which part the centre card is in; the switch follows it, and pressing a side jumps to that part's first card.
+  const active: Source = current >= split ? "events" : "products";
+  const steps = active === "events" && sourceLabels ? { previous: sourceLabels.previous, next: sourceLabels.next } : stepLabels;
   const open = (item: CurveItem, index: number) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (plainClick(event)) rememberSharedTitle(event.currentTarget.closest(".project-curve-stage")?.querySelector(`[data-index="${index}"] .project-scene-title`) ?? null);
     actions.link(item.trigger, item.payload)(event);
@@ -246,13 +250,13 @@ function Carousel({ items, switcher, labels, backdrop, stepLabels, actions, onFa
         {backdrop && <img className="project-curve-backdrop" src={backdrop} alt="" aria-hidden="true" loading="lazy" decoding="async" />}
         <canvas ref={canvas} className="project-curve-canvas" aria-hidden="true" />
         <span className="film-grain" aria-hidden="true" />
-        {switcher}
+        {switcher(active, (next) => control.current?.go(next === "events" ? split : 0))}
         {/* One caption per product, stacked; the centre card's shows. Each title is a real link: focusing one brings
             its card to the centre, so the products read and tab as an ordinary list. Focus that comes back to the
             centre card's caption (closing its case study with Escape) leaves the page where it is. */}
         <ol className="project-curve-captions">
           {items.map((item, index) => (
-            <li key={item.key} className="project-scene project-panel" data-index={index} data-current={index === current ? "" : undefined}>
+            <li key={item.key} className="project-scene project-panel" data-index={index} data-kind={item.trigger === "onEventOpen" ? "event" : "product"} data-current={index === current ? "" : undefined}>
               <h3 className="project-scene-title"><a href={actions.href(item.trigger, item.payload)} onClick={open(item, index)} data-cursor={labels.projectCursor}
                 onFocus={(event) => { if (index !== current && event.currentTarget.matches(":focus-visible")) control.current?.go(index); control.current?.hover(true); }} onBlur={hover(false)} onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
                 <DecodeText className="project-scene-title-text" text={item.title} play="active" active={index === current} />
@@ -268,10 +272,10 @@ function Carousel({ items, switcher, labels, backdrop, stepLabels, actions, onFa
           <i /><i /><i /><i />
         </a>
         <p className="visually-hidden" aria-live="polite">{`${shown.title}${shown.meta ? `, ${shown.meta}` : ""}`}</p>
-        {stepLabels && count > 1 && (
+        {steps && count > 1 && (
           <div className="project-curve-steps">
-            <button type="button" aria-label={stepLabels.previous} disabled={current === 0} onClick={() => step(-1)}><span aria-hidden="true">←</span></button>
-            <button type="button" aria-label={stepLabels.next} disabled={current === count - 1} onClick={() => step(1)}><span aria-hidden="true">→</span></button>
+            <button type="button" aria-label={steps.previous} disabled={current === 0} onClick={() => step(-1)}><span aria-hidden="true">←</span></button>
+            <button type="button" aria-label={steps.next} disabled={current === count - 1} onClick={() => step(1)}><span aria-hidden="true">→</span></button>
           </div>
         )}
       </div>
@@ -280,19 +284,20 @@ function Carousel({ items, switcher, labels, backdrop, stepLabels, actions, onFa
 }
 
 function Grid({ items, switcher, labels, actions }: ViewProps) {
+  const active: Source = items[0]?.trigger === "onEventOpen" ? "events" : "products";
   const open = (item: CurveItem) => (event: MouseEvent<HTMLAnchorElement>) => {
     if (plainClick(event)) rememberSharedTitle(event.currentTarget.closest(".project-scene")?.querySelector(".project-scene-title") ?? null);
     actions.link(item.trigger, item.payload)(event);
   };
   return (
     <div className="project-curve-gridview">
-      {switcher}
+      {switcher(active, () => {})}
       <ul className="project-curve-grid">
         {items.map((item) => {
           const { media } = item.poster.metadata;
           return (
             // The title is the card's one link (keyboards, screen readers); the picture opens it too, for pointers.
-            <li key={item.key} className="project-scene project-panel project-curve-card bracketed">
+            <li key={item.key} className="project-scene project-panel project-curve-card bracketed" data-kind={item.trigger === "onEventOpen" ? "event" : "product"}>
               <h3 className="project-scene-title"><a href={actions.href(item.trigger, item.payload)} onClick={open(item)} data-cursor={labels.projectCursor}><span className="project-scene-title-text">{item.title}</span></a></h3>
               <a className="project-curve-card-picture" href={actions.href(item.trigger, item.payload)} onClick={open(item)} data-cursor={labels.projectCursor} tabIndex={-1} aria-hidden="true">
                 <Frame>{media ? <Media media={media} still decorative className="project-scene-media" /> : <span className="project-scene-drawing"><TechnicalVisual visual={item.poster.visual} large /></span>}</Frame>

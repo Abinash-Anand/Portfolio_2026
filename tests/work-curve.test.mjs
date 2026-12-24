@@ -79,7 +79,7 @@ test("home: Work is the curved strip, Experience the fold, then How I engineer; 
   assert.ok(experience.props.stepLabels.previous && experience.props.stepLabels.next);
   for (const id of ["work-header", "experience-header"]) assert.equal(byId(id).props.decode, true, id);
   const order = home.children.map((node) => node.id);
-  assert.deepEqual(order.slice(order.indexOf("work"), order.indexOf("work") + 4), ["work", "experience", "engineering", "events"], "the mockup's order");
+  assert.deepEqual(order.slice(order.indexOf("work"), order.indexOf("work") + 4), ["work", "experience", "engineering", "about"], "the mockup's order; Field log left home (owner review 2026-12-24)");
   assert.ok(!order.includes("stack") && !order.includes("services"), "DS2 replaces Capabilities and Engineering stack on home");
   const fold = byId("capability-fold");
   assert.equal(fold.type, "capability_fold");

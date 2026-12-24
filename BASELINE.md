@@ -74,6 +74,17 @@ Everything else in 2026-12-23 is kept; the rest of the difference is additions. 
 (written through the script's `inventory()`, migration hashes of the committed LF files); tag `baseline-2026-12-24` on
 the merge commit.
 
+## Baseline 2026-12-24b
+
+The owner reviewed the live site on 2026-12-24 and asked for two removals: the home Field log ("I don't think there's
+no need for this section … use this section in that event section next to products, and remove it from here") and the
+page links at the very bottom ("I don't think that is needed there … just remove that thing"). Removed from the
+locked inventory: `events_list` and `text_link` on the home page (events now follow the products in the Work strip;
+`/events` and the event pages stay) and the footer `page_links` node in `config/site.json` chrome (the block type
+stays registered and in use in page headers). Everything else in 2026-12-24 is kept; the rest of the difference is
+additions. Inventory `baseline/2026-12-24b.json` (migration hashes of the committed LF files); tag
+`baseline-2026-12-24b` on the merge commit.
+
 ## Changing the baseline
 
 When the owner approves removing or replacing something, or accepts a new version as the next baseline:

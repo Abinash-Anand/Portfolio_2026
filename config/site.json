@@ -206,25 +206,6 @@
         ]
       },
       {
-        "id": "site-pages",
-        "type": "page_links",
-        "bind": {
-          "label": "content.pages.links.label",
-          "items": "content.pages.links.items",
-          "current": "$route.path"
-        },
-        "actions": [
-          {
-            "trigger": "onNavigate",
-            "type": "navigate",
-            "to": "{$item.to}"
-          }
-        ],
-        "style": {
-          "variant": "footer"
-        }
-      },
-      {
         "id": "footer",
         "type": "footer",
         "props": {
