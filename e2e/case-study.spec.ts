@@ -138,7 +138,10 @@ test("the title morph takes 450 ms and works from the home scenes; Back and Esca
       const index = Number(element.closest("[data-index]")!.getAttribute("data-index"));
       const count = curve.querySelectorAll(".project-curve-captions > li").length;
       if (getComputedStyle(curve.querySelector(".pinned-stage")!).position === "sticky") {
+        // Measured with sheet-rise holds released, as the site's own pageTop() does: a held section reports where it is stuck.
+        document.documentElement.classList.add("holds-measuring");
         const top = curve.getBoundingClientRect().top + scrollY;
+        document.documentElement.classList.remove("holds-measuring");
         scrollTo({ top: top + (curve.offsetHeight - innerHeight) * (index / Math.max(1, count - 1)), behavior: "instant" });
       } else {
         curve.scrollIntoView({ block: "start", behavior: "instant" });

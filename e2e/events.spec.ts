@@ -10,7 +10,12 @@ test("home shows the newest events with a link to all of them", async ({ page })
   await expect(rows.first().locator("time")).toHaveAttribute("datetime", "2025-03-14");
   await expect(rows.first().locator(".evidence-label")).toHaveText("Verified");
   const all = page.locator("#events a.text-link", { hasText: "View all events" });
-  await all.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  // With sheet-rise holds released, as the site's own scrollIntoViewUnheld() does: Field log is held under About.
+  await all.evaluate((element) => {
+    document.documentElement.classList.add("holds-measuring");
+    element.scrollIntoView({ block: "center", behavior: "instant" });
+    document.documentElement.classList.remove("holds-measuring");
+  });
   await all.click();
   await expect(page).toHaveURL(/\/events$/);
   await expect(page.locator("main h1")).toHaveText("Events");
