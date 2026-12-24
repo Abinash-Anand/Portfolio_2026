@@ -40,10 +40,19 @@ test("the related project opens its case study from the event page", async ({ pa
   await expect(overlay(page).locator(".detail-title")).toHaveText("Northstar");
 });
 
-test("the home Field log opens events too, and closing returns home (M0.1)", async ({ page }) => {
+test("an event card in the home Work strip opens the event, and closing returns home (M0.1)", async ({ page }) => {
   await page.goto("/");
-  const title = page.locator("#events .event-title-link, .event-title-link").first();
-  await title.scrollIntoViewIfNeeded();
+  // Field log left home (owner review 2026-12-24): events follow the products in the Work strip.
+  await page.waitForFunction(() => !!document.querySelector(".project-curve-block[data-ready]"));
+  const events = page.locator(".project-curve-source button", { hasText: "Events" });
+  await events.evaluate((element) => {
+    document.documentElement.classList.add("holds-measuring");
+    element.scrollIntoView({ block: "center", behavior: "instant" });
+    document.documentElement.classList.remove("holds-measuring");
+  });
+  await events.click();
+  const title = page.locator('.project-scene.project-panel[data-kind="event"]:is([data-current], .project-curve-card) .project-scene-title a').first();
+  await expect(title).toBeVisible();
   await title.click();
   await expect(page).toHaveURL(/\/events\/[a-z0-9-]+$/);
   await expect(overlay(page).locator(".detail-title")).toBeVisible();

@@ -4075,3 +4075,23 @@ hero.
 ### Changed
 - `config/pages/home.json`: the How I engineer note reads "What I can own end to end, …" instead of "Five things …",
   since the owner's services now hold six capabilities (and may change again from the dashboard).
+
+## 2026-12-24 — Owner review: one Work strip, no Field log, no footer links
+
+The owner reviewed the live site on 2026-12-24 and approved these changes ("yes, go ahead").
+
+### Changed
+- Work strip (`ProjectCurveView.tsx`): the carousel holds the products and then the events in one strip, so scrolling
+  past the last product carries on into the events, and only after the last event does the page move on ("when the
+  projects are finished it should automatically show the events"). The Products · Events switch now follows the centre
+  card and jumps to the first card of a part. The grid fallback still shows one part at a time behind the switch.
+  Captions and cards carry `data-kind="product|event"`.
+
+### Removed (owner-approved, baseline `2026-12-24b`)
+- Home: the Field log section (`events_list`, its "View all events" link). Events live in the Work strip; `/events` and
+  the event pages stay.
+- Site chrome: the page-links row above the footer (`site-pages`). Page headers keep their page links.
+
+### Tests
+- `curve-events`, `schema-engine`, `stack-depth`, `content-architecture`, `sheet-rise`, `work-curve`, and the browser
+  specs `events` and `event-page` now check the events in the Work strip instead of the Field log.

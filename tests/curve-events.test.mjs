@@ -4,7 +4,8 @@ import { resolve } from "node:path";
 import test from "node:test";
 
 // Products and events in one carousel (owner, 2026-12-24, mockup "Products and events carousel"): the curved work
-// strip stays as it is; a Products · Events switch above it swaps the cards, and events open their own page.
+// strip stays as it is and events open their own page. Owner review 2026-12-24: the strip holds the products and then
+// the events, one scroll, and the Products · Events switch follows the centre card and jumps between the two parts.
 const read = (path) => readFileSync(resolve(import.meta.dirname, "..", path), "utf8").replace(/\r\n/g, "\n");
 
 test("home binds events to the work carousel, with the switch copy and the event action in JSON", () => {
@@ -32,15 +33,20 @@ test("the props schema takes events and the switch labels, both optional", () =>
   assert.match(source, /triggers: \["onItemOpen", "onEventOpen"\]/);
 });
 
-test("the same carousel and grid draw either list; the switch is shown only with events and labels", () => {
+test("one strip holds products then events; the switch follows the centre card and is shown only with events and labels", () => {
   const view = read("src/blocks/ProjectCurveView.tsx");
-  assert.match(view, /showEvents \? eventItems\(events, projects, labels\) : productItems\(projects\)/);
-  assert.match(view, /sourceLabels && events\.length > 0 \?/);
-  assert.match(view, /role="group" aria-label=\{sourceLabels\.group\}/);
-  assert.match(view, /aria-pressed=\{source === entry\}/);
+  assert.match(view, /const all = useMemo\(\(\) => \[\.\.\.products, \.\.\.happenings\]/, "products first, then events, in one list");
+  assert.match(view, /<Carousel \{\.\.\.props\} items=\{all\} split=\{products\.length\}/);
+  assert.match(view, /const active: Source = current >= split \? "events" : "products";/, "the switch shows which part the centre card is in");
+  assert.match(view, /control\.current\?\.go\(next === "events" \? split : 0\)/, "pressing a side jumps to that part's first card");
+  assert.match(view, /const withEvents = !!sourceLabels && events\.length > 0;/);
+  assert.match(view, /role="group" aria-label=\{sourceLabels!\.group\}/);
+  assert.match(view, /aria-pressed=\{active === entry\}/);
+  assert.match(view, /source === "events" && withEvents \? happenings : products/, "the grid fallback still shows one part at a time");
   assert.match(view, /media: event\.media \?\? project\?\.metadata\.media/, "an event without a photo uses its project's picture");
   assert.match(view, /actions\.link\(item\.trigger, item\.payload\)/);
-  assert.equal((view.match(/\{switcher\}/g) ?? []).length, 2, "the switch shows in the carousel and in the grid fallback");
+  assert.match(view, /\{switcher\(active, \(next\) => control/, "the switch shows in the carousel");
+  assert.match(view, /\{switcher\(active, \(\) => \{\}\)\}/, "and in the grid fallback");
   const css = read("src/index.css");
   assert.match(css, /\.project-curve-source button\[aria-pressed="true"\] \{ background:var\(--color-light\);color:var\(--color-ink\); \}/);
   assert.match(css, /\.project-curve-source button \{ min-height:var\(--space-44\);/);

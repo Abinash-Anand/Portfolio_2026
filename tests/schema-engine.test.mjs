@@ -290,17 +290,19 @@ test("engineering matrix: filled marks need discipline-tagged evidence, outlined
   assert.equal((html.match(/class="engineering-discipline"/g) ?? []).length, portfolio.disciplines.length);
 });
 
-test("visibleWhen: empty events hide the Field log section and the /events route; events show both", () => {
+test("visibleWhen: empty events hide the /events route; events show in the Work strip and the route", () => {
   const empty = structuredClone(fixture);
   empty.events = [];
   const { site } = parseSiteBundle(config());
   const without = renderToStaticMarkup(React.createElement(App, { store: storeFor(empty) }));
-  assert.doesNotMatch(without, /id="events"|events-list/);
+  // Field log left home (owner review 2026-12-24): events live in the Work strip, behind its Products · Events switch.
+  assert.doesNotMatch(without, /id="events"|events-list|project-curve-source|data-kind="event"/);
   assert.equal(resolveRoute(site.routes, "/events", { content: storeFor(empty).portfolio }, site.notFound).match.route.page, "not-found");
   const withEvents = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture) }));
-  assert.match(withEvents, /<section[^>]*id="events"/);
-  assert.equal((withEvents.match(/class="event-row/g) ?? []).length, Math.min(3, fixture.events.length));
-  assert.match(withEvents, /href="\/events"/);
+  assert.doesNotMatch(withEvents, /<section[^>]*id="events"/);
+  assert.match(withEvents, /class="project-curve-source"/);
+  assert.equal((withEvents.match(/data-kind="event"/g) ?? []).length, fixture.events.length);
+  assert.match(withEvents, /href="\/events\/[^"]+"/);
   assert.equal(resolveRoute(site.routes, "/events", { content: storeFor(fixture).portfolio }, site.notFound).match.route.page, "events");
   assert.equal(NodeSchema.safeParse({ id: "n", type: "hero", visibleWhen: "window.x" }).success, false, "visibleWhen is a data path");
 });

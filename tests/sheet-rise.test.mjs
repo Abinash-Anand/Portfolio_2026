@@ -18,7 +18,7 @@ test("every home section after the hero rises over the one before it, from JSON"
     }
   };
   walk(home);
-  for (const id of ["work", "experience", "engineering", "events", "about", "contact"]) {
+  for (const id of ["work", "experience", "engineering", "about", "contact"]) {
     assert.equal(nodes.find((node) => node.id === id)?.props?.enter, "rise", `${id} rises`);
   }
   assert.match(read("src/primitives/Section.tsx"), /enter: z\.enum\(\["rise"\]\)\.optional\(\)/);

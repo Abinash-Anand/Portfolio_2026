@@ -53,7 +53,7 @@ test("the unchanged React components render a structurally different portfolio",
   const html = render(alternateDocument());
   for (const text of ["person.alternate", "hero.alternate", "hero.second-line", "portrait.alternate", "project-beta.title", "project-alpha.title", "company.alternate", "technology.alternate", "service.alternate", "how.alternate", "proof.alternate", "contact@fixture.invalid", "contact.alternate", "social.alternate"]) assert.ok(html.includes(text), text);
   assert.ok(html.indexOf("project-beta.title") < html.indexOf("project-alpha.title"));
-  assert.equal((html.match(/class="project-scene (?:pinned-track|project-panel)"/g) ?? []).length, 2);
+  assert.equal((html.match(/class="project-scene (?:pinned-track|project-panel)"(?! data-index="\d+" data-kind="event")/g) ?? []).length, 2);
   assert.ok(!html.includes(fixture.person.name));
   assert.ok(!html.includes(fixture.contact.email));
 });
@@ -65,7 +65,7 @@ test("adding, removing, hiding and reordering fixture projects needs only data c
   const list = render(document).split('class="project-scenes')[1];
   assert.ok(list.indexOf("project-alpha.title") < list.indexOf("project-beta.title"));
   document.projects.pop();
-  assert.equal((render(document).match(/class="project-scene (?:pinned-track|project-panel)"/g) ?? []).length, 1);
+  assert.equal((render(document).match(/class="project-scene (?:pinned-track|project-panel)"(?! data-index="\d+" data-kind="event")/g) ?? []).length, 1);
   const extra = structuredClone(document.projects[0]);
   extra.slug = "project-gamma"; extra.metadata.title = "project-gamma.title"; extra.metadata.order = 10;
   document.projects.push(extra);
@@ -73,7 +73,7 @@ test("adding, removing, hiding and reordering fixture projects needs only data c
   extra.metadata.hidden = true;
   assert.ok(!render(document).includes("project-gamma.title"));
   document.projects = [];
-  assert.equal((render(document).match(/class="project-scene (?:pinned-track|project-panel)"/g) ?? []).length, 0);
+  assert.equal((render(document).match(/class="project-scene (?:pinned-track|project-panel)"(?! data-index="\d+" data-kind="event")/g) ?? []).length, 0);
 });
 
 test("project metadata validates structured content and fails explicitly", () => {
