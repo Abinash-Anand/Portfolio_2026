@@ -23,6 +23,8 @@
 public/images/*.jpg  -filter binary
 public/images/*.jpeg -filter binary
 public/images/*.svg  -filter binary
+public/images/*.png  -filter binary
+public/images/*.webp -filter binary
 
 # ---------------------------------------------------------------------------
 # Video
