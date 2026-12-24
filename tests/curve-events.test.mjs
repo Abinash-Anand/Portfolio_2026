@@ -46,3 +46,11 @@ test("the same carousel and grid draw either list; the switch is shown only with
   assert.match(css, /\.project-curve-source button \{ min-height:var\(--space-44\);/);
   assert.match(css, /\.project-curve-outcome \{[^}]*border:var\(--space-hairline\) solid var\(--color-accent\)/);
 });
+
+test("card pictures load with CORS, so photos from the media host never taint the WebGL strip", () => {
+  const posters = read("src/blocks/curvePosters.ts");
+  assert.match(posters, /image\.crossOrigin = "anonymous";\n\s+image\.decoding = "async";/);
+  assert.match(posters, /image\.onerror = \(\) => resolve\(null\);/, "a refused picture falls back to the drawn card");
+  const view = read("src/blocks/ProjectCurveView.tsx");
+  assert.match(view, /<DecodeText className="project-scene-title-text"/, "titles keep the class the title morph and dashboard preview use");
+});

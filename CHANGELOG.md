@@ -4049,3 +4049,13 @@ hero.
 - Field log stays on home; whether events replace it there is the owner's call (baseline lock).
 - Removed the unused `viewLabels` prop of `project_scenes` (the carousel/grid switch went with DS3; no page sends it,
   and unknown props are dropped), which keeps initial JS within its 130 KB budget.
+
+## 2026-12-24 — Work strip draws on the live site; tests aware of sheet rise
+
+### Fixed
+- The curved work strip was empty on the live site: product pictures come from the R2 media domain, and WebGL refuses
+  a picture from another host that was not loaded with CORS (`Tainted canvases may not be loaded`). Card pictures now
+  load with `crossOrigin = "anonymous"`. Until the bucket allows `GET` from the site origin (owner task, see
+  `docs/redesign/MEDIA.md` §5), such a picture fails to load and its card is drawn as the diagram instead.
+- Curved-strip titles carry `project-scene-title-text` again (title morph, dashboard preview test).
+- Browser tests that scroll into home's curved strip or Field log measure with sheet-rise holds released, as the site does.

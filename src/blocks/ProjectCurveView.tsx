@@ -254,7 +254,7 @@ function Carousel({ items, switcher, labels, backdrop, stepLabels, actions, onFa
             <li key={item.key} className="project-scene project-panel" data-index={index} data-current={index === current ? "" : undefined}>
               <h3 className="project-scene-title"><a href={actions.href(item.trigger, item.payload)} onClick={open(item, index)} data-cursor={labels.projectCursor}
                 onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) control.current?.go(index); control.current?.hover(true); }} onBlur={hover(false)} onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
-                <DecodeText text={item.title} play="active" active={index === current} />
+                <DecodeText className="project-scene-title-text" text={item.title} play="active" active={index === current} />
               </a></h3>
               {item.meta && <p>{item.meta}</p>}
               {item.outcome && <span className="project-curve-outcome">{item.outcome}</span>}
@@ -292,7 +292,7 @@ function Grid({ items, switcher, labels, actions }: ViewProps) {
           return (
             // The title is the card's one link (keyboards, screen readers); the picture opens it too, for pointers.
             <li key={item.key} className="project-scene project-panel project-curve-card bracketed">
-              <h3 className="project-scene-title"><a href={actions.href(item.trigger, item.payload)} onClick={open(item)} data-cursor={labels.projectCursor}>{item.title}</a></h3>
+              <h3 className="project-scene-title"><a href={actions.href(item.trigger, item.payload)} onClick={open(item)} data-cursor={labels.projectCursor}><span className="project-scene-title-text">{item.title}</span></a></h3>
               <a className="project-curve-card-picture" href={actions.href(item.trigger, item.payload)} onClick={open(item)} data-cursor={labels.projectCursor} tabIndex={-1} aria-hidden="true">
                 <Frame>{media ? <Media media={media} still decorative className="project-scene-media" /> : <span className="project-scene-drawing"><TechnicalVisual visual={item.poster.visual} large /></span>}</Frame>
               </a>

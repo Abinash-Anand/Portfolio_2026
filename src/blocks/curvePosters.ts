@@ -35,6 +35,10 @@ export function loadImage(src: string): Promise<HTMLImageElement | null> {
   if (!pending) {
     pending = new Promise((resolve) => {
       const image = new Image();
+      // WebGL refuses a picture from another host (the R2 media domain) unless it was loaded with CORS: without this the
+      // canvas is tainted and the strip draws nothing. A host that does not allow it fails the load instead, and the
+      // card is drawn as its diagram, like a project without media.
+      image.crossOrigin = "anonymous";
       image.decoding = "async";
       image.onload = () => resolve(image);
       image.onerror = () => resolve(null);
