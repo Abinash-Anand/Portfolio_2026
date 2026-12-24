@@ -1,15 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import { untilStill } from "./settle";
 
-// The plane turns with scroll: aim at a tile once it is at rest, or the tile can move between aiming and the event.
-async function planeAtRest(page: Page) {
-  let last = "";
-  await expect.poll(async () => {
-    const now = await page.locator(".mx-plane").evaluate((plane) => `${getComputedStyle(plane).transform} ${plane.getBoundingClientRect().top}`);
-    const settled = now === last;
-    last = now;
-    return settled;
-  }, { intervals: [150] }).toBe(true);
-}
+// The plane turns with scroll, and its tiles rise in a wave the first time the section comes into view: aim at a tile
+// only once the plane and every tile are at rest, or the tile can move between aiming and the event (a hover that
+// found Node.js still rising retried with forced scrolls and landed on gRPC, CI 2026-12-24).
+const planeAtRest = (page: Page) => untilStill(page.locator(".mx-plane"));
 
 
 // Engineering stack matrix (stack_wall variant "matrix", 2026-12-16; earlier: the wall, B06/M2.5). Filter chips lift one

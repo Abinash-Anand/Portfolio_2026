@@ -4076,6 +4076,43 @@ hero.
 - `config/pages/home.json`: the How I engineer note reads "What I can own end to end, …" instead of "Five things …",
   since the owner's services now hold six capabilities (and may change again from the dashboard).
 
+## 2026-12-24 — Browser tests wait for the page to hold still; CI keeps traces of failures
+
+### Fixed
+- Flaky `e2e` job on CI (PRs #44, #45, main). One cause behind all three: a pointer action that finds its target
+  moving makes Playwright retry with forced scrolls (end, centre, start alignment), and the page's smooth scrolling
+  plays those scrolls after the action has aimed. Reproduced at 12× CPU throttling (CDP) with 8 workers.
+  - `stack.spec` "hovering a tile…": the tiles' entrance wave was still running (`planeAtRest` watched the plane only),
+    the hover retried, and the forced scroll left the cursor on gRPC, so Node.js read `connected`.
+  - `engineering.spec` "picking a discipline…": scroll picks a discipline and the buttons resize for about 150 ms;
+    the test clicked after two frames + 50 ms, so a retry's scroll could let scroll pick another discipline and swap
+    the panel (and the focused card) before Enter.
+  - `project-routes.spec` "a row click… Escape returns to the index where it was": the strip's captions are stacked
+    and only the centre card's takes the pointer; the click came before the strip had made Northstar current, the
+    retry scrolled the page, and on close the read caught a glide back mid-flight (3055 / 3214 instead of 3330).
+  - New `e2e/settle.ts` `untilStill()`: same box for 8 frames and no finite CSS animation or transition running inside.
+    The stack and engineering tests use it; caption clicks (project-routes, case-study) wait for `data-current`.
+- Curved strip (`ProjectCurveView`): closing a case study with Escape glided the page to the card's whole step, because
+  the focus handed back to the caption counted as keyboard focus and brought "its" card to the centre. Focus on the
+  caption of the card that is already in the centre now leaves the page where it is; Tab to another caption still
+  brings its card there. New test: "Escape leaves the curved strip where it was, also between two cards".
+
+### Changed
+- CI e2e: `trace: "retain-on-failure"` and an HTML report (`playwright.config.ts`, CI only; local runs keep traces off),
+  uploaded as the `playwright-report-<attempt>` artifact when the job fails. `pnpm test:e2e` no longer forces
+  `--trace off` on the command line, so the config decides. Retries stay at 0.
+
+### Regression Testing
+- `pnpm exec tsc --noEmit` clean. `pnpm test`: 162 of 163 pass; the one failure, "existing database migrations are
+  unchanged", is this Windows checkout's line endings (the file is unchanged in git; CI on Linux passes it).
+- `pnpm test:e2e` (own server): 143 passed, 25 skipped. The four touched specs ×10 on both projects, 8 workers: 440
+  passed. Stack hover ×24 at 12× CPU throttling: 24 passed (failed about 1 in 12 before). Headless Chromium, simulated
+  input; no physical device.
+
+### Notes
+- Locally, Playwright reuses any server already on port 4318 (`reuseExistingServer`), which may be another checkout's;
+  set `E2E_PORT` to test this checkout's code.
+
 ## 2026-12-24 — Owner review: one Work strip, no Field log, no footer links
 
 The owner reviewed the live site on 2026-12-24 and approved these changes ("yes, go ahead").

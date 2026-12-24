@@ -252,12 +252,13 @@ function Carousel({ items, split, switcher, labels, backdrop, stepLabels, source
         <span className="film-grain" aria-hidden="true" />
         {switcher(active, (next) => control.current?.go(next === "events" ? split : 0))}
         {/* One caption per product, stacked; the centre card's shows. Each title is a real link: focusing one brings
-            its card to the centre, so the products read and tab as an ordinary list. */}
+            its card to the centre, so the products read and tab as an ordinary list. Focus that comes back to the
+            centre card's caption (closing its case study with Escape) leaves the page where it is. */}
         <ol className="project-curve-captions">
           {items.map((item, index) => (
             <li key={item.key} className="project-scene project-panel" data-index={index} data-kind={item.trigger === "onEventOpen" ? "event" : "product"} data-current={index === current ? "" : undefined}>
               <h3 className="project-scene-title"><a href={actions.href(item.trigger, item.payload)} onClick={open(item, index)} data-cursor={labels.projectCursor}
-                onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) control.current?.go(index); control.current?.hover(true); }} onBlur={hover(false)} onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
+                onFocus={(event) => { if (index !== current && event.currentTarget.matches(":focus-visible")) control.current?.go(index); control.current?.hover(true); }} onBlur={hover(false)} onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
                 <DecodeText className="project-scene-title-text" text={item.title} play="active" active={index === current} />
               </a></h3>
               {item.meta && <p>{item.meta}</p>}

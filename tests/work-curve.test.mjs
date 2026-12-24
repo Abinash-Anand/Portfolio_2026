@@ -101,7 +101,7 @@ test("the carousel keeps a real, focusable link per product and keyboard steps",
   const view = read("src/blocks/ProjectCurveView.tsx");
   assert.match(view, /className="project-scene project-panel" data-index=\{index\}/);
   assert.match(view, /<h3 className="project-scene-title"><a href=\{actions\.href\(item\.trigger, item\.payload\)\}/, "products emit onItemOpen, events onEventOpen");
-  assert.match(view, /if \(event\.currentTarget\.matches\(":focus-visible"\)\) control\.current\?\.go\(index\);/, "keyboard focus brings a product to the centre (never a pointer press)");
+  assert.match(view, /if \(index !== current && event\.currentTarget\.matches\(":focus-visible"\)\) control\.current\?\.go\(index\);/, "keyboard focus brings a product to the centre (never a pointer press, and focus coming back to the centre card's caption leaves the page still)");
   assert.match(view, /useState\(canDrawStrip\)/, "no WebGL: the grid from the first render");
   assert.match(view, /event\.key === "ArrowRight"/);
   assert.doesNotMatch(view, /project-curve-views|viewLabels|"carousel" \| "grid"/, "DS3: no carousel/grid switch (the Products · Events switch changes content, not layout)");
