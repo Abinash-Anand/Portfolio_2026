@@ -4059,3 +4059,4 @@ hero.
   `docs/redesign/MEDIA.md` §5), such a picture fails to load and its card is drawn as the diagram instead.
 - Curved-strip titles carry `project-scene-title-text` again (title morph, dashboard preview test).
 - Browser tests that scroll into home's curved strip or Field log measure with sheet-rise holds released, as the site does.
+- Dashboard e2e: the design-and-pages test hides About instead of Services, which left home with DS2.
