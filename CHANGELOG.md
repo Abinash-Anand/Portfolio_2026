@@ -4060,3 +4060,12 @@ hero.
 - Curved-strip titles carry `project-scene-title-text` again (title morph, dashboard preview test).
 - Browser tests that scroll into home's curved strip or Field log measure with sheet-rise holds released, as the site does.
 - Dashboard e2e: the design-and-pages test hides About instead of Services, which left home with DS2.
+
+## 2026-12-24 — Claude Code connects to the portfolio MCP endpoint
+
+### Fixed
+- `vercel.json`: `/.well-known/*` is forwarded to the API. Vercel's page fallback answered Claude Code's OAuth
+  discovery requests with the site's HTML, so `claude mcp list` failed with "JSON Parse error: Unrecognized token '<'";
+  the API answers with a JSON 404 and the client uses the agent token.
+- `e2e/deep-link`: "a visitor who scrolls first is not pulled back" reads the visitor's position once the wheel glide has
+  stopped, not at a fixed 600 ms (on CI the inertia tail was still moving, failing main since #43 by 8 px).

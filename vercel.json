@@ -6,6 +6,10 @@
       "destination": "https://portfolio-2026-5sez.onrender.com/api/:path*"
     },
     {
+      "source": "/.well-known/:path*",
+      "destination": "https://portfolio-2026-5sez.onrender.com/.well-known/:path*"
+    },
+    {
       "source": "/projects/:path*",
       "destination": "/index.html"
     },
