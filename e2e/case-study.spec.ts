@@ -166,6 +166,10 @@ test("the title morph takes 450 ms and works from the home scenes; Back and Esca
     const scene = element.closest(".project-scene") as HTMLElement;
     scrollTo({ top: scene.getBoundingClientRect().top + scrollY + (scene.offsetHeight - innerHeight) * 0.3, behavior: "instant" });
   });
+  // Curved strip: only the centre card's caption takes the pointer; click once the strip has brought this card there.
+  if (await link.evaluate((element) => !!element.closest(".project-curve-captions"))) {
+    await expect(link.locator("xpath=ancestor::li[1]")).toHaveAttribute("data-current", "");
+  }
   await link.click();
   await expect(overlay(page).locator(".detail-title")).toHaveText("Code Sentinel");
   await expect(page.locator(".shared-title")).toHaveCount(0);

@@ -81,6 +81,18 @@ jobs:
       - name: Browser tests
         run: pnpm test:e2e
 
+      # A failed run keeps its evidence: the HTML report with a trace of each failed test (playwright.config.ts) and
+      # the error context. Open the trace with `pnpm exec playwright show-trace <trace.zip>` or trace.playwright.dev.
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
   # Dashboard API (apps/api) against a real PostgreSQL: unit/integration tests, then the dashboard browser tests
   # (virtual WebAuthn authenticator, real API, Vite dev server). Offline apart from the database service.
   api:

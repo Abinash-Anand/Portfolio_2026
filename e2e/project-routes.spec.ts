@@ -64,6 +64,12 @@ async function showRow(page: Page, title: string) {
     scrollTo({ top: top + (scene.offsetHeight - innerHeight) * 0.3, behavior: "instant" });
   });
   await expect(target).toBeInViewport({ ratio: 0.9 });
+  // Curved strip: the captions are stacked and only the centre card's takes the pointer. Click once the strip has
+  // brought this card there; a click before that is caught by the stage, and Playwright's retry scrolls the page
+  // (the scroll-restore flake on CI, 2026-12-24).
+  if (await target.evaluate((element) => !!element.closest(".project-curve-captions"))) {
+    await expect(target.locator("xpath=ancestor::li[1]")).toHaveAttribute("data-current", "");
+  }
   return target;
 }
 
@@ -94,6 +100,36 @@ test("a row click opens the project at its own URL and Escape returns to the ind
   expect(await page.evaluate(() => scrollY)).toBe(scrollBefore);
   await expect(target).toBeFocused();
   expect(errors).toEqual([]);
+});
+
+test("Escape leaves the curved strip where it was, also between two cards", async ({ page }) => {
+  await page.goto("/");
+  const target = await showRow(page, "Northstar");
+  // A third of the way to the next card: Northstar is still the centre card, but the scroll is not at its whole step.
+  const offset = await target.evaluate((element) => {
+    const curve = element.closest(".project-curve") as HTMLElement | null;
+    if (!curve || getComputedStyle(curve.querySelector(".pinned-stage")!).position !== "sticky") return 0;
+    const count = curve.querySelectorAll(".project-curve-captions > li").length;
+    return Math.round(((curve.offsetHeight - innerHeight) / Math.max(1, count - 1)) / 3);
+  });
+  test.skip(!offset, "the curved strip is not pinned here");
+  await page.evaluate((by) => scrollBy({ top: by, behavior: "instant" }), offset);
+  await expect(target.locator("xpath=ancestor::li[1]")).toHaveAttribute("data-current", "");
+  const before = await page.evaluate(() => scrollY);
+  await target.click();
+  // The overlay moves focus to Close once it has opened; Escape then hands it back to the caption.
+  await expect(overlay(page).getByRole("button", { name: /close/i })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(overlay(page)).toHaveCount(0);
+  await expect(target).toBeFocused();
+  // The focus that comes back to the caption must not glide the page to the card's whole step; a glide would start
+  // within a frame or two of the focus, so watch 30 frames.
+  const after = await page.evaluate(() => new Promise<number>((done) => {
+    let frames = 0;
+    const tick = () => (++frames < 30 ? requestAnimationFrame(tick) : done(scrollY));
+    requestAnimationFrame(tick);
+  }));
+  expect(after).toBe(before);
 });
 
 test("Back closes, Forward reopens, Close goes back exactly one entry", async ({ page }) => {

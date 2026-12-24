@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { untilStill } from "./settle";
 
 // "How I engineer" (B07A, makeoverTaskList.md M2.6): pick a discipline and the panel shows its evidence cards, each
 // opening the case study it names; the buttons expose aria-pressed; projects only tagged show "evidence to come".
@@ -14,8 +15,10 @@ test("picking a discipline shows its evidence, and a card opens the case study",
   // Late images above would shift the steps under the middle line and let scroll pick another discipline.
   await page.waitForLoadState("networkidle");
   await buttons.first().evaluate((element) => element.closest(".engineering")!.scrollIntoView({ block: "start", behavior: "instant" }));
-  // Scrolling picks a discipline (an IntersectionObserver while the stage is pinned); let that land before clicking.
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 50)))));
+  // Scrolling picks a discipline (an IntersectionObserver while the stage is pinned), and the buttons resize as the
+  // pick changes. Click only once they hold still: a click that finds its button resizing retries with forced scrolls,
+  // which move the steps and let scroll pick another discipline under the test (CI flake, 2026-12-24).
+  await untilStill(page.locator(".engineering-disciplines"));
   // Pick a discipline that has written evidence.
   const withEvidence = page.locator(".engineering-discipline", { has: page.locator(".engineering-discipline-count:not(:empty)") }).first();
   await withEvidence.click();

@@ -12,8 +12,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: existing ?? `http://localhost:${port}`, trace: "off" },
+  // CI keeps a trace of every failed test and writes an HTML report (uploaded by the e2e job when it fails), so a
+  // failure that only happens on the slower runners can be read afterwards. Retries stay off: a flake must show.
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  use: { baseURL: existing ?? `http://localhost:${port}`, trace: process.env.CI ? "retain-on-failure" : "off" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     { name: "mobile", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, hasTouch: true } },
