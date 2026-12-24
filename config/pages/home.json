@@ -54,6 +54,9 @@
         {
           "id": "work-header",
           "type": "section_header",
+          "props": {
+            "decode": true
+          },
           "bind": {
             "...": "content.sections.projects"
           }
@@ -63,8 +66,13 @@
           "type": "project_scenes",
           "props": {
             "length": 200,
-            "variant": "dolly",
-            "backword": "Selected work"
+            "variant": "curve",
+            "backword": "Selected work",
+            "backdrop": "/images/hero-atrium-900.webp",
+            "stepLabels": {
+              "previous": "Previous product",
+              "next": "Next product"
+            }
           },
           "bind": {
             "projects": "content.projects",
@@ -102,6 +110,9 @@
         {
           "id": "experience-header",
           "type": "section_header",
+          "props": {
+            "decode": true
+          },
           "bind": {
             "...": "content.sections.experience"
           }
@@ -122,7 +133,17 @@
             }
           ],
           "props": {
-            "variant": "planes"
+            "variant": "fold",
+            "backdrop": "/images/hero-atrium-900.webp",
+            "tones": [
+              "photo",
+              "paper",
+              "dark"
+            ],
+            "stepLabels": {
+              "previous": "Previous role",
+              "next": "Next role"
+            }
           }
         },
         {
@@ -149,6 +170,86 @@
                 "entry": "$item",
                 "technologiesLabel": "content.labels.experienceTechnologies"
               }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "engineering",
+      "type": "section",
+      "style": {
+        "variant": "engineering"
+      },
+      "props": {
+        "anchor": "engineering"
+      },
+      "children": [
+        {
+          "id": "engineering-header",
+          "type": "section_header",
+          "props": {
+            "index": "03",
+            "note": "Five things I can own end to end, each with where I proved it and what I used."
+          },
+          "bind": {
+            "eyebrow": "content.sections.engineering.eyebrow",
+            "title": "content.sections.engineering.title"
+          }
+        },
+        {
+          "id": "capability-fold",
+          "type": "capability_fold",
+          "bind": {
+            "services": "content.services",
+            "projects": "content.projects",
+            "experience": "content.experience",
+            "technologies": "content.technologies",
+            "kicker": "content.sections.engineering"
+          },
+          "props": {
+            "tones": [
+              "dark",
+              "tile",
+              "sunken"
+            ],
+            "labels": {
+              "capability": "Capability",
+              "provenIn": "Proven in",
+              "with": "With",
+              "readMore": "Read more",
+              "readMoreAbout": "Read more about",
+              "openProject": "Open the case study",
+              "openRole": "Read the role",
+              "close": "Close",
+              "previous": "Previous capability",
+              "next": "Next capability",
+              "project": "Project",
+              "role": "Role"
+            },
+            "site": {
+              "title": "This portfolio",
+              "kicker": "This site · 2026",
+              "go": "How this site is built"
+            }
+          },
+          "actions": [
+            {
+              "trigger": "onProjectOpen",
+              "type": "navigate",
+              "to": "/projects/{$item.metadata.slug}",
+              "overlay": true
+            },
+            {
+              "trigger": "onRoleOpen",
+              "type": "openModal",
+              "modal": "experience-story",
+              "item": "$item"
+            },
+            {
+              "trigger": "onSiteOpen",
+              "type": "navigate",
+              "to": "/about"
             }
           ]
         }
@@ -226,67 +327,6 @@
       ]
     },
     {
-      "id": "stack",
-      "type": "section",
-      "style": {
-        "variant": "stack"
-      },
-      "props": {
-        "anchor": "stack"
-      },
-      "children": [
-        {
-          "id": "stack-header",
-          "type": "section_header",
-          "bind": {
-            "...": "content.sections.stack"
-          }
-        },
-        {
-          "id": "stack-wall",
-          "type": "stack_wall",
-          "bind": {
-            "groups": "content.technologies",
-            "label": "content.sections.stack.eyebrow",
-            "usedInLabel": "content.labels.usedIn",
-            "projects": "content.projects"
-          },
-          "props": {
-            "allLabel": "All",
-            "variant": "matrix",
-            "matrix": {
-              "core": "Core pillar",
-              "breadth": "Complementary",
-              "coreDepth": "Core · used in 2+ places",
-              "baseDepth": "Breadth · used in 1 place",
-              "dependencies": "Active circuit · used alongside",
-              "systems": "Production systems",
-              "locked": "Status: locked trace",
-              "live": "Status: live preview",
-              "reset": "Reset",
-              "legendCore": "T-shape core (Z+9)",
-              "legendBreadth": "Breadth (Z0)",
-              "zActive": "Z+28",
-              "zFilter": "Z+20",
-              "zCore": "Z+9",
-              "zBase": "Z0",
-              "linked": "Linked",
-              "more": "Details",
-              "less": "Hide details"
-            }
-          },
-          "actions": [
-            {
-              "trigger": "onProjectOpen",
-              "type": "navigate",
-              "to": "/projects/{$item.metadata.slug}",
-              "overlay": true
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "about",
       "type": "section",
       "style": {
@@ -335,91 +375,6 @@
             "label": "content.labels.educationLabel",
             "chapters": "content.education"
           }
-        }
-      ]
-    },
-    {
-      "id": "services",
-      "type": "section",
-      "style": {
-        "variant": "services"
-      },
-      "props": {
-        "anchor": "services"
-      },
-      "children": [
-        {
-          "id": "services-header",
-          "type": "section_header",
-          "bind": {
-            "...": "content.sections.services"
-          }
-        },
-        {
-          "id": "services-list",
-          "type": "services_list",
-          "bind": {
-            "services": "content.services",
-            "cursorLabel": "content.labels.serviceCursor",
-            "selectedId": "$modal.service-detail.id",
-            "discussLabel": "content.labels.discussProject",
-            "email": "content.contact.email"
-          },
-          "actions": [
-            {
-              "trigger": "onItemClick",
-              "type": "openModal",
-              "modal": "service-detail",
-              "item": "$item"
-            },
-            {
-              "trigger": "onEmailClick",
-              "type": "track",
-              "event": {
-                "name": "contact_click",
-                "kind": "email"
-              }
-            }
-          ]
-        },
-        {
-          "id": "service-overlay",
-          "type": "detail_overlay",
-          "bind": {
-            "$item": "$modal.service-detail",
-            "open": "$item",
-            "label": "content.labels.serviceOverlay",
-            "labels": "content.labels.overlay"
-          },
-          "actions": [
-            {
-              "trigger": "onClose",
-              "type": "closeModal",
-              "modal": "service-detail"
-            }
-          ],
-          "children": [
-            {
-              "id": "service-detail",
-              "type": "service_detail",
-              "bind": {
-                "service": "$item",
-                "kicker": "content.labels.capability",
-                "email": "content.contact.email",
-                "cta": "content.labels.discussProject"
-              },
-              "actions": [
-                {
-                  "trigger": "onEmailClick",
-                  "type": "track",
-                  "event": {
-                    "name": "contact_click",
-                    "kind": "email"
-                  }
-                }
-              ]
-            }
-          ]
         }
       ]
     },

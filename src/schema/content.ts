@@ -266,7 +266,14 @@ export const PortfolioDocumentSchema = z.strictObject({
   education: exactly(educationChapter, 2),
   about: z.strictObject({ description: text, location: text, exploration: text, interestsLabel: text, interests: z.array(text) }),
   engineeringPrinciples: exactly(principle, 4),
-  services: z.array(z.strictObject({ id: text, title: text, description: text, story: story.optional() })),
+  /** `evidence` (owner, 2026-12-24; designTaskList.md DS2): the capability on home's "How I engineer" fold: one line on how
+   * the work is done, where it was proven (a project slug, an experience id or "site" for this portfolio, each with one
+   * line and an optional picture path) and the tools used, whose places come from `technologies[].items[].usedIn`. */
+  services: z.array(z.strictObject({ id: text, title: text, description: text, story: story.optional(), evidence: z.strictObject({
+    how: text,
+    proofs: z.array(z.strictObject({ ref: text, line: text, image: text.optional() })).max(4),
+    tools: z.array(text).max(8),
+  }).optional() })),
   contact: z.strictObject({
     email, calendly: https.optional(), booking: z.strictObject({ label: text, detail: text, accessibleLabel: text }).optional(),
     availability: text, location: text, headingLines: z.array(text), cursor: text, socials: z.array(z.strictObject({ label: text, href: https })),

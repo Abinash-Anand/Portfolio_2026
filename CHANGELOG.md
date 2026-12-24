@@ -3870,3 +3870,74 @@ The owner reviewed four hero mockups built around a new photo (the atrium shot) 
 ### Preserved
 
 - The editorial and index heroes stay registered and unchanged; no block type, route, content field or token removed.
+
+## 2026-12-24 — Curved work strip, folding Experience, How I engineer (owner approved; new baseline 2026-12-24)
+
+The owner chose the curved products strip ("Replace Work with the curved strip — for products/projects only"), then
+approved three mockups in `designTaskList.md` (DS1–DS3) and asked for them to be built: "So go ahead and like whatever
+designs you made, mockups, implement all of those exactly as it is to the smallest pixel." DS2 merges Capabilities and
+Engineering stack on home into one section, which removes those two sections from the home page (below).
+
+### Added
+
+- `project_scenes` variant `curve`: the products on a bent WebGL strip pinned to the scroll (`ProjectCurveView.tsx`,
+  `curveStrip.ts`, `curvePosters.ts`), corner crosses on the card in focus, a caption per product, up/down buttons; no
+  WebGL gives a grid of real title links. `DecodeText` (letters resolve once on entry) on the Work and Experience
+  headings; none in How I engineer, at the owner's request.
+- DS1, `experience_timeline` variant `fold`: one role per screen on a WebGL drum (`foldDrum.ts`, `foldScene.ts`,
+  `foldCards.ts`), newest first; each card folds back over the top as the next unfolds, with the mockup's liquid trail,
+  sag, crease glow and chromatic edge. Monochrome grounds in turn (photo, paper, dark), the first highlight figure in the
+  accent. Rail with the role number, up/down buttons, Arrow keys, a hidden list of buttons for screen readers and a live
+  region. The card opens the role's story.
+- DS2, `capability_fold` (new block, registered): How I engineer, after Experience. Five capability cards on the same
+  fold (dark, tile, sunken grounds): the how, the projects and roles that prove it (tiles that open the detail sheet at
+  that proof), the tools and where each was used, a "Read more" chip. The detail sheet unfolds from its top edge: story,
+  proofs with thumbnails and links (case study, the role's story, or how this site is built), tools; Escape, focus trap,
+  focus returned. Calm list where the fold does not run.
+- Content: `services[].evidence` (`how`, up to four `proofs` with `ref` to a project slug, an experience id or `site`,
+  `line` and optional `image`, up to eight `tools` named as in Technologies), filled for the five capabilities;
+  dashboard group "How I engineer (home)" on each capability.
+- DS3: the mockups' film grain (`public/images/grain.png`, a 160 px noise tile stepped through six offsets) on the dark
+  Work and Experience scenes.
+- Tokens `text.sheet-title`, `text.sheet-story`, `text.caption`.
+- Tests: `tests/work-curve.test.mjs` (strip, fold position and layout, engine-only frames, fallbacks, grain, evidence
+  refs and tools resolve), `e2e/how-i-engineer.spec.ts`.
+
+### Changed
+
+- Home order: hero, Work, Experience, How I engineer, Field log, About, Contact.
+- **Removed from home (owner approved, quote above):** the Engineering stack section (`stack_wall`) and the
+  Capabilities section (`services_list`, `service_detail`). Both blocks stay registered and in use: the stack matrix on
+  `/about`, the capability rows and their pop-up on `/contact`. New inventory `baseline/2026-12-24.json`; apart from
+  those three home blocks, the difference from 2026-12-23 is additions only.
+- DS3: the strip's Carousel / Grid switch is gone ("I don't want to give the user to change anything"); the carousel
+  shows when WebGL works, the grid otherwise.
+- The rejected Experience "stage" variant was never released and is gone; `list` stays as the compact fallback.
+- The folds treat a CPU WebGL renderer (SwiftShader, llvmpipe, Microsoft Basic Render) like no WebGL and show the calm
+  lists: Chrome does not flag those as a performance caveat, yet they cost about 100 ms a frame. Headless Chromium is
+  one, so the automated checks see the lists; the folds were checked in the desktop app's browser (AMD GPU).
+- Tests that rendered the stack or the capability rows from home now render `/about` and `/contact`; the "hidden node"
+  test hides How I engineer; deep-link and navigation checks use `#engineering`.
+
+### Fixed
+
+- `DetailOverlay`: initial focus on Close could be lost when a busy page held the overlay's visibility transition at
+  its start (the single focus call was ignored); it now retries briefly until Close has focus.
+
+### Preserved
+
+- Every block type, route, content field and token from 2026-12-23 except the three home placements above; reduced
+  motion, short screens (under 560 px tall) and no WebGL get static lists with the same content and links; one
+  animation loop (the shared scene engine); keyboard and screen-reader access to every role and capability.
+
+### Verification
+
+- `pnpm exec tsc --noEmit` clean; `pnpm test` 153 tests, 152 pass. The one failure, "existing database migrations are
+  unchanged", happens only on this Windows checkout: it hashes the CRLF working copy, and the committed (LF) file
+  matches the inventory.
+- `pnpm build`, `pnpm ux:check` pass; `pnpm test:e2e` 141 passed, 25 skipped, none failed. The drum sheet test skips in headless
+  Chromium (CPU WebGL).
+- `pnpm test:api` and `pnpm test:e2e:dashboard` not run: both need Postgres, and Docker was not running.
+- In the desktop app's browser (simulated input, 1440×900 and 390×844, fixture content): the folds rest on whole cards
+  with neighbours folded, the sheet opens at the proof clicked, Escape returns focus, proof links open the case study
+  and the role story. Not tested on a physical phone.

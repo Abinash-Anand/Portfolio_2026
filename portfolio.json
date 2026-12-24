@@ -1575,6 +1575,29 @@
           "I’m comfortable owning a feature across the stack rather than treating frontend and backend as separate worlds.",
           "That means thinking about the data model, API contract, interface, tests, and deployment together so the pieces work as one product."
         ]
+      },
+      "evidence": {
+        "how": "I own a feature across the stack: data model, API contract, interface, tests and deployment, decided together so the pieces work as one product.",
+        "proofs": [
+          {
+            "ref": "eber-app",
+            "line": "Angular, Node.js and MongoDB, with live trip tracking and Stripe payments."
+          },
+          {
+            "ref": "synthgraph",
+            "line": "Next.js on a NestJS and PostgreSQL lineage graph, shipped in Docker."
+          }
+        ],
+        "tools": [
+          "TypeScript",
+          "Angular",
+          "Node.js",
+          "Next.js",
+          "MongoDB",
+          "PostgreSQL",
+          "Docker",
+          "CI / CD"
+        ]
       }
     },
     {
@@ -1585,6 +1608,33 @@
         "paragraphs": [
           "Most frontend problems become interesting when the data is live, the network is slow, or the product has to change without breaking what already works.",
           "My experience with Angular, RxJS, GraphQL, React, and performance work has taught me to treat the interface as part of the system, not just its presentation layer."
+        ]
+      },
+      "evidence": {
+        "how": "The interface is part of the system, not its paint: I design for live data, slow networks and change that must not break what already works.",
+        "proofs": [
+          {
+            "ref": "letstream",
+            "line": "40% faster initial load and 25% faster real-time sync in production."
+          },
+          {
+            "ref": "eber-app",
+            "line": "Real-time trip tracking over WebSockets in the rider and admin apps."
+          },
+          {
+            "ref": "parkrabbit",
+            "line": "React client that reacts to parking events as they happen."
+          }
+        ],
+        "tools": [
+          "Angular",
+          "RxJS",
+          "GraphQL",
+          "React",
+          "TypeScript",
+          "WebSockets",
+          "PrimeNG",
+          "Next.js"
         ]
       }
     },
@@ -1597,6 +1647,34 @@
           "I think about an API as the boundary between parts of a system. The contract, data model, validation, error handling, and ownership rules all matter.",
           "My backend work spans Node.js, NestJS, Express, PostgreSQL, MongoDB, REST, GraphQL, and service integrations."
         ]
+      },
+      "evidence": {
+        "how": "An API is the boundary between parts of a system: contract, validation, errors and ownership rules come first, the endpoints follow.",
+        "proofs": [
+          {
+            "ref": "synthgraph",
+            "line": "NestJS and TypeORM services behind one traceable lineage graph."
+          },
+          {
+            "ref": "parkrabbit",
+            "line": "Spring Boot services talking through RabbitMQ events."
+          },
+          {
+            "ref": "hft-stuttgart",
+            "line": "Python over SOAP/WSDL: 200+ facility records automated.",
+            "image": "/images/hero-atrium-900.webp"
+          }
+        ],
+        "tools": [
+          "Node.js",
+          "NestJS",
+          "Spring Boot",
+          "Python",
+          "REST APIs",
+          "RabbitMQ",
+          "SOAP/WSDL",
+          "Redis"
+        ]
       }
     },
     {
@@ -1608,6 +1686,31 @@
           "This is the area I’m developing most deliberately through my M.Sc. in Software Technology.",
           "I’m interested in how systems stay understandable, testable, and reliable as they become more distributed, and I apply that thinking in projects such as SynthGraph and in my production work."
         ]
+      },
+      "evidence": {
+        "how": "I split systems where they change independently, and write the trade-off down so the next person knows why, not only what.",
+        "proofs": [
+          {
+            "ref": "parkrabbit",
+            "line": "Event-driven: services never call each other directly."
+          },
+          {
+            "ref": "synthgraph",
+            "line": "Generators, datasets, runs and evaluations as one traceable graph."
+          },
+          {
+            "ref": "site",
+            "line": "Schema-driven: pages are JSON, components are pure, a locked baseline guards it."
+          }
+        ],
+        "tools": [
+          "RabbitMQ",
+          "Docker",
+          "Kubernetes",
+          "PostgreSQL",
+          "WebSockets",
+          "Authentication systems"
+        ]
       }
     },
     {
@@ -1618,6 +1721,26 @@
         "paragraphs": [
           "I use AI coding tools to move faster, but I don’t want the tool deciding what the system should become.",
           "The useful part is combining agentic implementation with architecture documents, explicit constraints, tests, and review so speed does not quietly turn into design drift."
+        ]
+      },
+      "evidence": {
+        "how": "I use coding agents for speed and keep the design decisions mine: architecture documents, hard constraints and tests stop speed turning into drift.",
+        "proofs": [
+          {
+            "ref": "site",
+            "line": "Built with coding agents under written rules, a locked baseline and full test runs."
+          },
+          {
+            "ref": "hft-stuttgart",
+            "line": "Test-first automation: 100% of the suite passing at hand-over.",
+            "image": "/images/hero-atrium-900.webp"
+          }
+        ],
+        "tools": [
+          "Automated testing",
+          "Pytest",
+          "Vitest",
+          "CI / CD"
         ]
       }
     }

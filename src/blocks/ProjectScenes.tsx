@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Portfolio } from "../app/domain/portfolioData.ts";
 import type { PortfolioProjectView } from "../app/application/portfolioProjects.ts";
 import { defineComponent, type BlockProps } from "../registry/types.ts";
-import { entities, entity, text } from "../registry/props.ts";
+import { entities, entity, optionalText, text } from "../registry/props.ts";
 import { lazyView } from "../registry/lazy.tsx";
 
 // Products on home (B02A, makeoverTaskList.md M2.2): one pinned scene per project. The Projects page keeps the row
@@ -13,10 +13,16 @@ const props = z.object({
   /** Pin length of each scene in screen heights (svh). */
   length: z.number().int().min(100).max(400).default(200),
   /** "scenes": one pinned scene per project. "dolly" (cinematic pass, 2026-12-23): one dark pinned scene that travels
-   * sideways through every project, with an outline word sliding the other way behind the panels. */
-  variant: z.enum(["scenes", "dolly"]).default("scenes"),
+   * sideways through every project, with an outline word sliding the other way behind the panels. "curve" (owner
+   * choice, 2026-12-24): the products on a curved, lens-like WebGL strip that bends with scroll speed, plus a grid view. */
+  variant: z.enum(["scenes", "dolly", "curve"]).default("scenes"),
   /** The outline word behind the dolly. */
   backword: text.optional(),
+  /** "curve": the photo blurred behind the strip. */
+  backdrop: optionalText,
+  /** "curve": names of the carousel/grid switch and of the step buttons (copy stays in JSON). */
+  viewLabels: z.object({ group: text, carousel: text, grid: text }).optional(),
+  stepLabels: z.object({ previous: text, next: text }).optional(),
 });
 
 export type ProjectScenesProps = BlockProps<z.infer<typeof props>>;

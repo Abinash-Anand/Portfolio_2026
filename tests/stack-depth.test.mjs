@@ -7,6 +7,7 @@ import test from "node:test";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { parseSiteBundle } from "../src/schema/site.ts";
 import { loadApp, presentationFiles } from "./helpers/app.mjs";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
@@ -33,6 +34,15 @@ const { App, load } = loadApp(storeFor(fixture));
 const CaseStudy = load("src/blocks/CaseStudy.tsx").caseStudy.component;
 const noActions = { emit: () => {}, href: () => undefined, link: () => () => {} };
 const render = document => renderToStaticMarkup(React.createElement(App, {store: storeFor(document)}));
+/** Renders another page's blocks in the home slot. Home lost the stack and the capability rows to How I engineer on
+ * 2026-12-24 (designTaskList.md DS2); the stack matrix lives on About, the capability rows on Contact. */
+const pageJson = (name) => JSON.parse(readFileSync(resolve(root, "config/pages", name + ".json"), "utf8"));
+const renderAt = (path, document) => {
+  const pages = Object.fromEntries(readdirSync(resolve(root, "config/pages")).filter((name) => name.endsWith(".json")).map((name) => [name.slice(0, -5), pageJson(name.slice(0, -5))]));
+  pages.home = { ...pages.home, children: pageJson(path.slice(1)).children };
+  const bundle = parseSiteBundle({ site: JSON.parse(readFileSync(resolve(root, "config/site.json"), "utf8")), pages });
+  return renderToStaticMarkup(React.createElement(App, { store: storeFor(document), bundle }));
+};
 
 test("stack tools default to shipped and preserve explicitly selected depth", () => {
   const copy = structuredClone(realDocument);
@@ -213,7 +223,7 @@ test("wheel inertia eases towards the target, settles, and stays inside the engi
 
 test("the capability row holds its inversion while its detail is open", () => {
   const document = structuredClone(realDocument);
-  const html = render(document);
+  const html = renderAt("/contact", document);
   assert.equal((html.match(/class="service-row reveal"/g) ?? []).length, document.services.length);
   assert.match(appSource, /data-selected=\{selectedId === service\.id \? "" : undefined\}/);
 });

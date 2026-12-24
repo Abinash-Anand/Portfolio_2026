@@ -6,6 +6,7 @@ import { CountUp } from "../primitives/CountUp.tsx";
 import { Media } from "./Media.tsx";
 import { TechnicalVisual } from "./TechnicalVisual.tsx";
 import type { ProjectScenesProps } from "./ProjectScenes.tsx";
+import { ProjectCurve } from "./ProjectCurveView.tsx";
 
 // One pinned, scrubbed scene per project (B02A). 0–25 %: the giant title slides in from the right while the framed
 // cover rises 120 px and settles from 1.06; 25–60 %: outcome, stack and the key number are unmasked (full contrast,
@@ -118,6 +119,7 @@ function Dolly({ projects, labels, backword, actions }: ProjectScenesProps) {
 }
 
 export default function ProjectScenes(props: ProjectScenesProps) {
+  if (props.variant === "curve") return <ProjectCurve {...props} />;
   if (props.variant === "dolly") return <Dolly {...props} />;
   return <Scenes {...props} />;
 }

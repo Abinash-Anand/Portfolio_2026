@@ -316,9 +316,9 @@ test("actions only navigate within the site and only open https or mailto links 
 
 test("hidden: a node the page editor hides is kept in the page but not rendered", () => {
   const bundle = config();
-  bundle.pages.home.children.find((node) => node.id === "services").hidden = true;
+  bundle.pages.home.children.find((node) => node.id === "engineering").hidden = true;
   const html = renderToStaticMarkup(React.createElement(App, { store: storeFor(fixture), bundle: parseSiteBundle(bundle) }));
-  assert.doesNotMatch(html, /id="services"/);
+  assert.doesNotMatch(html, /id="engineering"/);
   assert.match(html, /id="contact"|class="contact/);
   assert.equal(NodeSchema.safeParse({ id: "n", type: "hero", hidden: "yes" }).success, false);
 });

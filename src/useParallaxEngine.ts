@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { parseKeyframes, sampleKeyframes, type Keyframes } from "./engine/keyframes.ts";
+import { connectSceneFrames, sceneFrameOf } from "./engine/sceneFrames.ts";
 
 type Frames = Keyframes;
 type LayerState = { x: number; y: number; scale: number; opacity: number; rotate: number; blur: number };
@@ -270,6 +271,9 @@ export function startScrollSceneEngine(): () => void {
           writeVariable(scene.element, "--scene-progress", String(sceneProgress));
           writeVariable(scene.element, "--scene-enter", enter.toFixed(4));
         });
+        // A block that paints its own pixels (src/engine/sceneFrames.ts) draws here, inside this one loop.
+        const draw = sceneFrameOf(scene.element);
+        if (draw) writes.push(() => { if (draw(sceneProgress, elapsed)) unsettled = true; });
         const sceneStrength = scene.scrubbed ? 1 : strength;
         scene.layers.forEach((layer) => {
           // Depth on phones (M1.6): a layer that opts in keeps that much of its travel instead of the attenuation.
@@ -431,10 +435,12 @@ export function startScrollSceneEngine(): () => void {
     finePointer.addEventListener("change", invalidateGeometry);
     document.fonts.addEventListener("loadingdone", invalidateGeometry);
     document.fonts.ready.then(() => { if (!disposed) invalidateGeometry(); });
+    connectSceneFrames(requestRender);
     requestRender();
 
     return () => {
       disposed = true;
+      connectSceneFrames(null);
       resizeObserver.disconnect();
       onScreen.disconnect();
       reveals.disconnect();

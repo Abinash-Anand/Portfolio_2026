@@ -22,6 +22,16 @@ const pageCopy = (key: string, label: string): Spec => ({
   ],
 });
 const story: Spec = { kind: "group", key: "story", label: "Longer story", optional: () => ({ paragraphs: [""] }), fields: [{ kind: "lines", key: "paragraphs", label: "Paragraphs", hint: "One paragraph per line." }] };
+/** A capability on home's "How I engineer" fold (designTaskList.md DS2). */
+const evidence: Spec = { kind: "group", key: "evidence", label: "How I engineer (home)", optional: () => ({ how: "", proofs: [], tools: [] }), fields: [
+  { kind: "textarea", key: "how", label: "How I do it", hint: "One or two sentences, shown on the card." },
+  { kind: "list", key: "proofs", label: "Proven in", title: "ref", empty: () => ({ ref: "", line: "" }), fields: [
+    { kind: "text", key: "ref", label: "Where", hint: "A project slug (synthgraph), an experience id (letstream), or site for this portfolio. Up to four." },
+    { kind: "text", key: "line", label: "What was proven there" },
+    { kind: "text", key: "image", label: "Picture path", optional: true, hint: "Optional, e.g. /images/hero-atrium-900.webp. Projects without one use their media or drawing." },
+  ] },
+  { kind: "chips", key: "tools", label: "Tools", hint: "Comma-separated, named as in Technologies (up to eight); where each was used comes from there." },
+] };
 
 /** A small technical drawing (the project row's art; the earlier hero). */
 export const drawingSpec = (key: string, label: string, hint?: string, optional = true): Spec => ({
@@ -148,9 +158,9 @@ export const sectionForms: readonly SectionForm[] = [
     },
   },
   {
-    key: "services", area: "Services", shownOn: "Shown on: home → Services and the Contact page.", title: "Services", root: {
+    key: "services", area: "Services", shownOn: "Shown on: home → How I engineer and the Contact page.", title: "Services", root: {
       kind: "list", key: "", label: "Services", title: "title", empty: () => ({ id: "", title: "", description: "" }), fields: [
-        { kind: "text", key: "id", label: "Short id" }, { kind: "text", key: "title", label: "Title" }, { kind: "textarea", key: "description", label: "Description" }, story,
+        { kind: "text", key: "id", label: "Short id" }, { kind: "text", key: "title", label: "Title" }, { kind: "textarea", key: "description", label: "Description" }, story, evidence,
       ],
     },
   },

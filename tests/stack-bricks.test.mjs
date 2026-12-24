@@ -7,6 +7,7 @@ import test from "node:test";
 import ts from "typescript";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { parseSiteBundle } from "../src/schema/site.ts";
 import { loadApp, presentationFiles } from "./helpers/app.mjs";
 import { createPortfolioRepository } from "../src/app/application/portfolioRepository.ts";
 import { PortfolioStore } from "../src/app/application/PortfolioStore.ts";
@@ -36,6 +37,15 @@ const { App, load } = loadApp(storeFor(fixture));
 const CaseStudy = load("src/blocks/CaseStudy.tsx").caseStudy.component;
 const noActions = { emit: () => {}, href: () => undefined, link: () => () => {} };
 const render = document => renderToStaticMarkup(React.createElement(App, {store: storeFor(document)}));
+/** Renders another page's blocks in the home slot. Home lost the stack and the capability rows to How I engineer on
+ * 2026-12-24 (designTaskList.md DS2); the stack matrix lives on About, the capability rows on Contact. */
+const pageJson = (name) => JSON.parse(readFileSync(resolve(root, "config/pages", name + ".json"), "utf8"));
+const renderAt = (path, document) => {
+  const pages = Object.fromEntries(readdirSync(resolve(root, "config/pages")).filter((name) => name.endsWith(".json")).map((name) => [name.slice(0, -5), pageJson(name.slice(0, -5))]));
+  pages.home = { ...pages.home, children: pageJson(path.slice(1)).children };
+  const bundle = parseSiteBundle({ site: JSON.parse(readFileSync(resolve(root, "config/site.json"), "utf8")), pages });
+  return renderToStaticMarkup(React.createElement(App, { store: storeFor(document), bundle }));
+};
 
 /** The tiles in the rendered stack field, in document order. Matches each <li>'s own attributes and its index/name text
  * independently of the wrapper markup between them, so it survives presentational changes inside the tile. */
@@ -124,7 +134,7 @@ test("very long skill names get wider tiles and never produce an overflowing row
 // --- Data-genericity through the unchanged component -----------------------------------------------------------------
 
 test("the stack renders exactly the technologies in the data, with their categories, order and references", () => {
-  const html = render(realDocument);
+  const html = renderAt("/about", realDocument);
   const tiles = renderedTiles(html);
   const expected = realDocument.technologies.flatMap(group => group.items.map(item => ({category: group.label, name: item.name})));
   assert.equal(tiles.length, expected.length);
@@ -138,27 +148,27 @@ test("the stack renders exactly the technologies in the data, with their categor
 
 test("data-only changes to the stack change the field with no component change: add, remove, reorder, recategorise, scale", () => {
   const base = realDocument.technologies;
-  const nameList = document => renderedTiles(render(document)).map(tile => `${tile.category}/${tile.name}`);
+  const nameList = document => renderedTiles(renderAt("/about", document)).map(tile => `${tile.category}/${tile.name}`);
   const baseline = nameList(withStack(base));
   const added = structuredClone(base); added[0].items.push({name: "Added Technology", usedIn: [{label: "Added Project"}]});
   assert.deepEqual(nameList(withStack(added)), [...baseline.slice(0, base[0].items.length), `${base[0].label}/Added Technology`, ...baseline.slice(base[0].items.length)]);
-  assert.ok(render(withStack(added)).includes("Added Project"));
+  assert.ok(renderAt("/about", withStack(added)).includes("Added Project"));
   const removed = structuredClone(base); const [gone] = removed[1].items.splice(1, 1);
   assert.equal(nameList(withStack(removed)).length, baseline.length - 1);
   assert.ok(!nameList(withStack(removed)).includes(`${base[1].label}/${gone.name}`));
   const reordered = structuredClone(base); reordered[0].items.reverse();
   assert.deepEqual(nameList(withStack(reordered)).slice(0, base[0].items.length), [...baseline.slice(0, base[0].items.length)].reverse());
   const recategorised = structuredClone(base); const [moved] = recategorised[0].items.splice(0, 1); recategorised[2].items.unshift(moved);
-  const result = renderedTiles(render(withStack(recategorised)));
+  const result = renderedTiles(renderAt("/about", withStack(recategorised)));
   assert.equal(result.find(tile => tile.name === moved.name).category, base[2].label);
   const renamed = structuredClone(base); renamed[3].label = "Renamed Category";
-  assert.ok(renderedTiles(render(withStack(renamed))).some(tile => tile.category === "Renamed Category"));
+  assert.ok(renderedTiles(renderAt("/about", withStack(renamed))).some(tile => tile.category === "Renamed Category"));
   for (const count of [10, 20, 30, 45, 80]) {
-    const tiles = renderedTiles(render(withStack(chunk(names(count), 7))));
+    const tiles = renderedTiles(renderAt("/about", withStack(chunk(names(count), 7))));
     assert.equal(tiles.length, count);
     assert.deepEqual(tiles.map(tile => tile.number), Array.from({length: count}, (_, index) => index + 1));
   }
-  assert.equal(renderedTiles(render(withStack([]))).length, 0);
+  assert.equal(renderedTiles(renderAt("/about", withStack([]))).length, 0);
 });
 
 test("neither the component nor the layout contains a skill, category or project name", () => {

@@ -992,27 +992,32 @@
     {
       "id": "product-engineering",
       "title": "Product Engineering",
-      "description": "From ambiguous product problem to resilient software system."
+      "description": "From ambiguous product problem to resilient software system.",
+      "evidence": {"how":"I turn a product question into a shipped feature: the smallest version that proves it, then the edges.","proofs":[{"ref":"code-sentinel","line":"Static analysis on every pull request in under a minute."},{"ref":"aperture-systems","line":"Owned the review flow from 12% to 40% adoption."}],"tools":["TypeScript","Node.js","PostgreSQL","Docker"]}
     },
     {
       "id": "frontend-engineering",
       "title": "Frontend Engineering",
-      "description": "Complex interfaces with clear state, motion, and accessibility."
+      "description": "Complex interfaces with clear state, motion, and accessibility.",
+      "evidence": {"how":"Interfaces that stay responsive under live data and slow networks.","proofs":[{"ref":"northstar","line":"A live dashboard over 4,200 events per second."},{"ref":"fieldwork-labs","line":"Cut the first load by 35% with streamed data."}],"tools":["Angular","RxJS","Signals","TypeScript","HTML / CSS","Tailwind"]}
     },
     {
       "id": "full-stack-development",
       "title": "Full-stack Development",
-      "description": "Cohesive products across data, services, and user experience."
+      "description": "Cohesive products across data, services, and user experience.",
+      "evidence": {"how":"One feature across the stack: data model, contract, interface, tests and deployment.","proofs":[{"ref":"facility-importer","line":"From spreadsheet to verified import, end to end."},{"ref":"code-sentinel","line":"API, worker and review UI shipped together."},{"ref":"site","line":"This site: schema-driven pages, a locked baseline."}],"tools":["NestJS","Express","PostgreSQL","Redis","Docker","CI / CD"]}
     },
     {
       "id": "ai-assisted-software",
       "title": "AI-assisted Software",
-      "description": "Grounded AI features with deliberate context and evaluation."
+      "description": "Grounded AI features with deliberate context and evaluation.",
+      "evidence": {"how":"Agents for speed, with the design decisions kept in written rules and tests.","proofs":[{"ref":"vc-brain","line":"Retrieval with citations a reviewer can check."},{"ref":"site","line":"Built with agents under written rules and full test runs."}],"tools":["RAG","pgvector","AI agents","Python"]}
     },
     {
       "id": "technical-prototyping",
       "title": "Technical Prototyping",
-      "description": "Fast, production-aware exploration of critical product ideas."
+      "description": "Fast, production-aware exploration of critical product ideas.",
+      "evidence": {"how":"A working prototype before the plan hardens, so the trade-offs are real.","proofs":[{"ref":"independent","line":"Three prototypes in 200+ hours, one taken to production."}],"tools":["Go","gRPC","Kafka","MongoDB"]}
     }
   ],
   "contact": {

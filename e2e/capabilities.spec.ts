@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // "Discuss a project"; a click still opens the capability pop-up. Simulated input in headless Chromium.
 
 test("keyboard focus opens a row with its line and Discuss a project; Enter opens the pop-up", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/contact");
   // Sections above load on demand; act once they have rendered so the rows stay put.
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".contact-title")).toBeAttached();
@@ -26,7 +26,7 @@ test("keyboard focus opens a row with its line and Discuss a project; Enter open
 
 test("hovering a row opens it and turns the arrow", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "fine pointer only");
-  await page.goto("/");
+  await page.goto("/contact");
   // Sections above load on demand; act once they have rendered so the rows stay put.
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".contact-title")).toBeAttached();
@@ -40,7 +40,7 @@ test("hovering a row opens it and turns the arrow", async ({ page }, info) => {
 });
 
 test("Tab from an open row reaches Discuss a project and keeps the row open", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/contact");
   // Sections above load on demand; act once they have rendered so the rows stay put.
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".contact-title")).toBeAttached();
