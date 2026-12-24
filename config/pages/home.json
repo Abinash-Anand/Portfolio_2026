@@ -207,7 +207,7 @@
           "type": "section_header",
           "props": {
             "index": "03",
-            "note": "Five things I can own end to end, each with where I proved it and what I used."
+            "note": "What I can own end to end, each with where I proved it and what I used."
           },
           "bind": {
             "eyebrow": "content.sections.engineering.eyebrow",
