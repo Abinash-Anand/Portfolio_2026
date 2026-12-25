@@ -8,15 +8,17 @@ import type { NodeActions } from "../engine/actions.ts";
 import { cx, useMotion } from "../engine/motion.ts";
 import { ExplodedStack } from "./ExplodedStack.tsx";
 import { Media } from "./Media.tsx";
+import { MediaStage } from "./MediaStage.tsx";
 import { hasProjectSummary } from "./ProjectList.tsx";
 import { titleFit } from "./titleFit.ts";
 import { CountUp } from "../primitives/CountUp.tsx";
 import { Frame } from "../primitives/Frame.tsx";
-import { WalkthroughPlayer } from "../primitives/WalkthroughPlayer.tsx";
 
-// A project's case study in the standard parts (redesign SPEC §2.1): cover, results, then brief, architecture with
-// its layer chapters, decisions, principles and learnings, each listed in a sticky contents index that follows the
-// overlay's scroll (§2.4), and the next project. A part without content is left out, index entry included.
+// A project's case study in the standard parts (redesign SPEC §2.1; case-study structure, 2026-12-25): cover with its
+// fact sheet, results, the media stage (walkthrough with chapters, screens, photos), then the numbered parts in the
+// owner's order (problem, architecture with its layer chapters, decisions, principles, learnings), each listed in a
+// sticky contents index that follows the overlay's scroll (§2.4), and the next project. A part without content is left
+// out, index entry and number included, so the numbers always run 01, 02, 03 …
 // Loaded on demand (CaseStudy.tsx) so the case study does not weigh on the first page load.
 
 type Project = PortfolioProjectView;
@@ -78,7 +80,13 @@ export function LayerChapter({ layer }: { layer: ProjectLayer }) {
   );
 }
 
-type Part = { readonly id: string; readonly label: string; readonly sub?: boolean };
+type Part = { readonly id: string; readonly label: string; readonly sub?: boolean; readonly number?: string };
+
+/** "01", "02" … for the top-level parts in order; sub-entries (layer chapters) get none. */
+export function numberParts(parts: readonly Part[]): Part[] {
+  let count = 0;
+  return parts.map((part) => (part.sub ? part : { ...part, number: String(++count).padStart(2, "0") }));
+}
 
 /** Architecture chapters in tier order: a tier's layer chapters, or a short chapter naming its components. */
 type Chapter = { readonly id: string; readonly tier: number; readonly label: string; readonly layer?: ProjectLayer };
@@ -166,7 +174,7 @@ export function ContentsIndex({ parts, active, label }: { parts: readonly Part[]
           const parentOfActive = Boolean(parts[activeIndex]?.sub) && parent === position;
           return (
             <li key={part.id} className={cx(part.sub && "cs-index-sub")}>
-              <a href={`#part-${part.id}`} data-to={part.id} data-parent-current={parentOfActive || undefined} aria-current={active === part.id ? "location" : undefined} onClick={(event) => go(event, part.id)}>{part.label}</a>
+              <a href={`#part-${part.id}`} data-to={part.id} data-parent-current={parentOfActive || undefined} aria-current={active === part.id ? "location" : undefined} onClick={(event) => go(event, part.id)}>{part.number && <span className="cs-index-number" aria-hidden="true">{part.number}</span>}{part.label}</a>
             </li>
           );
         })}
@@ -175,9 +183,15 @@ export function ContentsIndex({ parts, active, label }: { parts: readonly Part[]
   );
 }
 
-export function PartSection({ id, title, children }: { id: string; title?: string; children: ReactNode }) {
+export function PartSection({ id, title, number, children }: { id: string; title?: string; number?: string; children: ReactNode }) {
   const m = useMotion();
-  return <section className="cs-part" id={`part-${id}`} data-part={id} tabIndex={-1} aria-label={title}>{title && <h3 className="cs-part-title cs-enter" {...m.scene()}>{title}</h3>}{children}</section>;
+  return (
+    <section className="cs-part" id={`part-${id}`} data-part={id} tabIndex={-1} aria-label={title}>
+      {number && <p className="cs-part-number" aria-hidden="true">{number}</p>}
+      {title && <h3 className="cs-part-title cs-enter" {...m.scene()}>{title}</h3>}
+      {children}
+    </section>
+  );
 }
 
 /** The architecture part: the exploded stack of tiers next to the layer chapters (SPEC §2.5). */
@@ -299,13 +313,18 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
   const principles = metadata.principles ?? [];
   const learnings = caseStudy?.learnings ?? [];
   const chapters = architectureChapters(metadata.tiers ?? [], metadata.layers ?? []);
-  const parts: Part[] = [
+  const parts: Part[] = numberParts([
     ...(problem || caseStudy?.context || caseStudy?.role || constraints.length ? [{ id: "brief", label: l.problem }] : []),
     ...(hasArchitecture ? [{ id: "architecture", label: l.architecture }, ...chapters.map((chapter) => ({ id: chapter.id, label: chapter.label, sub: true }))] : []),
     ...(decisions.length ? [{ id: "decisions", label: l.decisions }] : []),
     ...(principles.length ? [{ id: "principles", label: l.principles }] : []),
     ...(learnings.length ? [{ id: "learnings", label: l.learnings }] : []),
-  ];
+  ]);
+  const number = (id: string) => parts.find((part) => part.id === id)?.number;
+  const facts = metadata.facts ?? [];
+  const coverMedia = Boolean(metadata.media && !metadata.demo);
+  const factSheet = facts.length > 0 && <dl className="cs-facts">{facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>;
+  const stage = { media: l.media, walkthrough: l.walkthrough, captions: l.captions, screens: l.screens, photos: l.photos, chapters: l.chapters, walkthroughTab: l.walkthroughTab };
   const ids = parts.map((part) => part.id);
   const active = useActivePart(article, ids);
   const listed = projects.filter(hasProjectSummary);
@@ -314,7 +333,7 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
   const links = caseStudy?.links ?? metadata.links ?? [];
   return (
     <article className="project-detail cs" ref={article}>
-      <header className={cx("cs-cover", metadata.media && !metadata.demo && "cs-cover-media")} {...m.scene()}>
+      <header className={cx("cs-cover", (coverMedia || facts.length > 0) && "cs-cover-media")} {...m.scene()}>
         <div>
         <p className="cs-label">{[metadata.kicker ?? metadata.category, metadata.year].filter(Boolean).join(" · ")}</p>
         <h2 className="detail-title" style={titleFit(metadata.title)}><span className="cs-title-rise">{metadata.title}</span></h2>
@@ -324,17 +343,19 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
           {metadata.stack.length > 0 && <><dt>{l.stack}</dt><dd>{metadata.stack.join(", ")}</dd></>}
         </dl>
         {links.length > 0 && <ul className="cs-cover-links">{links.map((link) => <li key={link.href}><a href={link.href} target="_blank" rel="noopener noreferrer">{`${link.label} ↗`}</a></li>)}</ul>}
+        {coverMedia && factSheet}
         </div>
-        {/* With a walkthrough, the walkthrough is the cover's visual (right below); the preview loop stays on the rows. */}
-        {metadata.media && !metadata.demo && <Frame depth travel={32} className="cs-cover-frame"><Media media={metadata.media} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" /></Frame>}
+        {/* With a walkthrough, the walkthrough is the cover's visual (the media stage right below); the preview loop
+            stays on the rows. Without a cover visual, the fact sheet takes the cover's second column. */}
+        {coverMedia ? <Frame depth travel={32} className="cs-cover-frame"><Media media={metadata.media!} eager controls={!videoPause} pausable={videoPause} className="cs-cover-image" /></Frame> : factSheet}
       </header>
       {headline.length > 0 && <ul className="cs-results">{headline.map((result) => <li key={`${result.value}-${result.label}`} className="cs-enter" {...m.scene()}><b><CountUp value={result.value} /></b><span>{result.label}</span></li>)}</ul>}
-      {metadata.demo && <WalkthroughPlayer video={metadata.demo} label={l.walkthrough} captionsLabel={l.captions} />}
+      <MediaStage demo={metadata.demo} chapters={metadata.walkthroughChapters} screens={metadata.screens} photos={metadata.photos} labels={stage} />
       <div className={cx("cs-body", parts.length === 0 && "cs-body-single")}>
         {parts.length > 0 && <ContentsIndex parts={parts} active={active ?? ids[0]!} label={l.contents} />}
         <div className="cs-parts">
           {ids.includes("brief") && (
-            <PartSection id="brief" title={l.problem}>
+            <PartSection id="brief" number={number("brief")} title={l.problem}>
               <div className="cs-two">
                 {problem && <div className="cs-prose cs-enter" {...m.scene()}><p className="cs-kicker">{detail.decisionLabels[0]}</p><Paragraphs section={problem} /></div>}
                 <div>
@@ -345,19 +366,19 @@ export default function CaseStudyView({ project, detail, labels, projects = [], 
               {constraints.length > 0 && <ul className="cs-constraints" aria-label={l.constraints}>{constraints.map((constraint, index) => <li key={index} className="cs-enter" {...m.scene()}>{constraint.title && <b>{constraint.title}</b>}{constraint.paragraphs.join(" ")}</li>)}</ul>}
             </PartSection>
           )}
-          {hasArchitecture && <PartSection id="architecture" title={l.architecture}><Architecture project={project} labels={l} caseStudy={caseStudy} detail={detail} chapters={chapters} active={active ?? ids[0]!} /></PartSection>}
+          {hasArchitecture && <PartSection id="architecture" number={number("architecture")} title={l.architecture}><Architecture project={project} labels={l} caseStudy={caseStudy} detail={detail} chapters={chapters} active={active ?? ids[0]!} /></PartSection>}
           {decisions.length > 0 && (
-            <PartSection id="decisions" title={l.decisions}>
+            <PartSection id="decisions" number={number("decisions")} title={l.decisions}>
               {decisions.map((decision) => <Decision key={decision.id} decision={decision} labels={l} />)}
             </PartSection>
           )}
           {principles.length > 0 && (
-            <PartSection id="principles" title={l.principles}>
+            <PartSection id="principles" number={number("principles")} title={l.principles}>
               <ul className="cs-principles">{principles.map((principle) => <li key={principle.statement} className="cs-enter" {...m.scene()}><b>{principle.statement}</b><span>{principle.evidence}</span><small>{principle.where}</small></li>)}</ul>
             </PartSection>
           )}
           {learnings.length > 0 && (
-            <PartSection id="learnings" title={l.learnings}>
+            <PartSection id="learnings" number={number("learnings")} title={l.learnings}>
               <ul className="cs-learnings">{learnings.map((learning, index) => <li key={index} className="cs-enter" {...m.scene()}>{learning.title && <b>{learning.title}</b>}{learning.paragraphs.join(" ")}</li>)}</ul>
             </PartSection>
           )}

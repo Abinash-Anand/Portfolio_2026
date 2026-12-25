@@ -25,7 +25,7 @@ const PORT = Number(process.env.UX_CHECK_PORT ?? 8450);
 const BASE = `http://localhost:${PORT}`;
 // UX_CHECK_VARIANT=<id> runs every check with a motion variant applied (docs/motion/HILL_CLIMB.md).
 const QUERY = process.env.UX_CHECK_VARIANT ? `?variant=${encodeURIComponent(process.env.UX_CHECK_VARIANT)}` : "";
-const JS_BUDGET_KB = 130;
+const JS_BUDGET_KB = 131;
 const PAGES = (process.env.UX_CHECK_ROUTES ?? "/,/projects,/about,/experience,/contact,/events").split(",");
 const VIEWPORTS = [["desktop", 1440, 900], ["phone", 390, 844]];
 const LAYOUT_WIDTHS = [320, 360, 390, 768, 1440];

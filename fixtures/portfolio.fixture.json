@@ -189,6 +189,9 @@
       "metadata": {
         "media": {"kind": "image", "src": "/images/portrait.jpg", "alt": "Fixture importer cover", "width": 320, "height": 180},
         "demo": {"kind": "video", "src": "https://media.fixture.test/walkthrough.mp4", "poster": "/images/portrait.jpg", "alt": "Fixture walkthrough of the app", "width": 320, "height": 180, "captions": "https://media.fixture.test/walkthrough.vtt", "seconds": 100},
+        "walkthroughChapters": [{"at": 0, "label": "Open the dashboard"}, {"at": 1, "label": "Import a file"}],
+        "screens": [{"media": {"kind": "image", "src": "/images/portrait.jpg", "alt": "The fixture import screen", "width": 320, "height": 180}, "caption": "The import screen"}, {"media": {"kind": "image", "src": "/images/portrait.jpg", "alt": "The fixture review screen", "width": 320, "height": 180}}],
+        "photos": [{"media": {"kind": "image", "src": "/images/portrait.jpg", "alt": "The fixture team at a demo", "width": 320, "height": 180}, "caption": "Demo day"}],
         "schemaVersion": 1,
         "title": "Facility Importer",
         "summary": "A resilient import workflow for validating and reconciling complex operational datasets.",
@@ -274,6 +277,7 @@
         "year": "2025",
         "category": "Distributed observability",
         "role": "Architecture · Interaction design",
+        "facts": [{"label": "Status", "value": "Prototype"}, {"label": "Team", "value": "Two people"}, {"label": "Built in", "value": "Six weeks"}],
         "stack": [
           "Go",
           "Kafka",

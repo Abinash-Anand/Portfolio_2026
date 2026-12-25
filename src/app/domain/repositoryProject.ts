@@ -27,6 +27,10 @@ export type RepositoryPortfolioMetadata = {
   readonly principles?: readonly ProjectPrinciple[]
   readonly demo?: DemoVideo
   readonly media?: MediaRef
+  readonly facts?: readonly ProjectFact[]
+  readonly walkthroughChapters?: readonly WalkthroughChapter[]
+  readonly screens?: readonly GalleryItem<MediaRef>[]
+  readonly photos?: readonly GalleryItem<MediaRef>[]
   readonly stack?: readonly string[]
   readonly highlights?: readonly Highlight[]
   /** Discipline ids (content.disciplines) this project demonstrates. */
@@ -58,3 +62,9 @@ export type ProjectTier = { readonly name: string; readonly components: readonly
 export type ProjectLayer = { readonly id: string; readonly name: string; readonly title: string; readonly what: string; readonly stack?: readonly string[]; readonly points?: readonly string[]; readonly code?: string }
 /** A principle with where it was applied and the evidence (content.ts ProjectPrincipleSchema). */
 export type ProjectPrinciple = { readonly statement: string; readonly where: string; readonly evidence: string }
+/** A fact-sheet row on the case-study cover (content.ts ProjectFactSchema). */
+export type ProjectFact = { readonly label: string; readonly value: string }
+/** A walkthrough chapter: start in seconds and its name (content.ts WalkthroughChapterSchema). */
+export type WalkthroughChapter = { readonly at: number; readonly label: string }
+/** A screenshot or photo in the media stage (content.ts GalleryItemSchema). */
+export type GalleryItem<Media> = { readonly media: Media; readonly caption?: string }

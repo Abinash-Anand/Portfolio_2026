@@ -31,7 +31,7 @@ details below where they differ.
   - WCAG 2.1 AA scan clean on every page, overlay and dashboard screen.
   - Dialogs keep focus inside.
   - Route changes move focus to the page heading and announce the title.
-- **Budget:** public initial JS ≤ 130 KB gzip (measured 127.8 KB).
+- **Budget:** public initial JS ≤ 131 KB gzip (owner, 2026-12-25; measured 130.1 KB).
 
 ## Schema-driven rendering (current since 2026-12-03, rebuild M2)
 

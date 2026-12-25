@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { WALKTHROUGH_LABELS } from "./labelDefaults.ts";
+import { CASE_STUDY_LABELS, WALKTHROUGH_LABELS } from "./labelDefaults.ts";
 import { dateKey, monthOrYearPattern } from "../app/application/periods.ts";
 
 // The content contract (portfolio.json, the generated snapshot, project metadata and case studies) as Zod schemas,
@@ -147,6 +147,13 @@ const tierComponent = z.strictObject({ label: text, detail: text.optional(), lay
 export const TierSchema = z.strictObject({ name: text, components: z.array(tierComponent).min(1, "must list at least one component"), link: text.optional(), infra: z.boolean().optional() });
 /** A layer chapter of the case study (frontend, backend, data …). */
 export const LayerSchema = z.strictObject({ id: slug, name: text, title: text, what: text, stack: z.array(text).optional(), points: z.array(text).optional(), code: text.optional() });
+/** A fact-sheet row on the case-study cover (case-study structure, 2026-12-25): e.g. Status / Live, Team / Solo, Tests / 540. */
+export const ProjectFactSchema = z.strictObject({ label: text, value: text });
+/** A screenshot or photo in the case study's media stage, with an optional caption shown under it. */
+export const GalleryItemSchema = z.strictObject({ media: MediaRefSchema, caption: text.optional() });
+const gallery = z.array(GalleryItemSchema).max(12).optional();
+/** A chapter of the walkthrough video: where it starts (seconds) and its name; shown as jump buttons under the player. */
+export const WalkthroughChapterSchema = z.strictObject({ at: z.number().min(0).max(600), label: text });
 /** An engineering principle, tied to where it was applied and the fact in this project that shows it. */
 export const ProjectPrincipleSchema = z.strictObject({ statement: text, where: text, evidence: text });
 
@@ -171,6 +178,10 @@ export const ProjectMetadataSchema = z.strictObject({
   media: MediaRefSchema.optional(),
   /** Walkthrough video (optional, additive): shown as "Watch the walkthrough" on the detail page. */
   demo: DemoVideoSchema.optional(),
+  /** Case-study structure (owner, 2026-12-25; all optional, additive): the cover's fact sheet, the walkthrough's chapters
+   *  and the media stage's Screens and Photos tabs. */
+  facts: z.array(ProjectFactSchema).max(8).optional(), walkthroughChapters: z.array(WalkthroughChapterSchema).max(12).optional(),
+  screens: gallery, photos: gallery,
 }).superRefine((metadata, context) => {
   uniqueBy(metadata.layers ?? [], (layer) => layer.id, context, ["layers"], "must have unique identifiers");
   const layerIds = new Set((metadata.layers ?? []).map((layer) => layer.id));
@@ -293,7 +304,8 @@ export const PortfolioDocumentSchema = z.strictObject({
     evidence: z.strictObject({ verified: text, author_reported: text, prototype: text }),
     legendEvidence: text, legendTagged: text, allEvents: text,
     event: z.strictObject({ overlay: text, challenge: text, moments: text, momentsHint: text, outcome: text, related: text, openProject: text, next: text, role: text, organizer: text, walkthrough: text.default(WALKTHROUGH_LABELS.walkthrough), captions: text.default(WALKTHROUGH_LABELS.captions) }),
-    caseStudy: z.strictObject({ contents: text, problem: text, context: text, myRole: text, constraints: text, architecture: text, layerSuffix: text, stackHint: text, decisions: text, why: text, considered: text, principles: text, learnings: text, next: text, role: text, stack: text, walkthrough: text.default(WALKTHROUGH_LABELS.walkthrough), captions: text.default(WALKTHROUGH_LABELS.captions) }),
+    caseStudy: z.strictObject({ contents: text, problem: text, context: text, myRole: text, constraints: text, architecture: text, layerSuffix: text, stackHint: text, decisions: text, why: text, considered: text, principles: text, learnings: text, next: text, role: text, stack: text, walkthrough: text.default(WALKTHROUGH_LABELS.walkthrough), captions: text.default(WALKTHROUGH_LABELS.captions),
+      media: text.default(CASE_STUDY_LABELS.media), walkthroughTab: text.default(CASE_STUDY_LABELS.walkthroughTab), screens: text.default(CASE_STUDY_LABELS.screens), photos: text.default(CASE_STUDY_LABELS.photos), chapters: text.default(CASE_STUDY_LABELS.chapters) }),
     eventKinds: z.strictObject({ hackathon: text, talk: text, competition: text, workshop: text, other: text }),
   }),
 }).superRefine((document, context) => {
