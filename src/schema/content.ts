@@ -62,13 +62,16 @@ const results = z.discriminatedUnion("status", [
     links: z.array(link).optional(),
   }),
 ], { error: "must be documented or not-documented results" });
-const node = z.strictObject({ id: text, label: text, responsibility: text.optional() });
+/** A diagram box. `tier` (1 = top) puts it on a row and `group` draws a labelled box around boxes that share it
+ *  (case-study diagrams, 2026-12-25; both optional: without tiers the boxes stay one row in order). */
+const node = z.strictObject({ id: text, label: text, responsibility: text.optional(), tier: z.number().int().min(1).max(9).optional(), group: text.optional() });
 const connection = z.strictObject({ from: text, to: text, label: text.optional() });
-const visualBase = { id: text, description: text, caption: text.optional(), source: link.optional() };
+/** `title`: the diagram's short name on its tab (e.g. System, One recall). */
+const visualBase = { id: text, title: text.optional(), description: text, caption: text.optional(), source: link.optional() };
 const graphKinds = ["architecture-diagram", "request-flow", "data-flow", "component-map", "deployment-topology"] as const;
 const caseStudyVisual = z.discriminatedUnion("kind", [
   ...graphKinds.map((kind) => z.strictObject({ ...visualBase, kind: z.literal(kind), nodes: z.array(node).min(1, "must be an array with at least 1 items"), connections: z.array(connection) })),
-  z.strictObject({ ...visualBase, kind: z.literal("sequence-flow"), participants: z.array(node).min(1, "must be an array with at least 1 items"), steps: z.array(z.strictObject({ from: text, to: text, message: text })) }),
+  z.strictObject({ ...visualBase, kind: z.literal("sequence-flow"), participants: z.array(node).min(1, "must be an array with at least 1 items"), steps: z.array(z.strictObject({ from: text, to: text, message: text, note: text.optional() })) }),
   z.strictObject({ ...visualBase, kind: z.literal("code-excerpt"), language: text, code: text }),
   z.strictObject({ ...visualBase, kind: z.literal("terminal-excerpt"), commands: z.array(text).min(1, "must be an array with at least 1 items"), output: rawText.optional() }),
   z.strictObject({ ...visualBase, kind: z.literal("ui-evidence"), assetPath: safeHref, alt: text }),
@@ -305,7 +308,8 @@ export const PortfolioDocumentSchema = z.strictObject({
     legendEvidence: text, legendTagged: text, allEvents: text,
     event: z.strictObject({ overlay: text, challenge: text, moments: text, momentsHint: text, outcome: text, related: text, openProject: text, next: text, role: text, organizer: text, walkthrough: text.default(WALKTHROUGH_LABELS.walkthrough), captions: text.default(WALKTHROUGH_LABELS.captions) }),
     caseStudy: z.strictObject({ contents: text, problem: text, context: text, myRole: text, constraints: text, architecture: text, layerSuffix: text, stackHint: text, decisions: text, why: text, considered: text, principles: text, learnings: text, next: text, role: text, stack: text, walkthrough: text.default(WALKTHROUGH_LABELS.walkthrough), captions: text.default(WALKTHROUGH_LABELS.captions),
-      media: text.default(CASE_STUDY_LABELS.media), walkthroughTab: text.default(CASE_STUDY_LABELS.walkthroughTab), screens: text.default(CASE_STUDY_LABELS.screens), photos: text.default(CASE_STUDY_LABELS.photos), chapters: text.default(CASE_STUDY_LABELS.chapters) }),
+      media: text.default(CASE_STUDY_LABELS.media), walkthroughTab: text.default(CASE_STUDY_LABELS.walkthroughTab), screens: text.default(CASE_STUDY_LABELS.screens), photos: text.default(CASE_STUDY_LABELS.photos), chapters: text.default(CASE_STUDY_LABELS.chapters),
+      diagram: text.default(CASE_STUDY_LABELS.diagram), asText: text.default(CASE_STUDY_LABELS.asText), talksTo: text.default(CASE_STUDY_LABELS.talksTo), calledBy: text.default(CASE_STUDY_LABELS.calledBy), diagramHint: text.default(CASE_STUDY_LABELS.diagramHint) }),
     eventKinds: z.strictObject({ hackathon: text, talk: text, competition: text, workshop: text, other: text }),
   }),
 }).superRefine((document, context) => {

@@ -51,10 +51,16 @@ export type CaseStudyNode = {
   readonly id: string;
   readonly label: string;
   readonly responsibility?: string;
+  /** Row of the diagram, 1 = top (content.ts node). */
+  readonly tier?: number;
+  /** Boxes sharing a group are drawn inside one labelled box. */
+  readonly group?: string;
 };
 
 type CaseStudyVisualEvidence = {
   readonly id: string;
+  /** Short name on the diagram's tab. */
+  readonly title?: string;
   readonly description: string;
   readonly caption?: string;
   readonly source?: CaseStudyLink;
@@ -77,6 +83,7 @@ export type CaseStudyVisual = CaseStudyVisualEvidence & (
         readonly from: string;
         readonly to: string;
         readonly message: string;
+        readonly note?: string;
       }[];
     }
   | {

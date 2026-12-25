@@ -44,7 +44,10 @@ test("the site gets screens and photos, and an uploaded one is served from /medi
 });
 
 test("media-stage labels have defaults for content published before they existed", () => {
-  assert.deepEqual(CASE_STUDY_LABELS, { media: "Media", walkthroughTab: "Walkthrough", screens: "Screens", photos: "Photos", chapters: "Chapters" });
+  assert.deepEqual({ ...CASE_STUDY_LABELS }, {
+    media: "Media", walkthroughTab: "Walkthrough", screens: "Screens", photos: "Photos", chapters: "Chapters",
+    diagram: "Diagram", asText: "As text", talksTo: "Talks to", calledBy: "Called by", diagramHint: "Select a box or a step to see its details.",
+  });
 });
 
 test("the dashboard edits the fact sheet, chapters, screens and photos", () => {
@@ -65,4 +68,31 @@ test("parts are numbered 01, 02 … in order; layer chapters get no number", () 
   const { numberParts } = createLoader()("src/blocks/CaseStudyView.tsx");
   const parts = numberParts([{ id: "brief", label: "Problem" }, { id: "architecture", label: "Architecture" }, { id: "frontend", label: "Frontend", sub: true }, { id: "decisions", label: "Decisions" }]);
   assert.deepEqual(parts.map((part) => part.number), ["01", "02", undefined, "03"]);
+});
+
+// Phase 2 (case-study diagrams, 2026-12-25): diagrams drawn by the site, from boxes with an optional row and group.
+test("diagram boxes take a row and a group, diagrams a tab name, sequence steps a note; all optional", async () => {
+  const { CaseStudySchema } = await import("../src/schema/content.ts");
+  const study = (visual) => ({ projectSlug: "blueprint", visuals: [visual] });
+  const graph = { id: "system", title: "System", kind: "architecture-diagram", description: "The system.", nodes: [{ id: "api", label: "API", tier: 2, group: "Server" }, { id: "web", label: "Web", tier: 1 }], connections: [{ from: "web", to: "api", label: "/api/*" }] };
+  assert.ok(CaseStudySchema.safeParse(study(graph)).success);
+  assert.ok(!CaseStudySchema.safeParse(study({ ...graph, nodes: [{ id: "api", label: "API", tier: 0 }] })).success, "rows start at 1");
+  const sequence = { id: "recall", kind: "sequence-flow", description: "One recall.", participants: [{ id: "web", label: "Web" }, { id: "api", label: "API" }], steps: [{ from: "web", to: "api", message: "POST /recall", note: "Returns 202 at once." }] };
+  assert.ok(CaseStudySchema.safeParse(study(sequence)).success);
+});
+
+test("boxes go on rows by tier (untiered last) and stay together by group", () => {
+  const { diagramRows, groupRuns } = createLoader()("src/blocks/Diagram.tsx");
+  const plain = [{ id: "a", label: "A" }, { id: "b", label: "B" }];
+  assert.deepEqual(JSON.parse(JSON.stringify(diagramRows(plain).map((row) => row.map((node) => node.id)))), [["a", "b"]], "no tiers: one row in order");
+  const tiered = [{ id: "db", label: "DB", tier: 3 }, { id: "web", label: "Web", tier: 1 }, { id: "x", label: "X" }, { id: "api", label: "API", tier: 2 }];
+  assert.deepEqual(JSON.parse(JSON.stringify(diagramRows(tiered).map((row) => row.map((node) => node.id)))), [["web"], ["api"], ["db"], ["x"]]);
+  const row = [{ id: "a", label: "A", group: "G" }, { id: "b", label: "B" }, { id: "c", label: "C", group: "G" }];
+  assert.deepEqual(JSON.parse(JSON.stringify(groupRuns(row).map((run) => [run.group ?? null, run.nodes.map((node) => node.id)]))), [["G", ["a", "c"]], [null, ["b"]]]);
+});
+
+test("the dashboard edits a box's row and group, a diagram's tab name and a step's note", async () => {
+  const forms = await import("../admin/forms/content.ts");
+  const all = JSON.stringify(Object.values(forms).filter(Array.isArray));
+  for (const key of ['"key":"tier"', '"key":"group"', '"key":"title","label":"Tab name"', '"key":"note"']) assert.ok(all.includes(key), key);
 });

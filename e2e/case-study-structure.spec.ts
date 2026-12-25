@@ -68,3 +68,50 @@ test("parts are numbered in the contents and above each title, without changing 
   await expect(overlay(page).locator(".cs-part").first().locator(".cs-part-number")).toHaveText("01");
   await expect(overlay(page).getByRole("navigation", { name: "Contents" }).getByRole("link").first()).toHaveAccessibleName(/^[A-Z]/);
 });
+
+// Phase 2: diagrams drawn by the site (fixture northstar: rows by tier, a "Data plane" group, a sequence).
+test("diagram tabs: boxes on rows with a group; selecting a box names what it talks to; arrow keys move between rows", async ({ page }) => {
+  await page.goto("/projects/northstar");
+  const tabs = overlay(page).locator(".dg-tabs").getByRole("tab");
+  await expect(tabs).toHaveText(["System", "One event"]);
+  const diagram = overlay(page).locator(".cs-diagram");
+  await expect(diagram.locator(".dg-row")).toHaveCount(4);
+  await expect(diagram.getByRole("group", { name: "Data plane" }).getByRole("button")).toHaveText(["Kafka", "Event store"]);
+  const gateway = diagram.getByRole("button", { name: "gRPC gateway" });
+  await gateway.click();
+  await expect(gateway).toHaveAttribute("aria-pressed", "true");
+  const detail = diagram.locator(".dg-detail");
+  await expect(detail.locator("h4")).toHaveText("gRPC gateway");
+  await expect(detail).toContainText("Kafka (publish)");
+  await expect(detail).toContainText("Go service (gRPC)");
+  await expect(diagram.getByRole("button", { name: "Kafka" })).toHaveClass(/is-linked/);
+  await page.keyboard.press("ArrowDown");
+  await expect(diagram.getByRole("button", { name: "Kafka" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(diagram.getByRole("button", { name: "Event store" })).toBeFocused();
+  await expect(detail.locator("h4")).toHaveText("Event store");
+});
+
+test("the As text view lists every box with what it talks to", async ({ page }) => {
+  await page.goto("/projects/northstar");
+  const diagram = overlay(page).locator(".cs-diagram");
+  await diagram.getByRole("button", { name: "As text" }).click();
+  await expect(diagram.getByRole("button", { name: "As text" })).toHaveAttribute("aria-pressed", "true");
+  const items = diagram.locator(".dg-text li");
+  await expect(items).toHaveCount(5);
+  await expect(items.nth(1)).toContainText("gRPC gateway · Normalizes events onto one schema");
+  await expect(items.nth(1)).toContainText("Kafka (publish)");
+});
+
+test("a sequence is numbered messages; each is read as one sentence and shows its note when selected", async ({ page }) => {
+  await page.goto("/projects/northstar");
+  await overlay(page).locator(".dg-tabs").getByRole("tab", { name: "One event" }).click();
+  const steps = overlay(page).locator(".cs-sequence .sq-step");
+  await expect(steps).toHaveCount(4);
+  await expect(steps.first()).toHaveAccessibleName("1. Go service → gRPC gateway: Send event");
+  await steps.first().click();
+  await expect(overlay(page).locator(".cs-sequence .dg-detail")).toContainText("Native format, over gRPC.");
+  await page.keyboard.press("End");
+  await expect(steps.nth(3)).toBeFocused();
+  await expect(steps.nth(3).locator(".sq-bar")).toHaveClass(/is-back/);
+});

@@ -436,27 +436,34 @@
                 {
                   "id": "service",
                   "label": "Go service",
-                  "responsibility": "Emits native-format events"
+                  "responsibility": "Emits native-format events",
+                  "tier": 1
                 },
                 {
                   "id": "gateway",
                   "label": "gRPC gateway",
-                  "responsibility": "Normalizes events onto one schema"
+                  "responsibility": "Normalizes events onto one schema",
+                  "tier": 2
                 },
                 {
                   "id": "kafka",
                   "label": "Kafka",
-                  "responsibility": "Durable, ordered event stream"
+                  "responsibility": "Durable, ordered event stream",
+                  "tier": 3,
+                  "group": "Data plane"
                 },
                 {
                   "id": "store",
                   "label": "Event store",
-                  "responsibility": "Queryable normalized history"
+                  "responsibility": "Queryable normalized history",
+                  "tier": 3,
+                  "group": "Data plane"
                 },
                 {
                   "id": "ui",
                   "label": "React UI",
-                  "responsibility": "Investigation interface"
+                  "responsibility": "Investigation interface",
+                  "tier": 4
                 }
               ],
               "connections": [
@@ -479,6 +486,54 @@
                   "from": "store",
                   "to": "ui",
                   "label": "query"
+                }
+              ],
+              "title": "System"
+            },
+            {
+              "id": "one-event",
+              "title": "One event",
+              "kind": "sequence-flow",
+              "description": "What happens to one event, from the service to the screen.",
+              "participants": [
+                {
+                  "id": "service",
+                  "label": "Go service"
+                },
+                {
+                  "id": "gateway",
+                  "label": "gRPC gateway"
+                },
+                {
+                  "id": "kafka",
+                  "label": "Kafka"
+                },
+                {
+                  "id": "ui",
+                  "label": "React UI"
+                }
+              ],
+              "steps": [
+                {
+                  "from": "service",
+                  "to": "gateway",
+                  "message": "Send event",
+                  "note": "Native format, over gRPC."
+                },
+                {
+                  "from": "gateway",
+                  "to": "kafka",
+                  "message": "Publish normalized event"
+                },
+                {
+                  "from": "kafka",
+                  "to": "ui",
+                  "message": "Stream to open investigations"
+                },
+                {
+                  "from": "gateway",
+                  "to": "service",
+                  "message": "Acknowledge"
                 }
               ]
             }
