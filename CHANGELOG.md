@@ -4167,3 +4167,31 @@ Integrations, Running it, AI engineering) and the per-section dashboard tabs com
 - Public initial JS budget raised from 130 to 131 KB gzip (owner decision, 2026-12-25): the new schema fields and label
   defaults add about 0.2 KB to the first load (now 130.1 KB). `scripts/ux-check.mjs`, `highLevelArchitecture.md` §11
   and `ARCHITECTURE.md` updated.
+
+## 2026-12-25 — Case-study structure, phase 2: diagrams drawn by the site
+
+Phase 2 of the approved case-study redesign: architecture diagrams.
+
+### Added
+- `src/blocks/Diagram.tsx`: the site draws a project's diagrams in its own style. Graphs (system, request flow,
+  deployment …) put boxes on rows by `tier`, draw boxes sharing a `group` inside one labelled box and write the
+  arrows' labels between rows. Selecting a box (click, focus, arrow keys between and along rows; Escape clears)
+  lights it and the boxes it talks to and names those links beside it ("Talks to", "Called by"). Sequences show
+  numbered messages as bars from sender to receiver; each is read as one sentence, and its note shows when selected.
+  Phones get full-width steps with the route written above. Every diagram has a Diagram / As text switch.
+- The Architecture part shows every diagram as a tab (`title`, else caption, else description), also above a tier
+  stack: until now a project with tiers hid its diagrams (live: SynthGraph's system diagram now shows).
+  Sequence diagrams were not shown at all before.
+- `src/primitives/Tabs.tsx`: one ARIA tabs component for the media stage and the diagrams.
+- Content model (optional, additive): diagram box `tier` (1 = top) and `group`, diagram `title`, sequence step
+  `note`; labels `diagram`, `asText`, `talksTo`, `calledBy`, `diagramHint` with defaults.
+- Dashboard → Projects → Architecture → Diagrams: Row, Group, Tab name and Note fields.
+- Baseline `2026-12-25b` (migration hashes carried over unchanged).
+
+### Changed
+- The old one-line diagram (boxes joined by arrows) is replaced by the renderer above; it keeps the `cs-diagram` class.
+
+### Tests
+- Unit: schema fields, rows and groups, dashboard fields, label defaults. Browser (`e2e/case-study-structure.spec.ts`,
+  fixture `northstar`): tabs, groups, selection and links, arrow keys, the text view, sequence names, notes and keys.
+  Headless Chromium, not a physical device.

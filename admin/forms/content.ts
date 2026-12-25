@@ -110,7 +110,9 @@ const graphNodes: readonly Spec[] = [
   { kind: "list", key: "nodes", label: "Boxes", title: "label", empty: () => ({ id: "", label: "" }), fields: [
     { kind: "text", key: "id", label: "Short id", hint: "Used by the arrows, e.g. api." },
     { kind: "text", key: "label", label: "Label" },
-    { kind: "text", key: "responsibility", label: "Responsibility", optional: true },
+    { kind: "text", key: "responsibility", label: "Responsibility", hint: "Shown when a visitor selects the box.", optional: true },
+    { kind: "number", key: "tier", label: "Row", hint: "1 is the top row. Leave every box empty to keep them on one row in order.", optional: true },
+    { kind: "text", key: "group", label: "Group", hint: "Boxes with the same group are drawn inside one labelled box, e.g. Data plane.", optional: true },
   ] },
   { kind: "list", key: "connections", label: "Arrows", title: "label", empty: () => ({ from: "", to: "" }), fields: [
     { kind: "text", key: "from", label: "From (short id)" }, { kind: "text", key: "to", label: "To (short id)" }, { kind: "text", key: "label", label: "Label", optional: true },
@@ -118,19 +120,20 @@ const graphNodes: readonly Spec[] = [
 ];
 const visualCommon: readonly Spec[] = [
   { kind: "text", key: "id", label: "Short id", hint: "Unique in this case study, e.g. system-overview." },
+  { kind: "text", key: "title", label: "Tab name", hint: "Short, e.g. System or One recall. Shown on: the diagram's tab in the Architecture part.", optional: true },
   { kind: "textarea", key: "description", label: "Description", hint: "What the diagram shows; also read out to screen readers." },
   { kind: "text", key: "caption", label: "Caption", optional: true },
 ];
 const graphVariant = (value: string, label: string) => ({ value, label, empty: () => ({ id: "", description: "", nodes: [{ id: "", label: "" }], connections: [] }), fields: [...visualCommon, ...graphNodes] });
 const visualsSpec: Spec = {
-  kind: "list", key: "visuals", label: "Diagrams and visuals", hint: "Shown on: the case study's Architecture part when the project has no architecture tiers.", title: "id",
+  kind: "list", key: "visuals", label: "Diagrams and visuals", hint: "Shown on: the case study's Architecture part, one tab per diagram, above the layer stack. Code, terminal output and screenshots show below it.", title: "id",
   empty: () => ({ kind: "architecture-diagram", id: "", description: "", nodes: [{ id: "", label: "" }], connections: [] }),
   fields: [{ kind: "variant", key: "", label: "", discriminant: "kind", variants: [
     graphVariant("architecture-diagram", "Architecture diagram"), graphVariant("request-flow", "Request flow"), graphVariant("data-flow", "Data flow"),
     graphVariant("component-map", "Component map"), graphVariant("deployment-topology", "Deployment topology"),
     { value: "sequence-flow", label: "Sequence of messages", empty: () => ({ id: "", description: "", participants: [{ id: "", label: "" }], steps: [] }), fields: [...visualCommon,
       { kind: "list", key: "participants", label: "Participants", title: "label", empty: () => ({ id: "", label: "" }), fields: [{ kind: "text", key: "id", label: "Short id" }, { kind: "text", key: "label", label: "Label" }] },
-      { kind: "list", key: "steps", label: "Messages", title: "message", empty: () => ({ from: "", to: "", message: "" }), fields: [{ kind: "text", key: "from", label: "From" }, { kind: "text", key: "to", label: "To" }, { kind: "text", key: "message", label: "Message" }] }] },
+      { kind: "list", key: "steps", label: "Messages", title: "message", empty: () => ({ from: "", to: "", message: "" }), fields: [{ kind: "text", key: "from", label: "From" }, { kind: "text", key: "to", label: "To" }, { kind: "text", key: "message", label: "Message" }, { kind: "text", key: "note", label: "Note", hint: "Shown when a visitor selects the step.", optional: true }] }] },
     { value: "code-excerpt", label: "Code excerpt", empty: () => ({ id: "", description: "", language: "", code: "" }), fields: [...visualCommon, { kind: "text", key: "language", label: "Language" }, { kind: "textarea", key: "code", label: "Code" }] },
     { value: "terminal-excerpt", label: "Terminal output", empty: () => ({ id: "", description: "", commands: [""] }), fields: [...visualCommon, { kind: "lines", key: "commands", label: "Commands", hint: "One per line." }, { kind: "textarea", key: "output", label: "Output", optional: true }] },
     { value: "ui-evidence", label: "Screenshot", empty: () => ({ id: "", description: "", assetPath: "", alt: "" }), fields: [...visualCommon, { kind: "text", key: "assetPath", label: "Image path or URL" }, { kind: "text", key: "alt", label: "Alt text" }] },

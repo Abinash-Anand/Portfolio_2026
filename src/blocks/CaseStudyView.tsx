@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { endSharedOpen, takeSharedTitle } from "../engine/sharedTitle.ts";
 import type { Portfolio, PortfolioResult } from "../app/domain/portfolioData.ts";
 import type { CaseStudy, CaseStudySection as CaseStudySectionData, CaseStudyVisual } from "../app/domain/caseStudy.ts";
@@ -9,11 +9,14 @@ import { cx, useMotion } from "../engine/motion.ts";
 import { ExplodedStack } from "./ExplodedStack.tsx";
 import { Media } from "./Media.tsx";
 import { MediaStage } from "./MediaStage.tsx";
+import { DiagramTabs, isDiagram } from "./Diagram.tsx";
 import { hasProjectSummary } from "./ProjectList.tsx";
 import { titleFit } from "./titleFit.ts";
 import { CountUp } from "../primitives/CountUp.tsx";
 import { Frame } from "../primitives/Frame.tsx";
 
+// Architecture diagrams are drawn by src/blocks/Diagram.tsx (case-study diagrams, 2026-12-25): every diagram, also
+// beside a tier stack, one tab each.
 // A project's case study in the standard parts (redesign SPEC §2.1; case-study structure, 2026-12-25): cover with its
 // fact sheet, results, the media stage (walkthrough with chapters, screens, photos), then the numbered parts in the
 // owner's order (problem, architecture with its layer chapters, decisions, principles, learnings), each listed in a
@@ -32,31 +35,8 @@ export type CaseStudyViewProps = {
   readonly actions: NodeActions;
 };
 
-type GraphVisual = Extract<CaseStudyVisual, { kind: "architecture-diagram" | "request-flow" | "data-flow" | "component-map" | "deployment-topology" }>;
-const graphKinds = ["architecture-diagram", "request-flow", "data-flow", "component-map", "deployment-topology"];
-
 function Paragraphs({ section }: { section: CaseStudySectionData }) {
   return <>{section.title && <h4>{section.title}</h4>}{section.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</>;
-}
-
-/** A graph-shaped case-study visual, for projects without architecture tiers. */
-function CaseStudyDiagram({ visual, labels }: { visual: GraphVisual; labels: Portfolio["projectDetail"]["architecture"] }) {
-  const [active, setActive] = useState<string | null>(null);
-  const activeNode = visual.nodes.find((node) => node.id === active);
-  return (
-    <div className="cs-diagram">
-      <p className="cs-visual-caption">{visual.description}</p>
-      <div className="cs-diagram-flow">
-        {visual.nodes.map((node, index) => (
-          <Fragment key={node.id}>
-            <button className={cx("cs-diagram-node", active === node.id && "active")} onMouseEnter={() => setActive(node.id)} onFocus={() => setActive(node.id)} onClick={() => setActive(node.id)}>{node.label}</button>
-            {index < visual.nodes.length - 1 && <span aria-hidden="true">→</span>}
-          </Fragment>
-        ))}
-      </div>
-      {activeNode?.responsibility && <p className="cs-diagram-description"><span>{labels.activeLabel}</span>{activeNode.responsibility}</p>}
-    </div>
-  );
 }
 
 function OtherVisual({ visual }: { visual: CaseStudyVisual }) {
@@ -199,8 +179,10 @@ function Architecture({ project, labels, caseStudy, detail, chapters, active }: 
   const m = useMotion();
   const article = useRef<HTMLDivElement>(null);
   const { tiers = [] } = project.metadata;
-  const graphs = caseStudy?.visuals?.filter((visual): visual is GraphVisual => graphKinds.includes(visual.kind)) ?? [];
-  const others = caseStudy?.visuals?.filter((visual) => !graphKinds.includes(visual.kind)) ?? [];
+  // Diagrams (system, flows, sequences) come first, one tab each; code, terminal and screenshots after the stack.
+  const diagrams = caseStudy?.visuals?.filter(isDiagram) ?? [];
+  const others = caseStudy?.visuals?.filter((visual) => !isDiagram(visual)) ?? [];
+  const diagramLabels = { diagram: labels.diagram, asText: labels.asText, talksTo: labels.talksTo, calledBy: labels.calledBy, diagramHint: labels.diagramHint, selected: detail.architecture.activeLabel };
   const activeTier = chapters.find((chapter) => chapter.id === active)?.tier ?? -1;
   const select = (tier: number) => {
     const chapter = chapters.find((item) => item.tier === tier);
@@ -209,7 +191,8 @@ function Architecture({ project, labels, caseStudy, detail, chapters, active }: 
   return (
     <>
       {caseStudy?.architecture && <div className="cs-prose cs-enter" {...m.scene()}><Paragraphs section={caseStudy.architecture} /></div>}
-      {tiers.length > 0 ? (
+      {diagrams.length > 0 && <DiagramTabs visuals={diagrams} labels={diagramLabels} label={labels.architecture} />}
+      {tiers.length > 0 && (
         <div className="cs-stage" ref={article} {...m.scene()}>
           <div className="cs-stage-visual">
             <ExplodedStack
@@ -241,8 +224,8 @@ function Architecture({ project, labels, caseStudy, detail, chapters, active }: 
             ))}
           </div>
         </div>
-      ) : graphs.map((visual) => <CaseStudyDiagram key={visual.id} visual={visual} labels={detail.architecture} />)}
-      {tiers.length === 0 && graphs.length === 0 && project.narrative.architecture.length > 0 && (
+      )}
+      {tiers.length === 0 && diagrams.length === 0 && project.narrative.architecture.length > 0 && (
         <ol className="cs-flow">{project.narrative.architecture.map((node) => <li key={node} className="cs-enter" {...m.scene()}>{node}</li>)}</ol>
       )}
       {tiers.length === 0 && caseStudy?.implementation && <div className="cs-prose"><Paragraphs section={caseStudy.implementation} /></div>}
