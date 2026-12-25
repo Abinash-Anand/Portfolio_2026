@@ -1,6 +1,6 @@
 import type { CaseStudy } from "./caseStudy.ts";
-import type { DemoVideo, MediaView, TechnicalVisualData, ProjectImplementation } from "./portfolioData.ts";
-import type { EvidenceLevel, ProjectLayer, ProjectPrinciple, ProjectTier, RepositoryPortfolioMetadata } from "./repositoryProject.ts";
+import type { DemoVideo, MediaRef, MediaView, TechnicalVisualData, ProjectImplementation } from "./portfolioData.ts";
+import type { EvidenceLevel, GalleryItem, ProjectFact, ProjectLayer, ProjectPrinciple, ProjectTier, RepositoryPortfolioMetadata, WalkthroughChapter } from "./repositoryProject.ts";
 
 export type PortfolioProjectMetadata = {
   readonly slug: string;
@@ -18,6 +18,11 @@ export type PortfolioProjectMetadata = {
   readonly principles?: readonly ProjectPrinciple[];
   readonly media?: MediaView;
   readonly demo?: DemoVideo;
+  readonly facts?: readonly ProjectFact[];
+  readonly walkthroughChapters?: readonly WalkthroughChapter[];
+  /** As stored: the media component turns an uploaded image into its /media/ path. */
+  readonly screens?: readonly GalleryItem<MediaRef>[];
+  readonly photos?: readonly GalleryItem<MediaRef>[];
   readonly highlights?: readonly string[];
   /** The highlights with their evidence level and discipline (plain-text highlights have neither). */
   readonly evidence: readonly { readonly text: string; readonly evidence?: EvidenceLevel; readonly discipline?: string }[];

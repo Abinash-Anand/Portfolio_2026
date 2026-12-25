@@ -887,6 +887,33 @@ html[data-shared-open] .overlay.open { opacity:1; }
 .cs-decision h4 { margin:0 0 var(--space-8);font-size:var(--text-lead);font-weight:var(--font-weight-medium);letter-spacing:var(--tracking-none) }
 .cs-decision p { margin:0 0 var(--space-10);font-size:var(--text-small);letter-spacing:var(--tracking-none) }
 .cs-considered { color:var(--color-gray-142); }
+/* Case-study structure (2026-12-25): the cover's fact sheet, numbered parts, the media stage's tabs, its screens and
+   photos, and the walkthrough's chapter list. */
+.cs-facts { margin:var(--space-24) 0 0;border-top:var(--space-hairline) solid var(--color-gray-63);align-self:end; }
+.cs-facts > div { display:grid;grid-template-columns:minmax(0,12ch) minmax(0,1fr);gap:var(--space-16);padding:var(--space-10) 0;border-bottom:var(--space-hairline) solid var(--color-gray-63);font-size:var(--text-small);letter-spacing:var(--tracking-none) }
+.cs-facts dt { color:var(--color-gray-142); }
+.cs-facts dd { margin:0; }
+.cs-part-number,.cs-index-number { font-size:var(--text-label);letter-spacing:var(--tracking-120);font-weight:var(--font-weight-medium);font-variant-numeric:tabular-nums;color:var(--color-gray-142) }
+.cs-part-number { margin:0 0 var(--space-8); }
+.cs-index-number { display:inline-block;min-width:3ch;margin-right:var(--space-6); }
+.cs-stage-media { margin-top:var(--space-24); }
+.cs-stage-media .walkthrough { margin-top:0; }
+.cs-media-tabs { display:flex;flex-wrap:wrap;gap:var(--space-24);margin-bottom:var(--space-16);border-bottom:var(--space-hairline) solid var(--color-gray-63); }
+.cs-media-tabs button { min-height:var(--space-44);margin-bottom:calc(-1 * var(--space-hairline));padding:0;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--color-gray-142);font:inherit;font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;font-weight:var(--font-weight-medium);cursor:pointer;transition:color var(--duration-quick),border-color var(--duration-quick) }
+.cs-media-tabs button:hover { color:var(--color-light); }
+.cs-media-tabs button[aria-selected="true"] { color:var(--color-light);border-bottom-color:var(--color-light); }
+.cs-media-tabs button:focus-visible,.walkthrough-chapters button:focus-visible { outline:var(--space-2) solid var(--color-light);outline-offset:var(--space-4); }
+.cs-media-panel { padding-bottom:var(--space-48);border-bottom:var(--space-hairline) solid var(--color-gray-58); }
+.cs-media-panel .walkthrough { padding-bottom:0;border-bottom:0; }
+.cs-gallery { display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--space-24);margin:0;padding:0;list-style:none; }
+.cs-gallery figure { margin:0; }
+.cs-gallery-media { display:block;width:100%;height:auto;border:var(--space-hairline) solid var(--color-gray-63); }
+.cs-gallery figcaption { margin-top:var(--space-8);font-size:var(--text-small);color:var(--color-gray-142);letter-spacing:var(--tracking-none) }
+.walkthrough-chapters { display:flex;flex-wrap:wrap;gap:var(--space-8);margin:var(--space-16) 0 0;padding:0;list-style:none; }
+.walkthrough-chapters button { display:inline-flex;align-items:center;gap:var(--space-10);min-height:var(--space-44);padding:0 var(--space-14);border:var(--space-hairline) solid var(--color-gray-63);background:transparent;color:var(--color-gray-183);font:inherit;font-size:var(--text-small);letter-spacing:var(--tracking-none);cursor:pointer;transition:border-color var(--duration-quick),color var(--duration-quick) }
+.walkthrough-chapters button:hover { border-color:var(--color-light);color:var(--color-light); }
+.walkthrough-chapters button[aria-current="true"] { border-color:var(--color-light);background:var(--color-light);color:var(--color-dark); }
+.walkthrough-chapter-at { font-variant-numeric:tabular-nums;color:inherit;opacity:.7; }
 .cs-next { display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-16);margin:0;padding:var(--space-48) 0;font-size:var(--text-subhead);letter-spacing:var(--tracking-neg-20);font-weight:var(--font-weight-medium) }
 .cs-next span { font-size:var(--text-label);letter-spacing:var(--tracking-120);text-transform:uppercase;color:var(--color-gray-142);font-weight:var(--font-weight-medium) }
 .cs-next a { border-bottom:var(--space-hairline) solid currentColor; }
@@ -1327,9 +1354,10 @@ body:has(.hero-cine) .nav:not(.nav--scrolled) { color:var(--color-light); }
 .walkthrough-start:focus-visible { outline:var(--space-2) solid var(--color-light); outline-offset:var(--space-4); }
 .walkthrough-video:focus-visible { outline:var(--space-2) solid var(--color-light); outline-offset:var(--space-4); }
 
-/* Walkthrough as the cover's visual: right under the cover text, one labelled play action over the poster. */
+/* Walkthrough as the cover's visual: right under the cover text, one labelled play action in the poster's bottom-left
+   corner (2026-12-25: centred, it covered the poster's own heading). */
 .walkthrough { margin-top:var(--space-24); }
-.walkthrough-cta { position:absolute; left:50%; top:50%; translate:-50% -50%; display:inline-flex; align-items:center; gap:var(--space-16); min-height:var(--space-48); padding:0 var(--space-24) 0 var(--space-8); background:var(--color-dark-veil); color:var(--color-light); border:var(--space-hairline) solid var(--color-light); font-size:var(--text-action); letter-spacing:var(--tracking-120); text-transform:uppercase; font-weight:var(--font-weight-medium); white-space:nowrap; transition:transform var(--duration-quick) var(--ease-out); }
+.walkthrough-cta { position:absolute; left:var(--space-16); bottom:var(--space-16); top:auto; translate:none; display:inline-flex; align-items:center; gap:var(--space-16); min-height:var(--space-48); padding:0 var(--space-24) 0 var(--space-8); background:var(--color-dark-veil); color:var(--color-light); border:var(--space-hairline) solid var(--color-light); font-size:var(--text-action); letter-spacing:var(--tracking-120); text-transform:uppercase; font-weight:var(--font-weight-medium); white-space:nowrap; transition:transform var(--duration-quick) var(--ease-out); }
 .walkthrough-cta .walkthrough-play { position:relative; left:auto; top:auto; translate:none; width:32px; height:32px; border:0; background:transparent; }
 .walkthrough-start:hover .walkthrough-cta { transform:translateY(-2px); }
 .walkthrough-start:hover .walkthrough-play { transform:none; }

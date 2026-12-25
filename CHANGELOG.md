@@ -4132,3 +4132,38 @@ The owner reviewed the live site on 2026-12-24 and approved these changes ("yes,
 ### Tests
 - `curve-events`, `schema-engine`, `stack-depth`, `content-architecture`, `sheet-rise`, `work-curve`, and the browser
   specs `events` and `event-page` now check the events in the Work strip instead of the Field log.
+
+## 2026-12-25 — Case-study structure, phase 1: fact sheet, media stage, numbered parts
+
+The owner approved the case-study redesign mockups (ten-section Blueprint page, phone, dashboard editor) on
+2026-12-25. This is phase 1 of four: structure and media. Diagrams, the new sections (Frontend, Backend, Data,
+Integrations, Running it, AI engineering) and the per-section dashboard tabs come in later phases.
+
+### Added
+- Content model (all optional, additive): `facts` (cover fact sheet, up to 8), `walkthroughChapters` (start in
+  seconds + name, up to 12), `screens` and `photos` (image or video with an optional caption, up to 12 each) on
+  project metadata; labels `media`, `walkthroughTab`, `screens`, `photos`, `chapters` under `labels.caseStudy`,
+  defaulting from `src/schema/labelDefaults.ts`. Uploaded screens and photos are copied by the build like other media.
+- Case study: the fact sheet beside the title (under it when there is a cover visual or on phones); one media stage
+  (`src/blocks/MediaStage.tsx`) with Walkthrough / Screens / Photos tabs (ARIA tabs: arrow keys, Home, End; only kinds
+  with content get a tab); chapter buttons under the walkthrough that start or seek the video and mark the chapter
+  playing; parts numbered 01, 02 … in the contents and above each title (decorative, the names stay as they were).
+- Dashboard → Projects → Essentials: Walkthrough chapters, Screens, Photos and Fact sheet fields.
+- Baseline `2026-12-25` (migration hashes carried over unchanged from `2026-12-24b`).
+
+### Fixed
+- The "Watch the walkthrough" button sat in the middle of the poster and covered the app's own heading on Blueprint;
+  it now sits in the poster's bottom-left corner.
+- The play button's name ended in the video's alt text (": demo" on Blueprint); it is now only the visible text.
+- Count-up results could stay at 0 or half-way when the count never got its frames (a background tab, an observer that
+  never fired). They now show the final value until the count really starts, and jump to it if the tab is hidden.
+
+### Tests
+- `tests/case-study-structure.test.mjs` (schema, media copy, labels, dashboard fields, editor round trip, numbering)
+  and `e2e/case-study-structure.spec.ts` (fact sheet, tabs with keyboard, chapters, play-button position and name,
+  numbering), on fixture projects `northstar` and `facility-importer`. Headless Chromium, not a physical device.
+
+### Known
+- Initial public JS is 130.1 KB gzip against the 130 KB budget (`pnpm ux:check` fails on that line only; layouts and
+  accessibility pass). The new schema fields and label defaults add about 0.2 KB to the first load; the owner decides
+  whether to raise the budget or trim elsewhere.

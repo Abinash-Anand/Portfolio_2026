@@ -45,7 +45,23 @@ export const projectFields: readonly Spec[] = [
   drawingSpec("visual", "Row drawing", "Shown on: the project row (home and the Projects page). None uses the default drawing from Site content → Home hero."),
   { kind: "media", key: "media", label: "Cover image or video", hint: "Shown on: the top of the case study. Images are resized in your browser; videos are compressed there before upload.", optional: true },
   { kind: "media", key: "demo", label: "Walkthrough video", hint: "Shown on: the case study, as \"Watch the walkthrough\" (plays when pressed). A demo of how the app works, up to 2 minutes.", optional: true, walkthrough: true },
+  { kind: "list", key: "walkthroughChapters", label: "Walkthrough chapters", hint: "Where each part of the walkthrough starts, in seconds (1:40 is 100). Shown on: the case study, as jump buttons under the video.", title: "label", empty: () => ({ at: 0, label: "" }), fields: [
+    { kind: "number", key: "at", label: "Starts at (seconds)" },
+    { kind: "text", key: "label", label: "Chapter name", hint: "e.g. Plan a goal." },
+  ] },
+  { kind: "list", key: "screens", label: "Screens", hint: "Screenshots of the app, up to 12. Shown on: the case study's media stage, under Screens.", title: "caption", empty: () => ({}), fields: [
+    { kind: "media", key: "media", label: "Screenshot" },
+    { kind: "text", key: "caption", label: "Caption", hint: "One line under it.", optional: true },
+  ] },
+  { kind: "list", key: "photos", label: "Photos", hint: "Photos of the work (a demo day, the team, the hardware), up to 12. Shown on: the case study's media stage, under Photos.", title: "caption", empty: () => ({}), fields: [
+    { kind: "media", key: "media", label: "Photo" },
+    { kind: "text", key: "caption", label: "Caption", hint: "One line under it.", optional: true },
+  ] },
   { kind: "textarea", key: "outcome", label: "Outcome", hint: "One sentence on what the project achieves. Shown on: the case-study cover, under the title.", optional: true },
+  { kind: "list", key: "facts", label: "Fact sheet", hint: "Up to 8 short facts, e.g. Status / Live, Team / Solo, Tests / 540. Shown on: the case-study cover, beside the title.", title: "label", empty: () => ({ label: "", value: "" }), fields: [
+    { kind: "text", key: "label", label: "Label" },
+    { kind: "text", key: "value", label: "Value" },
+  ] },
   { kind: "group", key: "result", label: "Headline result", hint: "One measured number from this project, e.g. 230+ / automated tests. Shown on: the case-study cover.", optional: () => ({ value: "", label: "" }), fields: [
     { kind: "text", key: "value", label: "Value", hint: "e.g. 230+, 35%." },
     { kind: "text", key: "label", label: "Label", hint: "What the number counts, e.g. automated tests gated by CI/CD." },

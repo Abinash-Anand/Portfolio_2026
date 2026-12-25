@@ -9,25 +9,30 @@ const DURATION = 1100;
 export function CountUp({ value, className }: { value: string; className?: string }) {
   const countable = parseCountable(value);
   const ref = useRef<HTMLSpanElement>(null);
+  // The final text until the count really starts: a count that never gets its frames (a background tab, an observer
+  // that never fires) must not leave the number stuck at 0 or half-way.
   const [shown, setShown] = useState(value);
   useEffect(() => {
     const element = ref.current;
     if (!countable || !element || typeof IntersectionObserver === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
-    setShown(formatCountable(countable, 0));
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return;
+      if (!entry?.isIntersecting || document.visibilityState !== "visible") return;
       observer.disconnect();
       const start = performance.now();
       const tick = (now: number) => {
         const progress = (now - start) / DURATION;
+        if (progress >= 1) { setShown(value); return; }
         setShown(formatCountable(countable, countEase(progress)));
-        if (progress < 1) frame = requestAnimationFrame(tick);
+        frame = requestAnimationFrame(tick);
       };
+      setShown(formatCountable(countable, 0));
       frame = requestAnimationFrame(tick);
     }, { threshold: 0.6 });
     observer.observe(element);
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); setShown(value); };
+    const onHide = () => { if (document.visibilityState === "hidden") { cancelAnimationFrame(frame); setShown(value); } };
+    document.addEventListener("visibilitychange", onHide);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); document.removeEventListener("visibilitychange", onHide); setShown(value); };
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <span ref={ref} className={className}>
