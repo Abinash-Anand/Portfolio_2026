@@ -4163,7 +4163,7 @@ Integrations, Running it, AI engineering) and the per-section dashboard tabs com
   and `e2e/case-study-structure.spec.ts` (fact sheet, tabs with keyboard, chapters, play-button position and name,
   numbering), on fixture projects `northstar` and `facility-importer`. Headless Chromium, not a physical device.
 
-### Known
-- Initial public JS is 130.1 KB gzip against the 130 KB budget (`pnpm ux:check` fails on that line only; layouts and
-  accessibility pass). The new schema fields and label defaults add about 0.2 KB to the first load; the owner decides
-  whether to raise the budget or trim elsewhere.
+### Changed
+- Public initial JS budget raised from 130 to 131 KB gzip (owner decision, 2026-12-25): the new schema fields and label
+  defaults add about 0.2 KB to the first load (now 130.1 KB). `scripts/ux-check.mjs`, `highLevelArchitecture.md` §11
+  and `ARCHITECTURE.md` updated.
