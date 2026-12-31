@@ -129,6 +129,43 @@ function routePages(portfolio: Portfolio, indexHtml: string, origin: string | nu
   return [...statics, ...notFound.map((entry) => ({ ...entry, html: entry.html.replace(/\s*<link rel="canonical"[^>]*>|\s*<meta property="og:url"[^>]*>/g, "").replace(/<title>/, '<meta name="robots" content="noindex">\n    <title>') }))];
 }
 
+/** Person structured data (schema.org) for the home page, from content only: lets search engines show the owner's
+ * name, role and profiles correctly. `<` is escaped so content can never close the script element. */
+export function personJsonLd(portfolio: Portfolio, origin: string | null): string {
+  const { person, contact } = portfolio;
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: person.name,
+    jobTitle: person.role,
+    description: person.summary,
+    homeLocation: { "@type": "Place", name: person.location },
+    ...(origin ? { url: `${origin}/`, image: `${origin}/og/index.png` } : {}),
+    sameAs: contact.socials.map((social) => social.href),
+  };
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+}
+
+/** Site address of a written page: "/projects/x/index.html" → "/projects/x", "/index.html" → "/". */
+const pageAddress = (file: string) => file.replace(/\/?index\.html$/, "") || "/";
+
+/** sitemap.xml: every page the build writes (not the 404 page), plus event pages, which the app serves. */
+export function sitemapXml(pages: readonly SharePage[], portfolio: Portfolio, origin: string, site: Site = presentation.bundle.site): string {
+  const scope = { content: portfolio, site };
+  const eventsShown = site.routes.some((route) => route.path === "/events/:slug" && (!route.visibleWhen || isPresent(resolvePath(route.visibleWhen, scope))));
+  const addresses = [
+    ...pages.filter((page) => page.path !== "/404.html").map((page) => pageAddress(page.path)),
+    ...(eventsShown ? portfolio.events.map((event) => `/events/${encodeURIComponent(event.slug)}`) : []),
+  ];
+  const urls = [...new Set(addresses)].map((address) => `  <url><loc>${escapeText(`${origin}${address}`)}</loc></url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+}
+
+/** robots.txt: every crawler may read the public site; the dashboard sends its own noindex header. */
+export function robotsTxt(origin: string | null): string {
+  return `User-agent: *\nAllow: /\nDisallow: /admin/\n${origin ? `\nSitemap: ${origin}/sitemap.xml\n` : ""}`;
+}
+
 /** Every page and card the build emits, derived only from the normalized portfolio. Pure, so tests can call it. */
 export function sharePages(portfolio: Portfolio, indexHtml: string, origin: string | null, site: Site = presentation.bundle.site): SharePage[] {
   const person = portfolio.person;
@@ -137,7 +174,7 @@ export function sharePages(portfolio: Portfolio, indexHtml: string, origin: stri
     path: "/index.html",
     imagePath: "/og/index.png",
     card: { eyebrow: person.location, kind: "Portfolio", title: person.name, description: person.summary, footer: [person.role, portfolio.sections.projects.eyebrow] },
-    html: withShareMeta(indexHtml, { title: indexTitle(person), description: person.summary, path: "/", image: "/og/index.png" }, origin),
+    html: withShareMeta(indexHtml, { title: indexTitle(person), description: person.summary, path: "/", image: "/og/index.png" }, origin).replace(/\s*<\/head>/i, () => `\n    ${personJsonLd(portfolio, origin)}\n  </head>`),
   };
   const projects = portfolio.projects.map((project, position): SharePage => {
     const { slug, title, description, category, year } = project.metadata;
@@ -170,6 +207,8 @@ export async function writeSharePages(dist: string, generated: unknown, env: Rea
       await writeFile(target, data);
     }
   }
+  await writeFile(resolve(dist, "robots.txt"), robotsTxt(origin));
+  if (origin) await writeFile(resolve(dist, "sitemap.xml"), sitemapXml(pages, portfolio, origin));
   if (!origin) console.warn("share-pages: no SITE_URL or VERCEL_PROJECT_PRODUCTION_URL; image and canonical tags were omitted");
   return pages;
 }

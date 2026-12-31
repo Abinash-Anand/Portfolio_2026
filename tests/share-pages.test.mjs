@@ -56,7 +56,7 @@ test("one page and card per visible project plus the index, from normalized data
   document.projects[0].metadata = { schemaVersion: 1, title: "Bare" };
   const portfolio = createPortfolioRepository(document).getPortfolio();
   const pages = sharePages(portfolio, indexHtml, "https://example.dev");
-  assert.deepEqual(pages.map((page) => page.path), ["/index.html", ...portfolio.projects.map((project) => `/projects/${project.metadata.slug}/index.html`), "/projects/index.html", "/experience/index.html", "/about/index.html", "/contact/index.html", "/events/index.html", "/404.html"]);
+  assert.deepEqual(pages.map((page) => page.path), ["/index.html", ...portfolio.projects.map((project) => `/projects/${project.metadata.slug}/index.html`), "/projects/index.html", "/experience/index.html", "/about/index.html", "/contact/index.html", "/events/index.html", "/impressum/index.html", "/privacy/index.html", "/404.html"]);
   assert.match(pages[0].html, new RegExp(`<title>${portfolio.person.name} · ${portfolio.person.role}</title>`));
   const bare = pages.find((page) => page.card.title === "Bare");
   assert.ok(bare);

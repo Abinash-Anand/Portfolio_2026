@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "impressum",
+  "children": [
+    {
+      "id": "impressum-page",
+      "type": "section",
+      "style": {
+        "variant": "about"
+      },
+      "props": {
+        "anchor": "impressum"
+      },
+      "children": [
+        {
+          "id": "impressum-header",
+          "type": "page_header",
+          "bind": {
+            "eyebrow": "content.pages.impressum.eyebrow",
+            "title": "content.pages.impressum.title"
+          },
+          "children": [
+            {
+              "id": "impressum-text",
+              "type": "prose",
+              "bind": {
+                "sections": "content.pages.impressum.sections"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

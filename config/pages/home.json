@@ -333,7 +333,8 @@
         "enter": "rise"
       },
       "bind": {
-        "contact": "content.contact"
+        "contact": "content.contact",
+        "resume": "content.resume"
       },
       "actions": [
         {
@@ -358,6 +359,13 @@
           "event": {
             "name": "contact_click",
             "kind": "social"
+          }
+        },
+        {
+          "trigger": "onResumeClick",
+          "type": "track",
+          "event": {
+            "name": "cv_download"
           }
         }
       ]

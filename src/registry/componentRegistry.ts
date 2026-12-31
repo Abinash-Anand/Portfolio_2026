@@ -10,6 +10,8 @@ import { scrollProgress } from "../chrome/ScrollProgress.tsx";
 import { cursor } from "../chrome/Cursor.tsx";
 import { navbar } from "../chrome/Navbar.tsx";
 import { footer } from "../chrome/Footer.tsx";
+import { skipLink } from "../chrome/SkipLink.tsx";
+import { prose } from "../primitives/Prose.tsx";
 import { hero } from "../blocks/Hero.tsx";
 import { sectionHeader } from "../blocks/SectionHeader.tsx";
 import { projectList } from "../blocks/ProjectList.tsx";
@@ -43,8 +45,10 @@ export const componentRegistry: Readonly<Record<string, RegistryEntry>> = {
   page_links: pageLinks,
   text_link: textLink,
   not_found: notFound,
+  prose,
   // chrome
   scroll_progress: scrollProgress,
+  skip_link: skipLink,
   cursor,
   navbar,
   footer,

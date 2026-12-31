@@ -180,7 +180,8 @@
     "nav": 50,
     "overlay": 80,
     "progress": 100,
-    "cursor": 110
+    "cursor": 110,
+    "skip": 120
   },
   "motion": {
     "ease": {

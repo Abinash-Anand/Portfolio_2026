@@ -119,7 +119,10 @@ export type PagesCopy = {
   readonly links: { readonly label: string; readonly items: readonly { readonly label: string; readonly to: string }[] };
   readonly projects: PageCopy; readonly experience: PageCopy; readonly about: PageCopy; readonly contact: PageCopy; readonly events: PageCopy;
   readonly notFound: { readonly eyebrow: string; readonly title: string; readonly message: string; readonly homeLabel: string; readonly description: string };
+  readonly impressum?: LegalPage; readonly privacy?: LegalPage;
 };
+/** Impressum or privacy page: plain text sections (website audit 2026-12-31). */
+export type LegalPage = { readonly eyebrow: string; readonly title: string; readonly description: string; readonly sections: readonly { readonly heading?: string; readonly body: string }[] };
 export type PortfolioDocument = {
   readonly schemaVersion: 3;
   readonly fixture: boolean;
@@ -161,6 +164,8 @@ export type PortfolioDocument = {
     readonly calendly?: string;
     readonly booking?: { readonly label: string; readonly detail: string; readonly accessibleLabel: string };
     readonly socials: readonly { readonly label: string; readonly href: string }[];
+    /** What the owner is looking for ("Looking for" → "Working-student role"), up to six. */
+    readonly facts?: readonly { readonly label: string; readonly value: string }[];
   };
   /** A CV: a link (repository file or URL) or a PDF uploaded in the dashboard (`asset`), or none. */
   readonly resume: { readonly label: string; readonly href: string } | { readonly label: string; readonly asset: AssetRef } | null;
@@ -184,6 +189,8 @@ export type PortfolioDocument = {
     /** Words for evidence levels ("Verified", "Self-reported", "Prototype"). */
     readonly evidence: { readonly verified: string; readonly author_reported: string; readonly prototype: string };
     readonly legendEvidence: string; readonly legendTagged: string; readonly allEvents: string;
+    /** The skip link's words ("Skip to content"). */
+    readonly skipToContent: string;
     readonly eventKinds: { readonly hackathon: string; readonly talk: string; readonly competition: string; readonly workshop: string; readonly other: string };
   };
 };

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CASE_STUDY_LABELS, WALKTHROUGH_LABELS } from "./labelDefaults.ts";
+import { CASE_STUDY_LABELS, SITE_LABELS, WALKTHROUGH_LABELS } from "./labelDefaults.ts";
 import { dateKey, monthOrYearPattern } from "../app/application/periods.ts";
 
 // The content contract (portfolio.json, the generated snapshot, project metadata and case studies) as Zod schemas,
@@ -244,11 +244,15 @@ const experienceEntry = z.strictObject({ id: text, disciplines: z.array(discipli
   .refine((entry) => notBefore(entry.start, entry.end), { message: "must not end before it starts", path: ["end"] });
 
 const pageCopy = z.strictObject({ eyebrow: text, title: text, intro: text.optional(), description: text });
+const legalPage = z.strictObject({ eyebrow: text, title: text, description: text, sections: z.array(z.strictObject({ heading: text.optional(), body: text })).min(1).max(20) });
 const internalPath = z.string().regex(/^\/[a-z0-9/-]*$/, "must be a site path such as /projects");
 export const PagesSchema = z.strictObject({
   links: z.strictObject({ label: text, items: z.array(z.strictObject({ label: text, to: internalPath })).min(1) }),
   projects: pageCopy, experience: pageCopy, about: pageCopy, contact: pageCopy, events: pageCopy,
   notFound: z.strictObject({ eyebrow: text, title: text, message: text, homeLabel: text, description: text }),
+  /** Website audit (2026-12-31): Impressum and privacy pages. Each page, and its footer link, exists only when filled in. */
+  impressum: legalPage.optional(),
+  privacy: legalPage.optional(),
 });
 
 export const PortfolioDocumentSchema = z.strictObject({
@@ -291,6 +295,9 @@ export const PortfolioDocumentSchema = z.strictObject({
   contact: z.strictObject({
     email, calendly: https.optional(), booking: z.strictObject({ label: text, detail: text, accessibleLabel: text }).optional(),
     availability: text, location: text, headingLines: z.array(text), cursor: text, socials: z.array(z.strictObject({ label: text, href: https })),
+    /** Website audit (2026-12-31): what the owner is looking for, as short facts (role type, hours, start, location,
+     * languages). Shown on the home hero's first screen and in Contact. */
+    facts: z.array(z.strictObject({ label: text, value: text })).max(6).optional(),
   }),
   resume: z.union([
     z.strictObject({ label: text, href: resumeUrl }),
@@ -311,6 +318,7 @@ export const PortfolioDocumentSchema = z.strictObject({
       media: text.default(CASE_STUDY_LABELS.media), walkthroughTab: text.default(CASE_STUDY_LABELS.walkthroughTab), screens: text.default(CASE_STUDY_LABELS.screens), photos: text.default(CASE_STUDY_LABELS.photos), chapters: text.default(CASE_STUDY_LABELS.chapters),
       diagram: text.default(CASE_STUDY_LABELS.diagram), asText: text.default(CASE_STUDY_LABELS.asText), talksTo: text.default(CASE_STUDY_LABELS.talksTo), calledBy: text.default(CASE_STUDY_LABELS.calledBy), diagramHint: text.default(CASE_STUDY_LABELS.diagramHint) }),
     eventKinds: z.strictObject({ hackathon: text, talk: text, competition: text, workshop: text, other: text }),
+    skipToContent: text.default(SITE_LABELS.skipToContent),
   }),
 }).superRefine((document, context) => {
   if (Boolean(document.contact.calendly) !== Boolean(document.contact.booking)) context.addIssue({ code: "custom", message: "calendly and booking labels must be supplied together or both omitted", path: ["contact"] });

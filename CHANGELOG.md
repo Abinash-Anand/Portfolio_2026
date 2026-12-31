@@ -4195,3 +4195,45 @@ Phase 2 of the approved case-study redesign: architecture diagrams.
 - Unit: schema fields, rows and groups, dashboard fields, label defaults. Browser (`e2e/case-study-structure.spec.ts`,
   fixture `northstar`): tabs, groups, selection and links, arrow keys, the text view, sequence names, notes and keys.
   Headless Chromium, not a physical device.
+
+## 2026-12-31 — Website audit fixes
+
+The owner's website audit (31 Dec 2026), worked through as `auditTaskList.md`. Every finding was re-checked on the
+live site first. One more was found: every page also carried `<meta name="robots" content="noindex, nofollow">`.
+
+### Changed
+- **Search engines may index the site.** A leftover Figma setting (`.figma/make/site.json`, `robots.index: false`)
+  wrote `robots.txt` with `Disallow: /` and a `noindex` tag on every page. It is on now. The build writes
+  `robots.txt` (`Allow: /`, `Disallow: /admin/`, the sitemap address); the dashboard keeps its `noindex` header.
+- **Real 404s.** `vercel.json` sets `framework: null`, `outputDirectory: dist`, `buildCommand: pnpm build`: Vercel's
+  Vite preset answered every unknown address with the home page and status 200. The rewrites and headers are
+  unchanged. To verify on the Vercel preview: an unknown address must return 404.html with status 404.
+- The section number in dark sections (Products, Experience) takes the label's light tone: muted grey on near-black
+  was about 3:1 (WCAG 1.4.3).
+- The logo and "Back to top" are at least 24 px tall (WCAG 2.5.8).
+- "Open the case study" and "Read the role" links in How I engineer name the project or role for screen readers
+  ("Open the case study: SynthGraph"); the visible text is unchanged (WCAG 2.4.4).
+
+### Added
+- `sitemap.xml` (every page the build writes, plus event pages) and Person structured data (schema.org) on the home
+  page, from content: name, role, summary, location, profile links.
+- Skip link (`skip_link`, first in the chrome): "Skip to content", visible on focus, moves focus to `<main id="main">`
+  (WCAG 2.4.1). Label `labels.skipToContent` with a default.
+- **What you are looking for:** `contact.facts` (up to six label/value pairs: role type, hours, start date, location,
+  languages), shown on the home hero's first screen (phones too) and in Contact. Dashboard → Site content → Contact.
+- **CV in Contact:** the CV download now also shows in Contact (it already showed in the hero and footer once a CV is
+  uploaded under Site content → CV link).
+- **Impressum and privacy pages:** `pages.impressum` and `pages.privacy` (heading, share description, text sections),
+  pages `/impressum` and `/privacy` (`prose` block) and footer links. Each page and link exists only once filled in.
+  Dashboard → Site content → Pages.
+- Theme token `z.skip`. Baseline `2026-12-31` (migration hashes carried over unchanged).
+
+### Owner to do
+- Fill in the facts, upload the CV, and decide on and fill in the Impressum and privacy text (legal question).
+- After deploy: Google Search Console: verify the domain, submit `https://abinashanand.de/sitemap.xml`.
+- Content review (audit fix 4): claims you can defend in depth; headline and slogans.
+
+### Tests
+- Unit (`tests/website-audit.test.mjs`): robots, sitemap, Person data, build output, Vercel settings, CV in Contact,
+  skip link. Browser (`e2e/website-audit.spec.ts`, fixture): skip link, facts on the first screen and in Contact,
+  24 px targets, link names, legal pages, dark-section contrast. Headless Chromium, not a physical device.

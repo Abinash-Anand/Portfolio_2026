@@ -10,7 +10,9 @@ import about from "./pages/about.json" with { type: "json" };
 import contact from "./pages/contact.json" with { type: "json" };
 import events from "./pages/events.json" with { type: "json" };
 import notFound from "./pages/not-found.json" with { type: "json" };
+import impressum from "./pages/impressum.json" with { type: "json" };
+import privacy from "./pages/privacy.json" with { type: "json" };
 
 export const configPresentation: { theme: unknown; site: unknown; pages: Record<string, unknown> } = {
-  theme, site, pages: { home, projects, experience, about, contact, events, "not-found": notFound },
+  theme, site, pages: { home, projects, experience, about, contact, events, "not-found": notFound, impressum, privacy },
 };

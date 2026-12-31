@@ -1103,6 +1103,12 @@
         "label": "GitHub",
         "href": "https://github.com"
       }
+    ],
+    "facts": [
+      { "label": "Looking for", "value": "Working-student role" },
+      { "label": "Hours", "value": "20 per week" },
+      { "label": "From", "value": "April 2027" },
+      { "label": "Languages", "value": "English C1 · German B1" }
     ]
   },
   "resume": null,
@@ -1318,6 +1324,21 @@
       "message": "There is nothing at this address.",
       "homeLabel": "Go to the home page",
       "description": "Page not found."
+    },
+    "impressum": {
+      "eyebrow": "Legal",
+      "title": "Impressum",
+      "description": "Legal notice for this sample site.",
+      "sections": [
+        { "heading": "Responsible for this site", "body": "Alex Morgan\nSample Street 1\n00000 Sample City" },
+        { "heading": "Contact", "body": "alex@example.com" }
+      ]
+    },
+    "privacy": {
+      "eyebrow": "Legal",
+      "title": "Privacy",
+      "description": "How this sample site handles data.",
+      "sections": [{ "body": "This sample site sets no cookies." }]
     }
   }
 }

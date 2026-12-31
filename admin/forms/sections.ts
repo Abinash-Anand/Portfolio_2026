@@ -21,6 +21,13 @@ const pageCopy = (key: string, label: string): Spec => ({
     { kind: "text", key: "description", label: "Share description", hint: "Shown in link previews (LinkedIn, Slack…)." },
   ],
 });
+/** Impressum or privacy page (website audit 2026-12-31): the page and its footer link exist only while filled in. */
+const legalPage = (key: string, label: string): Spec => ({ kind: "group", key, label, hint: "Leave empty to have no such page. Its heading is also the footer link.", optional: () => ({ eyebrow: "", title: "", description: "", sections: [{ body: "" }] }), fields: [
+  { kind: "text", key: "eyebrow", label: "Eyebrow" }, { kind: "text", key: "title", label: "Heading" }, { kind: "text", key: "description", label: "Share description" },
+  { kind: "list", key: "sections", label: "Sections", title: "heading", empty: () => ({ body: "" }), fields: [
+    { kind: "text", key: "heading", label: "Heading", optional: true }, { kind: "textarea", key: "body", label: "Text", hint: "A blank line starts a new paragraph; a single line break stays a line break (for an address)." },
+  ] },
+] });
 const story: Spec = { kind: "group", key: "story", label: "Longer story", optional: () => ({ paragraphs: [""] }), fields: [{ kind: "lines", key: "paragraphs", label: "Paragraphs", hint: "One paragraph per line." }] };
 /** A capability on home's "How I engineer" fold (designTaskList.md DS2). */
 const evidence: Spec = { kind: "group", key: "evidence", label: "How I engineer (home)", optional: () => ({ how: "", proofs: [], tools: [] }), fields: [
@@ -88,10 +95,13 @@ export const sectionForms: readonly SectionForm[] = [
         { kind: "list", key: "socials", label: "Social links", title: "label", empty: () => ({ label: "", href: "" }), fields: [
           { kind: "text", key: "label", label: "Label" }, { kind: "url", key: "href", label: "Link" },
         ] },
+        { kind: "list", key: "facts", label: "What you are looking for", title: "label", hint: "Up to six short facts, e.g. Looking for → Working-student role; Hours → 20 per week; From → March 2027; Languages → English C1 · German B1. Shown on: the first screen of the home page and in Contact.", empty: () => ({ label: "", value: "" }), fields: [
+          { kind: "text", key: "label", label: "Label" }, { kind: "text", key: "value", label: "Value" },
+        ] },
       ],
     },
   },
-  { key: "resume", area: "Footer", shownOn: "Shown on: the CV link in the footer.", title: "CV link", root: { kind: "resume", key: "", label: "CV" } },
+  { key: "resume", area: "Footer", shownOn: "Shown on: the CV button on the home page's first screen, in Contact and in the footer.", title: "CV link", root: { kind: "resume", key: "", label: "CV" } },
   { key: "footer", area: "Footer", shownOn: "Shown on: the footer of every page.", title: "Footer", root: { kind: "group", key: "", label: "", fields: [{ kind: "text", key: "statement", label: "Footer line" }, { kind: "text", key: "backToTop", label: "Back-to-top link" }] } },
   {
     key: "experience", area: "Experience", shownOn: "Shown on: home → Experience and the Experience page.", title: "Experience", intro: "Shown newest first automatically.", root: {
@@ -182,7 +192,7 @@ export const sectionForms: readonly SectionForm[] = [
     },
   },
   {
-    key: "pages", area: "Across the site", shownOn: "Shown on: the top of the Projects, Experience, About, Contact and Events pages, and the page-not-found page.", title: "Pages", root: {
+    key: "pages", area: "Across the site", shownOn: "Shown on: the top of the Projects, Experience, About, Contact and Events pages, the page-not-found page, and the Impressum and privacy pages.", title: "Pages", root: {
       kind: "group", key: "", label: "", fields: [
         { kind: "group", key: "links", label: "Page links", fields: [
           { kind: "text", key: "label", label: "Name for screen readers" },
@@ -193,6 +203,7 @@ export const sectionForms: readonly SectionForm[] = [
           { kind: "text", key: "eyebrow", label: "Eyebrow" }, { kind: "text", key: "title", label: "Heading" }, { kind: "text", key: "message", label: "Message" },
           { kind: "text", key: "homeLabel", label: "Link home" }, { kind: "text", key: "description", label: "Share description" },
         ] },
+        legalPage("impressum", "Impressum page (/impressum)"), legalPage("privacy", "Privacy page (/privacy)"),
       ],
     },
   },
