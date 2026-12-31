@@ -1,7 +1,7 @@
 import type { MediaRef, MediaView, Portfolio, PortfolioDocument, PortfolioProjectSource } from "../domain/portfolioData.ts";
 import type { PortfolioProject, PortfolioProjectMetadata } from "../domain/portfolioProject.ts";
 import { dateKey, formatPeriod, yearOf } from "./periods.ts";
-import { CASE_STUDY_LABELS, WALKTHROUGH_LABELS } from "../../schema/labelDefaults.ts";
+import { CASE_STUDY_LABELS, SITE_LABELS, WALKTHROUGH_LABELS } from "../../schema/labelDefaults.ts";
 
 export function normalizeProjectMetadata(source: PortfolioProjectSource): PortfolioProjectMetadata {
   const metadata = source.metadata;
@@ -68,7 +68,7 @@ export function normalizePortfolio(document: PortfolioDocument): Portfolio {
   const resume = document.resume && ("asset" in document.resume ? {label: document.resume.label, href: `/files/${document.resume.asset.filename}`} : document.resume);
   const {projects: _projects, experience: _experience, education: _education, technologies: _technologies, events: _events, resume: _resume, ...content} = document;
   // Labels added later default when the content predates them (src/schema/labelDefaults.ts).
-  const labels = {...content.labels, caseStudy: {...WALKTHROUGH_LABELS, ...CASE_STUDY_LABELS, ...content.labels.caseStudy}, event: {...WALKTHROUGH_LABELS, ...content.labels.event}};
+  const labels = {...SITE_LABELS, ...content.labels, caseStudy: {...WALKTHROUGH_LABELS, ...CASE_STUDY_LABELS, ...content.labels.caseStudy}, event: {...WALKTHROUGH_LABELS, ...content.labels.event}};
   return freeze({...content, labels, results: document.results ?? [], projects, experience, education, technologies, events, resume, currentPosition: experience.find(entry => entry.end === null) ?? null});
 }
 

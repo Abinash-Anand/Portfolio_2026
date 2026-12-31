@@ -70,10 +70,34 @@
       "overlay": true,
       "description": "{$params.event.title}",
       "visibleWhen": "content.events"
+    },
+    {
+      "path": "/impressum",
+      "page": "impressum",
+      "title": "{content.pages.impressum.title} — {content.person.name}",
+      "description": "{content.pages.impressum.description}",
+      "visibleWhen": "content.pages.impressum"
+    },
+    {
+      "path": "/privacy",
+      "page": "privacy",
+      "title": "{content.pages.privacy.title} — {content.person.name}",
+      "description": "{content.pages.privacy.description}",
+      "visibleWhen": "content.pages.privacy"
     }
   ],
   "chrome": {
     "before": [
+      {
+        "id": "skip-link",
+        "type": "skip_link",
+        "props": {
+          "target": "main"
+        },
+        "bind": {
+          "label": "content.labels.skipToContent"
+        }
+      },
       {
         "id": "scroll-progress",
         "type": "scroll_progress"
@@ -209,12 +233,17 @@
         "id": "footer",
         "type": "footer",
         "props": {
-          "top": "top"
+          "top": "top",
+          "legal": {
+            "impressum": "/impressum",
+            "privacy": "/privacy"
+          }
         },
         "bind": {
           "person": "content.person",
           "footer": "content.footer",
-          "resume": "content.resume"
+          "resume": "content.resume",
+          "pages": "content.pages"
         },
         "actions": [
           {

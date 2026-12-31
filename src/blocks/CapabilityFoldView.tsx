@@ -174,14 +174,15 @@ function Drum(props: CapabilityFoldProps & { caps: Cap[]; onFail: () => void; on
 function ProofLink({ proof, props, before }: { proof: Proof; props: CapabilityFoldProps; before?: () => void }) {
   const { labels, site, actions } = props;
   if (proof.kind === "role") {
-    return <button type="button" className="capability-proof-go" onClick={() => { before?.(); actions.emit("onRoleOpen", { item: proof.entry, index: proof.index }); }}>{labels.openRole} <span aria-hidden="true">↗</span></button>;
+    return <button type="button" className="capability-proof-go" onClick={() => { before?.(); actions.emit("onRoleOpen", { item: proof.entry, index: proof.index }); }}>{labels.openRole}<span className="visually-hidden">{`: ${proof.title}`}</span> <span aria-hidden="true">↗</span></button>;
   }
   const trigger = proof.kind === "project" ? "onProjectOpen" : "onSiteOpen";
   const payload = proof.kind === "project" ? { item: proof.project, index: proof.index } : undefined;
   const words = proof.kind === "project" ? labels.openProject : (site?.go ?? "");
   return (
     <a className="capability-proof-go" href={actions.href(trigger, payload)} onClick={(event: MouseEvent<HTMLAnchorElement>) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) before?.(); actions.link(trigger, payload)(event); }}>
-      {words} <span aria-hidden="true">↗</span>
+      {/* Many proofs share these words, so the link's name also says where it goes (WCAG 2.4.4). */}
+      {words}{proof.kind === "project" && <span className="visually-hidden">{`: ${proof.title}`}</span>} <span aria-hidden="true">↗</span>
     </a>
   );
 }

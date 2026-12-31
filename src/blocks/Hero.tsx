@@ -149,6 +149,8 @@ function CinematicHero({ anchor, person: profile, photo, scrollCue, contact, wor
               <h1 className="hero-cine-title">
                 {profile.statement.split("\n").map((line, index) => <span key={line} className="hero-line hero-cine-line" style={{ "--i": index } as CSSProperties}><span>{line}</span> </span>)}
               </h1>
+              {/* What the owner is looking for (website audit 2026-12-31), on the first screen. */}
+              {contact?.facts && contact.facts.length > 0 && <dl className="facts hero-cine-facts">{contact.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
               <div className="hero-actions-row hero-cine-actions">
                 {workCta && <a className="hero-action hero-action-primary" href={`#${workCta.section}`}>{workCta.label} <span aria-hidden="true">↓</span></a>}
                 {resume && <a className="hero-action" href={resume.href} download>{resume.label} <span aria-hidden="true">↗</span></a>}

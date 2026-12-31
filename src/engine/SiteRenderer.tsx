@@ -131,7 +131,7 @@ export function SiteRenderer({ bundle, content, analytics, registry }: { bundle:
     <EngineContext.Provider value={engine}>
       <ScopeContext.Provider value={scope}>
         <SchemaNodes nodes={bundle.site.chrome.before} registry={registry} />
-        <main>{page && <SchemaNodes nodes={page.children} registry={registry} />}</main>
+        <main id="main" tabIndex={-1}>{page && <SchemaNodes nodes={page.children} registry={registry} />}</main>
         <SchemaNodes nodes={bundle.site.chrome.after} registry={registry} />
         <div className="visually-hidden" role="status" aria-live="polite">{announcement}</div>
       </ScopeContext.Provider>

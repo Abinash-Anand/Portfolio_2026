@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "privacy",
+  "children": [
+    {
+      "id": "privacy-page",
+      "type": "section",
+      "style": {
+        "variant": "about"
+      },
+      "props": {
+        "anchor": "privacy"
+      },
+      "children": [
+        {
+          "id": "privacy-header",
+          "type": "page_header",
+          "bind": {
+            "eyebrow": "content.pages.privacy.eyebrow",
+            "title": "content.pages.privacy.title"
+          },
+          "children": [
+            {
+              "id": "privacy-text",
+              "type": "prose",
+              "bind": {
+                "sections": "content.pages.privacy.sections"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

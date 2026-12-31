@@ -2,11 +2,12 @@ import { Fragment, type CSSProperties } from "react";
 import type { Portfolio } from "../app/domain/portfolioData.ts";
 import { cx, useMotion } from "../engine/motion.ts";
 import type { ContactProps } from "./Contact.tsx";
+import { assetHref } from "../engine/assets.ts";
 
 // Contact finale (B09, makeoverTaskList.md M2.9): the background darkens as the section arrives (scrubbed by its scene
 // progress in CSS); the headline rises word by word from masks and settles from 0.96; the grid drifts at 0.6×; the email
 // and booking buttons lean toward a fine pointer (at most 8 px, the engine's magnetic targets).
-export default function Contact({ anchor, enter, contact, actions }: ContactProps) {
+export default function Contact({ anchor, enter, contact, resume, actions }: ContactProps) {
   let word = 0;
   const m = useMotion();
   return (
@@ -19,7 +20,8 @@ export default function Contact({ anchor, enter, contact, actions }: ContactProp
           <a className="contact-action magnetic scroll-layer" {...m.layer({ y: "40,0,-36", damping: "0.2", phase: "-0.03" })} href={`mailto:${contact.email}`} onClick={() => actions.emit("onEmailClick")} data-cursor={contact.cursor}>{`${contact.email} `}<span aria-hidden="true">↗</span></a>
           {contact.calendly && contact.booking && <a className="contact-action contact-booking magnetic scroll-layer" {...m.layer({ y: "40,0,-36", damping: "0.2", phase: "-0.03" })} href={contact.calendly} target="_blank" rel="noopener noreferrer" aria-label={contact.booking.accessibleLabel} onClick={() => actions.emit("onBookingClick")} data-cursor={contact.cursor}><div>{contact.booking.label}<small>{contact.booking.detail}</small></div><span aria-hidden="true">↗</span></a>}
         </div>
-        <div className="social-links reveal-meta scroll-layer" {...m.layer({ y: "32,0,-44", damping: "0.2", phase: "-0.04" })}>{contact.socials.map((link) => <a key={link.href} href={link.href} onClick={() => actions.emit("onSocialClick", { item: link })}>{`${link.label} ↗`}</a>)}</div>
+        {contact.facts && contact.facts.length > 0 && <dl className="facts contact-facts reveal-meta">{contact.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
+        <div className="social-links reveal-meta scroll-layer" {...m.layer({ y: "32,0,-44", damping: "0.2", phase: "-0.04" })}>{resume && <a className="contact-cv" href={assetHref(resume.href)} download onClick={() => actions.emit("onResumeClick")}>{`${resume.label} ↓`}</a>}{contact.socials.map((link) => <a key={link.href} href={link.href} onClick={() => actions.emit("onSocialClick", { item: link })}>{`${link.label} ↗`}</a>)}</div>
       </div>
     </section>
   );
